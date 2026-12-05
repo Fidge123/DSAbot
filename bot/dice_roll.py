@@ -3,8 +3,8 @@ import re
 from discord import Message
 
 from bot.response import Response
-from bot.string_math import calc
 from bot.stats import save_check
+from bot.string_math import calc
 
 
 def parse(message: str) -> re.Match | None:

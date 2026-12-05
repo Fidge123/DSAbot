@@ -3,7 +3,7 @@ import random
 
 import discord
 
-from bot import persistence, dice_roll, note, check, wiki, channel, hit_zone, stats
+from bot import channel, check, dice_roll, hit_zone, note, persistence, stats, wiki
 
 TOKEN = os.getenv("DISCORD_TOKEN")
 intents = discord.Intents.default()

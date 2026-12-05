@@ -33,9 +33,9 @@ class CheckRolls:
 
     def __str__(self) -> str:
         if hasattr(self, "confirmation_roll"):
-            return "{roll:>4} --> {confirm}".format(roll=self.rolls[0], confirm=self.confirmation_roll)
+            return f"{self.rolls[0]:>4} --> {self.confirmation_roll}"
         else:
-            return "".join("{:>4}".format(roll) for roll in self.rolls)
+            return "".join(f"{roll:>4}" for roll in self.rolls)
 
     def __format__(self, spec: str) -> str:
         if spec in ["", "s"]:

@@ -4,16 +4,18 @@ from typing import Any
 
 from pyparsing import (
     ParserElement,
-    pyparsing_common as ppc,
-    oneOf,
     infixNotation,
+    oneOf,
     opAssoc,
+)
+from pyparsing import (
+    pyparsing_common as ppc,
 )
 
 ParserElement.enablePackrat()
 
 
-def dice_roll(amount: int, sides: int, rolls: list[Any]) -> (int, list[Any]):
+def dice_roll(amount: int, sides: int, rolls: list[Any]) -> tuple[int, list[Any]]:
     aggregate = 0
     results = []
     for _ in range(int(amount)):
@@ -40,7 +42,7 @@ class EvalSignOp:
     def __init__(self, tokens):
         self.sign, self.value = tokens[0]
 
-    def eval(self, rolls) -> (float, list[Any]):
+    def eval(self, rolls) -> tuple[float, list[Any]]:
         mult = {"+": 1, "-": -1}[self.sign]
         res, rolls = self.value.eval(rolls)
         return (mult * res, rolls)
@@ -50,13 +52,13 @@ class EvalDieOp:
     def __init__(self, tokens):
         self.sign, self.value = tokens[0]
 
-    def eval(self, rolls) -> (int, list[Any]):
+    def eval(self, rolls) -> tuple[int, list[Any]]:
         sides, rolls = self.value.eval(rolls)
         return dice_roll(1, sides, rolls)
 
 
 class EvalDiceOp(EvalBase):
-    def eval(self, rolls) -> (int, list[Any]):
+    def eval(self, rolls) -> tuple[int, list[Any]]:
         amount, rolls = self.value[0].eval(rolls)
 
         it = iter(self.value[1:])
@@ -74,7 +76,7 @@ class EvalInfixOp(EvalBase):
         "/": operator.truediv,
     }
 
-    def eval(self, rolls) -> (float, list[Any]):
+    def eval(self, rolls) -> tuple[float, list[Any]]:
         res, rolls = self.value[0].eval(rolls)
 
         it = iter(self.value[1:])
@@ -96,5 +98,5 @@ grammar = infixNotation(
 )
 
 
-def calc(math_string: str) -> (float, list[Any]):
+def calc(math_string: str) -> tuple[float, list[Any]]:
     return grammar.parseString(math_string)[0].eval([])

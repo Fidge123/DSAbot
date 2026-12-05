@@ -491,11 +491,15 @@ You can generate a hit zone by using
 If you don't have a token, [create a new app](https://discord.com/developers/applications) and activate the bot account for that app.
 Use the token from the "Bot" section (NOT the client secret).
 
-Once you have a token, create a file `.env` and add your token.
+Once you have a token, copy `mise.local.toml.example` to `mise.local.toml` (it is git-ignored) and add your token there.
 
+```toml
+[env]
+DISCORD_TOKEN = "<YOUR TOKEN HERE>"
 ```
-DISCORD_TOKEN=<YOUR TOKEN HERE>
-```
+
+mise exports it whenever it is active in the project (see below).
+`uv` does not read `.env` files, so a `.env` from older setups is no longer picked up.
 
 ## How to add the bot to your discord server
 
@@ -517,53 +521,51 @@ Now you can add the bot to your server if you have the correct server permission
 To interact with the bot, make sure it has permissions to read in the relevant channel, the script is running (see below) and you write `SUMMON`.
 If everything works, the bot will respond with `I am listening for rolls here`.
 
-## How to install dependencies and run the script
+## How to set up the development environment
 
-The bot uses `uv` for dependency management.
-If you don't have `uv` installed, follow the [official installation instructions](https://docs.astral.sh/uv/getting-started/installation/) or run:
+The project uses [mise](https://mise.jdx.dev/) to provide the right tool versions (Python, `uv`) and environment variables,
+and [`uv`](https://docs.astral.sh/uv/) to manage the Python dependencies (`pyproject.toml` / `uv.lock`).
+If you don't have mise yet, follow the [installation instructions](https://mise.jdx.dev/getting-started.html)
+and [activate it in your shell](https://mise.jdx.dev/getting-started.html#activate-mise).
 
 ```sh-session
-$ curl -LsSf https://astral.sh/uv/install.sh | sh
+$ mise trust
+$ mise install
 ```
 
-Once `uv` is installed, sync dependencies (including dev tools) and enable the `pre-commit` hooks (optional).
+`mise install` installs Python and `uv` in the versions pinned in `mise.toml` and then runs `uv sync --group dev`.
+While mise is active in the project, the `.venv` created by `uv` is activated as well.
+Optionally enable the `pre-commit` hooks:
 
 ```sh-session
-$ uv sync --group dev
-
 $ uv run pre-commit install
 ```
 
-Afterwards run the bot:
+Dependencies are added or updated with `uv`, e.g. `uv add <package>` or `uv lock --upgrade`.
+
+## Run the bot and other tasks
+
+Common commands are defined as mise tasks (`mise tasks` lists them all):
 
 ```sh-session
-$ uv run python -m bot
-```
-
-## Run tests
-
-Use the following command to run tests and generate coverage.
-
-```sh-session
-$ uv run coverage run --source . -m unittest discover --verbose test
-```
-
-To generate a coverage report run the command below.
-
-```sh-session
-$ uv run coverage report -m -i --fail-under=80 --skip-covered --skip-empty
+$ mise run start      # run the bot
+$ mise run test       # unit tests and coverage report
+$ mise run lint       # ruff lint and format check (as in CI)
+$ mise run fix        # apply ruff fixes and formatting
+$ mise run typecheck  # type check with ty
 ```
 
 ## Create local copy of regelwiki
 
-Add postgres URL to `.env` file.
+Add the postgres URL to `mise.local.toml`.
 
-```
-DATABASE_URL=postgres://localhost/DSABot
+```toml
+[env]
+DATABASE_URL = "postgres://localhost/DSABot"
 ```
 
 To start the generation, run
 
 ```sh-session
-$ uv run python regelwiki/wiki_links.py
+$ mise run wiki
 ```

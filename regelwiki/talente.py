@@ -1,4 +1,5 @@
 import os
+
 from pony import orm
 
 db = orm.Database()
@@ -77,9 +78,7 @@ if DB_URL:
     db.bind(provider="postgres", dsn=DB_URL)
     db.generate_mapping(create_tables=True)
 else:
-    raise NotImplementedError(
-        "DATABASE_URL needs to be defined to connect to a PostgreSQL"
-    )
+    raise NotImplementedError("DATABASE_URL needs to be defined to connect to a PostgreSQL")
 
 for talente in get():
     for talent in talente.body.split("\n\n\n\n"):

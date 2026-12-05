@@ -1,8 +1,8 @@
 from unittest import TestCase
 from unittest.mock import MagicMock, patch
 
-from bot.checks import AttributeCheck
 from bot import persistence
+from bot.checks import AttributeCheck
 from test.mocks import MockAuthor
 
 

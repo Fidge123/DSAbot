@@ -1,0 +1,52 @@
+# Development environment for DSAbot.
+#
+# mise provides the tools (Python, uv) in the pinned versions and the environment.
+# Python packages are managed by uv only (pyproject.toml / uv.lock).
+#
+#   mise install       # installs Python + uv, then runs `uv sync` (see [hooks])
+#   mise run test      # see `mise tasks` for everything else
+#
+# Secrets go into the git-ignored mise.local.toml; copy mise.local.toml.example.
+
+[tools]
+python = "3.14"
+uv = "0.13"
+
+[settings]
+# Activate uv's .venv whenever mise is active in this directory.
+python.uv_venv_auto = "source"
+
+[env]
+# mise owns the interpreter: make uv use it instead of downloading its own.
+UV_PYTHON_PREFERENCE = "only-system"
+UV_PYTHON_DOWNLOADS = "never"
+
+[hooks]
+postinstall = "uv sync --group dev"
+
+[tasks.start]
+description = "Run the bot (needs DISCORD_TOKEN)"
+run = "uv run python -m bot"
+
+[tasks.test]
+description = "Run the unit tests with coverage"
+run = [
+  "uv run coverage run --source . -m unittest discover --verbose test",
+  "uv run coverage report -m -i --fail-under=80 --skip-covered --skip-empty",
+]
+
+[tasks.lint]
+description = "Check linting and formatting with ruff"
+run = ["uv run ruff check .", "uv run ruff format --check ."]
+
+[tasks.fix]
+description = "Auto-fix lint findings and format the code"
+run = ["uv run ruff check --fix .", "uv run ruff format ."]
+
+[tasks.typecheck]
+description = "Type-check the bot with ty"
+run = "uv run ty check bot"
+
+[tasks.wiki]
+description = "Create a local copy of the regelwiki links"
+run = "uv run python regelwiki/wiki_links.py"

@@ -1,9 +1,9 @@
-import re
 import os
+import re
 from typing import Any
 
-from discord import Member, Message
 import psycopg2
+from discord import Member, Message
 
 from bot.response import Response
 

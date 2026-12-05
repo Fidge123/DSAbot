@@ -1,8 +1,8 @@
 import os
 import re
 
-import requests
 import minify_html
+import requests
 from bs4 import BeautifulSoup
 from pony import orm
 
@@ -143,11 +143,7 @@ def get_content(soup, url) -> str:
 
 def get_children(soup, keep_main):
     clean(soup, keep_main)
-    return [
-        base + link["href"]
-        for link in soup.find_all("a")
-        if validate(link) and link not in categories
-    ]
+    return [base + link["href"] for link in soup.find_all("a") if validate(link) and link not in categories]
 
 
 def repair(input_html, url):
@@ -243,16 +239,12 @@ if DB_URL:
     db.bind(provider="postgres", dsn=DB_URL)
     db.generate_mapping(create_tables=True)
 else:
-    raise NotImplementedError(
-        "DATABASE_URL needs to be defined to connect to a PostgreSQL"
-    )
+    raise NotImplementedError("DATABASE_URL needs to be defined to connect to a PostgreSQL")
 
 
 res = requests.get(base)
 soup = BeautifulSoup(res.text, "lxml")
-categories = [
-    base + link["href"] for link in soup.header.nav.find_all("a") if validate(link)
-]
+categories = [base + link["href"] for link in soup.header.nav.find_all("a") if validate(link)]
 queue = [(category, []) for category in categories]
 
 while len(queue) > 0:

@@ -1,11 +1,11 @@
 import re
 from functools import reduce
 
-from discord import Message, Member
+from discord import Member, Message
 
 from bot import note
+from bot.checks import AttributeCheck, CumulativeCheck, GenericCheck, SkillCheck
 from bot.response import Response
-from bot.checks import CumulativeCheck, SkillCheck, AttributeCheck, GenericCheck
 
 lastCheck: dict[int, GenericCheck] = {}
 fate_regex = re.compile(r"^(s?chips?|fate)\ (?P<reroll>((r|reroll\ ?)|(k|keep\ ?))+)$", re.I)
@@ -31,7 +31,7 @@ def handle_fate(content: str, author: Member) -> str | None:
     if not match:
         return None
 
-    note_id = "schips_{}".format(str(author))
+    note_id = f"schips_{str(author)}"
     n = note.get_note(note_id, author.guild.id)
     check = lastCheck[hash(author)]
 

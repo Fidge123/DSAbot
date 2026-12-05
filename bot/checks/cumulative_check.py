@@ -53,7 +53,7 @@ class CumulativeCheck(SkillCheck):
             self.total_ql < 10 and self.round < self.data["tries"] and self.total_ql >= 0  # No Botch
         ):
             self.round += 1
-            response += "\nRunde {:>2}: {}".format(self.round, super().__str__())
+            response += f"\nRunde {self.round:>2}: {super().__str__()}"
             super().recalculate()
 
         if self.total_ql < 6:
@@ -73,7 +73,7 @@ class CumulativeCheck(SkillCheck):
         if self.data["rolls"].critical_success:
             self.total_ql += self.ql(self.skill_points) * 2
             self.data["modifier"] = self._initial_mod
-            return "Kritischer Erfolg! (QS{})".format(self.ql(self.skill_points) * 2)
+            return f"Kritischer Erfolg! (QS{self.ql(self.skill_points) * 2})"
         if self.data["rolls"].botch:
             self.total_ql = -1
             return "Patzer!"
@@ -82,4 +82,4 @@ class CumulativeCheck(SkillCheck):
             return "Nicht bestanden"
         else:
             self.total_ql += self.ql(self.skill_points)
-            return "QS{}".format(self.ql(self.skill_points))
+            return f"QS{self.ql(self.skill_points)}"

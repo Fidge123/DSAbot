@@ -3,7 +3,7 @@ from unittest import IsolatedAsyncioTestCase
 from unittest.mock import MagicMock, patch
 
 from bot.bot import on_message
-from test.mocks import MockAuthor, MockChannel, MockMessage, AsyncMock
+from test.mocks import AsyncMock, MockAuthor, MockChannel, MockMessage
 
 
 class TestBot(IsolatedAsyncioTestCase):

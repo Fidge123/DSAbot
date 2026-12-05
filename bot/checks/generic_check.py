@@ -3,10 +3,10 @@ from typing import Any
 
 from discord import Member
 
+from bot.checks.attributes import Attributes
+from bot.checks.check_roll import CheckRolls
 from bot.stats import save_check
 from bot.string_math import calc
-from bot.checks.check_roll import CheckRolls
-from bot.checks.attributes import Attributes
 
 
 class GenericCheck:

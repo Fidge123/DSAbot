@@ -8,35 +8,24 @@ jobs:
     name: Lint
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - name: Install uv
-        uses: astral-sh/setup-uv@v5
-        with:
-          python-version: "3.14"
-      - name: Install dependencies
-        run: uv sync --group dev
-      - name: Ruff lint
-        run: uv run ruff check bot test
-      - name: Ruff format
-        run: uv run ruff format --check bot test
+      - uses: actions/checkout@v7
+      # Installs the tools pinned in mise.toml; its postinstall hook runs `uv sync`.
+      - uses: jdx/mise-action@v5
+      - name: Ruff lint and format
+        run: mise run lint
   test:
     name: Test-Suite
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - name: Install uv
-        uses: astral-sh/setup-uv@v5
-        with:
-          python-version: "3.14"
-      - name: Install dependencies
-        run: uv sync --group dev
+      - uses: actions/checkout@v7
+      - uses: jdx/mise-action@v5
       - name: Run unittests/coverage
-        run: |
-          uv run coverage run --source . -m unittest discover --verbose test
-          uv run coverage report -m -i --fail-under=80 --skip-covered --skip-empty --debug=dataio | tee report.txt
-          exit $?
+        # bash with pipefail, so a coverage failure isn't masked by `tee`
+        shell: bash
+        run: mise run test | tee report.txt
       - name: Upload Coverage Report
-        uses: actions/upload-artifact@v4
+        if: always()
+        uses: actions/upload-artifact@v7
         with:
           name: coverage_report
           path: report.txt

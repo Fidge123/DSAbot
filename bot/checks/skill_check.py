@@ -1,7 +1,7 @@
 import re
 
-from bot.string_math import calc
 from bot.checks.generic_check import GenericCheck
+from bot.string_math import calc
 
 
 class SkillCheck(GenericCheck):
@@ -71,6 +71,6 @@ class SkillCheck(GenericCheck):
         if self.skill_points >= 0 and self.data["rolls"].botch:
             return "Patzer! - Automatisch nicht bestanden"
         if self.skill_points >= 0 and self.data["rolls"].critical_success:
-            return "Kritischer Erfolg! (QS {})".format(self.ql(self.skill_points))
+            return f"Kritischer Erfolg! (QS {self.ql(self.skill_points)})"
         else:
-            return "Bestanden mit QS {}".format(self.ql(self.skill_points))
+            return f"Bestanden mit QS {self.ql(self.skill_points)}"

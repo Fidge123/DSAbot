@@ -16,7 +16,7 @@ class MockChannel:
 class MockAuthor:
     def __init__(self, name):
         self.name = name
-        self.mention = "@{}".format(name)
+        self.mention = f"@{name}"
         self.guild = MockGuild(123456789)
 
     def __hash__(self):
@@ -26,7 +26,7 @@ class MockAuthor:
         return str(self) == other
 
     def __str__(self):
-        return "{}#123456789".format(self.name)
+        return f"{self.name}#123456789"
 
 
 class MockGuild:
