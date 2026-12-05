@@ -3,14 +3,14 @@ import re
 from typing import Any
 
 import psycopg2
-from discord import Member, Message
+from discord import Member, Message, User
 
 from bot.response import Response
 
 DB_URL = os.getenv("DATABASE_URL")
 
 
-def next(user: Member, hits: list[Any], search_term: str):
+def next(user: User | Member, hits: list[Any], search_term: str):
     yield user.mention
     yield from ["{} ({}%): <{}>".format(hit["title"], hit["score"], hit["url"]) for hit in hits]
 
@@ -46,21 +46,20 @@ def find(search_term: str, in_body=False) -> list[Any]:
         LIMIT 5
         """
 
-    with psycopg2.connect(DB_URL) as conn:
-        with conn.cursor() as cur:
-            if in_body:
-                cur.execute(body_stmt, (search_term, search_term))
-            else:
-                cur.execute(title_stmt, (search_term,))
-            return [
-                {
-                    "title": result[0],
-                    "url": result[1],
-                    "body": result[2],
-                    "score": _normalize(result[3], result[2], search_term, in_body),
-                }
-                for result in cur.fetchall()
-            ]
+    with psycopg2.connect(DB_URL) as conn, conn.cursor() as cur:
+        if in_body:
+            cur.execute(body_stmt, (search_term, search_term))
+        else:
+            cur.execute(title_stmt, (search_term,))
+        return [
+            {
+                "title": result[0],
+                "url": result[1],
+                "body": result[2],
+                "score": _normalize(result[3], result[2], search_term, in_body),
+            }
+            for result in cur.fetchall()
+        ]
 
 
 def filter_hits(hits: list[Any]) -> list[Any]:
@@ -68,7 +67,7 @@ def filter_hits(hits: list[Any]) -> list[Any]:
 
 
 def create_response(message: Message) -> Response | None:
-    match = re.search(r"^wiki\ (?P<search>.*)$", message.content, re.I)
+    match = re.search(r"^wiki\ (?P<search>.*)$", message.content, re.IGNORECASE)
     if match:
         search_term = match.group("search")
         matches = sorted(
@@ -96,7 +95,7 @@ def create_response(message: Message) -> Response | None:
             next_message = "**{}**".format(matches[0]["title"])
             for section in body.split("\n\n"):
                 if len(next_message) + len(section) <= 2000:
-                    next_message = "\n".join([next_message, section])
+                    next_message = f"{next_message}\n{section}"
                 else:
                     response.append(message.channel.send, next_message[:2000])
                     next_message = section

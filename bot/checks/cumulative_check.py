@@ -1,5 +1,5 @@
 import re
-from typing import Any
+from typing import Any, ClassVar
 
 from discord import Member
 
@@ -20,9 +20,9 @@ class CumulativeCheck(SkillCheck):
             (?P<modifierFP>(\ *[\+\-]\ *[0-9]+FP)*) # FP modifier
             (\ (?P<comment>.*?))?$                  # Anything else is lazy-matched as a comment
         """,
-        re.VERBOSE | re.I,
+        re.VERBOSE | re.IGNORECASE,
     )
-    transform: dict[str, Any] = {
+    transform: ClassVar[dict[str, Any]] = {
         **SkillCheck.transform,
         "tries": int,
         "time": int,

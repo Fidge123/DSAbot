@@ -65,9 +65,8 @@ class TestBot(IsolatedAsyncioTestCase):
                         "@Author Breitschwert\n```py\nEEW:     14\nWürfel:   1 --> 1\nKritischer Erfolg!\n```"
                     )
 
-    @patch("bot.note.datetime")
-    async def test_notes(self, mock_dt: MagicMock):
-        mock_dt.utcnow = MagicMock(return_value=datetime(2019, 1, 1))
+    @patch("bot.note.utcnow", return_value=datetime(2019, 1, 1))
+    async def test_notes(self, _mock_utcnow: MagicMock):
         messages = [
             "SUMMON",
             "note:test_blub->7",
@@ -100,3 +99,9 @@ class TestBot(IsolatedAsyncioTestCase):
                     m.channel.send.assert_called_with("@Author test_klik war 17 und wurde nun gelöscht.")
                 if i == 7:
                     m.channel.send.assert_called_with("@Author Es gibt keine Notiz test_klik.")
+
+    async def test_ignores_direct_messages(self):
+        dm = MockMessage(author=self.testauthor, content="SUMMON", channel=MockChannel(channel_id=42))
+        dm.guild = None
+        await on_message(dm)
+        dm.channel.send.assert_not_called()

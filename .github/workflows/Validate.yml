@@ -5,7 +5,7 @@ on:
   pull_request:
 jobs:
   lint:
-    name: Lint
+    name: Lint & Type Check
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -13,6 +13,8 @@ jobs:
       - uses: jdx/mise-action@v5
       - name: Ruff lint and format
         run: mise run lint
+      - name: Type check (ty)
+        run: mise run typecheck
   test:
     name: Test-Suite
     runs-on: ubuntu-latest

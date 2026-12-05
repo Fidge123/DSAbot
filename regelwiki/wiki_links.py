@@ -1,5 +1,5 @@
+import contextlib
 import os
-import re
 
 import minify_html
 import requests
@@ -36,10 +36,8 @@ class RegelwikiBackup(db.Entity):
 
 
 def validate(link):
-    try:
-        return "index.php" not in link["href"] and "#" not in link["href"]
-    except:
-        return False
+    href = link.get("href")
+    return href is not None and "index.php" not in href and "#" not in href
 
 
 def clean(soup, keep_main):
@@ -101,11 +99,9 @@ def get_content(soup, url) -> str:
             em.replace_with(f"{pre}_{stripped}_{post}")
 
     spell_content = ""
-    try:
+    with contextlib.suppress(AttributeError):  # page without spell box
         body = soup.find("div", class_="grid").find("div", class_="body").extract()
         spell_content = get_spell_content(body)
-    except:
-        pass
 
     content = []
 
@@ -146,34 +142,14 @@ def get_children(soup, keep_main):
     return [base + link["href"] for link in soup.find_all("a") if validate(link) and link not in categories]
 
 
-def repair(input_html, url):
-    try:
-        repaired = re.sub(
-            r"<!DOCTYPE html>[\W]*<html>[\w\W]*<body>([\w\W]*?)<\/body>[\W]*<\/html>",
-            r"\g<1>",
-            input_html,
-            re.M,
-        )
-        return minify_html.minify(repaired)
-    except:
-        print(f"Could not repair - {url}")
-        return input_html
-
-
-def minify(input_html, url):
-    try:
-        return minify_html.minify(input_html)
-    except:
-        return repair(input_html, url)
-
-
 body_not_matching = []
 title_not_matching = []
 article_not_found = []
 
 
 @orm.db_session
-def parse(url, parents=[], allow_skipping=True):
+def parse(url, parents=None, allow_skipping=True):
+    parents = parents or []
     input_html = ""
     rw = Regelwiki.get(url=url)
 
@@ -183,16 +159,13 @@ def parse(url, parents=[], allow_skipping=True):
         res = requests.get(url)
         input_html = res.text
 
-    soup = BeautifulSoup(
-        minify(input_html, url),
-        "lxml",
-    )
+    soup = BeautifulSoup(minify_html.minify(input_html), "lxml")
     html = str(soup)
 
     title = ""
     try:
         title = soup.find("div", class_="header").string.strip()
-    except:
+    except AttributeError:
         title = soup.title.string.split("- DSA Regel Wiki")[0].strip()
 
     print(" > ".join(parents + [title]))

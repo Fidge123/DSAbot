@@ -1,6 +1,6 @@
 import operator
 import random
-from typing import Any
+from typing import Any, ClassVar
 
 from pyparsing import (
     ParserElement,
@@ -69,7 +69,7 @@ class EvalDiceOp(EvalBase):
 
 
 class EvalInfixOp(EvalBase):
-    opn = {
+    opn: ClassVar[dict[str, Any]] = {
         "+": operator.add,
         "-": operator.sub,
         "*": operator.mul,

@@ -8,12 +8,12 @@ from bot.checks import AttributeCheck, CumulativeCheck, GenericCheck, SkillCheck
 from bot.response import Response
 
 lastCheck: dict[int, GenericCheck] = {}
-fate_regex = re.compile(r"^(s?chips?|fate)\ (?P<reroll>((r|reroll\ ?)|(k|keep\ ?))+)$", re.I)
-aptitude_regex = re.compile(r"^(begabung|aptitude)\ (?P<reroll>[1-3])$", re.I)
-incompetence_regex = re.compile(r"^(unfaehig|unfähig|incompetence|incompetent)$", re.I)
-retry_regex = re.compile(r"retry", re.I)
-repeat_regex = re.compile(r"repeat", re.I)
-force_regex = re.compile(r"force", re.I)
+fate_regex = re.compile(r"^(s?chips?|fate)\ (?P<reroll>((r|reroll\ ?)|(k|keep\ ?))+)$", re.IGNORECASE)
+aptitude_regex = re.compile(r"^(begabung|aptitude)\ (?P<reroll>[1-3])$", re.IGNORECASE)
+incompetence_regex = re.compile(r"^(unfaehig|unfähig|incompetence|incompetent)$", re.IGNORECASE)
+retry_regex = re.compile(r"retry", re.IGNORECASE)
+repeat_regex = re.compile(r"repeat", re.IGNORECASE)
+force_regex = re.compile(r"force", re.IGNORECASE)
 
 
 def create_check(author: Member, content: str) -> GenericCheck | None:
@@ -31,7 +31,7 @@ def handle_fate(content: str, author: Member) -> str | None:
     if not match:
         return None
 
-    note_id = f"schips_{str(author)}"
+    note_id = f"schips_{author!s}"
     n = note.get_note(note_id, author.guild.id)
     check = lastCheck[hash(author)]
 
@@ -69,8 +69,8 @@ def handle_aptitude(content: str, author: Member) -> str | None:
 
 
 def find_best(prev_data, curr_data):
-    prev_index, (prev_roll, prev_att) = prev_data
-    curr_index, (curr_roll, curr_att) = curr_data
+    _, (prev_roll, prev_att) = prev_data
+    _, (curr_roll, curr_att) = curr_data
 
     if prev_roll < curr_roll:
         return prev_data
@@ -134,13 +134,15 @@ def handle_force(content: str, author: Member) -> str | None:
 
 
 def schip_split(input_string: str) -> list[bool]:
-    input_string = re.sub(r"reroll\ ?", "r", input_string, re.I)
-    input_string = re.sub(r"keep\ ?", "k", input_string, re.I)
+    input_string = re.sub(r"reroll\ ?", "r", input_string, flags=re.IGNORECASE)
+    input_string = re.sub(r"keep\ ?", "k", input_string, flags=re.IGNORECASE)
     return [letter == "r" for letter in input_string]
 
 
 def create_response(message: Message) -> Response | None:
     author = message.author
+    if not isinstance(author, Member):
+        return None
     content = message.content
     check = create_check(author, content)
 

@@ -1,13 +1,13 @@
 from datetime import datetime
 
-from discord import Message
+from discord import Guild, Message
 from pony import orm
 
-from bot.persistence import db
+from bot.persistence import db, utcnow
 from bot.response import Response
 
 
-class Channel(db.Entity):
+class Channel(db.Entity):  # ty: ignore[unsupported-base]
     id = orm.PrimaryKey(str)
     server = orm.Required(str)
     added_at = orm.Required(datetime)
@@ -20,18 +20,18 @@ def is_permitted(channel_id) -> bool:
 
 
 @orm.db_session
-def _add_channel(message: Message):
+def _add_channel(message: Message, guild: Guild):
     Channel(
         id=str(message.channel.id),
-        server=str(message.channel.guild.id),
-        added_at=datetime.utcnow(),
+        server=str(guild.id),
+        added_at=utcnow(),
         added_by=str(message.author),
     )
 
 
-async def add_channel(message: Message):
-    if not is_permitted(message.channel.id) and "SUMMON" == message.content:
-        _add_channel(message)
+async def add_channel(message: Message, guild: Guild):
+    if not is_permitted(message.channel.id) and message.content == "SUMMON":
+        _add_channel(message, guild)
         await message.channel.send("I'm listening for rolls here!")
 
 

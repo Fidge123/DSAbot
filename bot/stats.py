@@ -5,11 +5,11 @@ from datetime import datetime
 from discord import Member, Message
 from pony import orm
 
-from bot.persistence import db
+from bot.persistence import db, utcnow
 from bot.response import Response
 
 
-class Statistic(db.Entity):
+class Statistic(db.Entity):  # ty: ignore[unsupported-base]
     id = orm.PrimaryKey(int, auto=True)
     user = orm.Required(str)
     roll_type = orm.Required(str)
@@ -41,7 +41,7 @@ def save_check(
         rolls=rolls,
         sides=sides,
         server=str(user.guild.id),
-        created_at=datetime.utcnow(),
+        created_at=utcnow(),
     )
 
 
@@ -71,11 +71,12 @@ def get_statistics(user: Member) -> str:
 
 
 def create_response(m: Message) -> Response | None:
-    send = m.channel.send
-    mention = m.author.mention
+    author = m.author
+    if not isinstance(author, Member):
+        return None
 
-    get_match = re.search(r"^(stats)$", m.content, re.I)
+    get_match = re.search(r"^(stats)$", m.content, re.IGNORECASE)
     if get_match:
-        return Response(send, mention + get_statistics(m.author))
+        return Response(m.channel.send, author.mention + get_statistics(author))
 
     return None

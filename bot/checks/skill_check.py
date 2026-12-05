@@ -1,4 +1,5 @@
 import re
+from typing import Any, ClassVar
 
 from bot.checks.generic_check import GenericCheck
 from bot.string_math import calc
@@ -15,9 +16,9 @@ class SkillCheck(GenericCheck):
             (?P<modifierFP>(\ *[\+\-]\ *[0-9]+FP)*) # FP modifier
             (\ (?P<comment>.*?))?$                  # Anything else is lazy-matched as a comment
         """,
-        re.VERBOSE | re.I,
+        re.VERBOSE | re.IGNORECASE,
     )
-    transform = {
+    transform: ClassVar[dict[str, Any]] = {
         **GenericCheck.transform,
         "SR": int,
         "modifierFP": lambda x: int(calc(x.replace("FP", "") or "0")[0]),
@@ -36,7 +37,7 @@ class SkillCheck(GenericCheck):
 
     @property
     def routine(self) -> bool:
-        attr_ge_13 = all([attr >= 13 for attr in self.data["attributes"]])
+        attr_ge_13 = all(attr >= 13 for attr in self.data["attributes"])
         sr_ge_10 = self.data["SR"] >= 10 + 3 * -self.data["modifier"]
         return attr_ge_13 and sr_ge_10
 

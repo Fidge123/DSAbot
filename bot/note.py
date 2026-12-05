@@ -4,11 +4,11 @@ from datetime import datetime, timedelta
 from discord import Member, Message
 from pony import orm
 
-from bot.persistence import db
+from bot.persistence import db, utcnow
 from bot.response import Response
 
 
-class Note(db.Entity):
+class Note(db.Entity):  # ty: ignore[unsupported-base]
     key = orm.Required(str)
     value = orm.Required(int, size=64)
     server = orm.Required(str)
@@ -18,12 +18,12 @@ class Note(db.Entity):
 
 
 @orm.db_session
-def get_note(note_id: str, server: str) -> Note:
+def get_note(note_id: str, server: int | str) -> Note:
     return Note.get(key=note_id, server=str(server))
 
 
 def date_to_str(utc: datetime) -> str:
-    delta = datetime.utcnow() - utc
+    delta = utcnow() - utc
     if delta < timedelta(minutes=2):
         return "a few moments ago"
     if delta < timedelta(hours=1):
@@ -57,14 +57,14 @@ def create_note(note_id: str, override: bool, value: int | str, user: Member) ->
             note.value = int(value)
         else:
             note.value += int(value)
-        note.changed_at = datetime.utcnow()
+        note.changed_at = utcnow()
         note.changed_by = str(user)
     else:
         note = Note(
             key=note_id,
             value=int(value),
             server=str(user.guild.id),
-            changed_at=datetime.utcnow(),
+            changed_at=utcnow(),
             changed_by=str(user),
         )
     return note
@@ -88,28 +88,31 @@ def delete_note(user: Member, note_id: str) -> str:
 
 
 def create_response(m: Message) -> Response | None:
+    author = m.author
+    if not isinstance(author, Member):
+        return None
     send = m.channel.send
-    mention = m.author.mention
+    mention = author.mention
 
-    get_match = re.search(r"^(notes|notizen)$", m.content, re.I)
+    get_match = re.search(r"^(notes|notizen)$", m.content, re.IGNORECASE)
     if get_match:
-        return Response(send, mention + get_notes(m.author))
+        return Response(send, mention + get_notes(author))
 
-    remove_match = re.search(r"^delete (note|notiz) (?P<id>[\w#]+)$", m.content, re.I)
+    remove_match = re.search(r"^delete (note|notiz) (?P<id>[\w#]+)$", m.content, re.IGNORECASE)
     if remove_match:
-        return Response(send, mention + delete_note(m.author, remove_match.group("id")))
+        return Response(send, mention + delete_note(author, remove_match.group("id")))
 
     c_match = re.search(
         r"^(note|notiz):? ?(?P<id>[\w#]+) ?((?P<op>(->|=)) ?(?P<number>[\+\-]?[0-9]+))?$",
         m.content,
-        re.I,
+        re.IGNORECASE,
     )
     if c_match:
         note = create_note(
             c_match.group("id"),
             c_match.group("op") == "=",
             c_match.group("number"),
-            m.author,
+            author,
         )
         return Response(send, f"{mention} {note.key} ist jetzt {note.value}.")
 

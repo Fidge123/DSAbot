@@ -1,4 +1,5 @@
 import random
+from collections.abc import Iterator
 
 
 class CheckRolls:
@@ -30,6 +31,9 @@ class CheckRolls:
 
     def __getitem__(self, key: int) -> int:
         return self.rolls[key]
+
+    def __iter__(self) -> Iterator[int]:
+        return iter(self.rolls)
 
     def __str__(self) -> str:
         if hasattr(self, "confirmation_roll"):

@@ -22,7 +22,7 @@ class TestCheck(TestCase):
     @patch("random.randint", new_callable=MagicMock())
     def test_fate(self, mock_randint: MagicMock):
         user = MockAuthor("TestUser")
-        note_id = f"schips_{str(user)}"
+        note_id = f"schips_{user!s}"
         note.create_note(note_id, True, 3, user)
 
         mock_randint.return_value = 12
@@ -151,3 +151,8 @@ class TestCheck(TestCase):
             aptitude,
             " \n```py\nEEW:      11   9   9\nWürfel:   12   2  12\nFW 4      -1      -3 = 0 FP\nBestanden mit QS 1\n```",
         )
+
+    def test_schip_split(self):
+        self.assertEqual(check.schip_split("rkr"), [True, False, True])
+        # case-insensitive, and every occurrence is replaced (not just the first two)
+        self.assertEqual(check.schip_split("Reroll KEEP reroll reroll"), [True, False, True, True])

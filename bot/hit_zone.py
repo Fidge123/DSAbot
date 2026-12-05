@@ -1,7 +1,7 @@
 import random
 from typing import Any
 
-from discord import Message
+from discord import Member, Message
 
 from bot.response import Response
 from bot.stats import save_check
@@ -35,16 +35,12 @@ categories = {
 def parse(message: str) -> Any | None:
     words = message.split(" ")
 
-    try:
-        has_keyword = any([word in ["hz", "hitzone", "tz", "trefferzone"] for word in words])
-        size = sizes.get([word.lower() for word in words if sizes.get(word.lower(), False)][0])
-        category = categories.get([w.lower() for w in words if categories.get(w.lower(), False)][0])
+    has_keyword = any(word in ["hz", "hitzone", "tz", "trefferzone"] for word in words)
+    size = next((sizes[w.lower()] for w in words if w.lower() in sizes), None)
+    category = next((categories[w.lower()] for w in words if w.lower() in categories), None)
 
-        if has_keyword and size and category:
-            return size, category
-    except:
-        return None
-
+    if has_keyword and size and category:
+        return size, category
     return None
 
 
@@ -103,9 +99,10 @@ def hitzone_effect(zone):
 
 
 def create_response(message: Message) -> Response | None:
+    author = message.author
     parse_result = parse(message.content)
 
-    if parse_result:
+    if parse_result and isinstance(author, Member):
         size, category = parse_result
         zone_die = random.randint(1, 20)
         area = []
@@ -135,14 +132,14 @@ def create_response(message: Message) -> Response | None:
                 area.append(f"Non-Humanoid (riesig): {non_humanoid6(zone_die, [2, 10, 14, 16, 18])} getroffen")
 
         save_check(
-            message.author,
+            author,
             "HitZone",
             [zone_die],
             20,
         )
 
         response = "{mention} {result}\n{zones}".format(
-            mention=message.author.mention,
+            mention=author.mention,
             result="- Ergebnis: " + str(zone_die),
             zones="\n".join(area),
         )

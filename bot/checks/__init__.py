@@ -3,4 +3,4 @@ from bot.checks.cumulative_check import CumulativeCheck
 from bot.checks.generic_check import GenericCheck
 from bot.checks.skill_check import SkillCheck
 
-__all__ = ["GenericCheck", "SkillCheck", "AttributeCheck", "CumulativeCheck"]
+__all__ = ["AttributeCheck", "CumulativeCheck", "GenericCheck", "SkillCheck"]

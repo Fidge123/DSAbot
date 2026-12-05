@@ -1,5 +1,5 @@
 import re
-from typing import Any
+from typing import Any, ClassVar
 
 from discord import Member
 
@@ -17,9 +17,9 @@ class GenericCheck:
             (?P<modifier>(\ *[\+\-]\ *[0-9]+)*) # A modifier
             (\ (?P<comment>.*?))?$              # Anything else is lazy-matched as a comment
         """,
-        re.VERBOSE | re.I,
+        re.VERBOSE | re.IGNORECASE,
     )
-    transform: dict[str, Any] = {
+    transform: ClassVar[dict[str, Any]] = {
         "attributes": lambda x: Attributes([int(attr) for attr in re.split(r"[, ]+", x.strip(", "))]),
         "modifier": lambda x: int(calc(x or "0")[0]),
         "comment": lambda x: (x or "").strip(),
@@ -57,7 +57,7 @@ class GenericCheck:
         )
 
     def _get_result(self) -> str:
-        rolls: type[CheckRolls] = self.data["rolls"]
+        rolls: CheckRolls = self.data["rolls"]
         if rolls.critical_success:
             return "Kritischer Erfolg!"
         if rolls.botch:
