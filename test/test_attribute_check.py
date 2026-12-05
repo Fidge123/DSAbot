@@ -56,8 +56,13 @@ class TestAttributeCheck(TestCase):
         self.assertEqual(ac.impossible(), False)
         self.assertEqual(
             str(ac),
-            " 🎉\n```py\nEEW:      8\nWürfel:   1 --> 1\nKritischer Erfolg!\n```",
-        )
+            " 🎉\n"
+            "```py\n"
+            "EEW:      8\n"
+            "Würfel:   1 --> 1\n"
+            "Kritischer Erfolg!\n"
+            "```",
+        )  # fmt: skip
 
         mock_randint.return_value = 20
         ac = AttributeCheck(self.author, "!18 💥")
@@ -87,5 +92,10 @@ class TestAttributeCheck(TestCase):
         self.assertEqual(ac.impossible(), False)
         self.assertEqual(
             str(ac),
-            " 💥\n```py\nEEW:     21\nWürfel:  20 --> 20\nUnbestätigter Patzer\n```",
-        )
+            " 💥\n"
+            "```py\n"
+            "EEW:     21\n"
+            "Würfel:  20 --> 20\n"
+            "Unbestätigter Patzer\n"
+            "```",
+        )  # fmt: skip

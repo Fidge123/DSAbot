@@ -53,17 +53,27 @@ class TestBot(IsolatedAsyncioTestCase):
                         "FW 10                = 10 FP\n"
                         "Kritischer Erfolg! (QS 4)\n"
                         "```"
-                    )
+                    )  # fmt: skip
                 if i == 4:
                     mock_randint.assert_called_with(1, 20)
                     m.channel.send.assert_called_with(
-                        "@Author Schwimmen\n```py\nEEW:     14  14\nWürfel:   1   1\nBestanden\n```"
-                    )
+                        "@Author Schwimmen\n"
+                        "```py\n"
+                        "EEW:     14  14\n"
+                        "Würfel:   1   1\n"
+                        "Bestanden\n"
+                        "```"
+                    )  # fmt: skip
                 if i == 5:
                     mock_randint.assert_called_with(1, 20)
                     m.channel.send.assert_called_with(
-                        "@Author Breitschwert\n```py\nEEW:     14\nWürfel:   1 --> 1\nKritischer Erfolg!\n```"
-                    )
+                        "@Author Breitschwert\n"
+                        "```py\n"
+                        "EEW:     14\n"
+                        "Würfel:   1 --> 1\n"
+                        "Kritischer Erfolg!\n"
+                        "```"
+                    )  # fmt: skip
 
     @patch("bot.note.utcnow", return_value=datetime(2019, 1, 1))
     async def test_notes(self, _mock_utcnow: MagicMock):

@@ -23,6 +23,8 @@ dev = [
     "ty>=1.2.0",
 ]
 
-
 [tool.ruff]
 line-length = 127
+# Unlike black, `ruff format` joins implicitly concatenated strings that fit on one line,
+# and there is no setting to turn that off. Expected multi-line messages in the tests are
+# written one message line per source line; their statements end in `# fmt: skip` to keep it.
