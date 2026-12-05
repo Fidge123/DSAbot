@@ -8,6 +8,8 @@ on:
   schedule:
     - cron: "28 19 * * 0"
 
+permissions: {}
+
 jobs:
   analyze:
     name: Analyze (${{ matrix.language }})
@@ -15,8 +17,6 @@ jobs:
     permissions:
       # required to upload the results to code scanning
       security-events: write
-      # required to read workflow run information
-      actions: read
       contents: read
 
     strategy:
