@@ -1,0 +1,52 @@
+# Builds the image that Fidge123/nix deploys (its PLAN.md, Phase 9).
+# Renaming this file restarts the run number and with it the image tags.
+name: Image
+on:
+  push:
+    branches: [master]
+
+permissions: {}
+
+jobs:
+  image:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - id: build
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          push: true
+          # Dependabot can order version numbers but not commit hashes.
+          tags: ghcr.io/fidge123/dsabot:1.${{ github.run_number }}
+          labels: org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-name: ghcr.io/fidge123/dsabot
+          subject-digest: ${{ steps.build.outputs.digest }}
+          push-to-registry: true
+
+  # A job of its own, without checkout or third-party code, so no build dependency can read the token.
+  notify:
+    needs: image
+    runs-on: ubuntu-latest
+    environment: nix-dispatch
+    steps:
+      - env:
+          GH_TOKEN: ${{ secrets.NIX_DISPATCH_TOKEN }}
+        run: gh workflow run app-image.yml --repo Fidge123/nix -f app=dsabot
