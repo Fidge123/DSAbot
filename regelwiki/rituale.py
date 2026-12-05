@@ -1,4 +1,5 @@
 import os
+
 from pony import orm
 
 db = orm.Database()
@@ -75,9 +76,7 @@ def add(ritual):
 
 @orm.db_session
 def get():
-    return Regelwiki.select(
-        lambda r: r.parents[0] == "Magie" and r.parents[1] == "Rituale"
-    )[:]
+    return Regelwiki.select(lambda r: r.parents[0] == "Magie" and r.parents[1] == "Rituale")[:]
 
 
 DB_URL = os.getenv("DATABASE_URL")
@@ -85,9 +84,7 @@ if DB_URL:
     db.bind(provider="postgres", dsn=DB_URL)
     db.generate_mapping(create_tables=True)
 else:
-    raise NotImplementedError(
-        "DATABASE_URL needs to be defined to connect to a PostgreSQL"
-    )
+    raise NotImplementedError("DATABASE_URL needs to be defined to connect to a PostgreSQL")
 
 for ritual in get():
     add(ritual)

@@ -491,11 +491,18 @@ You can generate a hit zone by using
 If you don't have a token, [create a new app](https://discord.com/developers/applications) and activate the bot account for that app.
 Use the token from the "Bot" section (NOT the client secret).
 
-Once you have a token, create a file `.env` and add your token.
+In the same "Bot" section, enable the **Message Content Intent** under _Privileged Gateway Intents_.
+Without it the bot receives empty messages and won't react to any command.
 
+Once you have a token, copy `mise.local.toml.example` to `mise.local.toml` (it is git-ignored) and add your token there.
+
+```toml
+[env]
+DISCORD_TOKEN = "<YOUR TOKEN HERE>"
 ```
-DISCORD_TOKEN=<YOUR TOKEN HERE>
-```
+
+mise exports it whenever it is active in the project (see below).
+`uv` does not read `.env` files, so a `.env` from older setups is no longer picked up.
 
 ## How to add the bot to your discord server
 
@@ -515,77 +522,58 @@ Afterwards copy the URL from the **SCOPES** section (e.g. `https://discord.com/a
 Now you can add the bot to your server if you have the correct server permissions.
 
 To interact with the bot, make sure it has permissions to read in the relevant channel, the script is running (see below) and you write `SUMMON`.
-If everything works, the bot will respond with `I am listening for rolls here`.
+If everything works, the bot will respond with `I'm listening for rolls here!`.
+The bot only works in server channels; direct messages are ignored.
 
-## How to install dependencies and run the script
+## How to set up the development environment
 
-The bot uses `pipenv` for dependency management.
-If you don't have `pipenv` installed, you can install via one of the following commands or by following the [official documentation](https://pipenv.pypa.io/en/latest/install/#installing-pipenv).
-
-```sh-session
-# Using pip
-$ pip install -U pipenv
-
-# macOS with brew
-$ brew install pipenv
-
-# Fedora
-$ sudo dnf install pipenv
-```
-
-Once `pipenv` is installed, you need to install the dependencies and dev dependencies and enable the `pre-commit` hooks (optional).
+The project uses [mise](https://mise.jdx.dev/) to provide the right tool versions (Python, `uv`) and environment variables,
+and [`uv`](https://docs.astral.sh/uv/) to manage the Python dependencies (`pyproject.toml` / `uv.lock`).
+If you don't have mise yet, follow the [installation instructions](https://mise.jdx.dev/getting-started.html)
+and [activate it in your shell](https://mise.jdx.dev/getting-started.html#activate-mise).
 
 ```sh-session
-$ pipenv install --dev
-
-$ pipenv run pre-commit install
+$ mise trust
+$ mise install
 ```
 
-Afterwards execute the script via `pipenv`
+`mise install` installs Python and `uv` in the versions pinned in `mise.toml` and then runs `uv sync --group dev`.
+While mise is active in the project, the `.venv` created by `uv` is activated as well.
+Optionally enable the `pre-commit` hooks:
 
 ```sh-session
-$ pipenv run start
+$ uv run pre-commit install
 ```
 
-or active the `virtualenv` to run it as you would normally.
+Dependencies are added or updated with `uv`, e.g. `uv add <package>` or `uv lock --upgrade`.
+
+## Run the bot and other tasks
+
+Common commands are defined as mise tasks (`mise tasks` lists them all):
 
 ```sh-session
-$ pipenv shell
-Loading .env environment variables…
-Launching subshell in virtual environment…
-
-$ python bot/__main__.py
-...
-
-$ exit
+$ mise run start      # run the bot
+$ mise run test       # unit tests and coverage report
+$ mise run lint       # ruff lint and format check (as in CI)
+$ mise run fix        # apply ruff fixes and formatting
+$ mise run typecheck  # type check with ty
 ```
 
-## Run tests
-
-Use the following command to run tests and generate coverage.
-
-```sh-session
-pipenv run test
-```
-
-To generate a coverage report run the command below.
-
-```sh-session
-pipenv run cov
-```
+The tests always run against a temporary in-memory SQLite database, even if `DATABASE_URL` is set.
+To run them without mise, keep the top-level directory so the test setup in `test/__init__.py` runs first:
+`uv run python -m unittest discover --start-directory test --top-level-directory .`
 
 ## Create local copy of regelwiki
 
-Add postgres URL to `.env` file.
+Add the postgres URL to `mise.local.toml`.
 
+```toml
+[env]
+DATABASE_URL = "postgres://localhost/DSABot"
 ```
-DATABASE_URL=postgres://localhost/DSABot
-```
-
-This file will be loaded automatically by pipenv.
 
 To start the generation, run
 
-```
-$ pipenv run wiki
+```sh-session
+$ mise run wiki
 ```

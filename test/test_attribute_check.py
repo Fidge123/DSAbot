@@ -2,7 +2,6 @@ from unittest import TestCase
 from unittest.mock import MagicMock, patch
 
 from bot.checks import AttributeCheck
-from bot import persistence
 from test.mocks import MockAuthor
 
 
@@ -10,9 +9,6 @@ class TestAttributeCheck(TestCase):
     @classmethod
     def setUpClass(self) -> None:
         self.author = MockAuthor("TestUser")
-
-        # This needs to be executed before the first test
-        persistence.on_ready()
 
     def test_parse(self):
         self.assertIsNotNone(AttributeCheck(self.author, "13"))
@@ -66,7 +62,7 @@ class TestAttributeCheck(TestCase):
             "Würfel:   1 --> 1\n"
             "Kritischer Erfolg!\n"
             "```",
-        )
+        )  # fmt: skip
 
         mock_randint.return_value = 20
         ac = AttributeCheck(self.author, "!18 💥")
@@ -81,7 +77,7 @@ class TestAttributeCheck(TestCase):
         self.assertEqual(ac.impossible(), False)
         self.assertEqual(
             str(ac),
-            " 💥\n" "```py\n" "EEW:     18\n" "Würfel:  20 --> 20\n" "Patzer!\n" "```",
+            " 💥\n```py\nEEW:     18\nWürfel:  20 --> 20\nPatzer!\n```",
         )
 
         ac = AttributeCheck(self.author, "!18 +3 💥")
@@ -102,4 +98,4 @@ class TestAttributeCheck(TestCase):
             "Würfel:  20 --> 20\n"
             "Unbestätigter Patzer\n"
             "```",
-        )
+        )  # fmt: skip

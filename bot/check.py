@@ -1,25 +1,22 @@
 import re
-from typing import Optional
 from functools import reduce
 
-from discord import Message, Member
+from discord import Member, Message
 
 from bot import note
+from bot.checks import AttributeCheck, CumulativeCheck, GenericCheck, SkillCheck
 from bot.response import Response
-from bot.checks import CumulativeCheck, SkillCheck, AttributeCheck, GenericCheck
 
 lastCheck: dict[int, GenericCheck] = {}
-fate_regex = re.compile(
-    r"^(s?chips?|fate)\ (?P<reroll>((r|reroll\ ?)|(k|keep\ ?))+)$", re.I
-)
-aptitude_regex = re.compile(r"^(begabung|aptitude)\ (?P<reroll>[1-3])$", re.I)
-incompetence_regex = re.compile(r"^(unfaehig|unfähig|incompetence|incompetent)$", re.I)
-retry_regex = re.compile(r"retry", re.I)
-repeat_regex = re.compile(r"repeat", re.I)
-force_regex = re.compile(r"force", re.I)
+fate_regex = re.compile(r"^(s?chips?|fate)\ (?P<reroll>((r|reroll\ ?)|(k|keep\ ?))+)$", re.IGNORECASE)
+aptitude_regex = re.compile(r"^(begabung|aptitude)\ (?P<reroll>[1-3])$", re.IGNORECASE)
+incompetence_regex = re.compile(r"^(unfaehig|unfähig|incompetence|incompetent)$", re.IGNORECASE)
+retry_regex = re.compile(r"retry", re.IGNORECASE)
+repeat_regex = re.compile(r"repeat", re.IGNORECASE)
+force_regex = re.compile(r"force", re.IGNORECASE)
 
 
-def create_check(author: Member, content: str) -> Optional[GenericCheck]:
+def create_check(author: Member, content: str) -> GenericCheck | None:
     for Check in [CumulativeCheck, SkillCheck, AttributeCheck, GenericCheck]:
         try:
             return Check(author, content)
@@ -29,12 +26,12 @@ def create_check(author: Member, content: str) -> Optional[GenericCheck]:
     return None
 
 
-def handle_fate(content: str, author: Member) -> Optional[str]:
+def handle_fate(content: str, author: Member) -> str | None:
     match = fate_regex.search(content)
     if not match:
         return None
 
-    note_id = "schips_{}".format(str(author))
+    note_id = f"schips_{author!s}"
     n = note.get_note(note_id, author.guild.id)
     check = lastCheck[hash(author)]
 
@@ -54,7 +51,7 @@ def handle_fate(content: str, author: Member) -> Optional[str]:
     return str(check)
 
 
-def handle_aptitude(content: str, author: Member) -> Optional[str]:
+def handle_aptitude(content: str, author: Member) -> str | None:
     match = aptitude_regex.search(content)
     if not match:
         return None
@@ -72,8 +69,8 @@ def handle_aptitude(content: str, author: Member) -> Optional[str]:
 
 
 def find_best(prev_data, curr_data):
-    prev_index, (prev_roll, prev_att) = prev_data
-    curr_index, (curr_roll, curr_att) = curr_data
+    _, (prev_roll, prev_att) = prev_data
+    _, (curr_roll, curr_att) = curr_data
 
     if prev_roll < curr_roll:
         return prev_data
@@ -86,7 +83,7 @@ def find_best(prev_data, curr_data):
     return prev_data
 
 
-def handle_incompetence(content: str, author: Member) -> Optional[str]:
+def handle_incompetence(content: str, author: Member) -> str | None:
     match = incompetence_regex.search(content)
     if not match:
         return None
@@ -96,16 +93,14 @@ def handle_incompetence(content: str, author: Member) -> Optional[str]:
     if isinstance(check, CumulativeCheck):
         return " Einsatz von Unfähig bei Sammelproben (bisher) nicht unterstützt"
 
-    best_index, _ = reduce(
-        find_best, enumerate(zip(check.data["rolls"], check.data["EAV"]))
-    )
+    best_index, _ = reduce(find_best, enumerate(zip(check.data["rolls"], check.data["EAV"])))
 
     check.data["rolls"].reroll(best_index)
 
     return str(check)
 
 
-def handle_retry(content: str, author: Member) -> Optional[str]:
+def handle_retry(content: str, author: Member) -> str | None:
     match = retry_regex.search(content)
     if not match:
         return None
@@ -119,7 +114,7 @@ def handle_retry(content: str, author: Member) -> Optional[str]:
     return str(check)
 
 
-def handle_repeat(content: str, author: Member) -> Optional[str]:
+def handle_repeat(content: str, author: Member) -> str | None:
     match = repeat_regex.search(content)
     if not match:
         return None
@@ -128,7 +123,7 @@ def handle_repeat(content: str, author: Member) -> Optional[str]:
     return str(check)
 
 
-def handle_force(content: str, author: Member) -> Optional[str]:
+def handle_force(content: str, author: Member) -> str | None:
     match = force_regex.search(content)
     if match:
         check = lastCheck[hash(author)]
@@ -139,13 +134,15 @@ def handle_force(content: str, author: Member) -> Optional[str]:
 
 
 def schip_split(input_string: str) -> list[bool]:
-    input_string = re.sub(r"reroll\ ?", "r", input_string, re.I)
-    input_string = re.sub(r"keep\ ?", "k", input_string, re.I)
+    input_string = re.sub(r"reroll\ ?", "r", input_string, flags=re.IGNORECASE)
+    input_string = re.sub(r"keep\ ?", "k", input_string, flags=re.IGNORECASE)
     return [letter == "r" for letter in input_string]
 
 
-def create_response(message: Message) -> Optional[Response]:
+def create_response(message: Message) -> Response | None:
     author = message.author
+    if not isinstance(author, Member):
+        return None
     content = message.content
     check = create_check(author, content)
 

@@ -1,19 +1,21 @@
 import operator
 import random
-from typing import Any
+from typing import Any, ClassVar
 
 from pyparsing import (
+    OpAssoc,
     ParserElement,
+    infix_notation,
+    one_of,
+)
+from pyparsing import (
     pyparsing_common as ppc,
-    oneOf,
-    infixNotation,
-    opAssoc,
 )
 
-ParserElement.enablePackrat()
+ParserElement.enable_packrat()
 
 
-def dice_roll(amount: int, sides: int, rolls: list[Any]) -> (int, list[Any]):
+def dice_roll(amount: int, sides: int, rolls: list[Any]) -> tuple[int, list[Any]]:
     aggregate = 0
     results = []
     for _ in range(int(amount)):
@@ -40,7 +42,7 @@ class EvalSignOp:
     def __init__(self, tokens):
         self.sign, self.value = tokens[0]
 
-    def eval(self, rolls) -> (float, list[Any]):
+    def eval(self, rolls) -> tuple[float, list[Any]]:
         mult = {"+": 1, "-": -1}[self.sign]
         res, rolls = self.value.eval(rolls)
         return (mult * res, rolls)
@@ -50,13 +52,13 @@ class EvalDieOp:
     def __init__(self, tokens):
         self.sign, self.value = tokens[0]
 
-    def eval(self, rolls) -> (int, list[Any]):
+    def eval(self, rolls) -> tuple[int, list[Any]]:
         sides, rolls = self.value.eval(rolls)
         return dice_roll(1, sides, rolls)
 
 
 class EvalDiceOp(EvalBase):
-    def eval(self, rolls) -> (int, list[Any]):
+    def eval(self, rolls) -> tuple[int, list[Any]]:
         amount, rolls = self.value[0].eval(rolls)
 
         it = iter(self.value[1:])
@@ -67,14 +69,14 @@ class EvalDiceOp(EvalBase):
 
 
 class EvalInfixOp(EvalBase):
-    opn = {
+    opn: ClassVar[dict[str, Any]] = {
         "+": operator.add,
         "-": operator.sub,
         "*": operator.mul,
         "/": operator.truediv,
     }
 
-    def eval(self, rolls) -> (float, list[Any]):
+    def eval(self, rolls) -> tuple[float, list[Any]]:
         res, rolls = self.value[0].eval(rolls)
 
         it = iter(self.value[1:])
@@ -84,17 +86,17 @@ class EvalInfixOp(EvalBase):
         return res, rolls
 
 
-grammar = infixNotation(
-    ppc.integer.setParseAction(EvalConstant),
+grammar = infix_notation(
+    ppc.integer.set_parse_action(EvalConstant),
     [
-        (oneOf("d w D W"), 1, opAssoc.RIGHT, EvalDieOp),
-        (oneOf("+ -"), 1, opAssoc.RIGHT, EvalSignOp),
-        (oneOf("d w D W"), 2, opAssoc.LEFT, EvalDiceOp),
-        (oneOf("* /"), 2, opAssoc.LEFT, EvalInfixOp),
-        (oneOf("+ -"), 2, opAssoc.LEFT, EvalInfixOp),
+        (one_of("d w D W"), 1, OpAssoc.RIGHT, EvalDieOp),
+        (one_of("+ -"), 1, OpAssoc.RIGHT, EvalSignOp),
+        (one_of("d w D W"), 2, OpAssoc.LEFT, EvalDiceOp),
+        (one_of("* /"), 2, OpAssoc.LEFT, EvalInfixOp),
+        (one_of("+ -"), 2, OpAssoc.LEFT, EvalInfixOp),
     ],
 )
 
 
-def calc(math_string: str) -> (float, list[Any]):
-    return grammar.parseString(math_string)[0].eval([])
+def calc(math_string: str) -> tuple[float, list[Any]]:
+    return grammar.parse_string(math_string)[0].eval([])

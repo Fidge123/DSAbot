@@ -1,14 +1,14 @@
 import re
-from typing import Optional
 
-from discord import Message
+from discord import Member, Message
+from pyparsing import ParseBaseException
 
 from bot.response import Response
-from bot.string_math import calc
 from bot.stats import save_check
+from bot.string_math import calc
 
 
-def parse(message: str) -> Optional[re.Match]:
+def parse(message: str) -> re.Match | None:
     return re.search(
         r"""
             ^!?\ ?                                # Optional exclamation mark
@@ -16,13 +16,14 @@ def parse(message: str) -> Optional[re.Match]:
             (?P<comment>.*?)$                     # Anything else is lazy-matched as a comment
         """,
         message,
-        re.VERBOSE | re.I,
+        re.VERBOSE | re.IGNORECASE,
     )
 
 
-def create_response(message: Message) -> Optional[Response]:
+def create_response(message: Message) -> Response | None:
+    author = message.author
     regex_result = parse(message.content)
-    if regex_result:
+    if regex_result and isinstance(author, Member):
         try:
             result, rolls = calc(regex_result.group("calc") or "0")
 
@@ -39,14 +40,14 @@ def create_response(message: Message) -> Optional[Response]:
 
             for sides, roll_list in rolls:
                 save_check(
-                    message.author,
+                    author,
                     "DiceRoll",
                     [int(roll) for roll in roll_list],
                     sides,
                 )
 
-            return Response(message.channel.send, message.author.mention + response)
-        except:
+            return Response(message.channel.send, author.mention + response)
+        except ParseBaseException, ArithmeticError, ValueError:  # invalid or impossible roll
             return None
 
     return None

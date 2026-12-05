@@ -127,7 +127,7 @@ class TestSkillCheck(TestCase):
             "FW 4                 = 4 FP\n"
             "Bestanden mit QS 2\n"
             "```",
-        )
+        )  # fmt: skip
 
         sc = SkillCheck(self.author, "!13 14 15@6-2 Sinnesschärfe")
         self.assertEqual(sc.data["attributes"], [13, 14, 15])
@@ -153,7 +153,7 @@ class TestSkillCheck(TestCase):
             "FW 6                 = 6 FP\n"
             "Bestanden mit QS 2\n"
             "```",
-        )
+        )  # fmt: skip
 
         sc = SkillCheck(self.author, "!5 3, 4,@16 +1+1 -2- 2 🎉-1")
         self.assertEqual(sc.data["attributes"], [5, 3, 4])
@@ -179,7 +179,7 @@ class TestSkillCheck(TestCase):
             "FW 16     -6  -8  -7 = -5 FP\n"
             "Nicht bestanden\n"
             "```",
-        )
+        )  # fmt: skip
 
         sc = SkillCheck(self.author, "14 14 14@5-5FP Spezialisierung")
         self.assertEqual(sc.data["attributes"], [14, 14, 14])
@@ -205,7 +205,7 @@ class TestSkillCheck(TestCase):
             "FW 5 -5              = 0 FP\n"
             "Bestanden mit QS 1\n"
             "```",
-        )
+        )  # fmt: skip
 
         sc = SkillCheck(self.author, "7 5 6 @ 16 -1 -3 -1FP +6FP +3FP test")
         self.assertEqual(sc.data["attributes"], [7, 5, 6])
@@ -231,7 +231,7 @@ class TestSkillCheck(TestCase):
             "FW 16+8   -6  -8  -7 = 3 FP\n"
             "Bestanden mit QS 1\n"
             "```",
-        )
+        )  # fmt: skip
 
     @patch("random.randint", new_callable=MagicMock())
     def test_end2end_crit_botch(self, mock_randint: MagicMock):
@@ -260,7 +260,7 @@ class TestSkillCheck(TestCase):
             "FW 4                 = 4 FP\n"
             "Kritischer Erfolg! (QS 2)\n"
             "```",
-        )
+        )  # fmt: skip
 
         mock_randint.return_value = 20
         sc = SkillCheck(self.author, "14 18 18@3 + 2")
@@ -287,7 +287,7 @@ class TestSkillCheck(TestCase):
             "FW 3      -4         = -1 FP\n"
             "Patzer!\n"
             "```",
-        )
+        )  # fmt: skip
 
         mock_randint.return_value = 20
         sc = SkillCheck(self.author, "18,18 18@3 + 2")
@@ -314,7 +314,7 @@ class TestSkillCheck(TestCase):
             "FW 3                 = 3 FP\n"
             "Patzer! - Automatisch nicht bestanden\n"
             "```",
-        )
+        )  # fmt: skip
 
     @patch("random.randint", new_callable=MagicMock())
     def test_end2end_routine_impossible(self, mock_randint: MagicMock):
@@ -331,7 +331,7 @@ class TestSkillCheck(TestCase):
         self.assertEqual(sc.impossible(), False)
         self.assertEqual(
             str(sc),
-            " \n```py\n" "Routineprobe: 4 FP = QS 2\n```",
+            " \n```py\nRoutineprobe: 4 FP = QS 2\n```",
         )
 
         sc = SkillCheck(self.author, "!force 13 14 15 @ 10 Sinnesschärfe")
@@ -358,7 +358,7 @@ class TestSkillCheck(TestCase):
             "FW 10                = 10 FP\n"
             "Bestanden mit QS 4\n"
             "```",
-        )
+        )  # fmt: skip
 
         sc = SkillCheck(self.author, "2,3,4@4-2")
         self.assertEqual(sc.data["attributes"], [2, 3, 4])

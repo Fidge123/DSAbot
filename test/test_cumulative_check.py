@@ -57,7 +57,7 @@ class TestCumulativeCheck(TestCase):
             "Runde  5: EEW   8  10   6  Würfel  13  13  13  FW3  -5  -3  -7=-12FP  Nicht bestanden\n\n"
             "Probe fehlgeschlagen nach 5 Runden (10Tage)\n"
             "```",
-        )
+        )  # fmt: skip
 
         mock_randint.return_value = 13
         cc = CumulativeCheck(self.author, "!Sammelprobe 5x2 Tage 12 14 10 @ 5")
@@ -72,7 +72,7 @@ class TestCumulativeCheck(TestCase):
             "Runde  5: EEW  12  14  10  Würfel  13  13  13  FW5  -1      -3= 1FP  QS1\n\n"
             "Probe fehlgeschlagen nach 5 Runden (10Tage)\n"
             "```",
-        )
+        )  # fmt: skip
 
         mock_randint.return_value = 13
         cc = CumulativeCheck(self.author, "!Sammelprobe 6x2 Tage 12 14 10 @ 5")
@@ -88,7 +88,7 @@ class TestCumulativeCheck(TestCase):
             "Runde  6: EEW  12  14  10  Würfel  13  13  13  FW5  -1      -3= 1FP  QS1\n\n"
             "Teilerfolg nach 6 Runden (12Tage)\n"
             "```",
-        )
+        )  # fmt: skip
 
         mock_randint.return_value = 13
         cc = CumulativeCheck(self.author, "!Sammelprobe 5x2 Tage 12 14 10 @ 10")
@@ -103,7 +103,7 @@ class TestCumulativeCheck(TestCase):
             "Runde  5: EEW  12  14  10  Würfel  13  13  13  FW10  -1      -3= 6FP  QS2\n\n"
             "Probe erfolgreich nach 5 Runden (10Tage)\n"
             "```",
-        )
+        )  # fmt: skip
 
         mock_randint.return_value = 13
         cc = CumulativeCheck(self.author, "!Sammelprobe 5x2 Tage 12 14 10 @ 11")
@@ -117,12 +117,10 @@ class TestCumulativeCheck(TestCase):
             "Runde  4: EEW  12  14  10  Würfel  13  13  13  FW11  -1      -3= 7FP  QS3\n\n"
             "Probe erfolgreich nach 4 Runden (8Tage)\n"
             "```",
-        )
+        )  # fmt: skip
 
         mock_randint.return_value = 13
-        cc = CumulativeCheck(
-            self.author, "!Sammelprobe 5x2 Tage 11 13 9 @ 11 + 1 - 2FP"
-        )
+        cc = CumulativeCheck(self.author, "!Sammelprobe 5x2 Tage 11 13 9 @ 11 + 1 - 2FP")
         self.assertEqual(
             str(cc),
             " \n"
@@ -134,7 +132,7 @@ class TestCumulativeCheck(TestCase):
             "Runde  5: EEW  12  14  10  Würfel  13  13  13  FW11  -1      -3= 5FP  QS2\n\n"
             "Probe erfolgreich nach 5 Runden (10Tage)\n"
             "```",
-        )
+        )  # fmt: skip
 
     @patch("random.randint", new_callable=MagicMock())
     def test_end2end_crit(self, mock_randint: MagicMock):
@@ -158,7 +156,7 @@ class TestCumulativeCheck(TestCase):
             "Runde  3: EEW  11  11  11  Würfel   1   1   1  FW5            = 5FP  Kritischer Erfolg! (QS4)\n\n"
             "Probe erfolgreich nach 3 Runden (15KR)\n"
             "```",
-        )
+        )  # fmt: skip
 
     @patch("random.randint", new_callable=MagicMock())
     def test_end2end_botch(self, mock_randint: MagicMock):
@@ -180,4 +178,4 @@ class TestCumulativeCheck(TestCase):
             "Runde  1: EEW  17  16  10  Würfel  20  20  20  FW10  -3  -4 -10=-7FP  Patzer!\n\n"
             "Probe fehlgeschlagen nach 1 Runden (4h)\n"
             "```",
-        )
+        )  # fmt: skip

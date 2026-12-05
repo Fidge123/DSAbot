@@ -1,8 +1,8 @@
 from unittest import TestCase
 from unittest.mock import MagicMock, patch
 
-from bot.checks import SkillCheck, GenericCheck, AttributeCheck
 from bot import check, note
+from bot.checks import AttributeCheck, GenericCheck, SkillCheck
 from test.mocks import MockAuthor, MockMessage
 
 
@@ -22,7 +22,7 @@ class TestCheck(TestCase):
     @patch("random.randint", new_callable=MagicMock())
     def test_fate(self, mock_randint: MagicMock):
         user = MockAuthor("TestUser")
-        note_id = f"schips_{str(user)}"
+        note_id = f"schips_{user!s}"
         note.create_note(note_id, True, 3, user)
 
         mock_randint.return_value = 12
@@ -36,7 +36,7 @@ class TestCheck(TestCase):
             "FW 4      -1  -3  -3 = -3 FP\n"
             "Nicht bestanden\n"
             "```",
-        )
+        )  # fmt: skip
         other_message = MockMessage(MockAuthor("NotTestUser"), "14,14,10@6")
         check.create_response(other_message)
         self.assertNotEqual(user, other_message.author)
@@ -52,7 +52,7 @@ class TestCheck(TestCase):
             "FW 4                 = 4 FP\n"
             "Bestanden mit QS 2\n"
             "```",
-        )
+        )  # fmt: skip
         mock_randint.return_value = 10
         third = check.create_response(MockMessage(user, "schips rkk"))
         self.checkPayload(
@@ -64,7 +64,7 @@ class TestCheck(TestCase):
             "FW 4                 = 4 FP\n"
             "Bestanden mit QS 2\n"
             "```",
-        )
+        )  # fmt: skip
         mock_randint.return_value = 10
         fourth = check.create_response(MockMessage(user, "schips rkk"))
         self.checkPayload(
@@ -76,7 +76,7 @@ class TestCheck(TestCase):
             "FW 4                 = 4 FP\n"
             "Bestanden mit QS 2\n"
             "```",
-        )
+        )  # fmt: skip
         mock_randint.return_value = 10
         fifth = check.create_response(MockMessage(user, "schips rkk"))
         self.checkPayload(fifth, " Keine Schips übrig!")
@@ -102,7 +102,7 @@ class TestCheck(TestCase):
             "FW 12                = 12 FP\n"
             "Bestanden mit QS 4\n"
             "```",
-        )
+        )  # fmt: skip
 
     @patch("random.randint", new_callable=MagicMock())
     def test_retry_repeat(self, mock_randint: MagicMock):
@@ -118,7 +118,7 @@ class TestCheck(TestCase):
             "FW 4      -1  -3  -3 = -3 FP\n"
             "Nicht bestanden\n"
             "```",
-        )
+        )  # fmt: skip
         mock_randint.return_value = 10
         second = check.create_response(MockMessage(user, "repeat"))
         self.checkPayload(
@@ -130,7 +130,7 @@ class TestCheck(TestCase):
             "FW 4          -1  -1 = 2 FP\n"
             "Bestanden mit QS 1\n"
             "```",
-        )
+        )  # fmt: skip
         mock_randint.return_value = 9
         third = check.create_response(MockMessage(user, "retry"))
         self.checkPayload(
@@ -142,7 +142,7 @@ class TestCheck(TestCase):
             "FW 4          -1  -1 = 2 FP\n"
             "Bestanden mit QS 1\n"
             "```",
-        )
+        )  # fmt: skip
 
     def test_find_best(self):
         bad_roll = (0, (4, 12))
@@ -172,7 +172,7 @@ class TestCheck(TestCase):
             "FW 4      -1  -2  -3 = -2 FP\n"
             "Nicht bestanden\n"
             "```",
-        )
+        )  # fmt: skip
 
         mock_randint.return_value = 9
         aptitude = check.create_response(MockMessage(user, "unfähig"))
@@ -185,7 +185,7 @@ class TestCheck(TestCase):
             "FW 4      -1  -2     = 1 FP\n"
             "Bestanden mit QS 1\n"
             "```",
-        )
+        )  # fmt: skip
 
         mock_randint.return_value = 13
         aptitude = check.create_response(MockMessage(user, "incompetent"))
@@ -198,7 +198,7 @@ class TestCheck(TestCase):
             "FW 4      -1  -2  -4 = -3 FP\n"
             "Nicht bestanden\n"
             "```",
-        )
+        )  # fmt: skip
 
     @patch("random.randint", new_callable=MagicMock())
     def test_aptitude(self, mock_randint: MagicMock):
@@ -215,7 +215,7 @@ class TestCheck(TestCase):
             "FW 4      -1  -3  -3 = -3 FP\n"
             "Nicht bestanden\n"
             "```",
-        )
+        )  # fmt: skip
 
         mock_randint.return_value = 2
         aptitude = check.create_response(MockMessage(user, "begabung 2"))
@@ -228,4 +228,9 @@ class TestCheck(TestCase):
             "FW 4      -1      -3 = 0 FP\n"
             "Bestanden mit QS 1\n"
             "```",
-        )
+        )  # fmt: skip
+
+    def test_schip_split(self):
+        self.assertEqual(check.schip_split("rkr"), [True, False, True])
+        # case-insensitive, and every occurrence is replaced (not just the first two)
+        self.assertEqual(check.schip_split("Reroll KEEP reroll reroll"), [True, False, True, True])

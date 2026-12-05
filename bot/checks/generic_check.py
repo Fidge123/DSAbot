@@ -1,12 +1,12 @@
 import re
-from typing import Any
+from typing import Any, ClassVar
 
 from discord import Member
 
+from bot.checks.attributes import Attributes
+from bot.checks.check_roll import CheckRolls
 from bot.stats import save_check
 from bot.string_math import calc
-from bot.checks.check_roll import CheckRolls
-from bot.checks.attributes import Attributes
 
 
 class GenericCheck:
@@ -17,12 +17,10 @@ class GenericCheck:
             (?P<modifier>(\ *[\+\-]\ *[0-9]+)*) # A modifier
             (\ (?P<comment>.*?))?$              # Anything else is lazy-matched as a comment
         """,
-        re.VERBOSE | re.I,
+        re.VERBOSE | re.IGNORECASE,
     )
-    transform: dict[str, Any] = {
-        "attributes": lambda x: Attributes(
-            [int(attr) for attr in re.split(r"[, ]+", x.strip(", "))]
-        ),
+    transform: ClassVar[dict[str, Any]] = {
+        "attributes": lambda x: Attributes([int(attr) for attr in re.split(r"[, ]+", x.strip(", "))]),
         "modifier": lambda x: int(calc(x or "0")[0]),
         "comment": lambda x: (x or "").strip(),
     }
@@ -33,9 +31,7 @@ class GenericCheck:
         return any(int(eav) <= 0 for eav in self.data["EAV"])
 
     def recalculate(self) -> None:
-        self.data["EAV"] = Attributes(
-            [attr + self.data["modifier"] for attr in self.data["attributes"]]
-        )
+        self.data["EAV"] = Attributes([attr + self.data["modifier"] for attr in self.data["attributes"]])
         self.data["rolls"] = CheckRolls(len(self.data["attributes"]))
 
     def __init__(self, author: Member, message: str):
@@ -61,7 +57,7 @@ class GenericCheck:
         )
 
     def _get_result(self) -> str:
-        rolls: type[CheckRolls] = self.data["rolls"]
+        rolls: CheckRolls = self.data["rolls"]
         if rolls.critical_success:
             return "Kritischer Erfolg!"
         if rolls.botch:

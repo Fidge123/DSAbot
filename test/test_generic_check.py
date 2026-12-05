@@ -161,7 +161,7 @@ class TestGenericCheck(TestCase):
             "Würfel:   9   9   9\n"
             "Bestanden\n"
             "```",
-        )
+        )  # fmt: skip
 
     @patch("random.randint", new_callable=MagicMock())
     def test_end2end_impossible(self, mock_randint: MagicMock):
@@ -200,7 +200,7 @@ class TestGenericCheck(TestCase):
             "Würfel:   1   1   1\n"
             "Kritischer Erfolg!\n"
             "```",
-        )
+        )  # fmt: skip
 
     @patch("random.randint", new_callable=MagicMock())
     def test_end2end_botch(self, mock_randint: MagicMock):
@@ -222,4 +222,4 @@ class TestGenericCheck(TestCase):
             "Würfel:  20  20  20\n"
             "Patzer!\n"
             "```",
-        )
+        )  # fmt: skip

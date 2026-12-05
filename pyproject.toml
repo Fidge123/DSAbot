@@ -1,0 +1,30 @@
+[project]
+name = "dsabot"
+version = "0.1.0"
+requires-python = ">=3.14"
+dependencies = [
+    "discord.py>=2.7.1",
+    "pyparsing>=3.3.3",
+    "requests>=2.34.2",
+    "beautifulsoup4>=4.15.0",
+    "lxml>=6.2.1",
+    "rapidfuzz>=3.14.7",
+    "psycopg2-binary>=2.9.13",
+    # 0.7.20 is the first release whose query translator works on Python 3.14
+    "pony>=0.7.20",
+    "minify-html>=0.18.1",
+]
+
+[dependency-groups]
+dev = [
+    "coverage>=7.18.0",
+    "pre-commit>=4.7.0",
+    "ruff>=0.17.6",
+    "ty>=1.2.0",
+]
+
+[tool.ruff]
+line-length = 127
+# Unlike black, `ruff format` joins implicitly concatenated strings that fit on one line,
+# and there is no setting to turn that off. Expected multi-line messages in the tests are
+# written one message line per source line; their statements end in `# fmt: skip` to keep it.

@@ -1,8 +1,8 @@
 import re
-from typing import List
+from typing import Any, ClassVar
 
-from bot.string_math import calc
 from bot.checks.generic_check import GenericCheck
+from bot.string_math import calc
 
 
 class SkillCheck(GenericCheck):
@@ -16,9 +16,9 @@ class SkillCheck(GenericCheck):
             (?P<modifierFP>(\ *[\+\-]\ *[0-9]+FP)*) # FP modifier
             (\ (?P<comment>.*?))?$                  # Anything else is lazy-matched as a comment
         """,
-        re.VERBOSE | re.I,
+        re.VERBOSE | re.IGNORECASE,
     )
-    transform = {
+    transform: ClassVar[dict[str, Any]] = {
         **GenericCheck.transform,
         "SR": int,
         "modifierFP": lambda x: int(calc(x.replace("FP", "") or "0")[0]),
@@ -28,11 +28,8 @@ class SkillCheck(GenericCheck):
     _routine = " {comment}\n```py\nRoutineprobe: {SP} FP = QS {QL}\n```"
 
     @property
-    def diffs(self) -> List[int]:
-        return [
-            min([eav - roll, 0])
-            for eav, roll in zip(self.data["EAV"], self.data["rolls"])
-        ]
+    def diffs(self) -> list[int]:
+        return [min([eav - roll, 0]) for eav, roll in zip(self.data["EAV"], self.data["rolls"])]
 
     @property
     def skill_points(self) -> int:
@@ -40,7 +37,7 @@ class SkillCheck(GenericCheck):
 
     @property
     def routine(self) -> bool:
-        attr_ge_13 = all([attr >= 13 for attr in self.data["attributes"]])
+        attr_ge_13 = all(attr >= 13 for attr in self.data["attributes"])
         sr_ge_10 = self.data["SR"] >= 10 + 3 * -self.data["modifier"]
         return attr_ge_13 and sr_ge_10
 
@@ -51,11 +48,7 @@ class SkillCheck(GenericCheck):
         return min([max([skill_points - 1, 0]) // 3 + 1, 6])
 
     def __str__(self) -> str:
-        if (
-            self.routine
-            and not getattr(self, "_force", False)
-            and not self.data["force"]
-        ):
+        if self.routine and not getattr(self, "_force", False) and not self.data["force"]:
             self._force = False
             sp = self.data["SR"] - self.data["SR"] // 2  # Rounds up
             return self._routine.format(**self.data, SP=sp, QL=self.ql(sp))
@@ -79,6 +72,6 @@ class SkillCheck(GenericCheck):
         if self.skill_points >= 0 and self.data["rolls"].botch:
             return "Patzer! - Automatisch nicht bestanden"
         if self.skill_points >= 0 and self.data["rolls"].critical_success:
-            return "Kritischer Erfolg! (QS {})".format(self.ql(self.skill_points))
+            return f"Kritischer Erfolg! (QS {self.ql(self.skill_points)})"
         else:
-            return "Bestanden mit QS {}".format(self.ql(self.skill_points))
+            return f"Bestanden mit QS {self.ql(self.skill_points)}"

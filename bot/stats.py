@@ -1,16 +1,15 @@
 import re
+from collections import Counter
 from datetime import datetime
 
-from typing import Optional
-
-from pony import orm
 from discord import Member, Message
+from pony import orm
 
-from bot.persistence import db
+from bot.persistence import db, utcnow
 from bot.response import Response
 
 
-class Statistic(db.Entity):
+class Statistic(db.Entity):  # ty: ignore[unsupported-base]
     id = orm.PrimaryKey(int, auto=True)
     user = orm.Required(str)
     roll_type = orm.Required(str)
@@ -32,10 +31,9 @@ def save_check(
     delete_rows = rowcount - limit
 
     if delete_rows > 0:
-        oldest = Statistic.select().order_by(lambda s: s.id)[:1][0]
-        Statistic.select(lambda s: s.id <= oldest.id + delete_rows + 100).delete(
-            bulk=True
-        )
+        oldest = Statistic.select().order_by(Statistic.id).first()
+        threshold = oldest.id + delete_rows + 100
+        Statistic.select(lambda s: s.id <= threshold).delete(bulk=True)
 
     return Statistic(
         user=str(user),
@@ -43,27 +41,24 @@ def save_check(
         rolls=rolls,
         sides=sides,
         server=str(user.guild.id),
-        created_at=datetime.utcnow(),
+        created_at=utcnow(),
     )
 
 
 @orm.db_session
 def statistics_to_str(server: str) -> str:
-    sides = orm.select(s.sides for s in Statistic)
+    counts: dict[int, Counter[int]] = {}
+    for check in Statistic.select(server=str(server)):
+        counts.setdefault(check.sides, Counter()).update(check.rolls)
 
-    if len(sides) == 0:
+    if not counts:
         raise RuntimeError
 
     results = []
-
-    for side in sides:
-        checks = Statistic.select(lambda n: n.server == str(server) and n.sides == side)
-        rolls = [roll for c in checks for roll in c.rolls]
+    for side, counter in sorted(counts.items()):
         result_string = f"W{side}:\n"
-
-        for i in range(side):
-            count = len([roll for roll in rolls if roll == i + 1])
-            result_string += f"{i+1:2} -> {count}\n"
+        for i in range(1, side + 1):
+            result_string += f"{i:2} -> {counter[i]}\n"
         results.append(result_string)
     return "\n\n".join(results)
 
@@ -75,12 +70,13 @@ def get_statistics(user: Member) -> str:
         return " Keine Würfelergebnisse gespeichert."
 
 
-def create_response(m: Message) -> Optional[Response]:
-    send = m.channel.send
-    mention = m.author.mention
+def create_response(m: Message) -> Response | None:
+    author = m.author
+    if not isinstance(author, Member):
+        return None
 
-    get_match = re.search(r"^(stats)$", m.content, re.I)
+    get_match = re.search(r"^(stats)$", m.content, re.IGNORECASE)
     if get_match:
-        return Response(send, mention + get_statistics(m.author))
+        return Response(m.channel.send, author.mention + get_statistics(author))
 
     return None
