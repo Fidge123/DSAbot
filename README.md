@@ -491,6 +491,9 @@ You can generate a hit zone by using
 If you don't have a token, [create a new app](https://discord.com/developers/applications) and activate the bot account for that app.
 Use the token from the "Bot" section (NOT the client secret).
 
+In the same "Bot" section, enable the **Message Content Intent** under _Privileged Gateway Intents_.
+Without it the bot receives empty messages and won't react to any command.
+
 Once you have a token, copy `mise.local.toml.example` to `mise.local.toml` (it is git-ignored) and add your token there.
 
 ```toml
@@ -519,7 +522,8 @@ Afterwards copy the URL from the **SCOPES** section (e.g. `https://discord.com/a
 Now you can add the bot to your server if you have the correct server permissions.
 
 To interact with the bot, make sure it has permissions to read in the relevant channel, the script is running (see below) and you write `SUMMON`.
-If everything works, the bot will respond with `I am listening for rolls here`.
+If everything works, the bot will respond with `I'm listening for rolls here!`.
+The bot only works in server channels; direct messages are ignored.
 
 ## How to set up the development environment
 
@@ -554,6 +558,10 @@ $ mise run lint       # ruff lint and format check (as in CI)
 $ mise run fix        # apply ruff fixes and formatting
 $ mise run typecheck  # type check with ty
 ```
+
+The tests always run against a temporary in-memory SQLite database, even if `DATABASE_URL` is set.
+To run them without mise, keep the top-level directory so the test setup in `test/__init__.py` runs first:
+`uv run python -m unittest discover --start-directory test --top-level-directory .`
 
 ## Create local copy of regelwiki
 

@@ -3,16 +3,16 @@ import random
 from typing import Any, ClassVar
 
 from pyparsing import (
+    OpAssoc,
     ParserElement,
-    infixNotation,
-    oneOf,
-    opAssoc,
+    infix_notation,
+    one_of,
 )
 from pyparsing import (
     pyparsing_common as ppc,
 )
 
-ParserElement.enablePackrat()
+ParserElement.enable_packrat()
 
 
 def dice_roll(amount: int, sides: int, rolls: list[Any]) -> tuple[int, list[Any]]:
@@ -86,17 +86,17 @@ class EvalInfixOp(EvalBase):
         return res, rolls
 
 
-grammar = infixNotation(
-    ppc.integer.setParseAction(EvalConstant),
+grammar = infix_notation(
+    ppc.integer.set_parse_action(EvalConstant),
     [
-        (oneOf("d w D W"), 1, opAssoc.RIGHT, EvalDieOp),
-        (oneOf("+ -"), 1, opAssoc.RIGHT, EvalSignOp),
-        (oneOf("d w D W"), 2, opAssoc.LEFT, EvalDiceOp),
-        (oneOf("* /"), 2, opAssoc.LEFT, EvalInfixOp),
-        (oneOf("+ -"), 2, opAssoc.LEFT, EvalInfixOp),
+        (one_of("d w D W"), 1, OpAssoc.RIGHT, EvalDieOp),
+        (one_of("+ -"), 1, OpAssoc.RIGHT, EvalSignOp),
+        (one_of("d w D W"), 2, OpAssoc.LEFT, EvalDiceOp),
+        (one_of("* /"), 2, OpAssoc.LEFT, EvalInfixOp),
+        (one_of("+ -"), 2, OpAssoc.LEFT, EvalInfixOp),
     ],
 )
 
 
 def calc(math_string: str) -> tuple[float, list[Any]]:
-    return grammar.parseString(math_string)[0].eval([])
+    return grammar.parse_string(math_string)[0].eval([])

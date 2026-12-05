@@ -1,8 +1,7 @@
 from unittest import TestCase
 
-from mocks import MockAuthor
-
 from bot import stats
+from test.mocks import MockAuthor
 
 
 class TestDiceRoll(TestCase):

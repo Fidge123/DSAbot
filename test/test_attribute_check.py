@@ -1,7 +1,6 @@
 from unittest import TestCase
 from unittest.mock import MagicMock, patch
 
-from bot import persistence
 from bot.checks import AttributeCheck
 from test.mocks import MockAuthor
 
@@ -10,9 +9,6 @@ class TestAttributeCheck(TestCase):
     @classmethod
     def setUpClass(self) -> None:
         self.author = MockAuthor("TestUser")
-
-        # This needs to be executed before the first test
-        persistence.on_ready()
 
     def test_parse(self):
         self.assertIsNotNone(AttributeCheck(self.author, "13"))

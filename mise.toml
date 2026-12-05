@@ -31,7 +31,7 @@ run = "uv run python -m bot"
 [tasks.test]
 description = "Run the unit tests with coverage"
 run = [
-  "uv run coverage run --source . -m unittest discover --verbose test",
+  "uv run coverage run --source . -m unittest discover --verbose --start-directory test --top-level-directory .",
   "uv run coverage report -m -i --fail-under=80 --skip-covered --skip-empty",
 ]
 

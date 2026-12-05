@@ -69,16 +69,23 @@ def filter_hits(hits: list[Any]) -> list[Any]:
 def create_response(message: Message) -> Response | None:
     match = re.search(r"^wiki\ (?P<search>.*)$", message.content, re.IGNORECASE)
     if match:
+        if not DB_URL:
+            return Response(message.channel.send, message.author.mention + " Die Wiki-Suche ist nicht eingerichtet.")
         search_term = match.group("search")
+        try:
+            hits = find(search_term)
+            body_hits = find(search_term, True) if not hits or hits[0]["score"] < 60 else []
+        except psycopg2.Error:
+            return Response(message.channel.send, message.author.mention + " Die Wiki-Suche ist gerade nicht erreichbar.")
         matches = sorted(
-            sorted(filter_hits(find(search_term)), key=lambda m: len(m["title"])),
+            sorted(filter_hits(hits), key=lambda m: len(m["title"])),
             key=lambda m: m["score"],
             reverse=True,
         )
         response = Response()
 
-        if matches[0]["score"] < 60:
-            bm = find(search_term, True)
+        if body_hits:
+            bm = body_hits
             matches = sorted(
                 matches + bm,
                 key=lambda h: h["score"] * (6 if h in bm else 1),
