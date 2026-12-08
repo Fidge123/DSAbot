@@ -22,6 +22,8 @@ WORKDIR /app
 COPY --from=build /app/.venv /app/.venv
 COPY bot ./bot
 COPY regelwiki ./regelwiki
+# A read-only root file system keeps Python from writing bytecode at run time.
+RUN python -m compileall -q bot regelwiki
 # Without DATABASE_URL the bot falls back to SQLite in /data.
 ENV PATH=/app/.venv/bin:$PATH \
     PYTHONUNBUFFERED=1 \
