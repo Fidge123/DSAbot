@@ -27,4 +27,7 @@ ENV PATH=/app/.venv/bin:$PATH \
     PYTHONUNBUFFERED=1 \
     SQLITE_PATH=/data/persistence.db
 USER dsabot
+# Healthy while connected to Discord (bot/health.py).
+HEALTHCHECK --interval=30s --timeout=10s --start-period=2m --start-interval=5s --retries=3 \
+    CMD ["python", "-m", "bot.health"]
 CMD ["python", "-m", "bot"]
