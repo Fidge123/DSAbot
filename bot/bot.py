@@ -3,7 +3,7 @@ import random
 
 import discord
 
-from bot import channel, check, dice_roll, hit_zone, note, persistence, stats, wiki
+from bot import channel, check, dice_roll, health, hit_zone, note, persistence, stats, wiki
 
 TOKEN = os.getenv("DISCORD_TOKEN")
 intents = discord.Intents.default()
@@ -15,7 +15,19 @@ random.seed()
 @client.event
 async def on_ready() -> None:
     persistence.on_ready()
+    health.set_connected(True)
+    health.start_heartbeat()
     print(f"{client.user} has connected to Discord!")
+
+
+@client.event
+async def on_resumed() -> None:
+    health.set_connected(True)
+
+
+@client.event
+async def on_disconnect() -> None:
+    health.set_connected(False)
 
 
 @client.event
@@ -56,4 +68,6 @@ async def on_message(message: discord.Message) -> None:
 def run() -> None:
     if not TOKEN:
         raise SystemExit("DISCORD_TOKEN is not set, see README.md")
+    # A restarted container keeps /tmp, so a file from before the restart could pass the check.
+    health.set_connected(False)
     client.run(TOKEN)

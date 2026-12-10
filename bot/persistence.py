@@ -18,5 +18,7 @@ def utcnow() -> datetime:
 
 
 def on_ready():
-    db.generate_mapping(create_tables=True)
+    # Discord sends READY again after a new session, but the mapping can only be generated once.
+    if db.schema is None:
+        db.generate_mapping(create_tables=True)
     # orm.set_sql_debug(True)

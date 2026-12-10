@@ -563,6 +563,18 @@ The tests always run against a temporary in-memory SQLite database, even if `DAT
 To run them without mise, keep the top-level directory so the test setup in `test/__init__.py` runs first:
 `uv run python -m unittest discover --start-directory test --top-level-directory .`
 
+## Docker image
+
+Every push to `master` builds the image `ghcr.io/fidge123/dsabot:1.<run number>` (`.github/workflows/image.yml`) and attests its provenance.
+The container reads `DISCORD_TOKEN` and `DATABASE_URL` from its environment.
+Without `DATABASE_URL` it uses SQLite at `/data/persistence.db`.
+The container reports healthy while the bot is connected to Discord (`bot/health.py`).
+
+```sh-session
+$ docker build -t dsabot .
+$ docker run --rm -e DISCORD_TOKEN=... -e DATABASE_URL=... dsabot
+```
+
 ## Create local copy of regelwiki
 
 Add the postgres URL to `mise.local.toml`.
