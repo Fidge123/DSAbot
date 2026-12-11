@@ -49,4 +49,4 @@ jobs:
     steps:
       - env:
           GH_TOKEN: ${{ secrets.NIX_DISPATCH_TOKEN }}
-        run: gh workflow run app-image.yml --repo Fidge123/nix -f app=dsabot
+        run: gh workflow run app-image.yml --repo Fidge123/nix --ref main -f app=dsabot
