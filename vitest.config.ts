@@ -9,6 +9,8 @@ export default defineConfig({
     coverage: {
       provider: "v8",
       include: ["{packages,apps}/*/src/**"],
+      // Entry points that only wire things up; the e2e workflow runs them against Discord.
+      exclude: ["apps/dsabot/src/main.ts", "apps/dsabot/src/healthcheck.ts"],
       thresholds: { lines: 80, "packages/rules/src/**": { lines: 90 } },
     },
   },

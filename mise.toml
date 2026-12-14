@@ -73,3 +73,12 @@ run = "pnpm exec tsc"
 [tasks.fixtures]
 description = "Record the Python bot's answers into test/fixtures/parity.json"
 run = "uv run python -m test.fixtures.record"
+
+[tasks."start:ts"]
+description = "Run the TypeScript bot (needs DISCORD_TOKEN and DATABASE_URL)"
+run = "node apps/dsabot/src/main.ts"
+
+[tasks."build:ts"]
+description = "Bundle the TypeScript bot into apps/dsabot/dist"
+dir = "apps/dsabot"
+run = "pnpm exec tsdown"

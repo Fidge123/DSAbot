@@ -18,9 +18,9 @@ updates:
       npm-dependencies:
         patterns: ["*"]
 
-  # Base images in the Dockerfile
+  # Base images in the Dockerfiles
   - package-ecosystem: docker
-    directory: /
+    directories: [/, /apps/dsabot]
     schedule:
       interval: weekly
     groups:

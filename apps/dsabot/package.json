@@ -4,6 +4,10 @@
   "type": "module",
   "dependencies": {
     "@dsabot/db": "workspace:*",
-    "@dsabot/rules": "workspace:*"
+    "@dsabot/rules": "workspace:*",
+    "discord.js": "^14.28.1"
+  },
+  "devDependencies": {
+    "tsdown": "^0.23.10"
   }
 }

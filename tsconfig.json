@@ -21,6 +21,7 @@
   "include": [
     "packages/*/src",
     "packages/*/*.config.ts",
+    "apps/*/*.config.ts",
     "packages/*/test",
     "apps/*/src",
     "apps/*/test",

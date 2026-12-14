@@ -575,6 +575,27 @@ $ docker build -t dsabot .
 $ docker run --rm -e DISCORD_TOKEN=... -e DATABASE_URL=... dsabot
 ```
 
+## TypeScript port
+
+The bot is being ported to TypeScript (Fidge123/DSAbot#106); until the switch, production runs the Python bot.
+The workspace has the rules in `packages/rules`, the database in `packages/db` and the bot in `apps/dsabot`.
+It needs PostgreSQL; the migrations in `packages/db/drizzle` run on start and leave an existing database alone.
+
+```sh-session
+$ mise run start:ts      # run the TypeScript bot
+$ mise run test:ts       # Vitest with coverage; the database tests need Docker
+$ mise run lint:ts       # Biome (as in CI)
+$ mise run typecheck:ts  # tsc
+$ mise run fixtures      # record the Python bot's answers for the parity tests
+```
+
+Its image is built from the repository root and needs `DATABASE_URL`:
+
+```sh-session
+$ docker build -f apps/dsabot/Dockerfile -t dsabot-ts .
+$ docker run --rm --read-only --tmpfs /tmp -e DISCORD_TOKEN=... -e DATABASE_URL=... dsabot-ts
+```
+
 ## Create local copy of regelwiki
 
 Add the postgres URL to `mise.local.toml`.

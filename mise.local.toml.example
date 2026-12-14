@@ -5,6 +5,6 @@
 # Bot token from https://discord.com/developers/applications
 DISCORD_TOKEN = "your-discord-bot-token"
 
-# Optional: PostgreSQL connection. Without it the bot uses a local SQLite
-# file (persistence.db) and the wiki lookup is unavailable.
+# PostgreSQL connection. Optional for the Python bot, which falls back to a local
+# SQLite file (persistence.db) without the wiki lookup; the TypeScript bot needs it.
 # DATABASE_URL = "postgres://user:password@localhost:5432/dsabot"
