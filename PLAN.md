@@ -78,7 +78,8 @@ Phases 0 to 7 are the current scope; E1 to E4 are the extended scope and only st
 
 - **Bun:** faster installs, but discord.js, distroless images and Dependabot are less proven on it, and the speed does not matter at this size.
 - **SvelteKit or Next.js:** both want their own server process, which conflicts with one process for bot, API and frontend.
-- **Kysely:** more SQL control than Drizzle, but migrations are written by hand; Drizzle's generated migrations matter once characters change shape.
+- **Kysely:** more SQL control than Drizzle, but migrations and their types are maintained by hand; Drizzle's one TypeScript schema and generated migrations matter once characters change shape.
+  Better Auth depends on Kysely internally, which does not change this: the app uses Better Auth's Drizzle adapter.
 - **ESLint with typescript-eslint:** depends on the TypeScript JS API, which TS 7 changed; Biome does not.
 - **Separate images for bot and web:** `app-image.yml` accepts one `ghcr.io/fidge123/` image per stack, and `just attested` finds the repository by the image name.
 
@@ -339,7 +340,8 @@ The current scope needs three runtime dependencies, where the Python bot has nin
 
 - **Silent parity breaks:** regular expressions and number handling differ between Python and JavaScript without errors; Phase 1's fixtures are the safeguard.
 - **Pony's table names:** unknown until Phase 3 introspects a dump; the schema must match them exactly.
-- **Drizzle 1.0:** Drizzle is still 0.x, and its 1.0 changes the API; expect one migration of the `db` package.
+- **Drizzle 1.0:** 1.0 has been a release candidate since April 2026 (rc.6 in November) and changes the API.
+  Phase 3 starts on 1.0 if it is stable by then; otherwise on 0.45, with one migration of the `db` package later.
 - **Dependabot and pnpm 12:** Dependabot has lagged behind new pnpm lockfile formats before; check its first run in Phase 0.
 - **TS 7 tooling:** tools that rely on the TypeScript JS API may not support 7 yet; Biome, tsdown, Vite and Vitest do not depend on it for type checking.
 - **Rules data licensing:** decides whether E2 can ship rules text and numbers publicly.
