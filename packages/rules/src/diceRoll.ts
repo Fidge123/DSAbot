@@ -2,7 +2,7 @@ import { calc, isCalcError, type Rolls } from "./math.ts";
 import { int, strip } from "./py.ts";
 import type { Rng } from "./rng.ts";
 
-const DICE_ROLL = /^!? ?(?<calc>[0-9+\-*/()dw ]+) ?(?<comment>[^\n]*?)(?=\n?$)/iu;
+const DICE_ROLL = /^!? ?(?=(?<calc>[0-9+\-*/()dw ]+))\k<calc>(?<comment>[^\n]*)\n?$/iu;
 
 export function diceRoll(message: string, rng: Rng): { text: string; rolls: Rolls } | null {
   const match = DICE_ROLL.exec(message);
