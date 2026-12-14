@@ -41,7 +41,7 @@ class FakeChannel {
     if (this.answer) {
       const reply = await this.dispatcher.handle({
         content,
-        author: { id: DRIVER, tag: "driver", mention: `<@${DRIVER}>`, isMember: true },
+        author: { id: DRIVER, tag: "Phex Testing Runner#3592", mention: `<@${DRIVER}>`, isMember: true },
         channelId: "4711",
         serverId: "1",
         fromSelf: false,

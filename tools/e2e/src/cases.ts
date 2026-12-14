@@ -94,7 +94,10 @@ export const CASES: Case[] = [
   {
     name: "notes, after the Schips above",
     steps: [
-      { send: "notes", expect: [String.raw`({m}\n${FENCE}schips_\S+ +\d+ +-- [^\n]+${FENCE}|{m} Es gibt keine Notizen\.)`] },
+      {
+        send: "notes",
+        expect: [String.raw`({m}\n${FENCE}schips_[^\n]+? +\d+ +-- [^\n]+${FENCE}|{m} Es gibt keine Notizen\.)`],
+      },
       { send: "note:e2e_lep->30", expect: ["{m} e2e_lep ist jetzt 30\\."] },
       { send: "notes", expect: [String.raw`{m}\n${FENCE}[\s\S]*e2e_lep +30 +-- [\s\S]+${FENCE}`] },
       { send: "delete note e2e_lep", expect: ["{m} e2e_lep war 30 und wurde nun gelöscht\\."] },
