@@ -69,3 +69,7 @@ run = "pnpm exec biome check --write ."
 [tasks."typecheck:ts"]
 description = "Type-check the TypeScript workspace"
 run = "pnpm exec tsc"
+
+[tasks.fixtures]
+description = "Record the Python bot's answers into test/fixtures/parity.json"
+run = "uv run python -m test.fixtures.record"
