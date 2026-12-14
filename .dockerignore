@@ -1,6 +1,12 @@
 *
-!pyproject.toml
-!uv.lock
-!bot/
-!regelwiki/
-**/__pycache__
+!package.json
+!pnpm-lock.yaml
+!pnpm-workspace.yaml
+!tsconfig.json
+!packages/
+!apps/dsabot/
+**/node_modules
+**/dist
+**/coverage
+packages/*/test
+apps/*/test

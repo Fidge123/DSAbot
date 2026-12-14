@@ -1,14 +1,5 @@
 version: 2
 updates:
-  # Python dependencies from pyproject.toml / uv.lock
-  - package-ecosystem: uv
-    directory: /
-    schedule:
-      interval: weekly
-    groups:
-      python-dependencies:
-        patterns: ["*"]
-
   # TypeScript dependencies from package.json / pnpm-lock.yaml
   - package-ecosystem: npm
     directory: /
@@ -18,9 +9,9 @@ updates:
       npm-dependencies:
         patterns: ["*"]
 
-  # Base images in the Dockerfiles
+  # Base images in the Dockerfile
   - package-ecosystem: docker
-    directories: [/, /apps/dsabot]
+    directory: /
     schedule:
       interval: weekly
     groups:

@@ -1,88 +1,44 @@
 # Development environment for DSAbot.
 #
-# mise provides the tools (Python, uv) in the pinned versions and the environment.
-# Python packages are managed by uv only (pyproject.toml / uv.lock),
-# TypeScript packages by pnpm (package.json / pnpm-lock.yaml).
+# mise provides Node.js and pnpm in the pinned versions; pnpm manages the packages (package.json / pnpm-lock.yaml).
 #
-#   mise install       # installs the tools, then runs `uv sync` and `pnpm install` (see [hooks])
+#   mise install       # installs the tools, then runs `pnpm install` (see [hooks])
 #   mise run test      # see `mise tasks` for everything else
 #
 # Secrets go into the git-ignored mise.local.toml; copy mise.local.toml.example.
 
 [tools]
-python = "3.14"
-uv = "0.13"
 node = "26"
 pnpm = "12"
 
-[settings]
-# Activate uv's .venv whenever mise is active in this directory.
-python.uv_venv_auto = "source"
-
-[env]
-# mise owns the interpreter: make uv use it instead of downloading its own.
-UV_PYTHON_PREFERENCE = "only-system"
-UV_PYTHON_DOWNLOADS = "never"
-
 [hooks]
-postinstall = ["uv sync --group dev", "pnpm install"]
+postinstall = "pnpm install"
 
 [tasks.start]
-description = "Run the bot (needs DISCORD_TOKEN)"
-run = "uv run python -m bot"
+description = "Run the bot (needs DISCORD_TOKEN and DATABASE_URL)"
+run = "node apps/dsabot/src/main.ts"
 
 [tasks.test]
-description = "Run the unit tests with coverage"
-run = [
-  "uv run coverage run --source . -m unittest discover --verbose --start-directory test --top-level-directory .",
-  "uv run coverage report -m -i --fail-under=80 --skip-covered --skip-empty",
-]
+description = "Run the tests with coverage (the database tests need Docker)"
+run = "pnpm exec vitest run --coverage"
 
 [tasks.lint]
-description = "Check linting and formatting with ruff"
-run = ["uv run ruff check .", "uv run ruff format --check ."]
+description = "Check linting and formatting with Biome"
+run = "pnpm exec biome ci ."
 
 [tasks.fix]
 description = "Auto-fix lint findings and format the code"
-run = ["uv run ruff check --fix .", "uv run ruff format ."]
-
-[tasks.typecheck]
-description = "Type-check the bot with ty"
-run = "uv run ty check bot"
-
-[tasks.wiki]
-description = "Create a local copy of the regelwiki links"
-run = "uv run python regelwiki/wiki_links.py"
-
-[tasks."test:ts"]
-description = "Run the TypeScript tests with coverage (the database tests need Docker)"
-run = "pnpm exec vitest run --coverage"
-
-[tasks."lint:ts"]
-description = "Check linting and formatting of the TypeScript code with Biome"
-run = "pnpm exec biome ci ."
-
-[tasks."fix:ts"]
-description = "Auto-fix lint findings and format the TypeScript code"
 run = "pnpm exec biome check --write ."
 
-[tasks."typecheck:ts"]
-description = "Type-check the TypeScript workspace"
+[tasks.typecheck]
+description = "Type-check the workspace"
 run = "pnpm exec tsc"
 
-[tasks.fixtures]
-description = "Record the Python bot's answers into test/fixtures/parity.json"
-run = "uv run python -m test.fixtures.record"
-
-[tasks."start:ts"]
-description = "Run the TypeScript bot (needs DISCORD_TOKEN and DATABASE_URL)"
-run = "node apps/dsabot/src/main.ts"
-
-[tasks."build:ts"]
-description = "Bundle the TypeScript bot into apps/dsabot/dist"
+[tasks.build]
+description = "Bundle the bot into apps/dsabot/dist"
 dir = "apps/dsabot"
 run = "pnpm exec tsdown"
 
-[tasks."wiki:ts"]
-description = "Update the local copy of the regelwiki with the TypeScript scraper (needs DATABASE_URL)"
+[tasks.wiki]
+description = "Update the local copy of the regelwiki (needs DATABASE_URL)"
 run = "node tools/regelwiki/src/main.ts"

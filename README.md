@@ -499,10 +499,12 @@ Once you have a token, copy `mise.local.toml.example` to `mise.local.toml` (it i
 ```toml
 [env]
 DISCORD_TOKEN = "<YOUR TOKEN HERE>"
+DATABASE_URL = "postgres://localhost/dsabot"
 ```
 
-mise exports it whenever it is active in the project (see below).
-`uv` does not read `.env` files, so a `.env` from older setups is no longer picked up.
+The bot needs PostgreSQL; it creates its tables and the `pg_trgm` extension on start.
+
+mise exports it whenever it is active in the project (see below); a `.env` file is not read.
 
 ## How to add the bot to your discord server
 
@@ -527,8 +529,8 @@ The bot only works in server channels; direct messages are ignored.
 
 ## How to set up the development environment
 
-The project uses [mise](https://mise.jdx.dev/) to provide the right tool versions (Python, `uv`) and environment variables,
-and [`uv`](https://docs.astral.sh/uv/) to manage the Python dependencies (`pyproject.toml` / `uv.lock`).
+The bot is written in TypeScript and runs on Node.js.
+The project uses [mise](https://mise.jdx.dev/) to provide Node.js and pnpm in the pinned versions and the environment variables.
 If you don't have mise yet, follow the [installation instructions](https://mise.jdx.dev/getting-started.html)
 and [activate it in your shell](https://mise.jdx.dev/getting-started.html#activate-mise).
 
@@ -537,15 +539,16 @@ $ mise trust
 $ mise install
 ```
 
-`mise install` installs Python and `uv` in the versions pinned in `mise.toml` and then runs `uv sync --group dev`.
-While mise is active in the project, the `.venv` created by `uv` is activated as well.
-Optionally enable the `pre-commit` hooks:
+`mise install` installs the tools pinned in `mise.toml` and then runs `pnpm install`.
+Dependencies are added or updated with pnpm, e.g. `pnpm --filter @dsabot/app add <package>` or `pnpm update`.
 
-```sh-session
-$ uv run pre-commit install
-```
+The workspace has these packages:
 
-Dependencies are added or updated with `uv`, e.g. `uv add <package>` or `uv lock --upgrade`.
+- `packages/rules`: dice, checks and the texts of the answers, without Discord or a database
+- `packages/db`: the PostgreSQL schema, its migrations in `packages/db/drizzle`, and the store
+- `apps/dsabot`: the Discord bot
+- `tools/regelwiki`: the scraper for the local copy of the regelwiki
+- `tools/e2e`: the driver of the end-to-end test in Discord (`.github/workflows/e2e.yml`)
 
 ## Run the bot and other tasks
 
@@ -553,64 +556,33 @@ Common commands are defined as mise tasks (`mise tasks` lists them all):
 
 ```sh-session
 $ mise run start      # run the bot
-$ mise run test       # unit tests and coverage report
-$ mise run lint       # ruff lint and format check (as in CI)
-$ mise run fix        # apply ruff fixes and formatting
-$ mise run typecheck  # type check with ty
+$ mise run test       # Vitest with coverage; the database tests need Docker
+$ mise run lint       # Biome lint and format check (as in CI)
+$ mise run fix        # apply Biome fixes and formatting
+$ mise run typecheck  # tsc
 ```
 
-The tests always run against a temporary in-memory SQLite database, even if `DATABASE_URL` is set.
-To run them without mise, keep the top-level directory so the test setup in `test/__init__.py` runs first:
-`uv run python -m unittest discover --start-directory test --top-level-directory .`
+`test/fixtures/parity.json` holds the answers of the former Python bot to scripted dice; the tests replay them.
 
 ## Docker image
 
 Every push to `master` builds the image `ghcr.io/fidge123/dsabot:1.<run number>` (`.github/workflows/image.yml`) and attests its provenance.
-The container reads `DISCORD_TOKEN` and `DATABASE_URL` from its environment.
-Without `DATABASE_URL` it uses SQLite at `/data/persistence.db`.
-The container reports healthy while the bot is connected to Discord (`bot/health.py`).
+The container reads `DISCORD_TOKEN` and `DATABASE_URL` from its environment and migrates the database on start.
+It runs read-only as uid 10001 and reports healthy while the bot is connected to Discord (`apps/dsabot/src/health.ts`).
 
 ```sh-session
 $ docker build -t dsabot .
-$ docker run --rm -e DISCORD_TOKEN=... -e DATABASE_URL=... dsabot
-```
-
-## TypeScript port
-
-The bot is being ported to TypeScript (Fidge123/DSAbot#106); until the switch, production runs the Python bot.
-The workspace has the rules in `packages/rules`, the database in `packages/db` and the bot in `apps/dsabot`.
-It needs PostgreSQL; the migrations in `packages/db/drizzle` run on start and leave an existing database alone.
-
-```sh-session
-$ mise run start:ts      # run the TypeScript bot
-$ mise run test:ts       # Vitest with coverage; the database tests need Docker
-$ mise run lint:ts       # Biome (as in CI)
-$ mise run typecheck:ts  # tsc
-$ mise run fixtures      # record the Python bot's answers for the parity tests
-$ mise run wiki:ts       # the regelwiki scraper; --refetch fetches pages the database already has
-```
-
-The wiki has moved to `https://dsa.ulisses-regelwiki.de/` and changed its layout, so a crawl from the old address finds no pages (#92).
-`REGELWIKI_BASE` sets the address; the stored URLs keep the old one until then.
-
-Its image is built from the repository root and needs `DATABASE_URL`:
-
-```sh-session
-$ docker build -f apps/dsabot/Dockerfile -t dsabot-ts .
-$ docker run --rm --read-only --tmpfs /tmp -e DISCORD_TOKEN=... -e DATABASE_URL=... dsabot-ts
+$ docker run --rm --read-only --tmpfs /tmp -e DISCORD_TOKEN=... -e DATABASE_URL=... dsabot
 ```
 
 ## Create local copy of regelwiki
 
-Add the postgres URL to `mise.local.toml`.
-
-```toml
-[env]
-DATABASE_URL = "postgres://localhost/DSABot"
-```
-
-To start the generation, run
+With `DATABASE_URL` in `mise.local.toml`, run
 
 ```sh-session
-$ mise run wiki
+$ mise run wiki             # pages the database already has are parsed from their stored copy
+$ mise run wiki --refetch   # fetches every page again
 ```
+
+The wiki has moved to `https://dsa.ulisses-regelwiki.de/` and changed its layout, so a crawl from the old address finds no pages (#92).
+`REGELWIKI_BASE` sets the address; the stored URLs keep the old one until then.

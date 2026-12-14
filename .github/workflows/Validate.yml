@@ -14,12 +14,13 @@ jobs:
       contents: read
     steps:
       - uses: actions/checkout@v7
-      # Installs the tools pinned in mise.toml; its postinstall hook runs `uv sync`.
+      # Installs the tools pinned in mise.toml; its postinstall hook runs `pnpm install`, which CI keeps to the lockfile.
       - uses: jdx/mise-action@v5
-      - name: Ruff lint and format
+      - name: Biome
         run: mise run lint
-      - name: Type check (ty)
+      - name: Type check (tsc)
         run: mise run typecheck
+  # Branch protection on master requires this check by its name.
   test:
     name: Test-Suite
     runs-on: ubuntu-latest
@@ -28,58 +29,27 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: jdx/mise-action@v5
-      - name: Run unittests/coverage
-        # bash with pipefail, so a coverage failure isn't masked by `tee`
-        shell: bash
-        run: mise run test | tee report.txt
-      - name: Upload Coverage Report
-        if: always()
-        uses: actions/upload-artifact@v7
-        with:
-          name: coverage_report
-          path: report.txt
-  lint-ts:
-    name: TypeScript Lint & Type Check
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-    steps:
-      - uses: actions/checkout@v7
-      # The postinstall hook in mise.toml runs `pnpm install`, which CI keeps to the lockfile.
-      - uses: jdx/mise-action@v5
-      - name: Biome
-        run: mise run lint:ts
-      - name: Type check (tsc)
-        run: mise run typecheck:ts
-  test-ts:
-    name: TypeScript Tests
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-    steps:
-      - uses: actions/checkout@v7
-      - uses: jdx/mise-action@v5
       # The database tests start PostgreSQL containers through the runner's Docker.
       - name: Run tests with coverage
-        run: mise run test:ts
-  image-ts:
-    name: TypeScript Image
+        run: mise run test
+  image:
+    name: Image
     runs-on: ubuntu-latest
     permissions:
       contents: read
     steps:
       - uses: actions/checkout@v7
       - name: Build
-        run: docker build --file apps/dsabot/Dockerfile --tag dsabot-ts .
+        run: docker build --tag dsabot .
       # The flags of the production container; without a token the bot must exit with its own message.
       - name: Start read-only without a token
         shell: bash
         run: |
           set +e
           output=$(docker run --rm --read-only --cap-drop ALL --tmpfs /tmp --memory 256m --pids-limit 64 \
-            --security-opt no-new-privileges dsabot-ts 2>&1)
+            --security-opt no-new-privileges dsabot 2>&1)
           code=$?
           echo "$output"
           [ "$code" -eq 1 ] && [ "$output" = "DISCORD_TOKEN is not set, see README.md" ]
       - name: Run as uid 10001
-        run: test "$(docker run --rm dsabot-ts id -u)" = 10001
+        run: test "$(docker run --rm dsabot id -u)" = 10001

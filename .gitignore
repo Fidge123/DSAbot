@@ -1,8 +1,5 @@
 .env
 .envrc
-__pycache__/
-*.db
-.coverage
 .vscode
 mise.local.toml
 node_modules/
