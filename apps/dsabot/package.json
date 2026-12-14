@@ -1,0 +1,8 @@
+{
+  "name": "@dsabot/app",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@dsabot/rules": "workspace:*"
+  }
+}
