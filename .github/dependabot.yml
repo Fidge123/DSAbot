@@ -9,6 +9,15 @@ updates:
       python-dependencies:
         patterns: ["*"]
 
+  # TypeScript dependencies from package.json / pnpm-lock.yaml
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      npm-dependencies:
+        patterns: ["*"]
+
   # Base images in the Dockerfile
   - package-ecosystem: docker
     directory: /

@@ -38,3 +38,27 @@ jobs:
         with:
           name: coverage_report
           path: report.txt
+  lint-ts:
+    name: TypeScript Lint & Type Check
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+      # The postinstall hook in mise.toml runs `pnpm install`, which CI keeps to the lockfile.
+      - uses: jdx/mise-action@v5
+      - name: Biome
+        run: mise run lint:ts
+      - name: Type check (tsc)
+        run: mise run typecheck:ts
+  test-ts:
+    name: TypeScript Tests
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+      - uses: jdx/mise-action@v5
+      # The database tests start PostgreSQL containers through the runner's Docker.
+      - name: Run tests with coverage
+        run: mise run test:ts

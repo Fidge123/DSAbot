@@ -22,8 +22,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # Neither language needs a build step, so CodeQL scans the source directly.
-        language: [python, actions]
+        # No language needs a build step, so CodeQL scans the source directly.
+        language: [python, javascript-typescript, actions]
 
     steps:
       - name: Checkout repository

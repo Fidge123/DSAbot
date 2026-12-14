@@ -1,0 +1,7 @@
+packages:
+  - packages/*
+  - apps/*
+  - tools/*
+
+# Hold back versions younger than three days, which catches most compromised releases before they reach the lockfile.
+minimumReleaseAge: 4320
