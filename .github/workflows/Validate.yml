@@ -8,7 +8,7 @@ permissions: {}
 
 jobs:
   lint:
-    name: Lint & Type Check
+    name: Lint and type check
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -19,9 +19,8 @@ jobs:
         run: mise run lint
       - name: Type check (tsc)
         run: mise run typecheck
-  # Branch protection on main requires this check by its name.
   test:
-    name: Test-Suite
+    name: Tests
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -31,7 +30,7 @@ jobs:
       - name: Run tests with coverage
         run: mise run test
   image:
-    name: Image
+    name: Image smoke test
     runs-on: ubuntu-latest
     permissions:
       contents: read
