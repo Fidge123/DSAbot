@@ -1,7 +1,10 @@
+import { PgStore } from "@dsabot/db";
+import { startDatabase, type TestDatabase } from "@dsabot/db/testing";
 import { dateToStr } from "@dsabot/rules";
-import { describe, expect, test } from "vitest";
+import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import { type Author, Dispatcher } from "../src/bot/dispatch.ts";
 import { MemoryStore } from "../src/bot/memoryStore.ts";
+import type { Store } from "../src/bot/store.ts";
 import { loadFixtures, ReplayRng } from "./replay.ts";
 
 const fixtures = loadFixtures();
@@ -11,13 +14,33 @@ const authors: Record<string, Author> = Object.fromEntries(
   Object.entries(fixtures.authors).map(([name, a]) => [name, { id: name, tag: a.str, mention: a.mention, isMember: true }]),
 );
 
-describe("answers like the Python bot", () => {
+let database: TestDatabase | undefined;
+const stores: [string, () => Promise<Store>][] = [
+  ["in memory", async () => new MemoryStore()],
+  [
+    "on PostgreSQL",
+    async () => {
+      if (!database) throw new Error("the database did not start");
+      await database.reset();
+      return new PgStore(database.db);
+    },
+  ],
+];
+
+beforeAll(async () => {
+  database = await startDatabase();
+});
+afterAll(async () => {
+  await database?.stop();
+});
+
+describe.each(stores)("answers like the Python bot with notes %s", (_name, createStore) => {
   test.each(fixtures.cases.map((c) => [c.id, c.messages.map((m) => m.content).join(" | "), c] as const))(
     "case %i: %s",
     async (_id, _title, recorded) => {
       const rng = new ReplayRng();
       const dispatcher = new Dispatcher({
-        store: new MemoryStore(),
+        store: await createStore(),
         wiki: null,
         rng,
         now: () => now,
