@@ -242,6 +242,8 @@ importers:
         specifier: ^4.11.0
         version: 4.11.0
 
+  tools/e2e: {}
+
 packages:
 
   '@babel/helper-string-parser@7.29.17':

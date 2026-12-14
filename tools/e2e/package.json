@@ -1,0 +1,8 @@
+{
+  "name": "@dsabot/e2e",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "e2e": "node src/main.ts"
+  }
+}
