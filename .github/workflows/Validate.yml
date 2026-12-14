@@ -1,7 +1,7 @@
 name: Validation
 on:
   push:
-    branches: [master]
+    branches: [main]
   pull_request:
 
 permissions: {}
@@ -19,7 +19,7 @@ jobs:
         run: mise run lint
       - name: Type check (tsc)
         run: mise run typecheck
-  # Branch protection on master requires this check by its name.
+  # Branch protection on main requires this check by its name.
   test:
     name: Test-Suite
     runs-on: ubuntu-latest

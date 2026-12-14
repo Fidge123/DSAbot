@@ -566,7 +566,7 @@ $ mise run typecheck  # tsc
 
 ## Docker image
 
-Every push to `master` builds the image `ghcr.io/fidge123/dsabot:1.<run number>` (`.github/workflows/image.yml`) and attests its provenance.
+Every push to `main` builds the image `ghcr.io/fidge123/dsabot:1.<run number>` (`.github/workflows/image.yml`) and attests its provenance.
 The container reads `DISCORD_TOKEN` and `DATABASE_URL` from its environment and migrates the database on start.
 It runs read-only as uid 10001 and reports healthy while the bot is connected to Discord (`apps/dsabot/src/health.ts`).
 

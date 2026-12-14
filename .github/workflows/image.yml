@@ -2,7 +2,7 @@
 name: Image
 on:
   push:
-    branches: [master]
+    branches: [main]
 
 permissions: {}
 
