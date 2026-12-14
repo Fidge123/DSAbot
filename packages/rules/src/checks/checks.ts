@@ -119,13 +119,9 @@ export class AttributeCheck extends GenericCheck {
   override readonly kind: CheckKind = "AttributeCheck";
 
   override result(): string {
-    const confirmation = this.rolls.confirmationRoll;
+    // A single die with a 1 or 20 always has a confirmation roll, also after a reroll.
+    const confirmed = () => this.rolls.confirmationRoll as number;
     const eav = this.eav[0] as number;
-    // Python reads confirmation_roll, which a reroll after a plain roll never sets: AttributeError.
-    const confirmed = () => {
-      if (confirmation === undefined) throw new TypeError("'CheckRolls' object has no attribute 'confirmation_roll'");
-      return confirmation;
-    };
     if (this.rolls.criticalSuccess && confirmed() <= eav) return "Kritischer Erfolg!";
     if (this.rolls.criticalSuccess) return "Unbestätigter kritischer Erfolg";
     if (this.rolls.botch && confirmed() > eav) return "Patzer!";

@@ -92,11 +92,30 @@ describe("dice of a check", () => {
     expect(new CheckRolls(1, dice([12])).confirmationRoll).toBeUndefined();
   });
 
-  test("rerolling a die that does not exist draws first, then fails", () => {
+  test("rerolling a die that does not exist fails without drawing", () => {
     let drawn = 0;
     const rolls = new CheckRolls(2, { int: () => ++drawn });
     expect(() => rolls.reroll(2)).toThrow(IndexError);
-    expect(drawn).toBe(3);
+    expect(drawn).toBe(2);
+  });
+
+  test("a reroll of a single die confirms a new 1 or 20 and drops an old confirmation", () => {
+    const rolls = new CheckRolls(1, dice([8, 20, 15, 1, 3]));
+    expect(rolls.confirmationRoll).toBeUndefined();
+    rolls.reroll(0);
+    expect(rolls.toString()).toBe("  20 --> 15");
+    rolls.reroll(0);
+    expect(rolls.toString()).toBe("   1 --> 3");
+    rolls.reroll(0);
+    expect(rolls.toString()).toBe("   8");
+  });
+
+  test("an attribute check rerolled into a 1 or 20 is confirmed", () => {
+    // Python failed here: the confirmation roll only existed when the first roll needed one.
+    const check = createCheck("12", dice([5, 1, 9]));
+    expect(check?.result()).toBe("Bestanden");
+    check?.rolls.reroll(0);
+    expect(check?.result()).toBe("Kritischer Erfolg!");
   });
 
   test("keeping the better roll keeps the lower value", () => {

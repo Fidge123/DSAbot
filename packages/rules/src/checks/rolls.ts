@@ -4,23 +4,33 @@ import type { Rng } from "../rng.ts";
 /** The d20 rolls of a check, ported from bot/checks/check_roll.py. */
 export class CheckRolls {
   readonly rolls: number[];
-  readonly confirmationRoll: number | undefined;
+  confirmationRoll: number | undefined;
   private readonly rng: Rng;
 
   constructor(num: number, rng: Rng) {
     this.rng = rng;
     this.rolls = [];
     for (let i = 0; i < num; i++) this.rolls.push(rng.int(1, 20));
-    // A single die that shows 1 or 20 needs a confirmation roll.
-    this.confirmationRoll = num === 1 && (this.criticalSuccess || this.botch) ? rng.int(1, 20) : undefined;
+    this.confirm();
   }
 
-  /** Rolls die i again; with keepBetter the lower of both stays. The new die is drawn before the index is checked. */
+  /** A single die that shows 1 or 20 needs a confirmation roll. */
+  private confirm(): void {
+    this.confirmationRoll = this.length === 1 && (this.criticalSuccess || this.botch) ? this.rng.int(1, 20) : undefined;
+  }
+
+  /**
+   * Rolls die i again; with keepBetter the lower of both stays.
+   * A single die that changes to a 1 or 20 is confirmed again, and one that no longer shows either keeps no confirmation.
+   */
   reroll(i: number, keepBetter = false): number {
-    const newRoll = this.rng.int(1, 20);
     const current = this.rolls[i];
     if (current === undefined) throw new IndexError(`list index ${i} out of range`);
-    if (!keepBetter || newRoll < current) this.rolls[i] = newRoll;
+    const newRoll = this.rng.int(1, 20);
+    if (!keepBetter || newRoll < current) {
+      this.rolls[i] = newRoll;
+      this.confirm();
+    }
     return newRoll;
   }
 

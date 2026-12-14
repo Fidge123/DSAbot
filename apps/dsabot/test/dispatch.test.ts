@@ -1,0 +1,63 @@
+import { describe, expect, test } from "vitest";
+import { type Author, Dispatcher } from "../src/bot/dispatch.ts";
+import { MemoryStore } from "../src/bot/memoryStore.ts";
+
+const alrik: Author = { id: "1", tag: "alrik", mention: "<@1>", isMember: true };
+
+async function bot(values: number[] = []) {
+  const store = new MemoryStore();
+  await store.addChannel({ id: "4711", server: "1", addedAt: new Date(), addedBy: "alrik" });
+  const queue = [...values];
+  const drawn: number[] = [];
+  const dispatcher = new Dispatcher({
+    store,
+    wiki: null,
+    rng: {
+      int: () => {
+        const value = queue.shift() ?? 10;
+        drawn.push(value);
+        return value;
+      },
+    },
+    now: () => new Date("2026-01-01T12:00:00Z"),
+    isOwner: async () => false,
+  });
+  const say = async (content: string) =>
+    (await dispatcher.handle({ content, author: alrik, channelId: "4711", serverId: "1", fromSelf: false })).send;
+  return { store, say, drawn };
+}
+
+describe("note without a value", () => {
+  test("shows the note", async () => {
+    const { say } = await bot();
+    await say("note:LeP->30");
+    expect(await say("note LeP")).toEqual(["<@1> LeP ist 30."]);
+  });
+
+  test("says when there is none", async () => {
+    const { say } = await bot();
+    expect(await say("note LeP")).toEqual(["<@1> Es gibt keine Notiz LeP."]);
+  });
+});
+
+describe("rerolls of dice the check does not have", () => {
+  test("Schips cost nothing and roll nothing", async () => {
+    const { say, store, drawn } = await bot([5, 6]);
+    await say("12,12");
+    expect(await say("schips rkr")).toEqual(["<@1> Die Probe hat nur 2 Würfel."]);
+    expect(drawn).toHaveLength(2);
+    expect(await store.getNote("schips_alrik", "1")).toBeNull();
+    // Keeping a die that does not exist is no reroll.
+    expect((await say("schips rrk"))[0]).toContain("Würfel:");
+    expect((await store.getNote("schips_alrik", "1"))?.value).toBe(2n);
+  });
+
+  test("Begabung rolls nothing", async () => {
+    const { say, drawn } = await bot([5]);
+    await say("17-4 Wuchtschlag II");
+    expect(await say("begabung 2")).toEqual(
+      ["<@1> Wuchtschlag II Die Probe hat nur 1 Würfel."].map((t) => t.replace(" Wuchtschlag II", "")),
+    );
+    expect(drawn).toHaveLength(1);
+  });
+});

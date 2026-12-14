@@ -8,7 +8,6 @@ import {
   createCheck,
   diceRoll,
   hitZoneLines,
-  IndexError,
   len,
   notesToStr,
   parseHitZone,
@@ -158,18 +157,19 @@ export class Dispatcher {
   private async fate(content: string, author: Author, check: Check, server: string): Promise<string | null> {
     const match = FATE.exec(content);
     if (!match) return null;
-    const noteId = `schips_${author.tag}`;
-    let note = await this.context.store.getNote(noteId, server);
     if (check.rolls.botch) return " Einsatz von Schips nicht erlaubt";
     if (check instanceof CumulativeCheck) return " Einsatz von Schips bei Sammelproben (bisher) nicht unterstützt";
+    // Only a lowercase r rerolls, as in schip_split.
+    const marks = [...(match.groups?.reroll ?? "").replace(/reroll ?/giu, "r").replace(/keep ?/giu, "k")];
+    const rerolls = marks.flatMap((mark, i) => (mark === "r" ? [i] : []));
+    // Checked before a Schip is spent or a die rolled.
+    if (rerolls.some((i) => i >= check.rolls.length)) return tooFewDice(check);
+    const noteId = `schips_${author.tag}`;
+    let note = await this.context.store.getNote(noteId, server);
     if (!note) note = await this.createNote(noteId, true, 3n, author, server);
     if (note.value === 0n) return " Keine Schips übrig!";
     await this.createNote(noteId, false, -1n, author, server);
-    // Only a lowercase r rerolls, as in schip_split.
-    const marks = (match.groups?.reroll ?? "").replace(/reroll ?/giu, "r").replace(/keep ?/giu, "k");
-    [...marks].forEach((mark, i) => {
-      if (mark === "r") rerollOrFail(check, i);
-    });
+    for (const i of rerolls) check.rolls.reroll(i);
     return this.render(check, author, server);
   }
 
@@ -178,7 +178,9 @@ export class Dispatcher {
     if (!match) return null;
     if (check.rolls.botch) return " Einsatz von Begabung nicht erlaubt";
     if (check instanceof CumulativeCheck) return " Einsatz von Begabung bei Sammelproben (bisher) nicht unterstützt";
-    rerollOrFail(check, Number(match.groups?.reroll) - 1, true);
+    const i = Number(match.groups?.reroll) - 1;
+    if (i >= check.rolls.length) return tooFewDice(check);
+    check.rolls.reroll(i, true);
     return this.render(check, author, server);
   }
 
@@ -191,7 +193,7 @@ export class Dispatcher {
       if (prev.roll !== curr.roll) return prev.roll < curr.roll ? prev : curr;
       return curr.eav < prev.eav ? curr : prev;
     });
-    rerollOrFail(check, best.i);
+    check.rolls.reroll(best.i);
     return this.render(check, author, server);
   }
 
@@ -248,16 +250,13 @@ export class Dispatcher {
 
     const create = NOTE.exec(content);
     if (create) {
+      const id = create.groups?.id as string;
       const number = create.groups?.number;
-      // Without a number Python calls int(None).
-      if (number === undefined) throw new HandlerError("note without a value");
-      const note = await this.createNote(
-        create.groups?.id as string,
-        create.groups?.op === "=",
-        BigInt(number),
-        author,
-        server,
-      );
+      if (number === undefined) {
+        const note = await store.getNote(id, server);
+        return [`${author.mention} ${note ? `${note.key} ist ${note.value}.` : `Es gibt keine Notiz ${id}.`}`];
+      }
+      const note = await this.createNote(id, create.groups?.op === "=", BigInt(number), author, server);
       return [`${author.mention} ${note.key} ist jetzt ${note.value}.`];
     }
     return null;
@@ -321,13 +320,8 @@ export class Dispatcher {
   }
 }
 
-function rerollOrFail(check: Check, i: number, keepBetter = false): void {
-  try {
-    check.rolls.reroll(i, keepBetter);
-  } catch (error) {
-    if (error instanceof IndexError) throw new HandlerError(error.message);
-    throw error;
-  }
+function tooFewDice(check: Check): string {
+  return ` Die Probe hat nur ${check.rolls.length} Würfel.`;
 }
 
 function sameHit(a: WikiHit, b: WikiHit): boolean {

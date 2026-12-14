@@ -1,5 +1,5 @@
 {
- "description": "Recorded by test/fixtures/record.py from the Python bot; do not edit by hand.",
+ "description": "The answers of the former Python bot to scripted dice, recorded before it was removed. Cases that hit its bugs (crashes on `note X`, Schips and Begabung on dice the check does not have, a stale confirmation roll after a reroll) hold the fixed answers.",
  "now": "2026-01-01T12:00:00",
  "channel": "4711",
  "server": "123456789",
@@ -2106,8 +2106,9 @@
      "author": "Alrik",
      "content": "note: leer",
      "dice": [],
-     "sent": [],
-     "error": "TypeError"
+     "sent": [
+      "@Alrik Es gibt keine Notiz leer."
+     ]
     }
    ]
   },
@@ -3481,20 +3482,10 @@
     {
      "author": "Alrik",
      "content": "schips rkr",
-     "dice": [
-      [
-       1,
-       20,
-       19
-      ],
-      [
-       1,
-       20,
-       18
-      ]
-     ],
-     "sent": [],
-     "error": "IndexError"
+     "dice": [],
+     "sent": [
+      "@Alrik Die Probe hat nur 2 Würfel."
+     ]
     }
    ]
   },
@@ -3577,20 +3568,10 @@
     {
      "author": "Alrik",
      "content": "schips reroll keep reroll",
-     "dice": [
-      [
-       1,
-       20,
-       4
-      ],
-      [
-       1,
-       20,
-       9
-      ]
-     ],
-     "sent": [],
-     "error": "IndexError"
+     "dice": [],
+     "sent": [
+      "@Alrik Die Probe hat nur 2 Würfel."
+     ]
     }
    ]
   },
@@ -3667,25 +3648,10 @@
     {
      "author": "Alrik",
      "content": "fate rrr",
-     "dice": [
-      [
-       1,
-       20,
-       13
-      ],
-      [
-       1,
-       20,
-       7
-      ],
-      [
-       1,
-       20,
-       4
-      ]
-     ],
-     "sent": [],
-     "error": "IndexError"
+     "dice": [],
+     "sent": [
+      "@Alrik Die Probe hat nur 2 Würfel."
+     ]
     }
    ]
   },
@@ -3814,15 +3780,10 @@
     {
      "author": "Alrik",
      "content": "aptitude 3",
-     "dice": [
-      [
-       1,
-       20,
-       7
-      ]
-     ],
-     "sent": [],
-     "error": "IndexError"
+     "dice": [],
+     "sent": [
+      "@Alrik Die Probe hat nur 2 Würfel."
+     ]
     }
    ]
   },
@@ -4321,20 +4282,10 @@
     {
      "author": "Alrik",
      "content": "schips rkr",
-     "dice": [
-      [
-       1,
-       20,
-       11
-      ],
-      [
-       1,
-       20,
-       16
-      ]
-     ],
-     "sent": [],
-     "error": "IndexError"
+     "dice": [],
+     "sent": [
+      "@Alrik Die Probe hat nur 1 Würfel."
+     ]
     }
    ]
   },
@@ -4412,20 +4363,10 @@
     {
      "author": "Alrik",
      "content": "schips reroll keep reroll",
-     "dice": [
-      [
-       1,
-       20,
-       1
-      ],
-      [
-       1,
-       20,
-       16
-      ]
-     ],
-     "sent": [],
-     "error": "IndexError"
+     "dice": [],
+     "sent": [
+      "@Alrik Die Probe hat nur 1 Würfel."
+     ]
     }
    ]
   },
@@ -4492,20 +4433,10 @@
     {
      "author": "Alrik",
      "content": "fate rrr",
-     "dice": [
-      [
-       1,
-       20,
-       7
-      ],
-      [
-       1,
-       20,
-       4
-      ]
-     ],
-     "sent": [],
-     "error": "IndexError"
+     "dice": [],
+     "sent": [
+      "@Alrik Die Probe hat nur 1 Würfel."
+     ]
     }
    ]
   },
@@ -4577,15 +4508,10 @@
     {
      "author": "Alrik",
      "content": "Begabung 2",
-     "dice": [
-      [
-       1,
-       20,
-       6
-      ]
-     ],
-     "sent": [],
-     "error": "IndexError"
+     "dice": [],
+     "sent": [
+      "@Alrik Die Probe hat nur 1 Würfel."
+     ]
     }
    ]
   },
@@ -4617,15 +4543,10 @@
     {
      "author": "Alrik",
      "content": "aptitude 3",
-     "dice": [
-      [
-       1,
-       20,
-       10
-      ]
-     ],
-     "sent": [],
-     "error": "IndexError"
+     "dice": [],
+     "sent": [
+      "@Alrik Die Probe hat nur 1 Würfel."
+     ]
     }
    ]
   },
@@ -8844,20 +8765,10 @@
     {
      "author": "Alrik",
      "content": "schips rkr",
-     "dice": [
-      [
-       1,
-       20,
-       17
-      ],
-      [
-       1,
-       20,
-       12
-      ]
-     ],
-     "sent": [],
-     "error": "IndexError"
+     "dice": [],
+     "sent": [
+      "@Alrik Die Probe hat nur 1 Würfel."
+     ]
     }
    ]
   },
@@ -8930,20 +8841,10 @@
     {
      "author": "Alrik",
      "content": "schips reroll keep reroll",
-     "dice": [
-      [
-       1,
-       20,
-       19
-      ],
-      [
-       1,
-       20,
-       11
-      ]
-     ],
-     "sent": [],
-     "error": "IndexError"
+     "dice": [],
+     "sent": [
+      "@Alrik Die Probe hat nur 1 Würfel."
+     ]
     }
    ]
   },
@@ -9010,20 +8911,10 @@
     {
      "author": "Alrik",
      "content": "fate rrr",
-     "dice": [
-      [
-       1,
-       20,
-       7
-      ],
-      [
-       1,
-       20,
-       7
-      ]
-     ],
-     "sent": [],
-     "error": "IndexError"
+     "dice": [],
+     "sent": [
+      "@Alrik Die Probe hat nur 1 Würfel."
+     ]
     }
    ]
   },
@@ -9101,15 +8992,10 @@
     {
      "author": "Alrik",
      "content": "Begabung 2",
-     "dice": [
-      [
-       1,
-       20,
-       1
-      ]
-     ],
-     "sent": [],
-     "error": "IndexError"
+     "dice": [],
+     "sent": [
+      "@Alrik Die Probe hat nur 1 Würfel."
+     ]
     }
    ]
   },
@@ -9141,15 +9027,10 @@
     {
      "author": "Alrik",
      "content": "aptitude 3",
-     "dice": [
-      [
-       1,
-       20,
-       8
-      ]
-     ],
-     "sent": [],
-     "error": "IndexError"
+     "dice": [],
+     "sent": [
+      "@Alrik Die Probe hat nur 1 Würfel."
+     ]
     }
    ]
   },
@@ -9194,7 +9075,7 @@
       ]
      ],
      "sent": [
-      "@Alrik Parieren gegen Finte 2\n```py\nEEW:      7\nWürfel:   8 --> 2\nNicht bestanden\n```"
+      "@Alrik Parieren gegen Finte 2\n```py\nEEW:      7\nWürfel:   8\nNicht bestanden\n```"
      ]
     }
    ]
@@ -10464,20 +10345,10 @@
     {
      "author": "Alrik",
      "content": "schips rrr",
-     "dice": [
-      [
-       1,
-       20,
-       3
-      ],
-      [
-       1,
-       20,
-       11
-      ]
-     ],
-     "sent": [],
-     "error": "IndexError"
+     "dice": [],
+     "sent": [
+      "@Alrik Die Probe hat nur 1 Würfel."
+     ]
     }
    ]
   },
@@ -10568,7 +10439,7 @@
       ]
      ],
      "sent": [
-      "@Alrik Wuchtschlag II\n```py\nEEW:     13\nWürfel:   3 --> 3\nBestanden\n```"
+      "@Alrik Wuchtschlag II\n```py\nEEW:     13\nWürfel:   3\nBestanden\n```"
      ]
     }
    ]
@@ -10652,20 +10523,10 @@
     {
      "author": "Alrik",
      "content": "schips rrr",
-     "dice": [
-      [
-       1,
-       20,
-       14
-      ],
-      [
-       1,
-       20,
-       16
-      ]
-     ],
-     "sent": [],
-     "error": "IndexError"
+     "dice": [],
+     "sent": [
+      "@Alrik Die Probe hat nur 1 Würfel."
+     ]
     }
    ]
   },
@@ -10756,7 +10617,7 @@
       ]
      ],
      "sent": [
-      "@Alrik Wuchtschlag II\n```py\nEEW:     13\nWürfel:  17 --> 18\nNicht bestanden\n```"
+      "@Alrik Wuchtschlag II\n```py\nEEW:     13\nWürfel:  17\nNicht bestanden\n```"
      ]
     }
    ]
@@ -10928,7 +10789,7 @@
       ]
      ],
      "sent": [
-      "@Alrik Wuchtschlag II\n```py\nEEW:     13\nWürfel:  19 --> 18\nNicht bestanden\n```"
+      "@Alrik Wuchtschlag II\n```py\nEEW:     13\nWürfel:  19\nNicht bestanden\n```"
      ]
     }
    ]
@@ -11100,7 +10961,7 @@
       ]
      ],
      "sent": [
-      "@Alrik Wuchtschlag II\n```py\nEEW:     13\nWürfel:   2 --> 5\nBestanden\n```"
+      "@Alrik Wuchtschlag II\n```py\nEEW:     13\nWürfel:   2\nBestanden\n```"
      ]
     }
    ]
@@ -39720,20 +39581,10 @@
     {
      "author": "Alrik",
      "content": "schips rkr",
-     "dice": [
-      [
-       1,
-       20,
-       6
-      ],
-      [
-       1,
-       20,
-       2
-      ]
-     ],
-     "sent": [],
-     "error": "IndexError"
+     "dice": [],
+     "sent": [
+      "@Alrik Die Probe hat nur 2 Würfel."
+     ]
     }
    ]
   },
@@ -40735,20 +40586,10 @@
     {
      "author": "Alrik",
      "content": "schips reroll keep reroll",
-     "dice": [
-      [
-       1,
-       20,
-       4
-      ],
-      [
-       1,
-       20,
-       7
-      ]
-     ],
-     "sent": [],
-     "error": "IndexError"
+     "dice": [],
+     "sent": [
+      "@Alrik Die Probe hat nur 2 Würfel."
+     ]
     }
    ]
   },
@@ -41521,15 +41362,10 @@
     {
      "author": "Alrik",
      "content": "aptitude 3",
-     "dice": [
-      [
-       1,
-       20,
-       7
-      ]
-     ],
-     "sent": [],
-     "error": "IndexError"
+     "dice": [],
+     "sent": [
+      "@Alrik Die Probe hat nur 2 Würfel."
+     ]
     }
    ]
   },
@@ -41969,20 +41805,10 @@
     {
      "author": "Alrik",
      "content": "schips rkr",
-     "dice": [
-      [
-       1,
-       20,
-       9
-      ],
-      [
-       1,
-       20,
-       10
-      ]
-     ],
-     "sent": [],
-     "error": "IndexError"
+     "dice": [],
+     "sent": [
+      "@Alrik Die Probe hat nur 2 Würfel."
+     ]
     }
    ]
   },
@@ -43072,20 +42898,10 @@
     {
      "author": "Alrik",
      "content": "schips reroll keep reroll",
-     "dice": [
-      [
-       1,
-       20,
-       20
-      ],
-      [
-       1,
-       20,
-       2
-      ]
-     ],
-     "sent": [],
-     "error": "IndexError"
+     "dice": [],
+     "sent": [
+      "@Alrik Die Probe hat nur 1 Würfel."
+     ]
     }
    ]
   },
@@ -43310,20 +43126,10 @@
     {
      "author": "Alrik",
      "content": "schips reroll keep reroll",
-     "dice": [
-      [
-       1,
-       20,
-       18
-      ],
-      [
-       1,
-       20,
-       10
-      ]
-     ],
-     "sent": [],
-     "error": "IndexError"
+     "dice": [],
+     "sent": [
+      "@Alrik Die Probe hat nur 1 Würfel."
+     ]
     }
    ]
   },
@@ -44152,15 +43958,10 @@
     {
      "author": "Alrik",
      "content": "aptitude 3",
-     "dice": [
-      [
-       1,
-       20,
-       13
-      ]
-     ],
-     "sent": [],
-     "error": "IndexError"
+     "dice": [],
+     "sent": [
+      "@Alrik Die Probe hat nur 2 Würfel."
+     ]
     }
    ]
   },
@@ -44776,15 +44577,10 @@
     {
      "author": "Alrik",
      "content": "aptitude 3",
-     "dice": [
-      [
-       1,
-       20,
-       13
-      ]
-     ],
-     "sent": [],
-     "error": "IndexError"
+     "dice": [],
+     "sent": [
+      "@Alrik Die Probe hat nur 1 Würfel."
+     ]
     }
    ]
   },
@@ -45383,15 +45179,10 @@
     {
      "author": "Alrik",
      "content": "aptitude 3",
-     "dice": [
-      [
-       1,
-       20,
-       7
-      ]
-     ],
-     "sent": [],
-     "error": "IndexError"
+     "dice": [],
+     "sent": [
+      "@Alrik Die Probe hat nur 2 Würfel."
+     ]
     }
    ]
   },
@@ -46022,6 +45813,11 @@
        1,
        20,
        20
+      ],
+      [
+       1,
+       20,
+       10
       ]
      ],
      "sent": [
@@ -46063,15 +45859,10 @@
     {
      "author": "Alrik",
      "content": "aptitude 3",
-     "dice": [
-      [
-       1,
-       20,
-       20
-      ]
-     ],
-     "sent": [],
-     "error": "IndexError"
+     "dice": [],
+     "sent": [
+      "@Alrik Die Probe hat nur 2 Würfel."
+     ]
     }
    ]
   },
@@ -46103,20 +45894,10 @@
     {
      "author": "Alrik",
      "content": "fate rrr",
-     "dice": [
-      [
-       1,
-       20,
-       18
-      ],
-      [
-       1,
-       20,
-       2
-      ]
-     ],
-     "sent": [],
-     "error": "IndexError"
+     "dice": [],
+     "sent": [
+      "@Alrik Die Probe hat nur 1 Würfel."
+     ]
     }
    ]
   },
@@ -46644,25 +46425,10 @@
     {
      "author": "Alrik",
      "content": "fate rrr",
-     "dice": [
-      [
-       1,
-       20,
-       12
-      ],
-      [
-       1,
-       20,
-       2
-      ],
-      [
-       1,
-       20,
-       11
-      ]
-     ],
-     "sent": [],
-     "error": "IndexError"
+     "dice": [],
+     "sent": [
+      "@Alrik Die Probe hat nur 2 Würfel."
+     ]
     }
    ]
   },
@@ -46785,20 +46551,10 @@
     {
      "author": "Alrik",
      "content": "fate rrr",
-     "dice": [
-      [
-       1,
-       20,
-       14
-      ],
-      [
-       1,
-       20,
-       15
-      ]
-     ],
-     "sent": [],
-     "error": "IndexError"
+     "dice": [],
+     "sent": [
+      "@Alrik Die Probe hat nur 1 Würfel."
+     ]
     }
    ]
   },
@@ -46907,8 +46663,9 @@
      "author": "Alrik",
      "content": "note LeP",
      "dice": [],
-     "sent": [],
-     "error": "TypeError"
+     "sent": [
+      "@Alrik Es gibt keine Notiz LeP."
+     ]
     },
     {
      "author": "Alrik",
@@ -47107,8 +46864,9 @@
      "author": "Alrik",
      "content": "note Schips_Alrik#123456789",
      "dice": [],
-     "sent": [],
-     "error": "TypeError"
+     "sent": [
+      "@Alrik Es gibt keine Notiz Schips_Alrik#123456789."
+     ]
     },
     {
      "author": "Alrik",
@@ -47209,15 +46967,17 @@
      "author": "Alrik",
      "content": "note Schips_Alrik#123456789",
      "dice": [],
-     "sent": [],
-     "error": "TypeError"
+     "sent": [
+      "@Alrik Es gibt keine Notiz Schips_Alrik#123456789."
+     ]
     },
     {
      "author": "Alrik",
      "content": "note Schips_Alrik#123456789",
      "dice": [],
-     "sent": [],
-     "error": "TypeError"
+     "sent": [
+      "@Alrik Es gibt keine Notiz Schips_Alrik#123456789."
+     ]
     },
     {
      "author": "Alrik",
@@ -47244,8 +47004,9 @@
      "author": "Alrik",
      "content": "note LeP",
      "dice": [],
-     "sent": [],
-     "error": "TypeError"
+     "sent": [
+      "@Alrik Es gibt keine Notiz LeP."
+     ]
     },
     {
      "author": "Alrik",
@@ -47423,8 +47184,9 @@
      "author": "Alrik",
      "content": "note LeP",
      "dice": [],
-     "sent": [],
-     "error": "TypeError"
+     "sent": [
+      "@Alrik LeP ist 0."
+     ]
     },
     {
      "author": "Alrik",
@@ -47459,8 +47221,9 @@
      "author": "Alrik",
      "content": "note Münzen",
      "dice": [],
-     "sent": [],
-     "error": "TypeError"
+     "sent": [
+      "@Alrik Es gibt keine Notiz Münzen."
+     ]
     },
     {
      "author": "Alrik",
@@ -47495,8 +47258,9 @@
      "author": "Alrik",
      "content": "note AsP",
      "dice": [],
-     "sent": [],
-     "error": "TypeError"
+     "sent": [
+      "@Alrik Es gibt keine Notiz AsP."
+     ]
     },
     {
      "author": "Alrik",
@@ -47523,8 +47287,9 @@
      "author": "Alrik",
      "content": "note Ärger",
      "dice": [],
-     "sent": [],
-     "error": "TypeError"
+     "sent": [
+      "@Alrik Es gibt keine Notiz Ärger."
+     ]
     },
     {
      "author": "Alrik",
@@ -47591,8 +47356,9 @@
      "author": "Alrik",
      "content": "note test_blub",
      "dice": [],
-     "sent": [],
-     "error": "TypeError"
+     "sent": [
+      "@Alrik test_blub ist 8."
+     ]
     },
     {
      "author": "Alrik",
@@ -47701,8 +47467,9 @@
      "author": "Alrik",
      "content": "note Münzen",
      "dice": [],
-     "sent": [],
-     "error": "TypeError"
+     "sent": [
+      "@Alrik Es gibt keine Notiz Münzen."
+     ]
     },
     {
      "author": "Alrik",
@@ -47745,8 +47512,9 @@
      "author": "Alrik",
      "content": "note Schips_Alrik#123456789",
      "dice": [],
-     "sent": [],
-     "error": "TypeError"
+     "sent": [
+      "@Alrik Es gibt keine Notiz Schips_Alrik#123456789."
+     ]
     },
     {
      "author": "Alrik",
@@ -47773,8 +47541,9 @@
      "author": "Alrik",
      "content": "note Ärger",
      "dice": [],
-     "sent": [],
-     "error": "TypeError"
+     "sent": [
+      "@Alrik Es gibt keine Notiz Ärger."
+     ]
     },
     {
      "author": "Alrik",
@@ -47825,8 +47594,9 @@
      "author": "Alrik",
      "content": "note gold#1",
      "dice": [],
-     "sent": [],
-     "error": "TypeError"
+     "sent": [
+      "@Alrik gold#1 ist 40."
+     ]
     },
     {
      "author": "Alrik",
@@ -47853,8 +47623,9 @@
      "author": "Alrik",
      "content": "note Münzen",
      "dice": [],
-     "sent": [],
-     "error": "TypeError"
+     "sent": [
+      "@Alrik Es gibt keine Notiz Münzen."
+     ]
     },
     {
      "author": "Alrik",
@@ -47918,8 +47689,9 @@
      "author": "Alrik",
      "content": "note test_blub",
      "dice": [],
-     "sent": [],
-     "error": "TypeError"
+     "sent": [
+      "@Alrik Es gibt keine Notiz test_blub."
+     ]
     },
     {
      "author": "Alrik",
@@ -47994,8 +47766,9 @@
      "author": "Alrik",
      "content": "note gold#1",
      "dice": [],
-     "sent": [],
-     "error": "TypeError"
+     "sent": [
+      "@Alrik gold#1 ist 32."
+     ]
     },
     {
      "author": "Alrik",
@@ -48051,8 +47824,9 @@
      "author": "Alrik",
      "content": "note test_blub",
      "dice": [],
-     "sent": [],
-     "error": "TypeError"
+     "sent": [
+      "@Alrik Es gibt keine Notiz test_blub."
+     ]
     },
     {
      "author": "Alrik",
@@ -48087,8 +47861,9 @@
      "author": "Alrik",
      "content": "note AsP",
      "dice": [],
-     "sent": [],
-     "error": "TypeError"
+     "sent": [
+      "@Alrik AsP ist 14."
+     ]
     },
     {
      "author": "Alrik",
@@ -48115,8 +47890,9 @@
      "author": "Alrik",
      "content": "note Ärger",
      "dice": [],
-     "sent": [],
-     "error": "TypeError"
+     "sent": [
+      "@Alrik Es gibt keine Notiz Ärger."
+     ]
     },
     {
      "author": "Alrik",
@@ -48196,8 +47972,9 @@
      "author": "Alrik",
      "content": "note gold#1",
      "dice": [],
-     "sent": [],
-     "error": "TypeError"
+     "sent": [
+      "@Alrik Es gibt keine Notiz gold#1."
+     ]
     },
     {
      "author": "Alrik",
@@ -48232,8 +48009,9 @@
      "author": "Alrik",
      "content": "note Schips_Alrik#123456789",
      "dice": [],
-     "sent": [],
-     "error": "TypeError"
+     "sent": [
+      "@Alrik Es gibt keine Notiz Schips_Alrik#123456789."
+     ]
     },
     {
      "author": "Alrik",
@@ -48300,8 +48078,9 @@
      "author": "Alrik",
      "content": "note AsP",
      "dice": [],
-     "sent": [],
-     "error": "TypeError"
+     "sent": [
+      "@Alrik AsP ist 14."
+     ]
     },
     {
      "author": "Alrik",
