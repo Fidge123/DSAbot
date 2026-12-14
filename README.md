@@ -587,7 +587,11 @@ $ mise run test:ts       # Vitest with coverage; the database tests need Docker
 $ mise run lint:ts       # Biome (as in CI)
 $ mise run typecheck:ts  # tsc
 $ mise run fixtures      # record the Python bot's answers for the parity tests
+$ mise run wiki:ts       # the regelwiki scraper; --refetch fetches pages the database already has
 ```
+
+The wiki has moved to `https://dsa.ulisses-regelwiki.de/` and changed its layout, so a crawl from the old address finds no pages (#92).
+`REGELWIKI_BASE` sets the address; the stored URLs keep the old one until then.
 
 Its image is built from the repository root and needs `DATABASE_URL`:
 

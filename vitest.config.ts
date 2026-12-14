@@ -8,9 +8,9 @@ export default defineConfig({
     hookTimeout: 120_000,
     coverage: {
       provider: "v8",
-      include: ["{packages,apps}/*/src/**"],
+      include: ["{packages,apps,tools}/*/src/**"],
       // Entry points that only wire things up; the e2e workflow runs them against Discord.
-      exclude: ["apps/dsabot/src/main.ts", "apps/dsabot/src/healthcheck.ts"],
+      exclude: ["{apps,tools}/*/src/main.ts", "apps/dsabot/src/healthcheck.ts"],
       thresholds: { lines: 80, "packages/rules/src/**": { lines: 90 } },
     },
   },

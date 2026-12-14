@@ -82,3 +82,7 @@ run = "node apps/dsabot/src/main.ts"
 description = "Bundle the TypeScript bot into apps/dsabot/dist"
 dir = "apps/dsabot"
 run = "pnpm exec tsdown"
+
+[tasks."wiki:ts"]
+description = "Update the local copy of the regelwiki with the TypeScript scraper (needs DATABASE_URL)"
+run = "node tools/regelwiki/src/main.ts"
