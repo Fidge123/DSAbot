@@ -12,7 +12,8 @@ export function toIncoming(message: Message, selfId: string | undefined): Incomi
     id: message.author.id,
     tag: userTag(message.author),
     mention: `<@${message.author.id}>`,
-    isMember: message.member !== null,
+    // message.member comes from the member cache, which main.ts keeps empty.
+    isMember: message.webhookId === null,
   };
   return {
     content: message.content,

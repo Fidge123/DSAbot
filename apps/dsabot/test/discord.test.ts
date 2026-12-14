@@ -26,7 +26,8 @@ test("toIncoming maps a guild message", () => {
   const message = {
     content: "d20",
     author: { id: "42", username: "alrik", discriminator: "0" },
-    member: {},
+    member: null,
+    webhookId: null,
     channelId: "4711",
     guildId: "1",
   } as unknown as Message;
@@ -37,7 +38,7 @@ test("toIncoming maps a guild message", () => {
     serverId: "1",
     fromSelf: true,
   });
-  expect(toIncoming({ ...message, member: null, guildId: null } as unknown as Message, "7")).toMatchObject({
+  expect(toIncoming({ ...message, webhookId: "9", guildId: null } as unknown as Message, "7")).toMatchObject({
     author: { isMember: false },
     serverId: null,
     fromSelf: false,
