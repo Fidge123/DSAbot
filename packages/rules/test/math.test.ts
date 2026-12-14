@@ -79,7 +79,12 @@ describe("calc", () => {
     fc.assert(
       fc.property(fc.integer({ min: 1, max: 30 }), fc.integer({ min: 1, max: 100 }), fc.integer(), (n, m, seed) => {
         let state = seed;
-        const rng: Rng = { int: (min, max) => min + (Math.abs((state = (state * 1103515245 + 12345) | 0)) % (max - min + 1)) };
+        const rng: Rng = {
+          int: (min, max) => {
+            state = (state * 1103515245 + 12345) | 0;
+            return min + (Math.abs(state) % (max - min + 1));
+          },
+        };
         const { value, rolls } = calc(`${n}d${m}`, rng);
         expect(value).toBeGreaterThanOrEqual(n);
         expect(value).toBeLessThanOrEqual(n * m);

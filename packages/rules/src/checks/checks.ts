@@ -18,15 +18,15 @@ const MODIFIER = String.raw`(?<modifier>( *[+\-] *[0-9]+)*)`;
 const MODIFIER_FP = String.raw`(?<modifierFP>( *[+\-] *[0-9]+FP)*)`;
 const COMMENT = String.raw`( (?<comment>[^\n]*?))?`;
 
-const GENERIC = new RegExp(String.raw`^!? ?(?<attributes>(?:[0-9]+,? ?)+) ?${MODIFIER}${COMMENT}${END}`, "iu");
+const GENERIC = new RegExp(`^!? ?(?<attributes>(?:[0-9]+,? ?)+) ?${MODIFIER}${COMMENT}${END}`, "iu");
 const ATTRIBUTE = new RegExp(String.raw`^!? ?(?<attributes>[0-9]+) ?${MODIFIER}( (?<comment>[^0-9][^\n]*?))?${END}`, "iu");
 const SKILL = new RegExp(
-  String.raw`^!? ?(?<force>f(?:orce)? )?(?<attributes>(?:[0-9]+,? ?){3}) ?(?:@ ?(?<SR>[0-9]+)) ?${MODIFIER}${MODIFIER_FP}${COMMENT}${END}`,
+  `^!? ?(?<force>f(?:orce)? )?(?<attributes>(?:[0-9]+,? ?){3}) ?(?:@ ?(?<SR>[0-9]+)) ?${MODIFIER}${MODIFIER_FP}${COMMENT}${END}`,
   "iu",
 );
 const CUMULATIVE = new RegExp(
   String.raw`^!? ?(?<force>f(?:orce)? )?S(ammelprobe)? ?(?<tries>[0-9]+) ?[x* ] ?(?<time>[0-9]+) ?(?<unit>[\p{L}\p{N}_]+) ?` +
-    String.raw`(?<attributes>(?:[0-9]+,? ?){3}) ?(?:@ ?(?<SR>[0-9]+)) ?${MODIFIER}${MODIFIER_FP}${COMMENT}${END}`,
+    `(?<attributes>(?:[0-9]+,? ?){3}) ?(?:@ ?(?<SR>[0-9]+)) ?${MODIFIER}${MODIFIER_FP}${COMMENT}${END}`,
   "iu",
 );
 

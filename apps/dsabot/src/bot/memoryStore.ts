@@ -56,7 +56,7 @@ function compareCodePoints(a: string, b: string): number {
   const x = [...a];
   const y = [...b];
   for (let i = 0; i < Math.min(x.length, y.length); i++) {
-    const diff = (x[i] as string).codePointAt(0)! - (y[i] as string).codePointAt(0)!;
+    const diff = (x[i]?.codePointAt(0) ?? 0) - (y[i]?.codePointAt(0) ?? 0);
     if (diff !== 0) return diff;
   }
   return x.length - y.length;
