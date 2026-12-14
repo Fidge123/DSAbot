@@ -1,6 +1,5 @@
 version: 2
 updates:
-  # TypeScript dependencies from package.json / pnpm-lock.yaml
   - package-ecosystem: npm
     directory: /
     schedule:
@@ -9,7 +8,6 @@ updates:
       npm-dependencies:
         patterns: ["*"]
 
-  # Base images in the Dockerfile
   - package-ecosystem: docker
     directory: /
     schedule:
@@ -18,7 +16,6 @@ updates:
       docker-images:
         patterns: ["*"]
 
-  # Actions used in .github/workflows
   - package-ecosystem: github-actions
     directory: /
     schedule:

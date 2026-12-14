@@ -1,5 +1,3 @@
-// Hit zones, ported from bot/hit_zone.py.
-
 const SIZES: Record<string, string> = {
   small: "s",
   medium: "m",
@@ -27,7 +25,6 @@ const CATEGORIES: Record<string, string> = {
 
 const KEYWORDS = ["hz", "hitzone", "tz", "trefferzone"];
 
-/** Size and category of a hit zone request, or null; the keyword is case-sensitive, size and category are not. */
 export function parseHitZone(message: string): { size: string; category: string } | null {
   const words = message.split(" ");
   const hasKeyword = words.some((word) => KEYWORDS.includes(word));
@@ -66,7 +63,6 @@ function hitZoneEffect(zone: string): string {
   return "Wundeffekt ab KO/2 Schadenspunkte: Geht zu Boden und erleidet Status _Liegend_";
 }
 
-/** The lines describing the zone hit by a d20 roll of `die`. */
 export function hitZoneLines(size: string, category: string, die: number): string[] {
   const lines: string[] = [];
   const human = (label: string, limits: [number, number, number]) => {

@@ -2,7 +2,6 @@ import fc from "fast-check";
 import { describe, expect, test } from "vitest";
 import { CheckRolls, CumulativeCheck, createCheck, IndexError, type Rng, SkillCheck } from "../src/index.ts";
 
-/** Draws the given values, then cycles through them. */
 function dice(values: number[]): Rng {
   let i = 0;
   return { int: (min, max) => Math.min(Math.max(values[i++ % values.length] ?? min, min), max) };
@@ -111,7 +110,6 @@ describe("dice of a check", () => {
   });
 
   test("an attribute check rerolled into a 1 or 20 is confirmed", () => {
-    // Python failed here: the confirmation roll only existed when the first roll needed one.
     const check = createCheck("12", dice([5, 1, 9]));
     expect(check?.result()).toBe("Bestanden");
     check?.rolls.reroll(0);

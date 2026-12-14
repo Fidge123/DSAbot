@@ -1,18 +1,14 @@
-// Checks against attributes, ported from bot/checks/.
-// Rendering keeps the side effects of the Python __str__ methods: it records the rolls for the statistics,
-// a routine check forgets a forced roll, and a cumulative check rolls its rounds while it renders.
+// Rendering has side effects: it records the rolls, a routine check forgets a forced roll, and a cumulative check rolls its rounds.
 
 import { calc, noDice } from "../math.ts";
 import { int, ljust, rjust, strip } from "../py.ts";
 import type { Rng } from "../rng.ts";
 import { CheckRolls, formatAttributes } from "./rolls.ts";
 
-/** Receives the dice of every rendered check, like save_check in bot/stats.py. */
 export type RollRecorder = (rollType: string, rolls: number[], sides: number) => void;
 
 export type CheckKind = "GenericCheck" | "AttributeCheck" | "SkillCheck" | "CumulativeCheck";
 
-/** Python's `$` without MULTILINE also matches before a final newline. */
 const END = String.raw`(?=\n?$)`;
 const MODIFIER = String.raw`(?<modifier>( *[+\-] *[0-9]+)*)`;
 const MODIFIER_FP = String.raw`(?<modifierFP>( *[+\-] *[0-9]+FP)*)`;
@@ -51,7 +47,6 @@ export class GenericCheck {
   attributes: number[];
   modifier: number;
   readonly comment: string;
-  /** Effective attribute values: attributes plus modifier. */
   eav!: number[];
   rolls!: CheckRolls;
   rng: Rng;
@@ -119,7 +114,6 @@ export class AttributeCheck extends GenericCheck {
   override readonly kind: CheckKind = "AttributeCheck";
 
   override result(): string {
-    // A single die with a 1 or 20 always has a confirmation roll, also after a reroll.
     const confirmed = () => this.rolls.confirmationRoll as number;
     const eav = this.eav[0] as number;
     if (this.rolls.criticalSuccess && confirmed() <= eav) return "Kritischer Erfolg!";
@@ -140,9 +134,7 @@ export class SkillCheck extends GenericCheck {
   override readonly kind: CheckKind = "SkillCheck";
   readonly sr: number;
   readonly modifierFP: number;
-  /** The `force` prefix of the message. */
   readonly forcePrefix: boolean;
-  /** Set by a Force reply; a routine check that renders clears it. */
   forced = false;
 
   constructor(data: SkillData, rng: Rng) {
@@ -314,7 +306,6 @@ export class CumulativeCheck extends SkillCheck {
 
 export type Check = GenericCheck | AttributeCheck | SkillCheck | CumulativeCheck;
 
-/** Tries the check types in the order of bot/check.py; the first whose pattern matches rolls its dice. */
 export function createCheck(message: string, rng: Rng): Check | null {
   let match = CUMULATIVE.exec(message);
   if (match) return new CumulativeCheck(CumulativeCheck.parseCumulative(match), rng);

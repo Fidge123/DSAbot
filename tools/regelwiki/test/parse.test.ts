@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, test } from "vitest";
 import { categories, PageError, parsePage } from "../src/parse.ts";
 
-// Synthetic pages in the layout the wiki had; expected.json is what regelwiki/wiki_links.py made of them.
+// expected.json is what the Python scraper made of these pages.
 const page = (name: string) => readFileSync(new URL(`pages/${name}.html`, import.meta.url), "utf8");
 const expected = JSON.parse(readFileSync(new URL("pages/expected.json", import.meta.url), "utf8"));
 

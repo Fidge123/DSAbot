@@ -1,7 +1,6 @@
-// The tables Pony created, unchanged; test/production-schema.sql is the reference.
 import { bigint, integer, pgTable, primaryKey, serial, text, timestamp } from "drizzle-orm/pg-core";
 
-// Timestamps are naive UTC, as Pony wrote them.
+// Timestamps are UTC without a time zone.
 const utc = (name: string) => timestamp(name, { mode: "date" }).notNull();
 
 export const channel = pgTable("channel", {

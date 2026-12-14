@@ -12,7 +12,6 @@ afterAll(async () => {
   await database?.stop();
 });
 
-/** Drops lines that differ between any two dumps: the random \restrict key and the versions. */
 function normalize(dump: string): string {
   return dump
     .split("\n")
@@ -42,7 +41,6 @@ test("the migration is recorded and running it again changes nothing", async () 
 });
 
 test("the baseline leaves an existing production database alone", async () => {
-  // Production already has the tables but no drizzle schema; the first deploy runs the baseline there.
   await database.db.execute(sql`INSERT INTO channel VALUES ('1', '2', now(), 'Alrik')`);
   await database.db.execute(sql`DROP SCHEMA drizzle CASCADE`);
   await runMigrations(database.db);

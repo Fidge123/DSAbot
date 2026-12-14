@@ -1,9 +1,5 @@
-// What the driver sends and what it expects. Dice are random, so replies are matched by structure:
-// `{m}` stands for the driver's mention, and every expected reply is a regular expression of the whole text.
-
 export interface Step {
   send: string;
-  /** One pattern per reply the bot sends; empty when it must stay silent. */
   expect: string[];
 }
 
@@ -15,13 +11,11 @@ export interface Case {
 // Backticks are not special in a regular expression, and escaping them is an error with the u flag.
 const FENCE = "```";
 const N = String.raw`-?\d+`;
-// Every way a check can end; a 1 or 20 adds a confirmation roll, so the lines before the result are open.
 const RESULT = String.raw`(Bestanden|Nicht bestanden|Kritischer Erfolg!|Unbestätigter|Patzer!|Probe nicht möglich)[^\n]*`;
 const check = (comment: string, lines: string) => String.raw`{m} ${comment}\n${FENCE}py\n${lines}\n${FENCE}`;
 const attribute = (comment: string) => check(comment, String.raw`EEW:[ \d-]+\n([\s\S]*\n)?${RESULT}`);
 const skill = (comment: string) =>
   check(comment, String.raw`(Routineprobe: ${N} FP = QS \d|EEW:[ \d-]+\n([\s\S]*\n)?${RESULT})`);
-/** Schips and Begabung are refused after a botch. */
 const refusable = (comment: string, what: string) => `(${skill(comment)}|{m} Einsatz von ${what} nicht erlaubt)`;
 const roll = (comment: string, dice: string) => String.raw`{m} ${comment}\n${dice}\nErgebnis: \*\*${N}\*\*`;
 const cumulative = (comment: string) => check(comment, String.raw`(Runde +\d+: .+\n)+\n.+`);
@@ -100,7 +94,6 @@ export const CASES: Case[] = [
   {
     name: "notes, after the Schips above",
     steps: [
-      // Schips above keep their count in a note named after the user, unless they were refused.
       { send: "notes", expect: [String.raw`({m}\n${FENCE}schips_\S+ +\d+ +-- [^\n]+${FENCE}|{m} Es gibt keine Notizen\.)`] },
       { send: "note:e2e_lep->30", expect: ["{m} e2e_lep ist jetzt 30\\."] },
       { send: "notes", expect: [String.raw`{m}\n${FENCE}[\s\S]*e2e_lep +30 +-- [\s\S]+${FENCE}`] },

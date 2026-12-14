@@ -1,8 +1,3 @@
-// The crawl of regelwiki/wiki_links.py: walks the wiki from its navigation and keeps every page in the table
-// regelwiki, with a copy of the old row in regelwikibackup when a page changed.
-// Unlike Python, a page that fails to parse is reported and skipped instead of ending the crawl,
-// and each page is visited once, under the first path that reaches it, so links in a circle end.
-
 import { type Database, schema } from "@dsabot/db";
 import { eq } from "drizzle-orm";
 import { categories, DEFAULT_BASE, parsePage } from "./parse.ts";
@@ -13,7 +8,6 @@ export type Fetch = (url: string) => Promise<string>;
 
 export interface CrawlOptions {
   base?: string;
-  /** Fetch a page again even if the database has it; Python always used the stored copy. */
   refetch?: boolean;
   fetch?: Fetch;
   log?: (line: string) => void;
@@ -80,7 +74,7 @@ async function crawlPage(
   const sameBody = await exists(db, regelwiki.body, body);
   await db.transaction(async (tx) => {
     if (!(sameTitle && sameBody)) {
-      // The first copy is kept; Python failed on a second one with the same URL.
+      // The first copy is kept.
       await tx.insert(regelwikiBackup).values(stored).onConflictDoNothing();
       if (sameTitle) report.bodyNotMatching.push(`- [ ] ${path} (${url})`);
       else if (sameBody) report.titleNotMatching.push(`- [ ] ${path} (${url})`);

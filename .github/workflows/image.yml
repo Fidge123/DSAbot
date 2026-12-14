@@ -1,4 +1,3 @@
-# Builds the image that Fidge123/nix deploys (its PLAN.md, Phase 9).
 # Renaming this file restarts the run number and with it the image tags.
 name: Image
 on:

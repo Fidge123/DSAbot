@@ -1,5 +1,3 @@
-// The few Discord REST calls the driver needs, through fetch; no gateway connection, so no intents to grant.
-
 export const API = "https://discord.com/api/v10";
 
 export interface DiscordMessage {
@@ -26,7 +24,6 @@ export class Rest {
     this.sleep = options.sleep ?? sleep;
   }
 
-  /** Retries after a 429 for as long as Discord asks; every other failure throws. */
   async request<T>(method: string, path: string, body?: unknown): Promise<T> {
     for (let attempt = 0; attempt < 5; attempt++) {
       const init: RequestInit = {
@@ -55,11 +52,9 @@ export class Rest {
   }
 
   send(channelId: string, content: string): Promise<DiscordMessage> {
-    // No mentions are resolved, so a test message never pings anyone.
     return this.request("POST", `/channels/${channelId}/messages`, { content, allowed_mentions: { parse: [] } });
   }
 
-  /** Messages after the given one, oldest first. */
   async after(channelId: string, messageId: string): Promise<DiscordMessage[]> {
     const messages = await this.request<DiscordMessage[]>(
       "GET",

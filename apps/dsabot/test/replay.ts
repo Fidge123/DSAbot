@@ -22,7 +22,6 @@ export function loadFixtures(): Fixtures {
   return JSON.parse(readFileSync(new URL("../../../test/fixtures/parity.json", import.meta.url), "utf8"));
 }
 
-/** Returns the recorded dice in order and checks that each is drawn with the same range. */
 export class ReplayRng implements Rng {
   private queue: [number, number, number][] = [];
 

@@ -1,7 +1,6 @@
 import type { StatisticRow } from "@dsabot/rules";
 import { type Note, STATISTICS_LIMIT, type StatisticRecord, type Store } from "./store.ts";
 
-/** A Store in memory, for tests; orders keys by code point like SQLite's BINARY collation. */
 export class MemoryStore implements Store {
   readonly channels = new Map<string, { id: string; server: string; addedAt: Date; addedBy: string }>();
   readonly notes = new Map<string, Note>();

@@ -1,15 +1,10 @@
-// Formatting of notes and statistics, ported from bot/note.py and bot/stats.py.
-
 import { len, ljust, rjust } from "./py.ts";
 
 const MINUTE = 60;
 const HOUR = 3600;
 const DAY = 86400;
 
-/**
- * How long ago `then` was, like note.date_to_str.
- * Python compares the whole timedelta but prints its `.seconds`, which leaves out whole days: one day and three hours is "3 hours ago".
- */
+/** Leaves out whole days, as the Python bot did: one day and three hours is "3 hours ago". */
 export function dateToStr(now: Date, then: Date): string {
   const totalSeconds = (now.getTime() - then.getTime()) / 1000;
   const days = Math.floor(totalSeconds / DAY);
@@ -29,7 +24,6 @@ export interface NoteRow {
   changedAt: Date;
 }
 
-/** The note table, for notes already ordered by change time and key; null when there are none. */
 export function notesToStr(notes: readonly NoteRow[], now: Date): string | null {
   if (notes.length === 0) return null;
   const keyWidth = Math.max(...notes.map((note) => len(note.key))) + 1;
@@ -47,7 +41,6 @@ export interface StatisticRow {
   rolls: readonly number[];
 }
 
-/** Counts of every face per die size; null when nothing was rolled. */
 export function statisticsToStr(rows: readonly StatisticRow[]): string | null {
   const counts = new Map<number, Map<number, number>>();
   for (const row of rows) {

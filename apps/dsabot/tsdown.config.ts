@@ -1,6 +1,5 @@
 import { defineConfig } from "tsdown";
 
-// One file per entry with every dependency inlined, so the image needs no node_modules.
 export default defineConfig({
   entry: ["src/main.ts", "src/healthcheck.ts"],
   format: "esm",

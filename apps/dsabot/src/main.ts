@@ -1,5 +1,3 @@
-// Starts the bot, like bot/bot.py: migrates the database, connects to Discord and answers messages.
-
 import { connect, DEFAULT_MIGRATIONS, PgStore, PgWikiSearch, runMigrations } from "@dsabot/db";
 import { Client, Events, GatewayIntentBits, Options } from "discord.js";
 import { Dispatcher } from "./bot/dispatch.ts";
@@ -24,7 +22,6 @@ await runMigrations(db, process.env.MIGRATIONS_DIR || DEFAULT_MIGRATIONS);
 
 const client = new Client({
   intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildMessages, GatewayIntentBits.MessageContent],
-  // The bot reads each message once and keeps nothing; these caches only cost memory.
   makeCache: Options.cacheWithLimits({
     ...Options.DefaultMakeCacheSettings,
     MessageManager: 0,

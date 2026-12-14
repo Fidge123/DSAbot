@@ -79,7 +79,6 @@ test("backs up a page whose text changed", async () => {
     .where(eq(schema.regelwiki.url, `${base}b.html`));
   expect(b?.body).toBe("\n\nNeuer Text");
 
-  // A second change keeps the first copy.
   site[`${base}b.html`] = page("B", "Noch neuer", ["a.html"]);
   await crawl(database.db, { base, fetch: fetchPage, log: () => {}, refetch: true });
   expect(await database.db.select().from(schema.regelwikiBackup)).toMatchObject([{ body: "\n\nText B" }]);

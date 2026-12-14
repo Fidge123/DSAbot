@@ -3,10 +3,9 @@ packages:
   - apps/*
   - tools/*
 
-# Hold back versions younger than three days, which catches most compromised releases before they reach the lockfile.
 minimumReleaseAge: 4320
 
-# No dependency runs install scripts: esbuild and the Testcontainers SSH modules work without theirs.
+# esbuild and the Testcontainers SSH modules work without their install scripts.
 allowBuilds:
   cpu-features: false
   esbuild: false

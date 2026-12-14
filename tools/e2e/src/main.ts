@@ -1,4 +1,3 @@
-// Drives the bot under test in a Discord channel: see .github/workflows/e2e.yml.
 import { CASES } from "./cases.ts";
 import { Rest, sleep } from "./rest.ts";
 import { Mismatch, Runner } from "./run.ts";

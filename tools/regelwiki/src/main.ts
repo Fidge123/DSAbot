@@ -1,4 +1,3 @@
-// Updates the local copy of the regelwiki: DATABASE_URL=... node tools/regelwiki/src/main.ts [--refetch]
 import { connect, runMigrations } from "@dsabot/db";
 import { crawl, formatReport } from "./crawl.ts";
 import { DEFAULT_BASE } from "./parse.ts";

@@ -1,11 +1,8 @@
-// The boundary between discord.js and the Dispatcher, which knows nothing of Discord.
-
 import { type Client, type Message, Team, type User } from "discord.js";
 import type { Author, Dispatcher, IncomingMessage, Reply } from "./bot/dispatch.ts";
 
 export const SKULL = "\u{1F480}";
 
-/** str(user) in discord.py: the username, with the discriminator for accounts that still have one. */
 export function userTag(user: Pick<User, "username" | "discriminator">): string {
   return user.discriminator && user.discriminator !== "0" ? `${user.username}#${user.discriminator}` : user.username;
 }
@@ -26,7 +23,6 @@ export function toIncoming(message: Message, selfId: string | undefined): Incomi
   };
 }
 
-/** Whether the user owns the application, or the team that does. */
 export async function isApplicationOwner(client: Client, userId: string): Promise<boolean> {
   const application = await client.application?.fetch();
   const owner = application?.owner;
@@ -39,7 +35,6 @@ export interface Delivery {
   send(text: string): Promise<unknown>;
 }
 
-/** Sends the reply in order; returns whether the bot should shut down. */
 export async function deliver(reply: Reply, to: Delivery): Promise<boolean> {
   if (reply.die) await to.react(SKULL);
   for (const text of reply.send) await to.send(text);
@@ -56,7 +51,6 @@ export function deliveryFor(message: Message): Delivery {
   };
 }
 
-/** Handles a message; failures are logged and the message gets no answer, as in discord.py. */
 export async function onMessage(
   dispatcher: Dispatcher,
   message: IncomingMessage,

@@ -1,7 +1,4 @@
-// Dice arithmetic such as `3d6+2`, ported from bot/string_math.py.
-// The grammar mirrors pyparsing's infix_notation there, from the tightest binding level:
-//   unary d/w (right), unary +/- (right), binary d/w (left), * and / (left), + and - (left).
-// Like parse_string without parse_all, it parses the longest valid prefix and ignores the rest.
+// Like pyparsing without parse_all: parses the longest valid prefix and ignores the rest.
 
 import { ArithmeticError, int } from "./py.ts";
 import { EmptyRangeError, type Rng } from "./rng.ts";
@@ -19,7 +16,6 @@ type Parsed = { node: Node; pos: number } | null;
 
 export class ParseError extends Error {}
 
-/** More dice than this cannot fit in one Discord message, which the Python bot then fails to send. */
 const MAX_DICE = 1000;
 
 class Parser {
@@ -29,7 +25,6 @@ class Parser {
     this.text = text;
   }
 
-  /** pyparsing skips this whitespace before every token. */
   skip(pos: number): number {
     while (pos < this.text.length && " \t\n\r".includes(this.text[pos] as string)) pos++;
     return pos;
@@ -75,7 +70,6 @@ class Parser {
     return this.die(pos);
   }
 
-  /** Binary levels: one operand, then as many complete (operator, operand) pairs as parse. */
   binary(
     pos: number,
     ops: string,
@@ -165,11 +159,6 @@ function evaluate(node: Node, rng: Rng, rolls: Rolls): number {
   }
 }
 
-/**
- * Evaluates dice arithmetic and returns the result with every group of dice rolled, like calc() in Python.
- * Throws ParseError when no prefix parses, ArithmeticError for division by zero and the like,
- * and EmptyRangeError for dice with fewer than one side.
- */
 export function calc(text: string, rng: Rng): { value: number; rolls: Rolls } {
   const parsed = new Parser(text).sum(0);
   if (!parsed) throw new ParseError(`cannot parse ${JSON.stringify(text)}`);
@@ -177,7 +166,6 @@ export function calc(text: string, rng: Rng): { value: number; rolls: Rolls } {
   return { value: evaluate(parsed.node, rng, rolls), rolls };
 }
 
-/** An Rng for expressions that must not contain dice, such as check modifiers. */
 export const noDice: Rng = {
   int() {
     throw new Error("unexpected die in a modifier");

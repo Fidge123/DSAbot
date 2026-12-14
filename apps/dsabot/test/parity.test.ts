@@ -8,7 +8,6 @@ import type { Store } from "../src/bot/store.ts";
 import { loadFixtures, ReplayRng } from "./replay.ts";
 
 const fixtures = loadFixtures();
-// The recorder's clock is naive UTC.
 const now = new Date(`${fixtures.now}Z`);
 const authors: Record<string, Author> = Object.fromEntries(
   Object.entries(fixtures.authors).map(([name, a]) => [name, { id: name, tag: a.str, mention: a.mention, isMember: true }]),

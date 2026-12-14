@@ -6,12 +6,10 @@ export interface RunOptions {
   sleep: Sleep;
   now?: () => number;
   log?: (line: string) => void;
-  /** Time between two messages of the driver; Discord allows about five per five seconds in a channel. */
+  /** Discord allows about five messages per five seconds in a channel. */
   spacingMs?: number;
   pollMs?: number;
-  /** How long to wait for a reply before failing. */
   timeoutMs?: number;
-  /** How long to wait for further replies, and for none where none are expected. */
   quietMs?: number;
 }
 
@@ -44,7 +42,6 @@ export class Runner {
     };
   }
 
-  /** Runs the cases in order and throws a Mismatch at the first wrong answer. */
   async run(cases: Case[]): Promise<void> {
     const me = await this.rest.me();
     const mention = `<@${me.id}>`;
@@ -72,7 +69,6 @@ export class Runner {
       await sleep(pollMs);
       received = await replies();
     }
-    // Wait a little for replies beyond the expected ones.
     if (step.expect.length > 0 && received.length === step.expect.length) {
       await sleep(quietMs);
       received = await replies();

@@ -15,14 +15,12 @@ jobs:
     name: Analyze (${{ matrix.language }})
     runs-on: ubuntu-latest
     permissions:
-      # required to upload the results to code scanning
       security-events: write
       contents: read
 
     strategy:
       fail-fast: false
       matrix:
-        # No language needs a build step, so CodeQL scans the source directly.
         language: [javascript-typescript, actions]
 
     steps:

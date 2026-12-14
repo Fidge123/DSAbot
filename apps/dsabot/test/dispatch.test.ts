@@ -47,7 +47,6 @@ describe("rerolls of dice the check does not have", () => {
     expect(await say("schips rkr")).toEqual(["<@1> Die Probe hat nur 2 Würfel."]);
     expect(drawn).toHaveLength(2);
     expect(await store.getNote("schips_alrik", "1")).toBeNull();
-    // Keeping a die that does not exist is no reroll.
     expect((await say("schips rrk"))[0]).toContain("Würfel:");
     expect((await store.getNote("schips_alrik", "1"))?.value).toBe(2n);
   });

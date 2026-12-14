@@ -1,9 +1,4 @@
-# Local, secret settings for DSAbot.
-# Copy to mise.local.toml (git-ignored); mise loads it on top of mise.toml.
-
 [env]
-# Bot token from https://discord.com/developers/applications
 DISCORD_TOKEN = "your-discord-bot-token"
 
-# PostgreSQL connection; the bot migrates the database on start.
 DATABASE_URL = "postgres://user:password@localhost:5432/dsabot"

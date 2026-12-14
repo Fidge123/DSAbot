@@ -23,10 +23,8 @@ export interface StatisticInput {
   createdAt: Date;
 }
 
-/** Rows above this are deleted, oldest first, with 100 more for headroom; see save_check in bot/stats.py. */
 export const STATISTICS_LIMIT = 2000;
 
-/** The bot's persistence on PostgreSQL; implements Store of apps/dsabot. */
 export class PgStore {
   readonly db: Database;
 
@@ -69,7 +67,7 @@ export class PgStore {
     await this.db.delete(note).where(and(eq(note.key, key), eq(note.server, server)));
   }
 
-  /** Keys compare by code point, as in Python and MemoryStore, whatever the database's collation. */
+  /** Keys compare by code point, whatever the database's collation. */
   async listNotes(server: string): Promise<NoteRecord[]> {
     return this.db
       .select()
@@ -106,7 +104,6 @@ export interface WikiHit {
   score: number;
 }
 
-/** The wiki search of bot/wiki.py, with its SQL unchanged. */
 export class PgWikiSearch {
   readonly db: Database;
 
@@ -121,7 +118,7 @@ export class PgWikiSearch {
       );
       return result.rows.map((row) => ({ ...row, score: Math.trunc(Number(row.score) * 100) }));
     }
-    // The term is used as a regular expression, as in Python; escaping it changes behaviour and comes later (#114).
+    // The term is used as a regular expression, as the Python bot did (#114).
     const result = await this.db.execute<{ title: string; url: string; body: string }>(sql`
       SELECT title, url, body
       FROM

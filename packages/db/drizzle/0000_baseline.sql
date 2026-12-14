@@ -1,6 +1,4 @@
--- The tables Pony created. IF NOT EXISTS makes this a no-op on the existing production database,
--- which test/production-schema.sql describes, and creates everything on an empty one.
--- The wiki search ranks titles with word_similarity from pg_trgm; it is trusted, so the database's owner may create it.
+-- IF NOT EXISTS leaves the existing production database unchanged.
 CREATE EXTENSION IF NOT EXISTS pg_trgm WITH SCHEMA public;
 --> statement-breakpoint
 CREATE TABLE IF NOT EXISTS "channel" (

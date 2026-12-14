@@ -9,7 +9,6 @@ import { Mismatch, Runner } from "../src/run.ts";
 const DRIVER = "1001";
 const BOT = "2002";
 
-/** A channel in which the real Dispatcher answers, as the bot under test would. */
 class FakeChannel {
   readonly messages: DiscordMessage[] = [];
   private nextId = 1n;
@@ -70,7 +69,6 @@ function runner(channel: FakeChannel, log: string[] = []) {
 }
 
 describe("the cases", () => {
-  // Dice are random, so the patterns have to hold for many runs of the real dispatch.
   test("pass against the TypeScript dispatch, whatever the dice", async () => {
     for (let i = 0; i < 200; i++) await runner(new FakeChannel()).run(CASES);
   });

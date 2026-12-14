@@ -1,8 +1,3 @@
-// The parsing of regelwiki/wiki_links.py: from a page to its title, its text as Markdown, and the pages it links to.
-// BeautifulSoup's semantics are kept where they decide the result, so pages parse as they did in Python:
-// `.text` joins the text below an element, `.string` is the text of an element with a single child,
-// and an element that is missing fails the page, where Python raised an AttributeError.
-
 import { strip } from "@dsabot/rules";
 import minifyHtmlModule from "@minify-html/node";
 import { type Cheerio, type CheerioAPI, load } from "cheerio";
@@ -16,14 +11,10 @@ export interface ParsedPage {
   title: string;
   body: string;
   children: string[];
-  /** The minified page, which later runs parse again instead of fetching it. */
   html: string;
 }
 
-/**
- * Text left out of `.text`: BeautifulSoup skips scripts, styles and templates, and lxml drops the title of
- * a whole document pasted into a paragraph, which some pages have.
- */
+/** lxml also drops the title of a whole document pasted into a paragraph, which some pages have. */
 const HIDDEN = new Set(["script", "style", "template", "title"]);
 
 function textOf(node: AnyNode): string {
@@ -35,7 +26,6 @@ function textOf(node: AnyNode): string {
 
 const text = (nodes: Cheerio<AnyNode>): string => nodes.toArray().map(textOf).join("");
 
-/** `.string`: the text of the only child, recursively; null for anything else. */
 function stringOf(node: AnyNode): string | null {
   if (!isTag(node) || node.children.length !== 1) return null;
   const [child] = node.children as [AnyNode];
@@ -49,7 +39,6 @@ function first($: CheerioAPI, scope: Cheerio<AnyNode> | null, selector: string, 
   return found;
 }
 
-/** `pre, post = s.split(stripped)`, which fails unless the stripped text occurs once. */
 function around(full: string, stripped: string): [string, string] {
   const parts = full.split(stripped);
   if (parts.length !== 2) throw new PageError(`cannot split ${JSON.stringify(full)} around ${JSON.stringify(stripped)}`);
@@ -60,7 +49,6 @@ function replaceWithText($: CheerioAPI, element: AnyNode, value: string): void {
   $(element).replaceWith(new Text(value));
 }
 
-/** Joins key and value with ": ", leaving out those without a single ASCII character. */
 function colon(key: string, value: string): string {
   // biome-ignore lint/suspicious/noControlCharactersInRegex: the ASCII range, as in str.encode("ascii", errors="ignore")
   return [key, value].filter((el) => /[\u0000-\u007f]/u.test(el)).join(": ");
@@ -104,7 +92,6 @@ function content($: CheerioAPI, main: Cheerio<Element>): string {
   let spell = "";
   const grid = main.find("div.grid").first();
   const box = grid.find("div.body").first();
-  // A page without a spell box.
   if (grid.length > 0 && box.length > 0) {
     box.remove();
     spell = spellContent($, box);
@@ -115,7 +102,7 @@ function content($: CheerioAPI, main: Cheerio<Element>): string {
     if (el.name === "table") {
       const table = $(el);
       const rows = table.find("tr").length;
-      // The HTML parser adds a tbody that the page left out; lxml does not, and Python failed on such a table.
+      // lxml does not add a missing tbody, and the Python scraper failed on such a table.
       const tbody = table.find("tbody").filter((_, node) => node.sourceCodeLocation?.startTag !== undefined);
       if (tbody.length === 0) throw new PageError("no tbody");
       const firstRow = first($, tbody.first(), "tr", "row");
@@ -176,7 +163,6 @@ export function minifyHtml(html: string): string {
   return minifyHtmlModule.minify(Buffer.from(html), {}).toString();
 }
 
-/** Links of the navigation, where the crawl starts. */
 export function categories(html: string, base = DEFAULT_BASE): string[] {
   const $ = load(html);
   return first($, first($, null, "header", "header"), "nav", "nav")

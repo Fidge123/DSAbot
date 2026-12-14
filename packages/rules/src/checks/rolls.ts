@@ -1,7 +1,6 @@
 import { IndexError, rjust } from "../py.ts";
 import type { Rng } from "../rng.ts";
 
-/** The d20 rolls of a check, ported from bot/checks/check_roll.py. */
 export class CheckRolls {
   readonly rolls: number[];
   confirmationRoll: number | undefined;
@@ -14,15 +13,10 @@ export class CheckRolls {
     this.confirm();
   }
 
-  /** A single die that shows 1 or 20 needs a confirmation roll. */
   private confirm(): void {
     this.confirmationRoll = this.length === 1 && (this.criticalSuccess || this.botch) ? this.rng.int(1, 20) : undefined;
   }
 
-  /**
-   * Rolls die i again; with keepBetter the lower of both stays.
-   * A single die that changes to a 1 or 20 is confirmed again, and one that no longer shows either keeps no confirmation.
-   */
   reroll(i: number, keepBetter = false): number {
     const current = this.rolls[i];
     if (current === undefined) throw new IndexError(`list index ${i} out of range`);
@@ -54,7 +48,6 @@ export class CheckRolls {
   }
 }
 
-/** Attribute values, printed right-aligned in columns of four like bot/checks/attributes.py. */
 export function formatAttributes(values: readonly number[]): string {
   return values.map((value) => rjust(value, 4)).join("");
 }

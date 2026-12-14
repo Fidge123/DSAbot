@@ -1,7 +1,3 @@
-// What the bot answers to a message, ported from bot/bot.py and the modules it calls.
-// The order of handlers, the dice they draw and the writes they make before a failure all follow the Python bot,
-// which test/fixtures/parity.json records.
-
 import {
   type Check,
   CumulativeCheck,
@@ -19,10 +15,8 @@ import type { Note, StatisticRecord, Store, WikiHit, WikiSearch } from "./store.
 
 export interface Author {
   id: string;
-  /** str(member) in discord.py: the username, with `#discriminator` for accounts that still have one. */
   tag: string;
   mention: string;
-  /** Whether the author is a member of the server; webhooks are not. */
   isMember: boolean;
 }
 
@@ -30,28 +24,23 @@ export interface IncomingMessage {
   content: string;
   author: Author;
   channelId: string;
-  /** null in direct messages. */
   serverId: string | null;
   fromSelf: boolean;
 }
 
 export interface Reply {
-  /** Texts to send in the channel, in order. */
   send: string[];
-  /** The owner's DIE: react with a skull, send the texts, then shut down. */
   die?: boolean;
 }
 
 export interface DispatchContext {
   store: Store;
-  /** null when the wiki search is not set up. */
   wiki: WikiSearch | null;
   rng: Rng;
   now: () => Date;
   isOwner: (author: Author) => Promise<boolean>;
 }
 
-/** Raised where the Python bot raises; the message gets no answer, writes made before stay. */
 export class HandlerError extends Error {}
 
 const FATE = /^(s?chips?|fate) (?<reroll>((r|reroll ?)|(k|keep ?))+)(?=\n?$)/iu;
@@ -69,7 +58,6 @@ const STATS = /^(stats)(?=\n?$)/iu;
 const INT64_MIN = -(2n ** 63n);
 const INT64_MAX = 2n ** 63n - 1n;
 
-/** The last check per author, for Retry, Schips and the other follow-ups; in memory like Python's lastCheck. */
 export class Dispatcher {
   readonly lastCheck = new Map<string, Check>();
   readonly context: DispatchContext;
@@ -124,7 +112,6 @@ export class Dispatcher {
     return null;
   }
 
-  /** Stores the rolls a check records while it renders, also when it fails afterwards. */
   private async render(check: Check, author: Author, server: string): Promise<string> {
     const records: StatisticRecord[] = [];
     try {
@@ -159,7 +146,7 @@ export class Dispatcher {
     if (!match) return null;
     if (check.rolls.botch) return " Einsatz von Schips nicht erlaubt";
     if (check instanceof CumulativeCheck) return " Einsatz von Schips bei Sammelproben (bisher) nicht unterstützt";
-    // Only a lowercase r rerolls, as in schip_split.
+    // Only a lowercase r rerolls.
     const marks = [...(match.groups?.reroll ?? "").replace(/reroll ?/giu, "r").replace(/keep ?/giu, "k")];
     const rerolls = marks.flatMap((mark, i) => (mark === "r" ? [i] : []));
     // Checked before a Schip is spent or a die rolled.
@@ -187,7 +174,6 @@ export class Dispatcher {
   private async incompetence(content: string, author: Author, check: Check, server: string): Promise<string | null> {
     if (!INCOMPETENCE.test(content)) return null;
     if (check instanceof CumulativeCheck) return " Einsatz von Unfähig bei Sammelproben (bisher) nicht unterstützt";
-    // The lowest roll, then the lowest attribute value, then the first.
     const pairs = check.rolls.rolls.slice(0, check.eav.length).map((roll, i) => ({ i, roll, eav: check.eav[i] as number }));
     const best = pairs.reduce((prev, curr) => {
       if (prev.roll !== curr.roll) return prev.roll < curr.roll ? prev : curr;
@@ -217,12 +203,10 @@ export class Dispatcher {
     return this.render(check, author, server);
   }
 
-  /** create_note in bot/note.py: sets or adds to a note and returns it. */
   private async createNote(key: string, override: boolean, value: bigint, author: Author, server: string): Promise<Note> {
     const { store } = this.context;
     const existing = await store.getNote(key, server);
     const newValue = existing && !override ? existing.value + value : value;
-    // Pony refuses values outside a 64-bit integer.
     if (newValue < INT64_MIN || newValue > INT64_MAX) throw new HandlerError(`note value ${newValue} out of range`);
     const note: Note = { key, server, value: newValue, changedAt: this.context.now(), changedBy: author.tag };
     await store.putNote(note);
@@ -328,7 +312,6 @@ function sameHit(a: WikiHit, b: WikiHit): boolean {
   return a.title === b.title && a.url === b.url && a.body === b.body && a.score === b.score;
 }
 
-/** Ranking and messages of the wiki search, ported from create_response in bot/wiki.py. */
 export function wikiAnswer(mention: string, hits: WikiHit[], bodyHits: WikiHit[]): string[] {
   const top = hits[0]?.score ?? 0;
   let matches = hits
