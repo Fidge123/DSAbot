@@ -9,13 +9,13 @@ import asyncio
 import json
 import random
 import sys
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
 from unittest.mock import patch
 
 from pony import orm
 
-from bot import check
+from bot import check, note
 from bot.bot import on_message
 from bot.persistence import db
 from test.mocks import AsyncMock, MockAuthor, MockChannel, MockMessage
@@ -34,6 +34,8 @@ class Dice:
         self.forced: list[int] = []
 
     def __call__(self, low: int, high: int) -> int:
+        if low > high:
+            raise ValueError(f"empty range in randint({low}, {high})")
         value = self.forced.pop(0) if self.forced else self.rng.randint(low, high)
         value = min(max(value, low), high)
         self.calls.append([low, high, value])
@@ -258,7 +260,7 @@ def hit_zone(r: random.Random) -> str:
     return " ".join(words)
 
 
-def note(r: random.Random) -> list[str]:
+def note_commands(r: random.Random) -> list[str]:
     key = r.choice(["LeP", "AsP", "Schips_Alrik#123456789", "Münzen", "gold#1", "test_blub", "Ärger"])
     ops = []
     for _ in range(r.randint(1, 4)):
@@ -326,7 +328,7 @@ def build_cases() -> list[list[tuple]]:
     for _ in range(150):
         cases.append([("Alrik", r.choice([skill_check, generic_check])(r)), ("Alrik", r.choice(FOLLOW_UPS))])
     for _ in range(40):
-        cases.append([("Alrik", m) for m in note(r)])
+        cases.append([("Alrik", m) for m in note_commands(r)])
     for _ in range(30):
         sequence = [("Alrik", skill_check(r))]
         for _ in range(r.randint(2, 5)):
@@ -335,8 +337,14 @@ def build_cases() -> list[list[tuple]]:
     return cases
 
 
+# Each boundary of note.date_to_str, and values past a day, where it reads only the seconds part of the timedelta.
+DATE_DELTAS = [0, 1, 119, 120, 121, 3599, 3600, 3601, 7200, 86399, 86400, 97200, 172799, 172800, 1209599, 1209600,
+               6047999, 6048000, 25919999, 25920000, 10**8]  # fmt: skip
+
+
 async def main() -> None:
     cases = build_cases()
+    patch("bot.note.utcnow", return_value=NOW).start()
     results = [await run_case(i, messages) for i, messages in enumerate(cases)]
     payload = {
         "description": "Recorded by test/fixtures/record.py from the Python bot; do not edit by hand.",
@@ -345,6 +353,9 @@ async def main() -> None:
         "server": "123456789",
         "authors": {name: {"mention": a.mention, "str": str(a)} for name, a in AUTHORS.items()},
         "cases": results,
+        "dateToStr": [
+            {"seconds": seconds, "text": note.date_to_str(NOW - timedelta(seconds=seconds))} for seconds in DATE_DELTAS
+        ],
     }
     OUTPUT.write_text(json.dumps(payload, ensure_ascii=False, indent=1) + "\n")
     errors = sum(1 for c in results for m in c["messages"] if "error" in m)

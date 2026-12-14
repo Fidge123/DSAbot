@@ -51149,5 +51149,91 @@
     }
    ]
   }
+ ],
+ "dateToStr": [
+  {
+   "seconds": 0,
+   "text": "a few moments ago"
+  },
+  {
+   "seconds": 1,
+   "text": "a few moments ago"
+  },
+  {
+   "seconds": 119,
+   "text": "a few moments ago"
+  },
+  {
+   "seconds": 120,
+   "text": "2 minutes ago"
+  },
+  {
+   "seconds": 121,
+   "text": "2 minutes ago"
+  },
+  {
+   "seconds": 3599,
+   "text": "59 minutes ago"
+  },
+  {
+   "seconds": 3600,
+   "text": "1 hours ago"
+  },
+  {
+   "seconds": 3601,
+   "text": "1 hours ago"
+  },
+  {
+   "seconds": 7200,
+   "text": "2 hours ago"
+  },
+  {
+   "seconds": 86399,
+   "text": "23 hours ago"
+  },
+  {
+   "seconds": 86400,
+   "text": "0 hours ago"
+  },
+  {
+   "seconds": 97200,
+   "text": "3 hours ago"
+  },
+  {
+   "seconds": 172799,
+   "text": "23 hours ago"
+  },
+  {
+   "seconds": 172800,
+   "text": "2 days ago"
+  },
+  {
+   "seconds": 1209599,
+   "text": "13 days ago"
+  },
+  {
+   "seconds": 1209600,
+   "text": "2 weeks ago"
+  },
+  {
+   "seconds": 6047999,
+   "text": "9 weeks ago"
+  },
+  {
+   "seconds": 6048000,
+   "text": "2 months ago"
+  },
+  {
+   "seconds": 25919999,
+   "text": "9 months ago"
+  },
+  {
+   "seconds": 25920000,
+   "text": "a long time ago"
+  },
+  {
+   "seconds": 100000000,
+   "text": "a long time ago"
+  }
  ]
 }
