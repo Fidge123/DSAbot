@@ -38,9 +38,10 @@ export function formatNotes(notes: readonly NoteRow[], now: Date): string | null
     .join("\n");
 }
 
-export interface StatisticRow {
+export interface StatisticCount {
   sides: number;
-  rolls: readonly number[];
+  roll: number;
+  count: number;
 }
 
 const FULL_LIST = new Set([6, 20]);
@@ -77,12 +78,12 @@ function summary(sides: number, counter: Map<number, number>): string | null {
   return `W${sides}: ${throws}, Median ${decimal(median(counter, total))}, Durchschnitt ${decimal(average)}\n`;
 }
 
-export function formatStatistics(rows: readonly StatisticRow[]): string | null {
+export function formatStatistics(rows: readonly StatisticCount[]): string | null {
   const counts = new Map<number, Map<number, number>>();
-  for (const row of rows) {
-    const counter = counts.get(row.sides) ?? new Map<number, number>();
-    counts.set(row.sides, counter);
-    for (const roll of row.rolls) counter.set(roll, (counter.get(roll) ?? 0) + 1);
+  for (const { sides, roll, count } of rows) {
+    const counter = counts.get(sides) ?? new Map<number, number>();
+    counts.set(sides, counter);
+    counter.set(roll, (counter.get(roll) ?? 0) + count);
   }
   const sorted = [...counts.entries()].sort(([a], [b]) => a - b);
   const lists = sorted.filter(([sides]) => FULL_LIST.has(sides)).map(([sides, counter]) => fullList(sides, counter));

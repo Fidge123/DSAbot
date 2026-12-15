@@ -4,7 +4,7 @@ import { type CheckState, createCheck, force, reroll } from "../src/checks/check
 import { type Dice, formatDice, isBotch, isCriticalSuccess, rerollDie, rollDice } from "../src/checks/dice.ts";
 import { eav, skillPoints } from "../src/checks/evaluate.ts";
 import { renderCheck } from "../src/checks/format.ts";
-import type { SkillSpec } from "../src/checks/parse.ts";
+import { parseCheck, type SkillSpec } from "../src/checks/parse.ts";
 import type { Rng } from "../src/rng.ts";
 
 function dice(values: number[]): Rng {
@@ -167,5 +167,22 @@ test("any message either creates a check or none, without throwing", () => {
     fc.property(fc.string({ unit: fc.constantFrom(..."0123456789 ,@+-!fFsSxX*abcFP\n") }), (text) => {
       createCheck(text, dice([10]));
     }),
+  );
+});
+
+describe("parsing", () => {
+  test("a generic check has at most 10 attributes", () => {
+    expect(parseCheck(Array(10).fill(12).join(","))?.attributes).toHaveLength(10);
+    expect(parseCheck(Array(11).fill(12).join(","))).toBeNull();
+    expect(parseCheck(Array(11).fill(12).join(" "))).toBeNull();
+  });
+
+  test.each([`${"1".repeat(1990)}a`, `S1x1h ${"1".repeat(1980)}a`, `! f ${"1".repeat(1990)} @`])(
+    "rejects long runs of digits at once: %#",
+    (text) => {
+      const start = performance.now();
+      expect(parseCheck(text)).toBeNull();
+      expect(performance.now() - start).toBeLessThan(100);
+    },
   );
 });

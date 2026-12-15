@@ -39,8 +39,8 @@ async function followUp(request: Request, check: CheckState): Promise<CheckState
   const cumulative = check.spec.kind === "CumulativeCheck";
   const fate = FATE.exec(content);
   if (fate) {
-    if (isBotch(check.dice)) return " Einsatz von Schips nicht erlaubt";
     if (cumulative) return " Einsatz von Schips bei Sammelproben (bisher) nicht unterstützt";
+    if (isBotch(check.dice)) return " Einsatz von Schips nicht erlaubt";
     // Only a lowercase r rerolls.
     const marks = [...(fate.groups?.reroll ?? "").replace(/reroll ?/giu, "r").replace(/keep ?/giu, "k")];
     const rerolls = marks.flatMap((mark, i) => (mark === "r" ? [i] : []));
@@ -50,8 +50,8 @@ async function followUp(request: Request, check: CheckState): Promise<CheckState
   }
   const aptitude = APTITUDE.exec(content);
   if (aptitude) {
-    if (isBotch(check.dice)) return " Einsatz von Begabung nicht erlaubt";
     if (cumulative) return " Einsatz von Begabung bei Sammelproben (bisher) nicht unterstützt";
+    if (isBotch(check.dice)) return " Einsatz von Begabung nicht erlaubt";
     const i = Number(aptitude.groups?.reroll) - 1;
     if (i >= check.dice.rolls.length) return tooFewDice(check);
     return reroll(check, i, rng, true);

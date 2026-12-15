@@ -3,7 +3,6 @@ import type { channel, note, statistic } from "./schema.ts";
 export type Channel = typeof channel.$inferSelect;
 export type Note = typeof note.$inferSelect;
 export type StatisticRecord = Omit<typeof statistic.$inferInsert, "id">;
-export type StatisticRolls = Pick<typeof statistic.$inferSelect, "sides" | "rolls">;
 
 export interface Store {
   isPermitted(channelId: string): Promise<boolean>;
@@ -14,8 +13,10 @@ export interface Store {
   deleteNote(key: string, server: string): Promise<void>;
   listNotes(server: string): Promise<Note[]>;
   saveStatistic(record: StatisticRecord): Promise<void>;
-  statistics(server: string): Promise<StatisticRolls[]>;
+  statistics(server: string): Promise<StatisticCount[]>;
 }
+
+export type StatisticCount = { sides: number; roll: number; count: number };
 
 export interface WikiHit {
   title: string;

@@ -3,8 +3,8 @@ import type { NodePgDatabase } from "drizzle-orm/node-postgres";
 import {
   type Channel,
   type Note,
+  type StatisticCount,
   type StatisticRecord,
-  type StatisticRolls,
   type Store,
   statisticsCutoff,
   type WikiHit,
@@ -77,11 +77,14 @@ export class PgStore implements Store {
     });
   }
 
-  async statistics(server: string): Promise<StatisticRolls[]> {
-    return this.db
-      .select({ sides: statistic.sides, rolls: statistic.rolls })
-      .from(statistic)
-      .where(eq(statistic.server, server));
+  async statistics(server: string): Promise<StatisticCount[]> {
+    const result = await this.db.execute<StatisticCount>(sql`
+      SELECT sides, roll, count(*)::int AS count
+      FROM ${statistic}, unnest(${statistic.rolls}) AS roll
+      WHERE ${statistic.server} = ${server}
+      GROUP BY sides, roll
+      ORDER BY sides, roll`);
+    return result.rows;
   }
 }
 

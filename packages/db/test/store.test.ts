@@ -80,7 +80,22 @@ describe("statistics", () => {
   test("are stored per server", async () => {
     await store.saveStatistic(roll);
     await store.saveStatistic({ ...roll, server: "2", sides: 6, rolls: [6] });
-    expect(await store.statistics("1")).toEqual([{ sides: 20, rolls: [1, 20, 7] }]);
+    expect(await store.statistics("1")).toEqual([
+      { sides: 20, roll: 1, count: 1 },
+      { sides: 20, roll: 7, count: 1 },
+      { sides: 20, roll: 20, count: 1 },
+    ]);
+  });
+
+  test("are counted per die and face", async () => {
+    await store.saveStatistic(roll);
+    await store.saveStatistic({ ...roll, rolls: [7, 7] });
+    await store.saveStatistic({ ...roll, sides: 6, rolls: [] });
+    expect(await store.statistics("1")).toEqual([
+      { sides: 20, roll: 1, count: 1 },
+      { sides: 20, roll: 7, count: 3 },
+      { sides: 20, roll: 20, count: 1 },
+    ]);
   });
 
   test("drop the oldest rows above the limit, with headroom", async () => {

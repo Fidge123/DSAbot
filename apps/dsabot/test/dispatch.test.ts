@@ -50,6 +50,13 @@ test("a long list of notes comes in several messages", async () => {
   expect(messages.join("").match(/Vorrat_\d+ /g)).toHaveLength(80);
 });
 
+test("Schips and Begabung after a cumulative check are refused whatever its unused dice show", async () => {
+  const { say } = await bot([10, 10, 10, 20, 20, 1]);
+  await say("S1x1h 12,12,12@5");
+  expect(await say("schips r")).toEqual(["<@1> Einsatz von Schips bei Sammelproben (bisher) nicht unterstützt"]);
+  expect(await say("begabung 1")).toEqual(["<@1> Einsatz von Begabung bei Sammelproben (bisher) nicht unterstützt"]);
+});
+
 describe("rerolls of dice the check does not have", () => {
   test("Schips cost nothing and roll nothing", async () => {
     const { say, store, drawn } = await bot([5, 6]);

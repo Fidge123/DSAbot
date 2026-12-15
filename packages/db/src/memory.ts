@@ -1,4 +1,4 @@
-import { type Channel, type Note, type StatisticRecord, type StatisticRolls, type Store, statisticsCutoff } from "./model.ts";
+import { type Channel, type Note, type StatisticCount, type StatisticRecord, type Store, statisticsCutoff } from "./model.ts";
 
 export class MemoryStore implements Store {
   readonly channels = new Map<string, Channel>();
@@ -42,8 +42,17 @@ export class MemoryStore implements Store {
     this.statisticRows.push({ ...record, id: this.nextId++ });
   }
 
-  async statistics(server: string): Promise<StatisticRolls[]> {
-    return this.statisticRows.filter((row) => row.server === server);
+  async statistics(server: string): Promise<StatisticCount[]> {
+    const counts = new Map<string, StatisticCount>();
+    for (const { sides, rolls } of this.statisticRows.filter((row) => row.server === server)) {
+      for (const roll of rolls) {
+        const key = `${sides}d${roll}`;
+        const entry = counts.get(key) ?? { sides, roll, count: 0 };
+        entry.count++;
+        counts.set(key, entry);
+      }
+    }
+    return [...counts.values()].sort((a, b) => a.sides - b.sides || a.roll - b.roll);
   }
 }
 
