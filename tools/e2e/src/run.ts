@@ -13,7 +13,9 @@ export interface RunOptions {
   quietMs?: number;
 }
 
-export class Mismatch extends Error {}
+export class Mismatch extends Error {
+  override name = "Mismatch";
+}
 
 type Client = Pick<Rest, "me" | "send" | "after">;
 

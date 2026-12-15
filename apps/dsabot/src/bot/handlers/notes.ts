@@ -1,5 +1,5 @@
 import type { Note } from "@dsabot/db";
-import { notesToStr } from "@dsabot/rules";
+import { formatNotes } from "@dsabot/rules";
 import type { Handler, Request } from "../types.ts";
 
 const NOTES = /^(notes|notizen)(?=\n?$)/iu;
@@ -29,7 +29,7 @@ export const notes: Handler = async (request) => {
   const { store } = context;
 
   if (NOTES.test(content)) {
-    const table = notesToStr(await store.listNotes(server), context.now());
+    const table = formatNotes(await store.listNotes(server), context.now());
     return [author.mention + (table === null ? " Es gibt keine Notizen." : `\n\`\`\`${table}\`\`\``)];
   }
 

@@ -4,11 +4,8 @@ const WHITESPACE = "\t\n\v\f\r\x1c\x1d\x1e\x1f \x85\xa0                　";
 /** Removes the given characters, by default whitespace, from both ends. */
 export function trim(text: string, chars: string = WHITESPACE): string {
   const codePoints = [...text];
-  let start = 0;
-  let end = codePoints.length;
-  while (start < end && chars.includes(codePoints[start] as string)) start++;
-  while (end > start && chars.includes(codePoints[end - 1] as string)) end--;
-  return codePoints.slice(start, end).join("");
+  const kept = (char: string) => !chars.includes(char);
+  return codePoints.slice(codePoints.findIndex(kept), codePoints.findLastIndex(kept) + 1).join("");
 }
 
 /** Counts code points, so an umlaut or an emoji is one character, as Discord counts them. */

@@ -1,28 +1,22 @@
 // Parses the longest valid prefix of a text and ignores the rest.
 
-import { EmptyRangeError, type Rng } from "./rng.ts";
-
-export type Rolls = [sides: number, results: number[]][];
+import { CalcError, ParseError } from "./errors.ts";
+import type { RollRecord } from "./records.ts";
+import type { Rng } from "./rng.ts";
 
 type Node =
   | { kind: "const"; value: number }
   | { kind: "die"; operand: Node }
   | { kind: "sign"; sign: "+" | "-"; operand: Node }
-  | { kind: "dice"; operands: Node[] }
+  | { kind: "dice"; amount: Node; sides: Node[] }
   | { kind: "infix"; first: Node; rest: [op: string, operand: Node][] };
 
 type Parsed = { node: Node; pos: number } | null;
 
-export class ParseError extends Error {}
-
-/** A calculation whose result is no usable number, or that needs too many dice. */
-export class CalcError extends Error {}
-
 /** Truncates toward zero, without a negative zero. */
 export function toInteger(value: number): number {
   if (!Number.isFinite(value)) throw new CalcError(`${value} is no integer`);
-  const truncated = Math.trunc(value);
-  return truncated === 0 ? 0 : truncated;
+  return Math.trunc(value) || 0;
 }
 
 const MAX_DICE = 1000;
@@ -35,7 +29,7 @@ class Parser {
   }
 
   skip(pos: number): number {
-    while (pos < this.text.length && " \t\n\r".includes(this.text[pos] as string)) pos++;
+    while (pos < this.text.length && " \t\n\r".includes(this.text.charAt(pos))) pos++;
     return pos;
   }
 
@@ -102,27 +96,26 @@ class Parser {
     const parsed = this.binary(pos, "dwDW", (p) => this.sign(p));
     if (!parsed) return null;
     if (parsed.rest.length === 0) return { node: parsed.first, pos: parsed.pos };
-    return { node: { kind: "dice", operands: [parsed.first, ...parsed.rest.map(([, node]) => node)] }, pos: parsed.pos };
+    return { node: { kind: "dice", amount: parsed.first, sides: parsed.rest.map(([, node]) => node) }, pos: parsed.pos };
+  }
+
+  infix(pos: number, ops: string, next: (pos: number) => Parsed): Parsed {
+    const parsed = this.binary(pos, ops, next);
+    if (!parsed) return null;
+    if (parsed.rest.length === 0) return { node: parsed.first, pos: parsed.pos };
+    return { node: { kind: "infix", first: parsed.first, rest: parsed.rest }, pos: parsed.pos };
   }
 
   product(pos: number): Parsed {
-    const parsed = this.binary(pos, "*/", (p) => this.dice(p));
-    if (!parsed) return null;
-    return parsed.rest.length === 0
-      ? { node: parsed.first, pos: parsed.pos }
-      : { node: { kind: "infix", first: parsed.first, rest: parsed.rest }, pos: parsed.pos };
+    return this.infix(pos, "*/", (p) => this.dice(p));
   }
 
   sum(pos: number): Parsed {
-    const parsed = this.binary(pos, "+-", (p) => this.product(p));
-    if (!parsed) return null;
-    return parsed.rest.length === 0
-      ? { node: parsed.first, pos: parsed.pos }
-      : { node: { kind: "infix", first: parsed.first, rest: parsed.rest }, pos: parsed.pos };
+    return this.infix(pos, "+-", (p) => this.product(p));
   }
 }
 
-function rollDice(amount: number, sides: number, rng: Rng, rolls: Rolls): number {
+function rollDice(amount: number, sides: number, rng: Rng, rolls: RollRecord[]): number {
   const count = toInteger(amount);
   if (count > MAX_DICE) throw new CalcError(`too many dice: ${count}`);
   if (count > 0 && toInteger(sides) > Number.MAX_SAFE_INTEGER) throw new CalcError(`too many sides: ${toInteger(sides)}`);
@@ -133,11 +126,11 @@ function rollDice(amount: number, sides: number, rng: Rng, rolls: Rolls): number
     results.push(roll);
     aggregate += roll;
   }
-  rolls.push([toInteger(sides), results]);
+  rolls.push({ rollType: "DiceRoll", rolls: results, sides: toInteger(sides) });
   return aggregate;
 }
 
-function evaluate(node: Node, rng: Rng, rolls: Rolls): number {
+function evaluate(node: Node, rng: Rng, rolls: RollRecord[]): number {
   switch (node.kind) {
     case "const":
       return node.value;
@@ -146,10 +139,9 @@ function evaluate(node: Node, rng: Rng, rolls: Rolls): number {
     case "sign":
       return (node.sign === "-" ? -1 : 1) * evaluate(node.operand, rng, rolls);
     case "dice": {
-      const [amountNode, ...sidesNodes] = node.operands;
-      const amount = evaluate(amountNode as Node, rng, rolls);
+      const amount = evaluate(node.amount, rng, rolls);
       let result = 0;
-      for (const sidesNode of sidesNodes) result = rollDice(amount, evaluate(sidesNode, rng, rolls), rng, rolls);
+      for (const sides of node.sides) result = rollDice(amount, evaluate(sides, rng, rolls), rng, rolls);
       return result;
     }
     case "infix": {
@@ -169,10 +161,10 @@ function evaluate(node: Node, rng: Rng, rolls: Rolls): number {
   }
 }
 
-export function calc(text: string, rng: Rng): { value: number; rolls: Rolls } {
+export function calc(text: string, rng: Rng): { value: number; rolls: RollRecord[] } {
   const parsed = new Parser(text).sum(0);
   if (!parsed) throw new ParseError(`cannot parse ${JSON.stringify(text)}`);
-  const rolls: Rolls = [];
+  const rolls: RollRecord[] = [];
   return { value: evaluate(parsed.node, rng, rolls), rolls };
 }
 
@@ -181,7 +173,3 @@ export const noDice: Rng = {
     throw new Error("unexpected die in a modifier");
   },
 };
-
-export function isCalcError(error: unknown): boolean {
-  return error instanceof ParseError || error instanceof CalcError || error instanceof EmptyRangeError;
-}

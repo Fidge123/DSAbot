@@ -11,7 +11,9 @@ export type Sleep = (ms: number) => Promise<void>;
 
 export const sleep: Sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-export class DiscordError extends Error {}
+export class DiscordError extends Error {
+  override name = "DiscordError";
+}
 
 export class Rest {
   private readonly token: string;

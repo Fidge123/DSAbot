@@ -1,31 +1,9 @@
-export interface Channel {
-  id: string;
-  server: string;
-  addedAt: Date;
-  addedBy: string;
-}
+import type { channel, note, statistic } from "./schema.ts";
 
-export interface Note {
-  key: string;
-  server: string;
-  value: bigint;
-  changedAt: Date;
-  changedBy: string;
-}
-
-export interface StatisticRecord {
-  user: string;
-  rollType: string;
-  rolls: number[];
-  sides: number;
-  server: string;
-  createdAt: Date;
-}
-
-export interface StatisticRolls {
-  sides: number;
-  rolls: number[];
-}
+export type Channel = typeof channel.$inferSelect;
+export type Note = typeof note.$inferSelect;
+export type StatisticRecord = Omit<typeof statistic.$inferInsert, "id">;
+export type StatisticRolls = Pick<typeof statistic.$inferSelect, "sides" | "rolls">;
 
 export interface Store {
   isPermitted(channelId: string): Promise<boolean>;

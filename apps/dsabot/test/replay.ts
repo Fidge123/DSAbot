@@ -15,7 +15,7 @@ export interface Fixtures {
   server: string;
   authors: Record<string, { mention: string; str: string }>;
   cases: { id: number; messages: RecordedMessage[] }[];
-  dateToStr: { seconds: number; text: string }[];
+  formatAge: { seconds: number; text: string }[];
 }
 
 export function loadFixtures(): Fixtures {

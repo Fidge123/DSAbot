@@ -1,87 +1,85 @@
-const SIZES: Record<string, string> = {
-  small: "s",
-  medium: "m",
-  large: "l",
-  huge: "xl",
-  klein: "s",
-  mittel: "m",
-  groß: "l",
-  riesig: "xl",
-  s: "s",
-  m: "m",
-  l: "l",
-  xl: "xl",
-};
+type Size = "s" | "m" | "l" | "xl";
+type Category = "humanoid" | "nonHumanoid";
 
-const CATEGORIES: Record<string, string> = {
-  humanoid: "h",
-  human: "h",
-  mensch: "h",
-  "non-humanoid": "n",
-  "non-human": "n",
-  wesen: "n",
-  kreatur: "n",
-};
+/** Looks up a value by any of its words. */
+function byWord<T extends string>(groups: Record<T, string[]>): Map<string, T> {
+  return new Map(Object.entries<string[]>(groups).flatMap(([value, words]) => words.map((word) => [word, value as T])));
+}
+
+const SIZES = byWord<Size>({
+  s: ["s", "small", "klein"],
+  m: ["m", "medium", "mittel"],
+  l: ["l", "large", "groß"],
+  xl: ["xl", "huge", "riesig"],
+});
+const CATEGORIES = byWord<Category>({
+  humanoid: ["humanoid", "human", "mensch"],
+  nonHumanoid: ["non-humanoid", "non-human", "wesen", "kreatur"],
+});
 
 const KEYWORDS = ["hz", "hitzone", "tz", "trefferzone"];
 
-export function parseHitZone(message: string): { size: string; category: string } | null {
+export function parseHitZone(message: string): { size: Size; category: Category } | null {
   const words = message.split(" ");
-  const hasKeyword = words.some((word) => KEYWORDS.includes(word));
-  const size = words.map((word) => SIZES[word.toLowerCase()]).find((value) => value !== undefined);
-  const category = words.map((word) => CATEGORIES[word.toLowerCase()]).find((value) => value !== undefined);
-  return hasKeyword && size && category ? { size, category } : null;
+  const size = words.map((word) => SIZES.get(word.toLowerCase())).find((value) => value !== undefined);
+  const category = words.map((word) => CATEGORIES.get(word.toLowerCase())).find((value) => value !== undefined);
+  return words.some((word) => KEYWORDS.includes(word)) && size && category ? { size, category } : null;
 }
 
-function humanoid(die: number, limits: [number, number, number]): string {
-  if (die <= limits[0]) return "Kopf";
-  if (die <= limits[1]) return "Torso";
-  if (die <= limits[2]) return die % 2 === 0 ? "rechter Arm" : "linker Arm";
-  return die % 2 === 0 ? "rechtes Bein" : "linkes Bein";
+const HUMANOID = ["Kopf", "Torso", "Arm", "Bein"];
+const FOUR_LEGS = ["Kopf", "Torso", "vordere Beine", "hintere Beine"];
+const SIX_LIMBS = [
+  "Kopf",
+  "Torso",
+  "vordere Gliedmaßen",
+  "mittlere Gliedmaßen (z.B. Flügel)",
+  "hintere Gliedmaßen",
+  "Schwanz",
+];
+
+/** A die up to the first limit hits the first zone, up to the second limit the second zone, and so on. */
+interface Body {
+  label: string;
+  zones: string[];
+  limits: number[];
 }
 
-function nonHumanoid4(die: number, limits: [number, number, number]): string {
-  if (die <= limits[0]) return "Kopf";
-  if (die <= limits[1]) return "Torso";
-  if (die <= limits[2]) return "vordere Beine";
-  return "hintere Beine";
+const BODIES: Record<Category, Partial<Record<Size, Body[]>>> = {
+  humanoid: {
+    s: [{ label: "Humanoid (klein)", zones: HUMANOID, limits: [6, 10, 18] }],
+    m: [{ label: "Humanoid (mittel)", zones: HUMANOID, limits: [2, 12, 16] }],
+    l: [{ label: "Humanoid (groß)", zones: HUMANOID, limits: [2, 6, 16] }],
+  },
+  nonHumanoid: {
+    s: [{ label: "Non-Humanoid (klein)", zones: FOUR_LEGS, limits: [4, 12, 16] }],
+    m: [{ label: "Non-Humanoid (mittel)", zones: FOUR_LEGS, limits: [4, 10, 16] }],
+    l: [
+      { label: "Non-Humanoid, vierbeinig (groß)", zones: FOUR_LEGS, limits: [5, 11, 16] },
+      { label: "Non-Humanoid, sechs Gliedmaßen (groß)", zones: SIX_LIMBS, limits: [4, 12, 14, 16, 18] },
+    ],
+    xl: [{ label: "Non-Humanoid (riesig)", zones: SIX_LIMBS, limits: [2, 10, 14, 16, 18] }],
+  },
+};
+
+const WOUND_EFFECTS: Record<string, string> = {
+  Kopf: "Eine Stufe Betäubung",
+  Torso: "Zusätzlich 1W3+1 SP",
+  Arm: "Lässt Objekt fallen, außer Schilder und 2H-Waffen",
+  Bein: "Geht zu Boden und erleidet Status _Liegend_",
+};
+
+/** An even die hits the right arm or leg of a humanoid, an odd die the left one. */
+function side(zone: string, die: number): string {
+  const right = die % 2 === 0;
+  if (zone === "Arm") return right ? "rechter Arm" : "linker Arm";
+  if (zone === "Bein") return right ? "rechtes Bein" : "linkes Bein";
+  return zone;
 }
 
-function nonHumanoid6(die: number, limits: [number, number, number, number, number]): string {
-  if (die <= limits[0]) return "Kopf";
-  if (die <= limits[1]) return "Torso";
-  if (die <= limits[2]) return "vordere Gliedmaßen";
-  if (die <= limits[3]) return "mittlere Gliedmaßen (z.B. Flügel)";
-  if (die <= limits[4]) return "hintere Gliedmaßen";
-  return "Schwanz";
-}
-
-function hitZoneEffect(zone: string): string {
-  if (zone === "Kopf") return "Wundeffekt ab KO/2 Schadenspunkte: Eine Stufe Betäubung";
-  if (zone === "Torso") return "Wundeffekt ab KO/2 Schadenspunkte: Zusätzlich 1W3+1 SP";
-  if (zone.includes("Arm")) return "Wundeffekt ab KO/2 Schadenspunkte: Lässt Objekt fallen, außer Schilder und 2H-Waffen";
-  return "Wundeffekt ab KO/2 Schadenspunkte: Geht zu Boden und erleidet Status _Liegend_";
-}
-
-export function hitZoneLines(size: string, category: string, die: number): string[] {
-  const lines: string[] = [];
-  const human = (label: string, limits: [number, number, number]) => {
-    const hit = humanoid(die, limits);
-    lines.push(`Humanoid (${label}): ${hit} getroffen`, hitZoneEffect(hit));
-  };
-  if (category === "h") {
-    if (size === "s") human("klein", [6, 10, 18]);
-    if (size === "m") human("mittel", [2, 12, 16]);
-    if (size === "l") human("groß", [2, 6, 16]);
-  }
-  if (category === "n") {
-    if (size === "s") lines.push(`Non-Humanoid (klein): ${nonHumanoid4(die, [4, 12, 16])} getroffen`);
-    if (size === "m") lines.push(`Non-Humanoid (mittel): ${nonHumanoid4(die, [4, 10, 16])} getroffen`);
-    if (size === "l") {
-      lines.push(`Non-Humanoid, vierbeinig (groß): ${nonHumanoid4(die, [5, 11, 16])} getroffen`);
-      lines.push(`Non-Humanoid, sechs Gliedmaßen (groß): ${nonHumanoid6(die, [4, 12, 14, 16, 18])} getroffen`);
-    }
-    if (size === "xl") lines.push(`Non-Humanoid (riesig): ${nonHumanoid6(die, [2, 10, 14, 16, 18])} getroffen`);
-  }
-  return lines;
+export function hitZoneLines(size: Size, category: Category, die: number): string[] {
+  return (BODIES[category][size] ?? []).flatMap(({ label, zones, limits }) => {
+    const zone = zones[limits.filter((limit) => die > limit).length] ?? "";
+    if (category === "nonHumanoid") return [`${label}: ${zone} getroffen`];
+    return [`${label}: ${side(zone, die)} getroffen`, `Wundeffekt ab KO/2 Schadenspunkte: ${WOUND_EFFECTS[zone]}`];
+  });
 }

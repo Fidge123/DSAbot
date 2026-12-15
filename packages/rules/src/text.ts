@@ -5,7 +5,7 @@ const HOUR = 3600;
 const DAY = 86400;
 
 /** Below two days, counts only the hours past the last whole day: one day and three hours is "3 hours ago". */
-export function dateToStr(now: Date, then: Date): string {
+export function formatAge(now: Date, then: Date): string {
   const totalSeconds = (now.getTime() - then.getTime()) / 1000;
   const days = Math.floor(totalSeconds / DAY);
   const seconds = Math.floor(totalSeconds - days * DAY);
@@ -24,14 +24,14 @@ export interface NoteRow {
   changedAt: Date;
 }
 
-export function notesToStr(notes: readonly NoteRow[], now: Date): string | null {
+export function formatNotes(notes: readonly NoteRow[], now: Date): string | null {
   if (notes.length === 0) return null;
   const keyWidth = Math.max(...notes.map((note) => charLength(note.key))) + 1;
   const valueWidth = Math.max(...notes.map((note) => String(note.value).length));
   return notes
     .map(
       (note) =>
-        `${alignLeft(note.key, keyWidth)} ${alignRight(String(note.value), valueWidth)}      -- ${dateToStr(now, note.changedAt)}`,
+        `${alignLeft(note.key, keyWidth)} ${alignRight(String(note.value), valueWidth)}      -- ${formatAge(now, note.changedAt)}`,
     )
     .join("\n");
 }
@@ -41,7 +41,7 @@ export interface StatisticRow {
   rolls: readonly number[];
 }
 
-export function statisticsToStr(rows: readonly StatisticRow[]): string | null {
+export function formatStatistics(rows: readonly StatisticRow[]): string | null {
   const counts = new Map<number, Map<number, number>>();
   for (const row of rows) {
     const counter = counts.get(row.sides) ?? new Map<number, number>();

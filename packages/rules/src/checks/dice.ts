@@ -39,7 +39,7 @@ export function isBotch({ rolls }: Dice): boolean {
 }
 
 export function formatDice({ rolls, confirmation }: Dice): string {
-  if (confirmation !== undefined) return `${alignRight(rolls[0] as number, 4)} --> ${confirmation}`;
+  if (confirmation !== undefined) return `${formatColumns(rolls.slice(0, 1))} --> ${confirmation}`;
   return formatColumns(rolls);
 }
 

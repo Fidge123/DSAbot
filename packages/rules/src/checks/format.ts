@@ -68,7 +68,7 @@ function roundText(spec: CumulativeSpec, { eav: values, dice, outcome }: Round):
 
 function renderCumulative(spec: CumulativeSpec, run: CumulativeRun): Rendered {
   let text = ` ${spec.comment}\n${FENCE}py`;
-  for (const round of run.rounds) text += `\nRunde ${alignRight(round.number, 2)}: ${roundText(spec, round)}`;
+  text += run.rounds.map((round, i) => `\nRunde ${alignRight(i + 1, 2)}: ${roundText(spec, round)}`).join("");
   if (run.totalQl < 6) text += "\n\nProbe fehlgeschlagen";
   else if (run.totalQl < 10) text += "\n\nTeilerfolg";
   else text += "\n\nProbe erfolgreich";

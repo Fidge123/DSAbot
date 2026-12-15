@@ -43,5 +43,5 @@ export interface Request {
 export type Handler = (request: Request) => Promise<string[] | null>;
 
 export function membersOnly(handler: Handler): Handler {
-  return (request) => (request.author.isMember ? handler(request) : Promise.resolve(null));
+  return async (request) => (request.author.isMember ? handler(request) : null);
 }

@@ -4,7 +4,6 @@ import { eav, isImpossible, ql, skillPoints, skillVerdict, type Verdict } from "
 import { type CheckSpec, type CumulativeSpec, type GenericSpec, parseCheck, type SkillSpec } from "./parse.ts";
 
 export interface Round {
-  number: number;
   eav: number[];
   dice: Dice;
   /** Null when the round was impossible. */
@@ -19,7 +18,9 @@ export interface CumulativeRun {
 }
 
 interface BaseState {
+  /** For a cumulative check, the modifier every run starts with. */
   readonly modifier: number;
+  /** For a cumulative check, the dice drawn after the last round. */
   readonly dice: Dice;
   readonly forced: boolean;
 }
@@ -31,10 +32,6 @@ export interface SingleCheckState extends BaseState {
 
 export interface CumulativeCheckState extends BaseState {
   readonly spec: CumulativeSpec;
-  /** The modifier every run starts with. */
-  readonly modifier: number;
-  /** The dice drawn after the last round. */
-  readonly dice: Dice;
   readonly run: CumulativeRun;
 }
 
@@ -64,7 +61,7 @@ function playRounds(spec: CumulativeSpec, initialModifier: number, first: Dice, 
         totalQl += ql(points);
       }
     }
-    rounds.push({ number: rounds.length + 1, eav: values, dice, outcome });
+    rounds.push({ eav: values, dice, outcome });
     dice = rollDice(spec.attributes.length, rng);
   }
   return { run: { rounds, roundsPlayed: rounds.length, totalQl }, dice };
@@ -76,13 +73,9 @@ function roll(spec: CheckSpec, modifier: number, forced: boolean, rng: Rng): Che
   return { spec, modifier, forced, ...playRounds(spec, modifier, dice, rng) };
 }
 
-export function startCheck(spec: CheckSpec, rng: Rng): CheckState {
-  return roll(spec, spec.modifier, false, rng);
-}
-
 export function createCheck(message: string, rng: Rng): CheckState | null {
   const spec = parseCheck(message);
-  return spec && startCheck(spec, rng);
+  return spec && roll(spec, spec.modifier, false, rng);
 }
 
 /** Rolls again with the modifier lowered by one. */
@@ -107,7 +100,7 @@ export function reroll(state: CheckState, i: number, rng: Rng, keepBetter = fals
 /** The die that incompetence rerolls: the lowest roll, and of those the one with the lowest effective value. */
 export function incompetentDie(state: CheckState): number {
   const values = eav(state.spec.attributes, state.modifier);
-  const pairs = state.dice.rolls.slice(0, values.length).map((roll, i) => ({ i, roll, eav: values[i] as number }));
+  const pairs = state.dice.rolls.map((roll, i) => ({ i, roll, eav: values[i] ?? 0 }));
   const best = pairs.reduce((prev, curr) => {
     if (prev.roll !== curr.roll) return prev.roll < curr.roll ? prev : curr;
     return curr.eav < prev.eav ? curr : prev;

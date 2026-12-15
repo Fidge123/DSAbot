@@ -14,7 +14,7 @@ export const wiki: Handler = async ({ author, content, context }) => {
   let bodyHits: WikiHit[];
   try {
     hits = await search.find(term, false);
-    bodyHits = hits.length === 0 || (hits[0] as WikiHit).score < 60 ? await search.find(term, true) : [];
+    bodyHits = (hits[0]?.score ?? 0) < 60 ? await search.find(term, true) : [];
   } catch {
     return [`${author.mention} Die Wiki-Suche ist gerade nicht erreichbar.`];
   }

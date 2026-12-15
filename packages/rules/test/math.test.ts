@@ -1,11 +1,14 @@
 import fc from "fast-check";
 import { describe, expect, test } from "vitest";
-import { CalcError, calc, isCalcError, ParseError, toInteger } from "../src/math.ts";
-import { EmptyRangeError, type Rng } from "../src/rng.ts";
+import { CalcError, EmptyRangeError, ParseError } from "../src/errors.ts";
+import { calc, toInteger } from "../src/math.ts";
+import type { Rng } from "../src/rng.ts";
 
 function fixed(...values: number[]): Rng {
   return { int: (min, max) => Math.min(Math.max(values.shift() ?? min, min), max) };
 }
+
+const dice = (sides: number, rolls: number[]) => ({ rollType: "DiceRoll", rolls, sides });
 
 describe("calc", () => {
   test.each([
@@ -24,30 +27,21 @@ describe("calc", () => {
   test("rolls groups of dice in order", () => {
     expect(calc("2d6+d4", fixed(3, 5, 2))).toEqual({
       value: 10,
-      rolls: [
-        [6, [3, 5]],
-        [4, [2]],
-      ],
+      rolls: [dice(6, [3, 5]), dice(4, [2])],
     });
   });
 
   test("chained dice roll every group but keep the last", () => {
     expect(calc("2d6d4", fixed(1, 2, 3, 4))).toEqual({
       value: 7,
-      rolls: [
-        [6, [1, 2]],
-        [4, [3, 4]],
-      ],
+      rolls: [dice(6, [1, 2]), dice(4, [3, 4])],
     });
   });
 
   test("a die can set the sides of another", () => {
     expect(calc("d(d6)", fixed(4, 2))).toEqual({
       value: 2,
-      rolls: [
-        [6, [4]],
-        [4, [2]],
-      ],
+      rolls: [dice(6, [4]), dice(4, [2])],
     });
   });
 
@@ -73,7 +67,7 @@ describe("calc", () => {
   });
 
   test("zero dice roll nothing", () => {
-    expect(calc("0d0", fixed())).toEqual({ value: 0, rolls: [[0, []]] });
+    expect(calc("0d0", fixed())).toEqual({ value: 0, rolls: [dice(0, [])] });
   });
 
   test("NdM stays between N and N*M with N dice", () => {
@@ -90,7 +84,7 @@ describe("calc", () => {
         expect(value).toBeGreaterThanOrEqual(n);
         expect(value).toBeLessThanOrEqual(n * m);
         expect(rolls).toHaveLength(1);
-        expect(rolls[0]?.[1]).toHaveLength(n);
+        expect(rolls[0]?.rolls).toHaveLength(n);
       }),
     );
   });
@@ -101,7 +95,7 @@ describe("calc", () => {
         try {
           calc(text, fixed());
         } catch (error) {
-          expect(isCalcError(error)).toBe(true);
+          expect(error).toBeInstanceOf(CalcError);
         }
       }),
     );

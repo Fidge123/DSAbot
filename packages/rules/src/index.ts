@@ -2,8 +2,9 @@ export { type CheckState, createCheck, force, incompetentDie, repeat, reroll, re
 export { isBotch } from "./checks/dice.ts";
 export { renderCheck } from "./checks/format.ts";
 export { diceRoll } from "./diceRoll.ts";
+export { EmptyRangeError } from "./errors.ts";
 export { hitZoneLines, parseHitZone } from "./hitZone.ts";
 export type { RollRecord, RollType } from "./records.ts";
-export { EmptyRangeError, type Rng } from "./rng.ts";
+export type { Rng } from "./rng.ts";
 export { charLength, trim } from "./strings.ts";
-export { dateToStr, notesToStr, statisticsToStr } from "./text.ts";
+export { formatAge, formatNotes, formatStatistics } from "./text.ts";

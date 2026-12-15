@@ -14,7 +14,7 @@ export function isImpossible(eav: readonly number[]): boolean {
 }
 
 function allPassed(eav: readonly number[], { rolls }: Dice): boolean {
-  return rolls.every((roll, i) => i >= eav.length || roll <= (eav[i] as number));
+  return rolls.every((roll, i) => roll <= (eav[i] ?? Number.POSITIVE_INFINITY));
 }
 
 export function genericVerdict(eav: readonly number[], dice: Dice): Verdict {
@@ -33,10 +33,7 @@ export function attributeVerdict(eav: readonly number[], dice: Dice): AttributeV
 
 /** How far each roll exceeds its attribute, as zero or a negative number. */
 export function diffs(eav: readonly number[], { rolls }: Dice): number[] {
-  const count = Math.min(eav.length, rolls.length);
-  const result: number[] = [];
-  for (let i = 0; i < count; i++) result.push(Math.min((eav[i] as number) - (rolls[i] as number), 0));
-  return result;
+  return rolls.slice(0, eav.length).map((roll, i) => Math.min((eav[i] ?? roll) - roll, 0));
 }
 
 export function skillPoints(spec: Pick<SkillSpec, "sr" | "modifierFP">, eav: readonly number[], dice: Dice): number {

@@ -5,7 +5,9 @@ import { type AnyNode, type Element, isTag, isText, Text } from "domhandler";
 
 export const DEFAULT_BASE = "https://ulisses-regelwiki.de/";
 
-export class PageError extends Error {}
+export class PageError extends Error {
+  override name = "PageError";
+}
 
 export interface ParsedPage {
   title: string;

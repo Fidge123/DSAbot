@@ -5004,7 +5004,7 @@
    {"author": "Alrik", "content": "force it", "dice": [], "sent": ["@Alrik \n```py\nEEW:       4  17  13\nWürfel:   20   1  19\nFW 3     -16      -6 = -19 FP\nNicht bestanden\n```"]}
   ]}
  ],
- "dateToStr": [
+ "formatAge": [
   {"seconds": 0, "text": "a few moments ago"},
   {"seconds": 1, "text": "a few moments ago"},
   {"seconds": 119, "text": "a few moments ago"},
