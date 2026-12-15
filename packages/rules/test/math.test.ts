@@ -123,6 +123,8 @@ describe("diceRoll", () => {
 
   test("ignores a message that is no calculation", () => {
     expect(diceRoll("dann los", fixed())).toBeNull();
+    expect(diceRoll(" ", fixed())).toBeNull();
+    expect(diceRoll("w", fixed())).toBeNull();
     expect(diceRoll("Hallo", fixed())).toBeNull();
   });
 

@@ -1,0 +1,162 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`hitZoneLines > humanoid zones, sides and wound effects 1`] = `
+"1: Humanoid (mittel): Kopf getroffen / Wundeffekt ab KO/2 Schadenspunkte: Eine Stufe Betäubung
+2: Humanoid (mittel): Kopf getroffen / Wundeffekt ab KO/2 Schadenspunkte: Eine Stufe Betäubung
+3: Humanoid (mittel): Torso getroffen / Wundeffekt ab KO/2 Schadenspunkte: Zusätzlich 1W3+1 SP
+4: Humanoid (mittel): Torso getroffen / Wundeffekt ab KO/2 Schadenspunkte: Zusätzlich 1W3+1 SP
+5: Humanoid (mittel): Torso getroffen / Wundeffekt ab KO/2 Schadenspunkte: Zusätzlich 1W3+1 SP
+6: Humanoid (mittel): Torso getroffen / Wundeffekt ab KO/2 Schadenspunkte: Zusätzlich 1W3+1 SP
+7: Humanoid (mittel): Torso getroffen / Wundeffekt ab KO/2 Schadenspunkte: Zusätzlich 1W3+1 SP
+8: Humanoid (mittel): Torso getroffen / Wundeffekt ab KO/2 Schadenspunkte: Zusätzlich 1W3+1 SP
+9: Humanoid (mittel): Torso getroffen / Wundeffekt ab KO/2 Schadenspunkte: Zusätzlich 1W3+1 SP
+10: Humanoid (mittel): Torso getroffen / Wundeffekt ab KO/2 Schadenspunkte: Zusätzlich 1W3+1 SP
+11: Humanoid (mittel): Torso getroffen / Wundeffekt ab KO/2 Schadenspunkte: Zusätzlich 1W3+1 SP
+12: Humanoid (mittel): Torso getroffen / Wundeffekt ab KO/2 Schadenspunkte: Zusätzlich 1W3+1 SP
+13: Humanoid (mittel): linker Arm getroffen / Wundeffekt ab KO/2 Schadenspunkte: Lässt Objekt fallen, außer Schilder und 2H-Waffen
+14: Humanoid (mittel): rechter Arm getroffen / Wundeffekt ab KO/2 Schadenspunkte: Lässt Objekt fallen, außer Schilder und 2H-Waffen
+15: Humanoid (mittel): linker Arm getroffen / Wundeffekt ab KO/2 Schadenspunkte: Lässt Objekt fallen, außer Schilder und 2H-Waffen
+16: Humanoid (mittel): rechter Arm getroffen / Wundeffekt ab KO/2 Schadenspunkte: Lässt Objekt fallen, außer Schilder und 2H-Waffen
+17: Humanoid (mittel): linkes Bein getroffen / Wundeffekt ab KO/2 Schadenspunkte: Geht zu Boden und erleidet Status _Liegend_
+18: Humanoid (mittel): rechtes Bein getroffen / Wundeffekt ab KO/2 Schadenspunkte: Geht zu Boden und erleidet Status _Liegend_
+19: Humanoid (mittel): linkes Bein getroffen / Wundeffekt ab KO/2 Schadenspunkte: Geht zu Boden und erleidet Status _Liegend_
+20: Humanoid (mittel): rechtes Bein getroffen / Wundeffekt ab KO/2 Schadenspunkte: Geht zu Boden und erleidet Status _Liegend_"
+`;
+
+exports[`hitZoneLines > l humanoid 1`] = `
+"1: Humanoid (groß): Kopf getroffen / Wundeffekt ab KO/2 Schadenspunkte: Eine Stufe Betäubung
+2: Humanoid (groß): Kopf getroffen / Wundeffekt ab KO/2 Schadenspunkte: Eine Stufe Betäubung
+3: Humanoid (groß): Torso getroffen / Wundeffekt ab KO/2 Schadenspunkte: Zusätzlich 1W3+1 SP
+4: Humanoid (groß): Torso getroffen / Wundeffekt ab KO/2 Schadenspunkte: Zusätzlich 1W3+1 SP
+5: Humanoid (groß): Torso getroffen / Wundeffekt ab KO/2 Schadenspunkte: Zusätzlich 1W3+1 SP
+6: Humanoid (groß): Torso getroffen / Wundeffekt ab KO/2 Schadenspunkte: Zusätzlich 1W3+1 SP
+7: Humanoid (groß): linker Arm getroffen / Wundeffekt ab KO/2 Schadenspunkte: Lässt Objekt fallen, außer Schilder und 2H-Waffen
+8: Humanoid (groß): rechter Arm getroffen / Wundeffekt ab KO/2 Schadenspunkte: Lässt Objekt fallen, außer Schilder und 2H-Waffen
+9: Humanoid (groß): linker Arm getroffen / Wundeffekt ab KO/2 Schadenspunkte: Lässt Objekt fallen, außer Schilder und 2H-Waffen
+10: Humanoid (groß): rechter Arm getroffen / Wundeffekt ab KO/2 Schadenspunkte: Lässt Objekt fallen, außer Schilder und 2H-Waffen
+11: Humanoid (groß): linker Arm getroffen / Wundeffekt ab KO/2 Schadenspunkte: Lässt Objekt fallen, außer Schilder und 2H-Waffen
+12: Humanoid (groß): rechter Arm getroffen / Wundeffekt ab KO/2 Schadenspunkte: Lässt Objekt fallen, außer Schilder und 2H-Waffen
+13: Humanoid (groß): linker Arm getroffen / Wundeffekt ab KO/2 Schadenspunkte: Lässt Objekt fallen, außer Schilder und 2H-Waffen
+14: Humanoid (groß): rechter Arm getroffen / Wundeffekt ab KO/2 Schadenspunkte: Lässt Objekt fallen, außer Schilder und 2H-Waffen
+15: Humanoid (groß): linker Arm getroffen / Wundeffekt ab KO/2 Schadenspunkte: Lässt Objekt fallen, außer Schilder und 2H-Waffen
+16: Humanoid (groß): rechter Arm getroffen / Wundeffekt ab KO/2 Schadenspunkte: Lässt Objekt fallen, außer Schilder und 2H-Waffen
+17: Humanoid (groß): linkes Bein getroffen / Wundeffekt ab KO/2 Schadenspunkte: Geht zu Boden und erleidet Status _Liegend_
+18: Humanoid (groß): rechtes Bein getroffen / Wundeffekt ab KO/2 Schadenspunkte: Geht zu Boden und erleidet Status _Liegend_
+19: Humanoid (groß): linkes Bein getroffen / Wundeffekt ab KO/2 Schadenspunkte: Geht zu Boden und erleidet Status _Liegend_
+20: Humanoid (groß): rechtes Bein getroffen / Wundeffekt ab KO/2 Schadenspunkte: Geht zu Boden und erleidet Status _Liegend_"
+`;
+
+exports[`hitZoneLines > l nonHumanoid 1`] = `
+"1: Non-Humanoid, vierbeinig (groß): Kopf getroffen / Non-Humanoid, sechs Gliedmaßen (groß): Kopf getroffen
+2: Non-Humanoid, vierbeinig (groß): Kopf getroffen / Non-Humanoid, sechs Gliedmaßen (groß): Kopf getroffen
+3: Non-Humanoid, vierbeinig (groß): Kopf getroffen / Non-Humanoid, sechs Gliedmaßen (groß): Kopf getroffen
+4: Non-Humanoid, vierbeinig (groß): Kopf getroffen / Non-Humanoid, sechs Gliedmaßen (groß): Kopf getroffen
+5: Non-Humanoid, vierbeinig (groß): Kopf getroffen / Non-Humanoid, sechs Gliedmaßen (groß): Torso getroffen
+6: Non-Humanoid, vierbeinig (groß): Torso getroffen / Non-Humanoid, sechs Gliedmaßen (groß): Torso getroffen
+7: Non-Humanoid, vierbeinig (groß): Torso getroffen / Non-Humanoid, sechs Gliedmaßen (groß): Torso getroffen
+8: Non-Humanoid, vierbeinig (groß): Torso getroffen / Non-Humanoid, sechs Gliedmaßen (groß): Torso getroffen
+9: Non-Humanoid, vierbeinig (groß): Torso getroffen / Non-Humanoid, sechs Gliedmaßen (groß): Torso getroffen
+10: Non-Humanoid, vierbeinig (groß): Torso getroffen / Non-Humanoid, sechs Gliedmaßen (groß): Torso getroffen
+11: Non-Humanoid, vierbeinig (groß): Torso getroffen / Non-Humanoid, sechs Gliedmaßen (groß): Torso getroffen
+12: Non-Humanoid, vierbeinig (groß): vordere Beine getroffen / Non-Humanoid, sechs Gliedmaßen (groß): Torso getroffen
+13: Non-Humanoid, vierbeinig (groß): vordere Beine getroffen / Non-Humanoid, sechs Gliedmaßen (groß): vordere Gliedmaßen getroffen
+14: Non-Humanoid, vierbeinig (groß): vordere Beine getroffen / Non-Humanoid, sechs Gliedmaßen (groß): vordere Gliedmaßen getroffen
+15: Non-Humanoid, vierbeinig (groß): vordere Beine getroffen / Non-Humanoid, sechs Gliedmaßen (groß): mittlere Gliedmaßen (z.B. Flügel) getroffen
+16: Non-Humanoid, vierbeinig (groß): vordere Beine getroffen / Non-Humanoid, sechs Gliedmaßen (groß): mittlere Gliedmaßen (z.B. Flügel) getroffen
+17: Non-Humanoid, vierbeinig (groß): hintere Beine getroffen / Non-Humanoid, sechs Gliedmaßen (groß): hintere Gliedmaßen getroffen
+18: Non-Humanoid, vierbeinig (groß): hintere Beine getroffen / Non-Humanoid, sechs Gliedmaßen (groß): hintere Gliedmaßen getroffen
+19: Non-Humanoid, vierbeinig (groß): hintere Beine getroffen / Non-Humanoid, sechs Gliedmaßen (groß): Schwanz getroffen
+20: Non-Humanoid, vierbeinig (groß): hintere Beine getroffen / Non-Humanoid, sechs Gliedmaßen (groß): Schwanz getroffen"
+`;
+
+exports[`hitZoneLines > m nonHumanoid 1`] = `
+"1: Non-Humanoid (mittel): Kopf getroffen
+2: Non-Humanoid (mittel): Kopf getroffen
+3: Non-Humanoid (mittel): Kopf getroffen
+4: Non-Humanoid (mittel): Kopf getroffen
+5: Non-Humanoid (mittel): Torso getroffen
+6: Non-Humanoid (mittel): Torso getroffen
+7: Non-Humanoid (mittel): Torso getroffen
+8: Non-Humanoid (mittel): Torso getroffen
+9: Non-Humanoid (mittel): Torso getroffen
+10: Non-Humanoid (mittel): Torso getroffen
+11: Non-Humanoid (mittel): vordere Beine getroffen
+12: Non-Humanoid (mittel): vordere Beine getroffen
+13: Non-Humanoid (mittel): vordere Beine getroffen
+14: Non-Humanoid (mittel): vordere Beine getroffen
+15: Non-Humanoid (mittel): vordere Beine getroffen
+16: Non-Humanoid (mittel): vordere Beine getroffen
+17: Non-Humanoid (mittel): hintere Beine getroffen
+18: Non-Humanoid (mittel): hintere Beine getroffen
+19: Non-Humanoid (mittel): hintere Beine getroffen
+20: Non-Humanoid (mittel): hintere Beine getroffen"
+`;
+
+exports[`hitZoneLines > s humanoid 1`] = `
+"1: Humanoid (klein): Kopf getroffen / Wundeffekt ab KO/2 Schadenspunkte: Eine Stufe Betäubung
+2: Humanoid (klein): Kopf getroffen / Wundeffekt ab KO/2 Schadenspunkte: Eine Stufe Betäubung
+3: Humanoid (klein): Kopf getroffen / Wundeffekt ab KO/2 Schadenspunkte: Eine Stufe Betäubung
+4: Humanoid (klein): Kopf getroffen / Wundeffekt ab KO/2 Schadenspunkte: Eine Stufe Betäubung
+5: Humanoid (klein): Kopf getroffen / Wundeffekt ab KO/2 Schadenspunkte: Eine Stufe Betäubung
+6: Humanoid (klein): Kopf getroffen / Wundeffekt ab KO/2 Schadenspunkte: Eine Stufe Betäubung
+7: Humanoid (klein): Torso getroffen / Wundeffekt ab KO/2 Schadenspunkte: Zusätzlich 1W3+1 SP
+8: Humanoid (klein): Torso getroffen / Wundeffekt ab KO/2 Schadenspunkte: Zusätzlich 1W3+1 SP
+9: Humanoid (klein): Torso getroffen / Wundeffekt ab KO/2 Schadenspunkte: Zusätzlich 1W3+1 SP
+10: Humanoid (klein): Torso getroffen / Wundeffekt ab KO/2 Schadenspunkte: Zusätzlich 1W3+1 SP
+11: Humanoid (klein): linker Arm getroffen / Wundeffekt ab KO/2 Schadenspunkte: Lässt Objekt fallen, außer Schilder und 2H-Waffen
+12: Humanoid (klein): rechter Arm getroffen / Wundeffekt ab KO/2 Schadenspunkte: Lässt Objekt fallen, außer Schilder und 2H-Waffen
+13: Humanoid (klein): linker Arm getroffen / Wundeffekt ab KO/2 Schadenspunkte: Lässt Objekt fallen, außer Schilder und 2H-Waffen
+14: Humanoid (klein): rechter Arm getroffen / Wundeffekt ab KO/2 Schadenspunkte: Lässt Objekt fallen, außer Schilder und 2H-Waffen
+15: Humanoid (klein): linker Arm getroffen / Wundeffekt ab KO/2 Schadenspunkte: Lässt Objekt fallen, außer Schilder und 2H-Waffen
+16: Humanoid (klein): rechter Arm getroffen / Wundeffekt ab KO/2 Schadenspunkte: Lässt Objekt fallen, außer Schilder und 2H-Waffen
+17: Humanoid (klein): linker Arm getroffen / Wundeffekt ab KO/2 Schadenspunkte: Lässt Objekt fallen, außer Schilder und 2H-Waffen
+18: Humanoid (klein): rechter Arm getroffen / Wundeffekt ab KO/2 Schadenspunkte: Lässt Objekt fallen, außer Schilder und 2H-Waffen
+19: Humanoid (klein): linkes Bein getroffen / Wundeffekt ab KO/2 Schadenspunkte: Geht zu Boden und erleidet Status _Liegend_
+20: Humanoid (klein): rechtes Bein getroffen / Wundeffekt ab KO/2 Schadenspunkte: Geht zu Boden und erleidet Status _Liegend_"
+`;
+
+exports[`hitZoneLines > s nonHumanoid 1`] = `
+"1: Non-Humanoid (klein): Kopf getroffen
+2: Non-Humanoid (klein): Kopf getroffen
+3: Non-Humanoid (klein): Kopf getroffen
+4: Non-Humanoid (klein): Kopf getroffen
+5: Non-Humanoid (klein): Torso getroffen
+6: Non-Humanoid (klein): Torso getroffen
+7: Non-Humanoid (klein): Torso getroffen
+8: Non-Humanoid (klein): Torso getroffen
+9: Non-Humanoid (klein): Torso getroffen
+10: Non-Humanoid (klein): Torso getroffen
+11: Non-Humanoid (klein): Torso getroffen
+12: Non-Humanoid (klein): Torso getroffen
+13: Non-Humanoid (klein): vordere Beine getroffen
+14: Non-Humanoid (klein): vordere Beine getroffen
+15: Non-Humanoid (klein): vordere Beine getroffen
+16: Non-Humanoid (klein): vordere Beine getroffen
+17: Non-Humanoid (klein): hintere Beine getroffen
+18: Non-Humanoid (klein): hintere Beine getroffen
+19: Non-Humanoid (klein): hintere Beine getroffen
+20: Non-Humanoid (klein): hintere Beine getroffen"
+`;
+
+exports[`hitZoneLines > xl nonHumanoid 1`] = `
+"1: Non-Humanoid (riesig): Kopf getroffen
+2: Non-Humanoid (riesig): Kopf getroffen
+3: Non-Humanoid (riesig): Torso getroffen
+4: Non-Humanoid (riesig): Torso getroffen
+5: Non-Humanoid (riesig): Torso getroffen
+6: Non-Humanoid (riesig): Torso getroffen
+7: Non-Humanoid (riesig): Torso getroffen
+8: Non-Humanoid (riesig): Torso getroffen
+9: Non-Humanoid (riesig): Torso getroffen
+10: Non-Humanoid (riesig): Torso getroffen
+11: Non-Humanoid (riesig): vordere Gliedmaßen getroffen
+12: Non-Humanoid (riesig): vordere Gliedmaßen getroffen
+13: Non-Humanoid (riesig): vordere Gliedmaßen getroffen
+14: Non-Humanoid (riesig): vordere Gliedmaßen getroffen
+15: Non-Humanoid (riesig): mittlere Gliedmaßen (z.B. Flügel) getroffen
+16: Non-Humanoid (riesig): mittlere Gliedmaßen (z.B. Flügel) getroffen
+17: Non-Humanoid (riesig): hintere Gliedmaßen getroffen
+18: Non-Humanoid (riesig): hintere Gliedmaßen getroffen
+19: Non-Humanoid (riesig): Schwanz getroffen
+20: Non-Humanoid (riesig): Schwanz getroffen"
+`;

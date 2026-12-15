@@ -212,6 +212,14 @@ describe("parsing", () => {
     expect(parseCheck(text)?.attributes[0]).toBe(attribute);
   });
 
+  test.each([
+    ["Sammelprobe 3 * 30 Min 12 13 14 @ 5", { tries: 3, time: 30, unit: "Min", attributes: [12, 13, 14], sr: 5 }],
+    ["S 10 37SR 9,9,17@11 +1FP", { tries: 10, time: 37, unit: "SR", attributes: [9, 9, 17], sr: 11, modifierFP: 1 }],
+    ["S5x5KR 12,12,12@2 Wildnisleben", { tries: 5, time: 5, unit: "KR", sr: 2, comment: "Wildnisleben" }],
+  ])("%s is a cumulative check", (text, spec) => {
+    expect(parseCheck(text)).toMatchObject({ kind: "CumulativeCheck", ...spec });
+  });
+
   test("a message that is no check is not refused", () => {
     expect(refuseCheck("retry")).toBeNull();
   });

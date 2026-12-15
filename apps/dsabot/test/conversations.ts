@@ -101,16 +101,6 @@ export const conversations: Record<string, Conversation[]> = {
     [["WIKI ignifaxius"]],
     [["1d6", [6]], ["BEGONE"], ["1d6"], ["SUMMON"], ["1d6", [4]]],
   ],
-  "only one with some spelling: dice rolls and other text": [[[" "]], [["w"]]],
-  "only one with some spelling: skill and cumulative checks": [
-    [["Sammelprobe 3 * 30 Min 12 13 14 @ 5", [17, 12, 19, 1, 8, 1, 13, 12, 3, 14, 10, 11]]],
-    [["S 10 37SR 9,9,17@11 +1FP", [10, 6, 19, 13, 12, 19, 12, 3, 6, 20, 12, 20, 20, 13, 2]]],
-  ],
-  "only one with some spelling: hit zones": [
-    [["small non-human tz", [7]]],
-    [["hitzone Groß human", [15]]],
-    [["kreatur hitzone groß", [8]]],
-  ],
   "only one with some reply: dice rolls and other text": [
     [["5d10", [1, 9, 2, 9, 4]]],
     [["2d6d4", [3, 1, 4, 4]]],
@@ -118,8 +108,6 @@ export const conversations: Record<string, Conversation[]> = {
   ],
   "only one with some reply: attribute and generic checks": [[["1,2,3,4,5,6", [2, 12, 19, 20, 1, 8]]]],
   "only one with some reply: skill and cumulative checks": [
-    [["12 13 14 @", [5, 15, 18]]],
-    [["12,12,12@"]],
     [
       [
         "f Sammelprobe10 x 32h 10,15,10 @ 13 -3 Heilkunde Wunden",
@@ -134,66 +122,8 @@ export const conversations: Record<string, Conversation[]> = {
     [["S5x5KR 12,12,12@2 Wildnisleben", [17, 14, 9, 15, 15, 1, 12, 8, 19, 11, 8, 11, 17, 4, 18, 7, 12, 1]], ["schips rkr"]],
     [["S5x5KR 12,12,12@2 Wildnisleben", [11, 12, 17, 3, 13, 10, 1, 13, 4, 12, 19, 20, 4, 6, 8, 18, 15, 16]], ["Schips r"]],
   ],
-  "only one with some reply: several follow-ups": [
-    [["18, 10, 5 @ 1 - 4 +2FP Kraftakt", [18, 17, 16]], ["aptitude 3", [11]], ["Repeat", [14, 5, 11]], ["Force"], ["Force"]],
-    [
-      ["F 15, 9, 17@20 + 4 - 4 -1FP Kraftakt", [18, 18, 12]],
-      ["retry that", [16, 2, 16]],
-      ["chips kk"],
-      ["chips kk"],
-      ["force it"],
-    ],
-    [
-      ["7,20,5@14 -6 -0 äöü ß", [1, 8, 17]],
-      ["repeat", [5, 2, 14]],
-      ["Schips r", [5]],
-      ["Retry", [17, 7, 7]],
-      ["Retry", [20, 2, 18]],
-    ],
-    [
-      ["6 13 14 @0+ 4 -2FP Klettern 2", [12, 14, 12]],
-      ["aptitude 3", [7]],
-      ["retry", [6, 6, 5]],
-    ],
-    [
-      ["force 9, 2, 7 @17 - 4 - 2 -5 -2FP", [12, 5, 20]],
-      ["Schips r", [17]],
-      ["unfähig", [14]],
-    ],
-    [
-      ["19,2,7@ 5- 5 +0-1", [13, 16, 15]],
-      ["unfähig", [5]],
-      ["Schips r", [7]],
-    ],
-    [
-      ["F 15,20,5 @ 4 + 2 - 5 -1FP Kraftakt", [8, 18, 10]],
-      ["Repeat", [15, 19, 6]],
-      ["fate rrr", [12, 3, 10]],
-      ["unfähig", [19]],
-      ["Force"],
-    ],
-    [
-      ["1,11,15 @ 3 -0 - 5 +3FP Gaukeleien (Jonglieren)", [7, 7, 12]],
-      ["retry", [5, 12, 15]],
-      ["Retry", [3, 17, 6]],
-    ],
-    [
-      ["17 11 14@13-1 +2FP Gaukeleien (Jonglieren)", [17, 9, 15]],
-      ["force it"],
-      ["Repeat", [15, 20, 19]],
-      ["force it"],
-      ["Schips r", [17]],
-      ["retry that", [14, 1, 8]],
-    ],
-  ],
   "only one with some reply: notes": [
     [["notes"]],
     [["note:gold#1->-1"], ["Note: gold#1->+3"], ["Note: gold#1->+3"], ["Note: gold#1->+3"], ["Notizen"]],
-  ],
-  "only one with some reply: hit zones": [
-    [["trefferzone wesen riesig", [18]]],
-    [["medium Mensch Angriff hz", [13]]],
-    [["medium hitzone wesen", [9]]],
-    [["hz non-humanoid riesig", [1]]],
   ],
 };
