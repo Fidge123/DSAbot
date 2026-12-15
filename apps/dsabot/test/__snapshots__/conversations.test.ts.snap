@@ -108,7 +108,7 @@ exports[`cumulative checks > ! S8x54 Min 8,14,9 @ 11 Schlösserknacken 1`] = `
 
 exports[`cumulative checks > ! force S10x25h 8,12,8 @ 8 -1 Wildnisleben 1`] = `
 "> ! force S10x25h 8,12,8 @ 8 -1 Wildnisleben
-  dice d20=7 d20=12 d20=16 d20=6 d20=5 d20=2 d20=3 d20=13 d20=13 d20=7 d20=6 d20=14 d20=18 d20=20 d20=11 d20=11 d20=10 d20=19 d20=4 d20=19 d20=19 d20=1 d20=11 d20=13 d20=12 d20=14 d20=2 d20=11 d20=18 d20=1 d20=14 d20=8 d20=12
+  dice d20=7 d20=12 d20=16 d20=6 d20=5 d20=2 d20=3 d20=13 d20=13 d20=7 d20=6 d20=14 d20=18 d20=20 d20=11 d20=11 d20=10 d20=19 d20=4 d20=19 d20=19 d20=1 d20=11 d20=13 d20=12 d20=14 d20=2 d20=11 d20=18 d20=1
 < @Alrik Wildnisleben
   \`\`\`py
   Runde  1: EEW   7  11   7  Würfel   7  12  16  FW8      -1  -9=-2FP  Nicht bestanden
@@ -120,9 +120,8 @@ exports[`cumulative checks > ! force S10x25h 8,12,8 @ 8 -1 Wildnisleben 1`] = `
   Runde  7: EEW   2   6   2  Würfel   4  19  19  FW8  -2 -13 -17=-24FP  Nicht bestanden
   Runde  8: EEW   1   5   1  Würfel   1  11  13  FW8      -6 -12=-10FP  Nicht bestanden
   Runde  9: Probe nicht möglich  EEW   0   4   0
-  Runde 10: Probe nicht möglich  EEW   0   4   0
   
-  Probe fehlgeschlagen nach 10 Runden (250h)
+  Probe fehlgeschlagen nach 9 Runden (225h)
   \`\`\`"
 `;
 

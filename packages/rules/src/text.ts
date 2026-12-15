@@ -1,3 +1,4 @@
+import { MAX_SIDES } from "./math.ts";
 import { alignLeft, alignRight, charLength } from "./strings.ts";
 
 const MINUTE = 60;
@@ -45,7 +46,7 @@ export interface StatisticRow {
 
 export function formatStatistics(rows: readonly StatisticRow[]): string | null {
   const counts = new Map<number, Map<number, number>>();
-  for (const row of rows) {
+  for (const row of rows.filter(({ sides }) => sides <= MAX_SIDES)) {
     const counter = counts.get(row.sides) ?? new Map<number, number>();
     counts.set(row.sides, counter);
     for (const roll of row.rolls) counter.set(roll, (counter.get(roll) ?? 0) + 1);

@@ -1,5 +1,6 @@
 import fc from "fast-check";
 import { describe, expect, test } from "vitest";
+import { diceRoll } from "../src/diceRoll.ts";
 import { CalcError, EmptyRangeError, ParseError } from "../src/errors.ts";
 import { calc, toInteger } from "../src/math.ts";
 import type { Rng } from "../src/rng.ts";
@@ -52,8 +53,11 @@ describe("calc", () => {
     ["4/0", CalcError],
     ["3d0", EmptyRangeError],
     ["9".repeat(400), CalcError],
-    ["5000d6", CalcError],
-    ["1d9007199254740993", CalcError],
+    ["1001d6", CalcError],
+    ["600d6+400d6+d6", CalcError],
+    ["1000d6d6", CalcError],
+    ["1d1001", CalcError],
+    ["0d1001", CalcError],
   ])("%s fails with %o", (text, error) => {
     const rng: Rng = {
       int: (min, max) =>
@@ -64,6 +68,10 @@ describe("calc", () => {
           : min,
     };
     expect(() => calc(text, rng)).toThrow(error);
+  });
+
+  test("a message rolls up to 1000 dice with up to 1000 sides", () => {
+    expect(calc("600d1000+400d1000", fixed()).rolls.map(({ rolls }) => rolls.length)).toEqual([600, 400]);
   });
 
   test("zero dice roll nothing", () => {
@@ -108,5 +116,14 @@ describe("toInteger", () => {
     expect(Object.is(toInteger(-0.5), 0)).toBe(true);
     expect(() => toInteger(Number.POSITIVE_INFINITY)).toThrow(CalcError);
     expect(() => toInteger(Number.NaN)).toThrow(CalcError);
+  });
+});
+
+describe("diceRoll", () => {
+  test("ignores calculations longer than 100 characters", () => {
+    const nested = (depth: number) => `${"(".repeat(depth)}1${")".repeat(depth)}`;
+    expect(diceRoll(nested(49), fixed())?.text).toBe(" \n\nErgebnis: **1**");
+    expect(diceRoll(nested(50), fixed())).toBeNull();
+    expect(diceRoll(nested(5000), fixed())).toBeNull();
   });
 });

@@ -62,6 +62,7 @@ function playRounds(spec: CumulativeSpec, initialModifier: number, first: Dice, 
     }
     rounds.push({ eav: values, dice, outcome });
     dice = rollDice(spec.attributes.length, rng);
+    if (!outcome) break;
   }
   return { run: { rounds, roundsPlayed: rounds.length, totalQl }, dice };
 }

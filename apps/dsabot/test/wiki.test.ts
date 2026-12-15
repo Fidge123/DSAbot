@@ -68,4 +68,11 @@ describe("wikiAnswer", () => {
     expect(texts).toEqual([`**Ausweichen**\n${"a".repeat(1500)}`, `${"b".repeat(1500)}\n${"c".repeat(10)}`]);
     expect(texts.every((text) => [...text].length <= 2000)).toBe(true);
   });
+
+  test("splits text longer than one message, the line breaks counted", () => {
+    const body = ["a".repeat(1985), "b".repeat(4500)].join("\n\n");
+    const [, ...texts] = wikiAnswer("<@1>", [hit("Ausweichen", 90, body)], []);
+    expect(texts.map((text) => [...text].length)).toEqual([2000, 2000, 2000, 500]);
+    expect(texts.join("")).toBe(`**Ausweichen**\n${"a".repeat(1985)}${"b".repeat(4500)}`);
+  });
 });

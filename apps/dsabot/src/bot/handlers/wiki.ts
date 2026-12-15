@@ -3,6 +3,7 @@ import { charLength } from "@dsabot/rules";
 import type { Handler } from "../types.ts";
 
 const WIKI = /^wiki (?<search>[^\n]*)(?=\n?$)/iu;
+const MAX_MESSAGE = 2000;
 
 export const wiki: Handler = async ({ author, content, context }) => {
   const match = WIKI.exec(content);
@@ -40,14 +41,22 @@ export function wikiAnswer(mention: string, hits: WikiHit[], bodyHits: WikiHit[]
   if (first && first.score > 80 && first.body) {
     let next = `**${first.title}**`;
     for (const section of first.body.split("\n\n")) {
-      if (charLength(next) + charLength(section) <= 2000) {
-        next = `${next}\n${section}`;
+      const joined = `${next}\n${section}`;
+      if (charLength(joined) <= MAX_MESSAGE) {
+        next = joined;
       } else {
-        messages.push([...next].slice(0, 2000).join(""));
+        messages.push(...pieces(next));
         next = section;
       }
     }
-    if (next) messages.push(next);
+    messages.push(...pieces(next));
   }
   return messages;
+}
+
+function pieces(text: string): string[] {
+  const chars = [...text];
+  return Array.from({ length: Math.ceil(chars.length / MAX_MESSAGE) }, (_, i) =>
+    chars.slice(i * MAX_MESSAGE, (i + 1) * MAX_MESSAGE).join(""),
+  );
 }

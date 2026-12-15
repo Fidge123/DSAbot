@@ -28,7 +28,7 @@ export interface WikiSearch {
   find(term: string, inBody: boolean): Promise<WikiHit[]>;
 }
 
-export const STATISTICS_LIMIT = 2000;
+export const STATISTICS_LIMIT = 20_000;
 
 /** Rows with an id up to the returned one are deleted before the next insert, or none if it is null. */
 export function statisticsCutoff(rows: number, oldestId: number | null): number | null {

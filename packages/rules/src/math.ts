@@ -20,6 +20,7 @@ export function toInteger(value: number): number {
 }
 
 const MAX_DICE = 1000;
+export const MAX_SIDES = 1000;
 
 class Parser {
   readonly text: string;
@@ -117,16 +118,18 @@ class Parser {
 
 function rollDice(amount: number, sides: number, rng: Rng, rolls: RollRecord[]): number {
   const count = toInteger(amount);
-  if (count > MAX_DICE) throw new CalcError(`too many dice: ${count}`);
-  if (count > 0 && toInteger(sides) > Number.MAX_SAFE_INTEGER) throw new CalcError(`too many sides: ${toInteger(sides)}`);
+  const faces = toInteger(sides);
+  const drawn = rolls.reduce((total, record) => total + record.rolls.length, 0);
+  if (drawn + count > MAX_DICE) throw new CalcError(`more than ${MAX_DICE} dice`);
+  if (faces > MAX_SIDES) throw new CalcError(`more than ${MAX_SIDES} sides`);
   let aggregate = 0;
   const results: number[] = [];
   for (let i = 0; i < count; i++) {
-    const roll = rng.int(1, toInteger(sides));
+    const roll = rng.int(1, faces);
     results.push(roll);
     aggregate += roll;
   }
-  rolls.push({ rollType: "DiceRoll", rolls: results, sides: toInteger(sides) });
+  rolls.push({ rollType: "DiceRoll", rolls: results, sides: faces });
   return aggregate;
 }
 

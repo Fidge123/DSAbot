@@ -146,6 +146,12 @@ describe("cumulative checks", () => {
     expect(text).toContain("Probe fehlgeschlagen nach 1 Runden (2h)");
   });
 
+  test("end at the first round that is not possible", () => {
+    const check = createCheck("S1000000x1h 1,1,1@2", dice([10])) as CheckState;
+    expect(check.run?.rounds.map((round) => round.outcome?.verdict ?? null)).toEqual(["failed", null]);
+    expect(renderCheck(check).text).toContain("Probe fehlgeschlagen nach 2 Runden (2h)");
+  });
+
   test("never run more rounds than allowed", () => {
     fc.assert(
       fc.property(fc.integer({ min: 0, max: 12 }), fc.array(d20, { minLength: 3, maxLength: 30 }), (tries, rolls) => {
