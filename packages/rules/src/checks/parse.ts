@@ -40,7 +40,7 @@ const GENERIC = new RegExp(
   `^!? ?(?<attributes>[0-9]+(?:${SEPARATOR}[0-9]+)*${SEPARATOR}?) ?${MODIFIER}${COMMENT}${END}`,
   "iu",
 );
-const MAX_ATTRIBUTES = 10;
+export const MAX_ATTRIBUTES = 10;
 const ATTRIBUTE = new RegExp(String.raw`^!? ?(?<attributes>[0-9]+) ?${MODIFIER}( (?<comment>[^0-9][^\n]*?))?${END}`, "iu");
 const SKILL = new RegExp(
   `^!? ?(?<force>f(?:orce)? )?(?<attributes>[0-9]+(?:${SEPARATOR}[0-9]+){2}${SEPARATOR}?) ?(?:@ ?(?<SR>[0-9]+)) ?${MODIFIER}${MODIFIER_FP}${COMMENT}${END}`,
@@ -58,11 +58,15 @@ function sum(text: string | undefined): number {
   return toInteger(calc(text || "0", noDice).value);
 }
 
+function attributes(groups: Groups): number[] {
+  return trim(groups.attributes ?? "", ", ")
+    .split(/[, ]+/)
+    .map((part) => Number(part));
+}
+
 function base(groups: Groups): BaseSpec {
   return {
-    attributes: trim(groups.attributes ?? "", ", ")
-      .split(/[, ]+/)
-      .map((part) => Number(part)),
+    attributes: attributes(groups),
     modifier: sum(groups.modifier),
     comment: trim(groups.comment ?? ""),
   };
@@ -88,7 +92,11 @@ export function parseCheck(message: string): CheckSpec | null {
   groups = ATTRIBUTE.exec(message)?.groups;
   if (groups) return { kind: "AttributeCheck", ...base(groups) };
   groups = GENERIC.exec(message)?.groups;
-  if (!groups) return null;
-  const spec = base(groups);
-  return spec.attributes.length > MAX_ATTRIBUTES ? null : { kind: "GenericCheck", ...spec };
+  if (!groups || attributes(groups).length > MAX_ATTRIBUTES) return null;
+  return { kind: "GenericCheck", ...base(groups) };
+}
+
+export function hasTooManyAttributes(message: string): boolean {
+  const groups = GENERIC.exec(message)?.groups;
+  return groups !== undefined && attributes(groups).length > MAX_ATTRIBUTES;
 }

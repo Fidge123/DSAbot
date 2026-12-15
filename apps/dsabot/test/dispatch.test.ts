@@ -50,6 +50,15 @@ test("a long list of notes comes in several messages", async () => {
   expect(messages.join("").match(/Vorrat_\d+ /g)).toHaveLength(80);
 });
 
+test("a check with more than 10 attributes is refused, not rolled as dice", async () => {
+  const { say, drawn } = await bot();
+  for (const separator of [",", " ", ", "]) {
+    expect(await say(Array(11).fill(12).join(separator))).toEqual(["<@1> Eine Probe hat höchstens 10 Eigenschaften."]);
+  }
+  expect(drawn).toEqual([]);
+  expect(await say("retry")).toEqual([]);
+});
+
 test("Schips and Begabung after a cumulative check are refused whatever its unused dice show", async () => {
   const { say } = await bot([10, 10, 10, 20, 20, 1]);
   await say("S1x1h 12,12,12@5");

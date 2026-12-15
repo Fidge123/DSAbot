@@ -2,8 +2,10 @@ import {
   type CheckState,
   createCheck,
   force,
+  hasTooManyAttributes,
   incompetentDie,
   isBotch,
+  MAX_ATTRIBUTES,
   renderCheck,
   repeat,
   reroll,
@@ -71,6 +73,9 @@ export function checks(): Handler {
   return async (request) => {
     const { author, content, context } = request;
     let state = createCheck(content, context.rng);
+    if (!state && hasTooManyAttributes(content)) {
+      return [`${author.mention} Eine Probe hat höchstens ${MAX_ATTRIBUTES} Eigenschaften.`];
+    }
     if (!state) {
       const last = lastCheck.get(author.id);
       if (!last) return null;
