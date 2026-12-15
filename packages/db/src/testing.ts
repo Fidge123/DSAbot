@@ -1,8 +1,8 @@
 import { PostgreSqlContainer, type StartedPostgreSqlContainer } from "@testcontainers/postgresql";
 import { sql } from "drizzle-orm";
 import type pg from "pg";
-import { connect, runMigrations } from "../src/connect.ts";
-import type { Database } from "../src/store.ts";
+import { connect, runMigrations } from "./connect.ts";
+import type { Database } from "./store.ts";
 
 export const POSTGRES_IMAGE = "postgres:18";
 

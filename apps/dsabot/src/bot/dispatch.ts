@@ -1,3 +1,4 @@
+import type { Note, StatisticRecord, Store, WikiHit, WikiSearch } from "@dsabot/db";
 import {
   type Check,
   CumulativeCheck,
@@ -11,7 +12,6 @@ import {
   SkillCheck,
   statisticsToStr,
 } from "@dsabot/rules";
-import type { Note, StatisticRecord, Store, WikiHit, WikiSearch } from "./store.ts";
 
 export interface Author {
   id: string;
@@ -40,8 +40,6 @@ export interface DispatchContext {
   now: () => Date;
   isOwner: (author: Author) => Promise<boolean>;
 }
-
-export class HandlerError extends Error {}
 
 const FATE = /^(s?chips?|fate) (?<reroll>((r|reroll ?)|(k|keep ?))+)(?=\n?$)/iu;
 const APTITUDE = /^(begabung|aptitude) (?<reroll>[1-3])(?=\n?$)/iu;
@@ -133,7 +131,6 @@ export class Dispatcher {
     }
     const last = this.lastCheck.get(author.id);
     if (!last) return null;
-    last.rng = this.context.rng;
     for (const followUp of [this.fate, this.aptitude, this.incompetence, this.retry, this.repeat, this.force]) {
       const response = await followUp.call(this, content, author, last, server);
       if (response) return [author.mention + response];
@@ -207,7 +204,7 @@ export class Dispatcher {
     const { store } = this.context;
     const existing = await store.getNote(key, server);
     const newValue = existing && !override ? existing.value + value : value;
-    if (newValue < INT64_MIN || newValue > INT64_MAX) throw new HandlerError(`note value ${newValue} out of range`);
+    if (newValue < INT64_MIN || newValue > INT64_MAX) throw new RangeError(`note value ${newValue} out of range`);
     const note: Note = { key, server, value: newValue, changedAt: this.context.now(), changedBy: author.tag };
     await store.putNote(note);
     return note;

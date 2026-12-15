@@ -21,6 +21,8 @@ jobs:
         run: mise run lint
       - name: Type check (tsc)
         run: mise run typecheck
+      - name: Migrations match the schema
+        run: mise run db:check
   test:
     name: Tests
     runs-on: ubuntu-latest

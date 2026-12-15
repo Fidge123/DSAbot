@@ -545,7 +545,7 @@ Dependencies are added or updated with pnpm, e.g. `pnpm --filter @dsabot/app add
 The workspace has these packages:
 
 - `packages/rules`: dice, checks and the texts of the answers, without Discord or a database
-- `packages/db`: the PostgreSQL schema, its migrations in `packages/db/drizzle`, and the store
+- `packages/db`: the PostgreSQL schema, its migrations in `packages/db/drizzle`, the `Store` interface with its PostgreSQL and in-memory implementations, and `@dsabot/db/testing` to start a test database
 - `apps/dsabot`: the Discord bot
 - `tools/regelwiki`: the scraper for the local copy of the regelwiki
 - `tools/e2e`: the driver of the end-to-end test in Discord (`.github/workflows/e2e.yml`)
@@ -561,6 +561,17 @@ $ mise run lint       # Biome lint and format check (as in CI)
 $ mise run fix        # apply Biome fixes and formatting
 $ mise run typecheck  # tsc
 ```
+
+## Change the database schema
+
+Edit `packages/db/src/schema.ts`, then write the migration and commit it with the change:
+
+```sh-session
+$ mise run db:generate  # adds a migration to packages/db/drizzle
+$ mise run db:check     # fails if the schema has changes without a migration, as in CI
+```
+
+The bot applies new migrations when it starts.
 
 `test/fixtures/parity.json` holds the answers of the former Python bot to scripted dice; the tests replay them.
 

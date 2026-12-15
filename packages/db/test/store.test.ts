@@ -1,8 +1,9 @@
 import { sql } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from "vitest";
+import { STATISTICS_LIMIT } from "../src/model.ts";
 import { regelwiki } from "../src/schema.ts";
-import { PgStore, PgWikiSearch, STATISTICS_LIMIT } from "../src/store.ts";
-import { startDatabase, type TestDatabase } from "./postgres.ts";
+import { PgStore, PgWikiSearch } from "../src/store.ts";
+import { startDatabase, type TestDatabase } from "../src/testing.ts";
 
 let database: TestDatabase;
 let store: PgStore;

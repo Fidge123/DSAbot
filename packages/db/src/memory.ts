@@ -1,8 +1,7 @@
-import type { StatisticRow } from "@dsabot/rules";
-import { type Note, STATISTICS_LIMIT, type StatisticRecord, type Store } from "./store.ts";
+import { type Channel, type Note, type StatisticRecord, type StatisticRolls, type Store, statisticsCutoff } from "./model.ts";
 
 export class MemoryStore implements Store {
-  readonly channels = new Map<string, { id: string; server: string; addedAt: Date; addedBy: string }>();
+  readonly channels = new Map<string, Channel>();
   readonly notes = new Map<string, Note>();
   readonly statisticRows: (StatisticRecord & { id: number })[] = [];
   private nextId = 1;
@@ -11,7 +10,7 @@ export class MemoryStore implements Store {
     return this.channels.has(channelId);
   }
 
-  async addChannel(channel: { id: string; server: string; addedAt: Date; addedBy: string }) {
+  async addChannel(channel: Channel) {
     this.channels.set(channel.id, channel);
   }
 
@@ -38,15 +37,12 @@ export class MemoryStore implements Store {
   }
 
   async saveStatistic(record: StatisticRecord) {
-    const excess = this.statisticRows.length - STATISTICS_LIMIT;
-    if (excess > 0) {
-      const threshold = (this.statisticRows[0]?.id ?? 0) + excess + 100;
-      this.statisticRows.splice(0, this.statisticRows.filter((row) => row.id <= threshold).length);
-    }
+    const cutoff = statisticsCutoff(this.statisticRows.length, this.statisticRows[0]?.id ?? null);
+    if (cutoff !== null) this.statisticRows.splice(0, this.statisticRows.filter((row) => row.id <= cutoff).length);
     this.statisticRows.push({ ...record, id: this.nextId++ });
   }
 
-  async statistics(server: string): Promise<StatisticRow[]> {
+  async statistics(server: string): Promise<StatisticRolls[]> {
     return this.statisticRows.filter((row) => row.server === server);
   }
 }

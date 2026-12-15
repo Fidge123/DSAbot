@@ -33,3 +33,16 @@ run = "pnpm exec tsdown"
 [tasks.wiki]
 description = "Update the local copy of the regelwiki (needs DATABASE_URL)"
 run = "node tools/regelwiki/src/main.ts"
+
+[tasks."db:generate"]
+description = "Write a migration for the changes in packages/db/src/schema.ts"
+dir = "packages/db"
+run = "pnpm exec drizzle-kit generate"
+
+[tasks."db:check"]
+description = "Fail if packages/db/src/schema.ts has changes without a migration"
+dir = "packages/db"
+run = [
+  "pnpm exec drizzle-kit generate",
+  "test -z \"$(git status --porcelain -- drizzle)\" || { git status --short -- drizzle; echo 'Run mise run db:generate and commit the migration' >&2; exit 1; }",
+]

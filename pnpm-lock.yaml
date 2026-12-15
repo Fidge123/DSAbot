@@ -242,7 +242,11 @@ importers:
         specifier: ^4.11.0
         version: 4.11.0
 
-  tools/e2e: {}
+  tools/e2e:
+    devDependencies:
+      '@dsabot/db':
+        specifier: workspace:*
+        version: link:../../packages/db
 
   tools/regelwiki:
     dependencies:

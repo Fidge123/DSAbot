@@ -1,10 +1,9 @@
-import { PgStore } from "@dsabot/db";
+import { PgStore, type Store } from "@dsabot/db";
+import { MemoryStore } from "@dsabot/db/memory";
 import { startDatabase, type TestDatabase } from "@dsabot/db/testing";
 import { dateToStr } from "@dsabot/rules";
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import { type Author, Dispatcher } from "../src/bot/dispatch.ts";
-import { MemoryStore } from "../src/bot/memoryStore.ts";
-import type { Store } from "../src/bot/store.ts";
 import { loadFixtures, ReplayRng } from "./replay.ts";
 
 const fixtures = loadFixtures();

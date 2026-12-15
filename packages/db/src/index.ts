@@ -1,11 +1,14 @@
 export { connect, DEFAULT_MIGRATIONS, runMigrations } from "./connect.ts";
-export * as schema from "./schema.ts";
 export {
-  type Database,
-  type NoteRecord,
-  PgStore,
-  PgWikiSearch,
+  type Channel,
+  type Note,
   STATISTICS_LIMIT,
-  type StatisticInput,
+  type StatisticRecord,
+  type StatisticRolls,
+  type Store,
+  statisticsCutoff,
   type WikiHit,
-} from "./store.ts";
+  type WikiSearch,
+} from "./model.ts";
+export * as schema from "./schema.ts";
+export { type Database, PgStore, PgWikiSearch } from "./store.ts";

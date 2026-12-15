@@ -4,5 +4,8 @@
   "type": "module",
   "scripts": {
     "e2e": "node src/main.ts"
+  },
+  "devDependencies": {
+    "@dsabot/db": "workspace:*"
   }
 }

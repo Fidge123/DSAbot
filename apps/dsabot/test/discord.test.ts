@@ -1,7 +1,7 @@
+import { MemoryStore } from "@dsabot/db/memory";
 import type { Message } from "discord.js";
 import { describe, expect, test, vi } from "vitest";
 import { Dispatcher } from "../src/bot/dispatch.ts";
-import { MemoryStore } from "../src/bot/memoryStore.ts";
 import { type Delivery, deliver, deliveryFor, onMessage, SKULL, toIncoming, userTag } from "../src/discord.ts";
 
 function recorder(): Delivery & { calls: string[] } {

@@ -1,5 +1,15 @@
 import { and, asc, count, eq, min, sql } from "drizzle-orm";
 import type { NodePgDatabase } from "drizzle-orm/node-postgres";
+import {
+  type Channel,
+  type Note,
+  type StatisticRecord,
+  type StatisticRolls,
+  type Store,
+  statisticsCutoff,
+  type WikiHit,
+  type WikiSearch,
+} from "./model.ts";
 import * as schema from "./schema.ts";
 
 const { channel, note, statistic, regelwiki } = schema;
@@ -7,26 +17,7 @@ const { channel, note, statistic, regelwiki } = schema;
 export type Database = NodePgDatabase<typeof schema>;
 type Transaction = Parameters<Parameters<Database["transaction"]>[0]>[0];
 
-export interface NoteRecord {
-  key: string;
-  server: string;
-  value: bigint;
-  changedAt: Date;
-  changedBy: string;
-}
-
-export interface StatisticInput {
-  user: string;
-  rollType: string;
-  rolls: number[];
-  sides: number;
-  server: string;
-  createdAt: Date;
-}
-
-export const STATISTICS_LIMIT = 2000;
-
-export class PgStore {
+export class PgStore implements Store {
   readonly db: Database;
 
   constructor(db: Database) {
@@ -38,7 +29,7 @@ export class PgStore {
     return rows.length > 0;
   }
 
-  async addChannel(row: { id: string; server: string; addedAt: Date; addedBy: string }): Promise<void> {
+  async addChannel(row: Channel): Promise<void> {
     await this.db.insert(channel).values(row);
   }
 
@@ -46,7 +37,7 @@ export class PgStore {
     await this.db.delete(channel).where(eq(channel.id, channelId));
   }
 
-  async getNote(key: string, server: string): Promise<NoteRecord | null> {
+  async getNote(key: string, server: string): Promise<Note | null> {
     const rows = await this.db
       .select()
       .from(note)
@@ -54,7 +45,7 @@ export class PgStore {
     return rows[0] ?? null;
   }
 
-  async putNote(row: NoteRecord): Promise<void> {
+  async putNote(row: Note): Promise<void> {
     await this.db
       .insert(note)
       .values(row)
@@ -69,7 +60,7 @@ export class PgStore {
   }
 
   /** Keys compare by code point, whatever the database's collation. */
-  async listNotes(server: string): Promise<NoteRecord[]> {
+  async listNotes(server: string): Promise<Note[]> {
     return this.db
       .select()
       .from(note)
@@ -77,20 +68,16 @@ export class PgStore {
       .orderBy(asc(note.changedAt), sql`${note.key} collate "C"`);
   }
 
-  async saveStatistic(row: StatisticInput): Promise<void> {
+  async saveStatistic(row: StatisticRecord): Promise<void> {
     await this.db.transaction(async (tx) => {
-      const [total] = await tx.select({ rows: count() }).from(statistic);
-      const excess = (total?.rows ?? 0) - STATISTICS_LIMIT;
-      if (excess > 0) {
-        const [oldest] = await tx.select({ id: min(statistic.id) }).from(statistic);
-        const threshold = (oldest?.id ?? 0) + excess + 100;
-        await tx.delete(statistic).where(sql`${statistic.id} <= ${threshold}`);
-      }
+      const [stats] = await tx.select({ rows: count(), oldest: min(statistic.id) }).from(statistic);
+      const cutoff = statisticsCutoff(stats?.rows ?? 0, stats?.oldest ?? null);
+      if (cutoff !== null) await tx.delete(statistic).where(sql`${statistic.id} <= ${cutoff}`);
       await tx.insert(statistic).values(row);
     });
   }
 
-  async statistics(server: string): Promise<{ sides: number; rolls: number[] }[]> {
+  async statistics(server: string): Promise<StatisticRolls[]> {
     return this.db
       .select({ sides: statistic.sides, rolls: statistic.rolls })
       .from(statistic)
@@ -98,14 +85,7 @@ export class PgStore {
   }
 }
 
-export interface WikiHit {
-  title: string;
-  url: string;
-  body: string;
-  score: number;
-}
-
-export class PgWikiSearch {
+export class PgWikiSearch implements WikiSearch {
   readonly db: Database;
   readonly timeoutMs: number;
 

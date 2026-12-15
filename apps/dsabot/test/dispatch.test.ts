@@ -1,6 +1,6 @@
+import { MemoryStore } from "@dsabot/db/memory";
 import { describe, expect, test } from "vitest";
 import { type Author, Dispatcher } from "../src/bot/dispatch.ts";
-import { MemoryStore } from "../src/bot/memoryStore.ts";
 
 const alrik: Author = { id: "1", tag: "alrik", mention: "<@1>", isMember: true };
 

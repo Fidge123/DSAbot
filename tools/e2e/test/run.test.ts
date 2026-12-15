@@ -1,6 +1,6 @@
+import { MemoryStore } from "@dsabot/db/memory";
 import { describe, expect, test } from "vitest";
 import { Dispatcher } from "../../../apps/dsabot/src/bot/dispatch.ts";
-import { MemoryStore } from "../../../apps/dsabot/src/bot/memoryStore.ts";
 import { cryptoRng } from "../../../apps/dsabot/src/bot/rng.ts";
 import { CASES, type Case } from "../src/cases.ts";
 import { type DiscordMessage, Rest } from "../src/rest.ts";
