@@ -4,15 +4,19 @@ const MINUTE = 60;
 const HOUR = 3600;
 const DAY = 86400;
 
+function ago(count: number, unit: string): string {
+  return `${count} ${unit}${count === 1 ? "" : "s"} ago`;
+}
+
 export function formatAge(now: Date, then: Date): string {
   const totalSeconds = (now.getTime() - then.getTime()) / 1000;
   const days = Math.floor(totalSeconds / DAY);
   if (totalSeconds < 2 * MINUTE) return "a few moments ago";
-  if (totalSeconds < HOUR) return `${Math.floor(totalSeconds / MINUTE)} minutes ago`;
-  if (totalSeconds < DAY) return `${Math.floor(totalSeconds / HOUR)} hours ago`;
-  if (totalSeconds < 14 * DAY) return `${days} days ago`;
-  if (totalSeconds < 70 * DAY) return `${Math.floor(days / 7)} weeks ago`;
-  if (totalSeconds < 300 * DAY) return `${Math.floor(days / 30)} months ago`;
+  if (totalSeconds < HOUR) return ago(Math.floor(totalSeconds / MINUTE), "minute");
+  if (totalSeconds < DAY) return ago(Math.floor(totalSeconds / HOUR), "hour");
+  if (totalSeconds < 14 * DAY) return ago(days, "day");
+  if (totalSeconds < 70 * DAY) return ago(Math.floor(days / 7), "week");
+  if (totalSeconds < 300 * DAY) return ago(Math.floor(days / 30), "month");
   return "a long time ago";
 }
 
