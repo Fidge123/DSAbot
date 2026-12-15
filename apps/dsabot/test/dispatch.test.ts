@@ -28,6 +28,22 @@ async function bot(values: number[] = []) {
   return { store, say, drawn };
 }
 
+test.each([
+  ["Schips Reroll Keep Reroll", "Schips rkr"],
+  ["Aptitude 1", "Begabung 1"],
+  ["Incompetent", "Unfähig"],
+])("%s is the same follow-up as %s", async (long, short) => {
+  const replies = await Promise.all(
+    [long, short].map(async (followUp) => {
+      const { say } = await bot([20, 1, 18, 3, 15]);
+      await say("14 14 15 @ 10-1-2 Kraftakt");
+      return say(followUp);
+    }),
+  );
+  expect(replies[0]).toEqual(replies[1]);
+  expect(replies[0]?.[0]).toContain("Würfel:");
+});
+
 describe("note without a value", () => {
   test("shows the note", async () => {
     const { say } = await bot();

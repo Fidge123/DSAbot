@@ -8,14 +8,14 @@ A bot that makes it easy to roll skill checks for 5th edition Das Schwarze Auge 
 
 The bot allows normal dice rolls with comments and modifiers
 
-| Input       | Example Output                   | Comment                                                                                                       |
-| ----------- | -------------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| `1d6`       | @User <br>5 = 5                  | Rolls one six-sided die                                                                                       |
-| `3d20`      | @User <br>3 + 12 + 9 = 24        | First number is the amount of dice, second the number of sides                                                |
-| `3w20`      | @User <br>1 + 1 + 19 = 21        | You can use `d` as in dice or `w` as in Würfel (German for dice)                                              |
-| `3D20 +1`   | @User <br>2 + 4 + 6 (+1) = 13    | You can add or subtract from the total.<br> **IMPORTANT:** this works different for skill checks (see below). |
-| `d20-1-2`   | @User <br>4 (-3) = 1             | Multiple modifiers are summed up.                                                                             |
-| `3d6+3 Axt` | @User Axt<br>5 + 3 + 4 (+3) = 15 | You can add a comment at the end                                                                              |
+| Input       | Example Output                                    | Comment                                                                                                       |
+| ----------- | ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| `1d6`       | @User<br>1d6: [4]<br>Ergebnis: **4**              | Rolls one six-sided die                                                                                       |
+| `3d20`      | @User<br>3d20: [5 + 19 + 3]<br>Ergebnis: **27**   | First number is the amount of dice, second the number of sides                                                |
+| `3w20`      | @User<br>3d20: [8 + 19 + 18]<br>Ergebnis: **45**  | You can use `d` as in dice or `w` as in Würfel (German for dice)                                              |
+| `3D20 +1`   | @User<br>3d20: [8 + 10 + 4]<br>Ergebnis: **23**   | You can add or subtract from the total.<br> **IMPORTANT:** this works different for skill checks (see below). |
+| `d20-1-2`   | @User<br>1d20: [20]<br>Ergebnis: **17**           | Multiple modifiers are summed up.                                                                             |
+| `3d6+3 Axt` | @User Axt<br>3d6: [5 + 1 + 4]<br>Ergebnis: **13** | You can add a comment at the end                                                                              |
 
 Values have these limits, and the bot replies with the reason when one is exceeded:
 
@@ -122,9 +122,9 @@ Routineprobe: 9 FP = QS 3
 
 ```
 @User
-EEW:     12  12  13
-Würfel:   5  18  16
-FW 17        -6  -3 = 8 FP
+EEW:      12  12  13
+Würfel:    5  18  16
+FW 17         -6  -3 = 8 FP
 Bestanden mit QS 3
 ```
 
@@ -134,34 +134,34 @@ You may prefix any skill check with _force_ or _f_ directly to force the roll.
 
 ```
 @User
-EEW:     12  12  13
-Würfel:   5  18  16
-FW 17        -6  -3 = 8 FP
+EEW:      12  12  13
+Würfel:    5  18  16
+FW 17         -6  -3 = 8 FP
 Bestanden mit QS 3
 ```
 
 ### Retry and Repeat
 
-Checks can be retried by replying **Retry** or repeated with **Repeat**. Retries are automatically modified with -1 on top of the previous modifier. Repeats will keep the initial modifier.
+Checks can be retried by replying **Retry** or repeated with **Repeat**. Retries are automatically modified with -1 on top of the previous modifier. Repeats keep the modifier of the previous check.
 The reply has to start with the word, like **Force** above; a message that only contains it somewhere else is ignored.
 
 > 14 14 15 @ 10-1-2 Kraftakt
 
 ```
 @User Kraftakt
-EEW:     11  11  12
-Würfel:  20   1  18
-FW 10    -9      -6 = -5 FP
+EEW:      11  11  12
+Würfel:   20   1  18
+FW 10     -9      -6 = -5 FP
 Nicht bestanden
 ```
 
 > Retry
 
 ```
-@User Zweiter Versuch - Kraftakt
-EEW:     10  10  11
-Würfel:   6   9  16
-FW 10            -5 = 5 FP
+@User Kraftakt
+EEW:      10  10  11
+Würfel:    6   9  16
+FW 10             -5 = 5 FP
 Bestanden mit QS 2
 ```
 
@@ -170,24 +170,25 @@ or
 > Repeat
 
 ```
-@User Zweite Probe - Kraftakt
-EEW:     11  11  12
-Würfel:   6   9  16
-FW 10            -4 = 6 FP
+@User Kraftakt
+EEW:      11  11  12
+Würfel:    6   9  16
+FW 10             -4 = 6 FP
 Bestanden mit QS 2
 ```
 
 ### Fate Points / Schips
 
-You can also reply with **Schips** followed by a three **Keep**/**k** or **Reroll**/**r**. This will decrease your number note called `Schips` by 1 and re-roll only the dice you marked with re-roll. This is not possible on critical successes or botches.
+You can also reply with **Schips** followed by three **Keep**/**k** or **Reroll**/**r**. This uses one of your Schips and re-rolls only the dice you marked with re-roll. This is not possible on critical successes or botches.
+Your Schips are kept in the note `schips_<your name>`, which starts at 3; when it reaches 0, the bot answers `Keine Schips übrig!`.
 
 > 14 14 15 @ 10-1-2 Kraftakt
 
 ```
 @User Kraftakt
-EEW:     11  11  12
-Würfel:  20   1  18
-FW 10    -9      -6 = -5 FP
+EEW:      11  11  12
+Würfel:   20   1  18
+FW 10     -9      -6 = -5 FP
 Nicht bestanden
 ```
 
@@ -198,10 +199,10 @@ or
 > Schips Reroll Keep Reroll
 
 ```
-@User 2 Schips verbleibend - Kraftakt
-EEW:    11  11  12
-Würfel:  3   1  15
-FW 10           -3 = 7 FP
+@User Kraftakt
+EEW:      11  11  12
+Würfel:    3   1  15
+FW 10             -3 = 7 FP
 Bestanden mit QS 3
 ```
 
@@ -214,9 +215,9 @@ The bot supports this similarly to fate points.
 
 ```
 @User Kraftakt
-EEW:     11  11  12
-Würfel:  20   1  18
-FW 10    -9      -6 = -5 FP
+EEW:      11  11  12
+Würfel:   20   1  18
+FW 10     -9      -6 = -5 FP
 Nicht bestanden
 ```
 
@@ -228,9 +229,9 @@ or
 
 ```
 @User Kraftakt
-EEW:    11  11  12
-Würfel:  3   1  18
-FW 10           -6 = 4 FP
+EEW:      11  11  12
+Würfel:    3   1  18
+FW 10             -6 = 4 FP
 Bestanden mit QS 2
 ```
 
@@ -241,9 +242,9 @@ This is interpreted as the lowest rolled number, using the lowest attribute valu
 
 ```
 @User Kraftakt
-EEW:     13  11  12
-Würfel:   1   1  18
-FW 10            -6 = 4 FP
+EEW:      11  11  12
+Würfel:    1   1  18
+FW 10             -6 = 4 FP
 Kritischer Erfolg! (QS 2)
 ```
 
@@ -255,9 +256,9 @@ or
 
 ```
 @User Kraftakt
-EEW:    13  11  12
-Würfel:  1  20  18
-FW 10       -9  -6 = -5 FP
+EEW:      11  11  12
+Würfel:   20   1  18
+FW 10     -9      -6 = -5 FP
 Nicht bestanden
 ```
 
@@ -284,21 +285,20 @@ Usage of fate points is not (yet) supported for cumulative checks.
 ## Generic Checks
 
 These follow almost the same guidelines as skill checks but allow any number of attributes and don't support adding skill rating.
-It shows the minimum needed skill rating to succeed after the arrow.
 
 > 12,12 - 1
 
 ```
 @User
-EEW:    11  11
-Würfel: 15   8
+EEW:     11  11
+Würfel:  15   8
 Nicht bestanden
 ```
 
 ```
 @User
-EEW:    11  11
-Würfel:  4  10
+EEW:     11  11
+Würfel:   4  10
 Bestanden
 ```
 
@@ -309,8 +309,8 @@ You can also pass a comment.
 
 ```
 @User Kraftakt
-EEW:    11  11  12
-Würfel:  1   1  18
+EEW:     11  11  12
+Würfel:   1   1  18
 Kritischer Erfolg!
 ```
 
@@ -318,38 +318,40 @@ or
 
 ```
 @User Kraftakt
-EEW:    11  11  12
-Würfel: 20  20   1
+EEW:     11  11  12
+Würfel:  20  20   1
 Patzer!
 ```
+
+With a single attribute, a 1 or a 20 is confirmed with a second roll, which is shown after the arrow.
 
 > 17-4 Wuchtschlag II
 
 ```
 @User Wuchtschlag II
-EEW:    13
-Würfel:  1 --> 3
+EEW:     13
+Würfel:   1 --> 3
 Kritischer Erfolg!
 ```
 
 ```
 @User Wuchtschlag II
-EEW:    13
-Würfel:  1 --> 18
+EEW:     13
+Würfel:   1 --> 18
 Unbestätigter kritischer Erfolg
 ```
 
 ```
 @User Wuchtschlag II
-EEW:    13
-Würfel: 20 --> 18
+EEW:     13
+Würfel:  20 --> 18
 Patzer!
 ```
 
 ```
 @User Wuchtschlag II
-EEW:    13
-Würfel: 20 --> 5
+EEW:     13
+Würfel:  20 --> 5
 Unbestätigter Patzer
 ```
 
@@ -358,19 +360,19 @@ Impossible checks are detected automatically.
 > 8 -3 -2 -4 Angst Schmerz WuchtschlagII
 
 ```
-@User
-EEW:     -1
+@User Angst Schmerz WuchtschlagII
+EEW:  -1
 Probe nicht möglich
 ```
 
-You can also reply with **Schips** followed by a number of **Keep**/**k** or **Reroll**/**r**. This will decrease your number note called `Schips` by 1 and re-roll only the dice you marked with re-roll. This is not possible on critical successes or botches.
+You can also reply with **Schips** followed by a number of **Keep**/**k** or **Reroll**/**r**. This uses one of your Schips and re-rolls only the dice you marked with re-roll. This is not possible on critical successes or botches.
 
 > 11-4 Parieren gegen Finte 2
 
 ```
 @User Parieren gegen Finte 2
-EEW:     7
-Würfel: 17
+EEW:      7
+Würfel:  17
 Nicht bestanden
 ```
 
@@ -381,9 +383,9 @@ or
 > Schips Reroll
 
 ```
-@User 0 Schips verbleibend - Parieren gegen Finte 2
-EEW:     7
-Würfel:  5
+@User Parieren gegen Finte 2
+EEW:      7
+Würfel:   5
 Bestanden
 ```
 
@@ -401,17 +403,22 @@ No specific rolls are implemented yet. You can use the generic roll as a workaro
 
 ## Regelwiki Integration
 
-You can get links (and content) from https://ulisses-regelwiki.de by typing
+You can get links (and content) from the local copy of https://ulisses-regelwiki.de by typing
 
 > wiki [TITLE]
 
-This will find the articles with similar titles (using `fuzzysearch`) and if it is a perfect match, load the content from the linked article to display it directly inline.
+The bot lists the articles whose titles are most similar to the search, using the trigram similarity of PostgreSQL, with how well each matches.
+When no title matches at least 60%, it also searches the texts of the articles.
+When the best match is above 80%, the bot also shows that article, in several messages if it is longer than Discord allows.
 
 > wiki Wuchtschlag
 
 ```
 @User
-Wuchtschlag I-III (100%): http://ulisses-regelwiki.de/index.php/KSF_Wuchtschlag.html
+Wuchtschlag I-III (100%): <https://ulisses-regelwiki.de/…>
+```
+
+```
 **Wuchtschlag I-III**
 (Basismanöver)
 **Regel:**Die Attacke wird um 2 pro Stufe der Sonderfertigkeit erschwert. Bei Erfolg werden die Trefferpunkte um 2 pro Stufe der Sonderfertigkeit erhöht.
@@ -424,34 +431,12 @@ Regelwerk, Seite 250
 Der Rote Schlächter, Seite 60
 ```
 
-> wiki Ignifaxius
-
-```
-Ignifaxius (100%): http://ulisses-regelwiki.de/index.php/ZS_Ignifaxius.html
-Ignifaxius
-**Probe:** MU/KL/CH
-**Wirkung:** Aus den Fingern des Zaubernden schießt einen Flammenstrahl, der in gerader Linie sein Ziel trifft. Der Magier muss keine zusätzliche Aktion aufwenden,um nach dem Wirken des Zaubers zu treffen. Das Treffen ist in der Zauberdauer inbegriffen.
-Das getroffene Ziel erleidet 2W6+(QS x 2) TrefferpunkteSchaden.
-Der Flammenstrahl zählt als Fernkampfangriff mit einer Schusswaffe und kann entsprechend geblockt werden, und auch ein Ausweichen ist möglich. An Schilden erzeugt er Strukturschaden, wenn er auf sie trifft. Der Strahl trifft automatisch, wenn man sich nicht verteidigt.
-Trifft der Flammenstrahl sein Ziel, werden die TP durch den RS des Ziels vermindert. Entflammbare Ziele werden bei 1-3 auf 1W6 angezündet und erleidet somit den Status Brennend auf kleiner Fläche.
-**Zauberdauer:** 2 Aktionen
-**AsP-Kosten:** 8 AsP (Kosten sind nicht modifizierbar)
-**Reichweite:** 16 Schritt
-
-[...]
-
-**Publikationen:**
-Regelwerk (3. überarbeiten. Aufl.), Seite 293
-Aventurische Magie, Seite 157
-Aventurische Magie 3 Bonusmaterial und Errata, Seite 10
-```
-
 > wiki igni
 
 ```
 @User
-Ignifaxius (80%): http://ulisses-regelwiki.de/index.php/ZS_Ignifaxius.html
-Ignisphaero (80%): http://ulisses-regelwiki.de/index.php/ZS_Ignisphaero.html
+Ignifaxius (80%): <https://ulisses-regelwiki.de/…>
+Ignisphaero (80%): <https://ulisses-regelwiki.de/…>
 ```
 
 ## Numeric Notes
@@ -561,7 +546,7 @@ Dependencies are added or updated with pnpm, e.g. `pnpm --filter @dsabot/app add
 
 The workspace has these packages:
 
-- `packages/rules`: dice, checks and the texts of the answers, without Discord or a database
+- `packages/rules`: dice, checks, hit zones and the texts of their results, without Discord or a database
 - `packages/db`: the PostgreSQL schema, its migrations in `packages/db/drizzle`, the `Store` interface with its PostgreSQL and in-memory implementations, and `@dsabot/db/testing` to start a test database
 - `apps/dsabot`: the Discord bot
 - `tools/regelwiki`: the scraper for the local copy of the regelwiki

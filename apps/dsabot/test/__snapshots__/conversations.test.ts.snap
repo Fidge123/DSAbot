@@ -60,24 +60,43 @@ exports[`examples from the README > 8 -3 -2 -4 Angst Schmerz WuchtschlagII 1`] =
   \`\`\`"
 `;
 
-exports[`examples from the README > 11-4 Parieren gegen Finte 2 1`] = `
+exports[`examples from the README > 11-4 Parieren gegen Finte 2 | Schips r 1`] = `
 "> 11-4 Parieren gegen Finte 2
-  dice d20=6
+  dice d20=17
 < @Alrik Parieren gegen Finte 2
   \`\`\`py
   EEW:      7
-  Würfel:   6
+  Würfel:  17
+  Nicht bestanden
+  \`\`\`
+> Schips r
+  dice d20=5
+< @Alrik Parieren gegen Finte 2
+  \`\`\`py
+  EEW:      7
+  Würfel:   5
+  Bestanden
+  \`\`\`"
+`;
+
+exports[`examples from the README > 12,12 - 1 (2) 1`] = `
+"> 12,12 - 1
+  dice d20=4 d20=10
+< @Alrik 
+  \`\`\`py
+  EEW:     11  11
+  Würfel:   4  10
   Bestanden
   \`\`\`"
 `;
 
 exports[`examples from the README > 12,12 - 1 1`] = `
 "> 12,12 - 1
-  dice d20=4 d20=20
+  dice d20=15 d20=8
 < @Alrik 
   \`\`\`py
   EEW:     11  11
-  Würfel:   4  20
+  Würfel:  15   8
   Nicht bestanden
   \`\`\`"
 `;
@@ -106,6 +125,111 @@ exports[`examples from the README > 14 14 15 @ 10 -3 +2FP Fertigkeitsspezialisie
   \`\`\`"
 `;
 
+exports[`examples from the README > 14 14 15 @ 10-1-2 Kraftakt | Begabung 1 1`] = `
+"> 14 14 15 @ 10-1-2 Kraftakt
+  dice d20=20 d20=1 d20=18
+< @Alrik Kraftakt
+  \`\`\`py
+  EEW:      11  11  12
+  Würfel:   20   1  18
+  FW 10     -9      -6 = -5 FP
+  Nicht bestanden
+  \`\`\`
+> Begabung 1
+  dice d20=3
+< @Alrik Kraftakt
+  \`\`\`py
+  EEW:      11  11  12
+  Würfel:    3   1  18
+  FW 10             -6 = 4 FP
+  Bestanden mit QS 2
+  \`\`\`"
+`;
+
+exports[`examples from the README > 14 14 15 @ 10-1-2 Kraftakt | Repeat 1`] = `
+"> 14 14 15 @ 10-1-2 Kraftakt
+  dice d20=20 d20=1 d20=18
+< @Alrik Kraftakt
+  \`\`\`py
+  EEW:      11  11  12
+  Würfel:   20   1  18
+  FW 10     -9      -6 = -5 FP
+  Nicht bestanden
+  \`\`\`
+> Repeat
+  dice d20=6 d20=9 d20=16
+< @Alrik Kraftakt
+  \`\`\`py
+  EEW:      11  11  12
+  Würfel:    6   9  16
+  FW 10             -4 = 6 FP
+  Bestanden mit QS 2
+  \`\`\`"
+`;
+
+exports[`examples from the README > 14 14 15 @ 10-1-2 Kraftakt | Retry 1`] = `
+"> 14 14 15 @ 10-1-2 Kraftakt
+  dice d20=20 d20=1 d20=18
+< @Alrik Kraftakt
+  \`\`\`py
+  EEW:      11  11  12
+  Würfel:   20   1  18
+  FW 10     -9      -6 = -5 FP
+  Nicht bestanden
+  \`\`\`
+> Retry
+  dice d20=6 d20=9 d20=16
+< @Alrik Kraftakt
+  \`\`\`py
+  EEW:      10  10  11
+  Würfel:    6   9  16
+  FW 10             -5 = 5 FP
+  Bestanden mit QS 2
+  \`\`\`"
+`;
+
+exports[`examples from the README > 14 14 15 @ 10-1-2 Kraftakt | Schips rkr 1`] = `
+"> 14 14 15 @ 10-1-2 Kraftakt
+  dice d20=20 d20=1 d20=18
+< @Alrik Kraftakt
+  \`\`\`py
+  EEW:      11  11  12
+  Würfel:   20   1  18
+  FW 10     -9      -6 = -5 FP
+  Nicht bestanden
+  \`\`\`
+> Schips rkr
+  dice d20=3 d20=15
+< @Alrik Kraftakt
+  \`\`\`py
+  EEW:      11  11  12
+  Würfel:    3   1  15
+  FW 10             -3 = 7 FP
+  Bestanden mit QS 3
+  \`\`\`"
+`;
+
+exports[`examples from the README > 14 14 15 @ 10-1-2 Kraftakt | Unfähig 1`] = `
+"> 14 14 15 @ 10-1-2 Kraftakt
+  dice d20=1 d20=1 d20=18
+< @Alrik Kraftakt
+  \`\`\`py
+  EEW:      11  11  12
+  Würfel:    1   1  18
+  FW 10             -6 = 4 FP
+  Kritischer Erfolg! (QS 2)
+  \`\`\`
+> Unfähig
+  dice d20=20
+< @Alrik Kraftakt
+  \`\`\`py
+  EEW:      11  11  12
+  Würfel:   20   1  18
+  FW 10     -9      -6 = -5 FP
+  Nicht bestanden
+  \`\`\`"
+`;
+
 exports[`examples from the README > 14 14 15 @ 10-1-2 Kraftakt 1`] = `
 "> 14 14 15 @ 10-1-2 Kraftakt
   dice d20=8 d20=12 d20=13
@@ -118,34 +242,86 @@ exports[`examples from the README > 14 14 15 @ 10-1-2 Kraftakt 1`] = `
   \`\`\`"
 `;
 
-exports[`examples from the README > 14 14 15 @ 17 -2 1`] = `
+exports[`examples from the README > 14 14 15 @ 17 -2 | Force 1`] = `
 "> 14 14 15 @ 17 -2
-  dice d20=15 d20=18 d20=15
+  dice d20=5 d20=18 d20=16
 < @Alrik 
   \`\`\`py
   Routineprobe: 9 FP = QS 3
+  \`\`\`
+> Force
+< @Alrik 
+  \`\`\`py
+  EEW:      12  12  13
+  Würfel:    5  18  16
+  FW 17         -6  -3 = 8 FP
+  Bestanden mit QS 3
+  \`\`\`"
+`;
+
+exports[`examples from the README > 14 14 15 -1-2 Kraftakt (2) 1`] = `
+"> 14 14 15 -1-2 Kraftakt
+  dice d20=20 d20=20 d20=1
+< @Alrik Kraftakt
+  \`\`\`py
+  EEW:     11  11  12
+  Würfel:  20  20   1
+  Patzer!
   \`\`\`"
 `;
 
 exports[`examples from the README > 14 14 15 -1-2 Kraftakt 1`] = `
 "> 14 14 15 -1-2 Kraftakt
-  dice d20=7 d20=1 d20=17
+  dice d20=1 d20=1 d20=18
 < @Alrik Kraftakt
   \`\`\`py
   EEW:     11  11  12
-  Würfel:   7   1  17
-  Nicht bestanden
+  Würfel:   1   1  18
+  Kritischer Erfolg!
+  \`\`\`"
+`;
+
+exports[`examples from the README > 17-4 Wuchtschlag II (2) 1`] = `
+"> 17-4 Wuchtschlag II
+  dice d20=1 d20=18
+< @Alrik Wuchtschlag II
+  \`\`\`py
+  EEW:     13
+  Würfel:   1 --> 18
+  Unbestätigter kritischer Erfolg
+  \`\`\`"
+`;
+
+exports[`examples from the README > 17-4 Wuchtschlag II (3) 1`] = `
+"> 17-4 Wuchtschlag II
+  dice d20=20 d20=18
+< @Alrik Wuchtschlag II
+  \`\`\`py
+  EEW:     13
+  Würfel:  20 --> 18
+  Patzer!
+  \`\`\`"
+`;
+
+exports[`examples from the README > 17-4 Wuchtschlag II (4) 1`] = `
+"> 17-4 Wuchtschlag II
+  dice d20=20 d20=5
+< @Alrik Wuchtschlag II
+  \`\`\`py
+  EEW:     13
+  Würfel:  20 --> 5
+  Unbestätigter Patzer
   \`\`\`"
 `;
 
 exports[`examples from the README > 17-4 Wuchtschlag II 1`] = `
 "> 17-4 Wuchtschlag II
-  dice d20=12
+  dice d20=1 d20=3
 < @Alrik Wuchtschlag II
   \`\`\`py
   EEW:     13
-  Würfel:  12
-  Bestanden
+  Würfel:   1 --> 3
+  Kritischer Erfolg!
   \`\`\`"
 `;
 
@@ -174,12 +350,12 @@ exports[`examples from the README > d20-1-2 1`] = `
 
 exports[`examples from the README > force 14 14 15 @ 17 -2 1`] = `
 "> force 14 14 15 @ 17 -2
-  dice d20=16 d20=9 d20=17
+  dice d20=5 d20=18 d20=16
 < @Alrik 
   \`\`\`py
   EEW:      12  12  13
-  Würfel:   16   9  17
-  FW 17     -4      -4 = 9 FP
+  Würfel:    5  18  16
+  FW 17         -6  -3 = 8 FP
   Bestanden mit QS 3
   \`\`\`"
 `;
