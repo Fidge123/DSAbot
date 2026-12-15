@@ -11,7 +11,6 @@ export type { Author, DispatchContext, IncomingMessage, Reply } from "./types.ts
 
 export class Dispatcher {
   readonly context: DispatchContext;
-  /** Tried in order; the first answer wins. */
   private readonly handlers: Handler[] = [
     channel,
     membersOnly(checks()),

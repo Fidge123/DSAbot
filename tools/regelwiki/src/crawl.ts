@@ -74,7 +74,6 @@ async function crawlPage(
   const sameBody = await exists(db, regelwiki.body, body);
   await db.transaction(async (tx) => {
     if (!(sameTitle && sameBody)) {
-      // The first copy is kept.
       await tx.insert(regelwikiBackup).values(stored).onConflictDoNothing();
       if (sameTitle) report.bodyNotMatching.push(`- [ ] ${path} (${url})`);
       else if (sameBody) report.titleNotMatching.push(`- [ ] ${path} (${url})`);

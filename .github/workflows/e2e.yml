@@ -16,7 +16,6 @@ on:
 
 permissions: {}
 
-# Two runs would both answer in the same channel.
 concurrency:
   group: discord-e2e
   cancel-in-progress: false

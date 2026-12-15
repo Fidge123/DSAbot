@@ -9,7 +9,6 @@ const NOTE = /^(note|notiz):? ?(?<id>[\p{L}\p{N}_#]+) ?((?<op>(->|=)) ?(?<number
 const INT64_MIN = -(2n ** 63n);
 const INT64_MAX = 2n ** 63n - 1n;
 
-/** Sets the note to the value, or with add, adds the value to the note. */
 export async function changeNote(
   { author, server, context }: Request,
   key: string,

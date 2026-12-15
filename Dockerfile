@@ -13,7 +13,6 @@ FROM node:26-slim@sha256:d1bc497dd8ceb2b022365a924f667bca16d1cfe64079911ede70f42
 RUN useradd --system --uid 10001 --no-create-home dsabot
 WORKDIR /app
 COPY --from=build /src/apps/dsabot/dist ./dist
-# DEFAULT_MIGRATIONS resolves to ../drizzle from the bundle.
 COPY packages/db/drizzle ./drizzle
 ENV NODE_ENV=production \
     TZ=UTC

@@ -19,7 +19,6 @@ import type { CumulativeSpec, SkillSpec } from "./parse.ts";
 
 export interface Rendered {
   text: string;
-  /** The rolls shown, for the statistics. */
   records: RollRecord[];
 }
 

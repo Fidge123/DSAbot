@@ -30,7 +30,6 @@ export interface DispatchContext {
   isOwner: (author: Author) => Promise<boolean>;
 }
 
-/** A message in a channel the bot listens in. */
 export interface Request {
   author: Author;
   content: string;
@@ -39,7 +38,6 @@ export interface Request {
   context: DispatchContext;
 }
 
-/** The texts to send, or null if the message is not for this handler. */
 export type Handler = (request: Request) => Promise<string[] | null>;
 
 export function membersOnly(handler: Handler): Handler {

@@ -1,7 +1,6 @@
 /** Unicode whitespace plus the separators U+001C to U+001F; unlike String.trim, U+FEFF is kept. */
 const WHITESPACE = "\t\n\v\f\r\x1c\x1d\x1e\x1f \x85\xa0                　";
 
-/** Removes the given characters, by default whitespace, from both ends. */
 export function trim(text: string, chars: string = WHITESPACE): string {
   const codePoints = [...text];
   const kept = (char: string) => !chars.includes(char);
@@ -13,13 +12,11 @@ export function charLength(text: string): number {
   return [...text].length;
 }
 
-/** Pads with spaces on the left to the given number of characters, for table columns. */
 export function alignRight(value: string | number, width: number): string {
   const text = String(value);
   return " ".repeat(Math.max(width - charLength(text), 0)) + text;
 }
 
-/** Pads with spaces on the right to the given number of characters, for table columns. */
 export function alignLeft(value: string | number, width: number): string {
   const text = String(value);
   return text + " ".repeat(Math.max(width - charLength(text), 0));

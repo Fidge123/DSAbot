@@ -24,7 +24,6 @@ function tooFewDice(check: CheckState): string {
   return ` Die Probe hat nur ${check.dice.rolls.length} Würfel.`;
 }
 
-/** Everyone starts with three Schips. */
 async function spendSchip(request: Request): Promise<boolean> {
   const { author, server, context } = request;
   const key = `schips_${author.tag}`;
@@ -34,7 +33,6 @@ async function spendSchip(request: Request): Promise<boolean> {
   return true;
 }
 
-/** The check to show next, a refusal to show instead, or null if the message is no follow-up. */
 async function followUp(request: Request, check: CheckState): Promise<CheckState | string | null> {
   const { content, context } = request;
   const { rng } = context;
@@ -46,7 +44,6 @@ async function followUp(request: Request, check: CheckState): Promise<CheckState
     // Only a lowercase r rerolls.
     const marks = [...(fate.groups?.reroll ?? "").replace(/reroll ?/giu, "r").replace(/keep ?/giu, "k")];
     const rerolls = marks.flatMap((mark, i) => (mark === "r" ? [i] : []));
-    // Checked before a Schip is spent or a die rolled.
     if (rerolls.some((i) => i >= check.dice.rolls.length)) return tooFewDice(check);
     if (!(await spendSchip(request))) return " Keine Schips übrig!";
     return rerolls.reduce((state, i) => reroll(state, i, rng), check);
@@ -69,7 +66,6 @@ async function followUp(request: Request, check: CheckState): Promise<CheckState
   return null;
 }
 
-/** Remembers each author's last check, so that follow-ups such as retry change it. */
 export function checks(): Handler {
   const lastCheck = new Map<string, CheckState>();
   return async (request) => {

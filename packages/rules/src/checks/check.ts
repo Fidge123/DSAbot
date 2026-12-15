@@ -35,7 +35,6 @@ export interface CumulativeCheckState extends BaseState {
   readonly run: CumulativeRun;
 }
 
-/** Narrow on run, which only a cumulative check has. */
 export type CheckState = SingleCheckState | CumulativeCheckState;
 
 function playRounds(spec: CumulativeSpec, initialModifier: number, first: Dice, rng: Rng): { run: CumulativeRun; dice: Dice } {
@@ -78,7 +77,6 @@ export function createCheck(message: string, rng: Rng): CheckState | null {
   return spec && roll(spec, spec.modifier, false, rng);
 }
 
-/** Rolls again with the modifier lowered by one. */
 export function retry(state: CheckState, rng: Rng): CheckState {
   return roll(state.spec, state.modifier - 1, state.forced, rng);
 }
@@ -87,7 +85,6 @@ export function repeat(state: CheckState, rng: Rng): CheckState {
   return roll(state.spec, state.modifier, state.forced, rng);
 }
 
-/** Rolls a routine check instead of taking its fixed result. */
 export function force(state: CheckState): CheckState {
   if (state.run === null) return { ...state, forced: true };
   return { ...state, forced: true, run: { ...state.run, rounds: [] } };
@@ -97,7 +94,6 @@ export function reroll(state: CheckState, i: number, rng: Rng, keepBetter = fals
   return { ...state, dice: rerollDie(state.dice, i, rng, keepBetter) };
 }
 
-/** The die that incompetence rerolls: the lowest roll, and of those the one with the lowest effective value. */
 export function incompetentDie(state: CheckState): number {
   const values = eav(state.spec.attributes, state.modifier);
   const pairs = state.dice.rolls.map((roll, i) => ({ i, roll, eav: values[i] ?? 0 }));

@@ -1,7 +1,6 @@
 type Size = "s" | "m" | "l" | "xl";
 type Category = "humanoid" | "nonHumanoid";
 
-/** Looks up a value by any of its words. */
 function byWord<T extends string>(groups: Record<T, string[]>): Map<string, T> {
   return new Map(Object.entries<string[]>(groups).flatMap(([value, words]) => words.map((word) => [word, value as T])));
 }
@@ -68,7 +67,6 @@ const WOUND_EFFECTS: Record<string, string> = {
   Bein: "Geht zu Boden und erleidet Status _Liegend_",
 };
 
-/** An even die hits the right arm or leg of a humanoid, an odd die the left one. */
 function side(zone: string, die: number): string {
   const right = die % 2 === 0;
   if (zone === "Arm") return right ? "rechter Arm" : "linker Arm";

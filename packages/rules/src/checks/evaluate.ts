@@ -31,7 +31,6 @@ export function attributeVerdict(eav: readonly number[], dice: Dice): AttributeV
   return allPassed(eav, dice) ? "passed" : "failed";
 }
 
-/** How far each roll exceeds its attribute, as zero or a negative number. */
 export function diffs(eav: readonly number[], { rolls }: Dice): number[] {
   return rolls.slice(0, eav.length).map((roll, i) => Math.min((eav[i] ?? roll) - roll, 0));
 }
@@ -40,7 +39,6 @@ export function skillPoints(spec: Pick<SkillSpec, "sr" | "modifierFP">, eav: rea
   return spec.sr + diffs(eav, dice).reduce((sum, diff) => sum + diff, 0) + spec.modifierFP;
 }
 
-/** A critical success passes and a botch fails whatever the skill points. */
 export function skillVerdict(skillPoints: number, dice: Dice): Verdict {
   if (isCriticalSuccess(dice)) return "critical";
   if (isBotch(dice)) return "botch";

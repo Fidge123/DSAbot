@@ -2,7 +2,6 @@ import type { Store } from "@dsabot/db";
 import { EmptyRangeError, type Rng } from "@dsabot/rules";
 import { type Author, Dispatcher } from "../src/bot/dispatch.ts";
 
-/** A message with the values of the dice it draws, in order. */
 export type Message = readonly [content: string, dice?: readonly number[], author?: string];
 export type Conversation = readonly Message[];
 
@@ -45,7 +44,6 @@ function indent(text: string, marker: string): string {
     .join("\n");
 }
 
-/** Plays a conversation in a channel the bot was summoned to and writes down what it drew and sent. */
 export async function play(conversation: Conversation, store: Store): Promise<string> {
   const rng = new ScriptedRng();
   const dispatcher = new Dispatcher({ store, wiki: null, rng, now: () => NOW, isOwner: async () => false });
@@ -73,7 +71,6 @@ export async function play(conversation: Conversation, store: Store): Promise<st
   return lines.join("\n");
 }
 
-/** A short name for a test: the messages, with the author when it is not Alrik. */
 export function title([content, , name]: Message): string {
   const text = content.trim() === "" ? JSON.stringify(content) : content.replaceAll("\n", "⏎");
   return name ? `${name}: ${text}` : text;

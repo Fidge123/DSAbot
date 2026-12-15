@@ -1,6 +1,5 @@
 import type { DispatchContext, Handler, IncomingMessage } from "../types.ts";
 
-/** Starts listening in a channel the bot does not listen in yet. */
 export async function summon(message: IncomingMessage, server: string, context: DispatchContext): Promise<string[]> {
   if (message.content !== "SUMMON") return [];
   await context.store.addChannel({ id: message.channelId, server, addedAt: context.now(), addedBy: message.author.tag });

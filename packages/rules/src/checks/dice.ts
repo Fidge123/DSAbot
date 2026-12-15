@@ -3,7 +3,6 @@ import { alignRight } from "../strings.ts";
 
 export interface Dice {
   readonly rolls: readonly number[];
-  /** Drawn when a single die shows a 1 or a 20. */
   readonly confirmation: number | undefined;
 }
 
