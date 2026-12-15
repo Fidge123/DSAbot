@@ -1,31 +1,46 @@
 import { expect, test } from "vitest";
-import { codeBlocks } from "../src/bot/messages.ts";
+import { splitMessage } from "../src/bot/messages.ts";
 
-test("a short table is one message", () => {
-  expect(codeBlocks("<@1>", "W6:\n 1 -> 2\n")).toEqual(["<@1>\n```W6:\n 1 -> 2\n```"]);
+const length = (text: string) => [...text].length;
+
+test("a reply of up to 2000 characters stays one message", () => {
+  const text = `<@1>\n${"x".repeat(1995)}`;
+  expect(splitMessage(text)).toEqual([text]);
 });
 
-test("a long table is split between lines into code blocks of up to 2000 characters", () => {
+test("a long table is split between lines into code blocks", () => {
   const lines = Array.from({ length: 120 }, (_, i) => `W${i + 1000}: 3 Würfe, Median 8, Durchschnitt 666,3`);
-  const table = `W6:\n 1 -> 0\n\n\n${lines.join("\n")}\n`;
-  const messages = codeBlocks("<@1>", table);
+  const table = `W6:\n 1 -> 0\n\n${lines.join("\n")}\n`;
+  const messages = splitMessage(`<@1>\n\`\`\`${table}\`\`\``);
   expect(messages.length).toBeGreaterThan(1);
-  expect(messages.every((message) => [...message].length <= 2000)).toBe(true);
+  expect(messages.every((message) => length(message) <= 2000)).toBe(true);
   expect(messages[0]?.startsWith("<@1>\n```W6:\n")).toBe(true);
-  expect(messages.every((message, i) => message.startsWith(i === 0 ? "<@1>\n```" : "```W") && message.endsWith("```"))).toBe(
-    true,
-  );
-  const body = messages.map((message, i) => message.slice(i === 0 ? "<@1>\n```".length : 3, -3)).join("\n");
-  expect(body).toBe(table);
+  expect(messages.slice(1).every((message) => message.startsWith("```\nW1"))).toBe(true);
+  expect(messages.every((message) => message.endsWith("```"))).toBe(true);
+  const body = messages.map((message, i) => message.slice(i === 0 ? "<@1>\n```".length : 4, -3)).join("");
+  expect(body.replaceAll("\n", "")).toBe(table.replaceAll("\n", ""));
 });
 
-test("a later code block does not start with blank lines", () => {
-  const first = "x".repeat(1989);
-  expect(codeBlocks("<@1>", `${first}\n\n\nW4: 1 Wurf\n`)).toEqual([`<@1>\n\`\`\`${first}\`\`\``, "```W4: 1 Wurf\n```"]);
+test("a code block with a language is reopened with it", () => {
+  const rounds = Array.from({ length: 40 }, (_, i) => `Runde ${i + 1}: ${"x".repeat(80)}`);
+  const messages = splitMessage(`<@1> Sammelprobe\n\`\`\`py\n${rounds.join("\n")}\n\nProbe erfolgreich\n\`\`\``);
+  expect(messages).toHaveLength(2);
+  expect(messages[0]?.startsWith("<@1> Sammelprobe\n```py\nRunde 1:")).toBe(true);
+  expect(messages[0]?.endsWith("\n```")).toBe(true);
+  expect(messages[1]?.startsWith("```py\nRunde ")).toBe(true);
+  expect(messages[1]?.endsWith("Probe erfolgreich\n```")).toBe(true);
 });
 
-test("a line longer than a message is split into pieces", () => {
-  const messages = codeBlocks("<@1>", `${"k".repeat(4000)} 5`);
-  expect(messages.every((message) => [...message].length <= 2000)).toBe(true);
-  expect(messages.map((message, i) => message.slice(i === 0 ? 8 : 3, -3)).join("")).toBe(`${"k".repeat(4000)} 5`);
+test("text outside a code block is not fenced, and blank lines at a cut are left out", () => {
+  const first = `${"a".repeat(1000)}\n${"a".repeat(950)}`;
+  expect(splitMessage(`${first}\n\n\n${"b".repeat(100)}`)).toEqual([first, "b".repeat(100)]);
+});
+
+test("a long line is cut after a space, or anywhere without one", () => {
+  const roll = `<@1> Schaden\n2000d6: [${Array(500).fill(6).join(" + ")}]\nErgebnis: **3000**`;
+  const messages = splitMessage(roll);
+  expect(messages.every((message) => length(message) <= 2000)).toBe(true);
+  expect(messages.slice(0, -1).every((message) => message.endsWith("+ ") || message.endsWith("6 "))).toBe(true);
+  expect(messages.join("\n").replaceAll(" \n", " ")).toBe(roll);
+  expect(splitMessage("k".repeat(4500)).map(length)).toEqual([1968, 1968, 564]);
 });

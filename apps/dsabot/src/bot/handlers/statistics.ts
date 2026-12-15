@@ -1,5 +1,4 @@
 import { formatStatistics, type RollRecord } from "@dsabot/rules";
-import { codeBlocks } from "../messages.ts";
 import type { Handler, Request } from "../types.ts";
 
 const STATS = /^(stats)(?=\n?$)/iu;
@@ -13,5 +12,7 @@ export async function saveRolls({ author, server, context }: Request, records: R
 export const stats: Handler = async ({ author, content, server, context }) => {
   if (!STATS.test(content)) return null;
   const table = formatStatistics(await context.store.statistics(server));
-  return table === null ? [`${author.mention} Keine Würfelergebnisse gespeichert.`] : codeBlocks(author.mention, table);
+  return table === null
+    ? [`${author.mention} Keine Würfelergebnisse gespeichert.`]
+    : [`${author.mention}\n\`\`\`${table}\`\`\``];
 };

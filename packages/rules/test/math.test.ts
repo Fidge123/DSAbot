@@ -1,7 +1,7 @@
 import fc from "fast-check";
 import { describe, expect, test } from "vitest";
 import { diceRoll } from "../src/diceRoll.ts";
-import { CalcError, EmptyRangeError, ParseError } from "../src/errors.ts";
+import { CalcError, EmptyRangeError, ParseError, TooManyDiceError } from "../src/errors.ts";
 import { calc, toInteger } from "../src/math.ts";
 import type { Rng } from "../src/rng.ts";
 
@@ -53,9 +53,9 @@ describe("calc", () => {
     ["4/0", CalcError],
     ["3d0", EmptyRangeError],
     ["9".repeat(400), CalcError],
-    ["1001d6", CalcError],
-    ["600d6+400d6+d6", CalcError],
-    ["1000d6d6", CalcError],
+    ["101d6", TooManyDiceError],
+    ["60d6+40d6+d6", TooManyDiceError],
+    ["100d6d6", TooManyDiceError],
     ["1d1001", CalcError],
     ["0d1001", CalcError],
   ])("%s fails with %o", (text, error) => {
@@ -70,8 +70,8 @@ describe("calc", () => {
     expect(() => calc(text, rng)).toThrow(error);
   });
 
-  test("a message rolls up to 1000 dice with up to 1000 sides", () => {
-    expect(calc("600d1000+400d1000", fixed()).rolls.map(({ rolls }) => rolls.length)).toEqual([600, 400]);
+  test("a message rolls up to 100 dice with up to 1000 sides", () => {
+    expect(calc("60d1000+40d1000", fixed()).rolls.map(({ rolls }) => rolls.length)).toEqual([60, 40]);
   });
 
   test("zero dice roll nothing", () => {
@@ -125,5 +125,10 @@ describe("diceRoll", () => {
     expect(diceRoll(nested(49), fixed())?.text).toBe(" \n\nErgebnis: **1**");
     expect(diceRoll(nested(50), fixed())).toBeNull();
     expect(diceRoll(nested(5000), fixed())).toBeNull();
+  });
+
+  test("fails with TooManyDiceError for more than 100 dice", () => {
+    expect(diceRoll("100d6 Schaden", fixed())?.rolls[0]?.rolls).toHaveLength(100);
+    expect(() => diceRoll("101d6 Schaden", fixed())).toThrow(TooManyDiceError);
   });
 });

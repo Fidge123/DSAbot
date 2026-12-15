@@ -1,5 +1,6 @@
 import { type Client, type Message, type MessageMentionOptions, Team, type User } from "discord.js";
 import type { Author, Dispatcher, IncomingMessage, Reply } from "./bot/dispatch.ts";
+import { splitMessage } from "./bot/messages.ts";
 
 export const SKULL = "\u{1F480}";
 
@@ -40,7 +41,7 @@ export interface Delivery {
 
 export async function deliver(reply: Reply, to: Delivery): Promise<boolean> {
   if (reply.die) await to.react(SKULL);
-  for (const text of reply.send) await to.send(text);
+  for (const text of reply.send.flatMap(splitMessage)) await to.send(text);
   return reply.die === true;
 }
 

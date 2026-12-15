@@ -72,6 +72,14 @@ describe("deliver", () => {
     expect(await deliver({ send: ["a", "b"] }, to)).toBe(false);
     expect(to.calls).toEqual(["send a", "send b"]);
   });
+  test("splits a reply longer than 2000 characters", async () => {
+    const to = recorder();
+    const rounds = Array.from({ length: 40 }, (_, i) => `Runde ${i + 1}: ${"x".repeat(80)}`).join("\n");
+    await deliver({ send: [`<@1> Sammelprobe\n\`\`\`py\n${rounds}\n\`\`\``, "b"] }, to);
+    expect(to.calls).toHaveLength(3);
+    expect(to.calls[1]?.startsWith("send ```py\nRunde ")).toBe(true);
+    expect(to.calls[2]).toBe("send b");
+  });
   test("reacts with a skull before dying", async () => {
     const to = recorder();
     expect(await deliver({ send: ["I shall die."], die: true }, to)).toBe(true);

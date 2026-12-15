@@ -40,14 +40,42 @@ describe("note without a value", () => {
   });
 });
 
-test("a long list of notes comes in several messages", async () => {
+test("a long list of notes is one reply, which deliver splits", async () => {
   const { say } = await bot();
   for (let i = 0; i < 80; i++) await say(`note:Vorrat_${i}->${i}`);
   const messages = await say("notes");
-  expect(messages.length).toBeGreaterThan(1);
-  expect(messages.every((message) => [...message].length <= 2000)).toBe(true);
-  expect(messages[0]?.startsWith("<@1>\n```")).toBe(true);
-  expect(messages.join("").match(/Vorrat_\d+ /g)).toHaveLength(80);
+  expect(messages).toHaveLength(1);
+  expect(messages[0]?.startsWith("<@1>\n```Vorrat_0 ")).toBe(true);
+  expect(messages[0]?.match(/Vorrat_\d+ /g)).toHaveLength(80);
+});
+
+describe("a note outside the 64-bit range", () => {
+  const range = "Eine Notiz kann nur Werte von -9223372036854775808 bis 9223372036854775807 speichern.";
+
+  test("is refused with a reply and leaves the note as it was", async () => {
+    const { say, store } = await bot();
+    expect(await say("note LeP = 9223372036854775807")).toEqual(["<@1> LeP ist jetzt 9223372036854775807."]);
+    expect(await say("note LeP -> 1")).toEqual([`<@1> ${range}`]);
+    expect(await say("note AsP = -9223372036854775809")).toEqual([`<@1> ${range}`]);
+    expect((await store.getNote("LeP", "1"))?.value).toBe(9223372036854775807n);
+    expect(await store.getNote("AsP", "1")).toBeNull();
+  });
+
+  test("refuses a Schip that would leave it", async () => {
+    const { say, store } = await bot([5, 5, 5]);
+    await say("note schips_alrik = -9223372036854775808");
+    await say("12,12,12@5");
+    expect(await say("schips r")).toEqual([`<@1> ${range}`]);
+    expect((await store.getNote("schips_alrik", "1"))?.value).toBe(-9223372036854775808n);
+  });
+});
+
+test("a roll of more than 100 dice is refused", async () => {
+  const { say, drawn, store } = await bot();
+  expect(await say("60d6+41d6 Feuerball")).toEqual(["<@1> Ein Wurf hat höchstens 100 Würfel."]);
+  expect(drawn).toHaveLength(60);
+  expect(await store.statistics("1")).toEqual([]);
+  expect((await say("100d6"))[0]).toMatch(/^<@1> \n100d6: \[/u);
 });
 
 test("a check with more than 10 attributes is refused, not rolled as dice", async () => {

@@ -1,6 +1,6 @@
 // Parses the longest valid prefix of a text and ignores the rest.
 
-import { CalcError, ParseError } from "./errors.ts";
+import { CalcError, ParseError, TooManyDiceError } from "./errors.ts";
 import type { RollRecord } from "./records.ts";
 import type { Rng } from "./rng.ts";
 
@@ -19,7 +19,7 @@ export function toInteger(value: number): number {
   return Math.trunc(value) || 0;
 }
 
-const MAX_DICE = 1000;
+export const MAX_DICE = 100;
 const MAX_SIDES = 1000;
 
 class Parser {
@@ -120,7 +120,7 @@ function rollDice(amount: number, sides: number, rng: Rng, rolls: RollRecord[]):
   const count = toInteger(amount);
   const faces = toInteger(sides);
   const drawn = rolls.reduce((total, record) => total + record.rolls.length, 0);
-  if (drawn + count > MAX_DICE) throw new CalcError(`more than ${MAX_DICE} dice`);
+  if (drawn + count > MAX_DICE) throw new TooManyDiceError(`more than ${MAX_DICE} dice`);
   if (faces > MAX_SIDES) throw new CalcError(`more than ${MAX_SIDES} sides`);
   let aggregate = 0;
   const results: number[] = [];

@@ -1,6 +1,6 @@
 import type { WikiHit } from "@dsabot/db";
 import { charLength } from "@dsabot/rules";
-import { MAX_MESSAGE, pieces } from "../messages.ts";
+import { MAX_MESSAGE } from "../messages.ts";
 import type { Handler } from "../types.ts";
 
 const WIKI = /^wiki (?<search>[^\n]*)(?=\n?$)/iu;
@@ -45,11 +45,11 @@ export function wikiAnswer(mention: string, hits: WikiHit[], bodyHits: WikiHit[]
       if (charLength(joined) <= MAX_MESSAGE) {
         next = joined;
       } else {
-        messages.push(...pieces(next));
+        messages.push(next);
         next = section;
       }
     }
-    messages.push(...pieces(next));
+    messages.push(next);
   }
   return messages;
 }
