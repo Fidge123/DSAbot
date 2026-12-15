@@ -4,7 +4,7 @@ import { type CheckState, createCheck, force, reroll } from "../src/checks/check
 import { type Dice, formatDice, isBotch, isCriticalSuccess, rerollDie, rollDice } from "../src/checks/dice.ts";
 import { eav, skillPoints } from "../src/checks/evaluate.ts";
 import { renderCheck } from "../src/checks/format.ts";
-import { parseCheck, type SkillSpec } from "../src/checks/parse.ts";
+import { parseCheck, refuseCheck, type SkillSpec } from "../src/checks/parse.ts";
 import type { Rng } from "../src/rng.ts";
 
 function dice(values: number[]): Rng {
@@ -147,7 +147,7 @@ describe("cumulative checks", () => {
   });
 
   test("end at the first round that is not possible", () => {
-    const check = createCheck("S1000000x1h 1,1,1@2", dice([10])) as CheckState;
+    const check = createCheck("S100x1h 1,1,1@2", dice([10])) as CheckState;
     expect(check.run?.rounds.map((round) => round.outcome?.verdict ?? null)).toEqual(["failed", null]);
     expect(renderCheck(check).text).toContain("Probe fehlgeschlagen nach 2 Runden (2h)");
   });
@@ -171,10 +171,23 @@ test("any message either creates a check or none, without throwing", () => {
 });
 
 describe("parsing", () => {
-  test("a generic check has at most 10 attributes", () => {
-    expect(parseCheck(Array(10).fill(12).join(","))?.attributes).toHaveLength(10);
-    expect(parseCheck(Array(11).fill(12).join(","))).toBeNull();
-    expect(parseCheck(Array(11).fill(12).join(" "))).toBeNull();
+  test.each([
+    [Array(10).fill(12).join(","), Array(11).fill(12).join(","), "Eine Probe hat höchstens 10 Eigenschaften."],
+    [Array(10).fill(12).join(" "), Array(11).fill(12).join(" "), "Eine Probe hat höchstens 10 Eigenschaften."],
+    ["100 Klettern", "101 Klettern", "Eine Eigenschaft hat höchstens den Wert 100."],
+    ["12,100,12", "12,101,12", "Eine Eigenschaft hat höchstens den Wert 100."],
+    ["12,12,100@5", "12,12,101@5", "Eine Eigenschaft hat höchstens den Wert 100."],
+    ["S100x1h 12,12,100@5", "S100x1h 12,12,101@5", "Eine Eigenschaft hat höchstens den Wert 100."],
+    ["S100x1h 12,12,12@5", "S101x1h 12,12,12@5", "Eine Sammelprobe hat höchstens 100 Versuche."],
+  ])("%s is a check, %s is refused", (allowed, refused, reason) => {
+    expect(parseCheck(allowed)).not.toBeNull();
+    expect(refuseCheck(allowed)).toBeNull();
+    expect(parseCheck(refused)).toBeNull();
+    expect(refuseCheck(refused)).toBe(reason);
+  });
+
+  test("a message that is no check is not refused", () => {
+    expect(refuseCheck("retry")).toBeNull();
   });
 
   test.each([`${"1".repeat(1990)}a`, `S1x1h ${"1".repeat(1980)}a`, `! f ${"1".repeat(1990)} @`])(

@@ -87,6 +87,13 @@ test("a check with more than 10 attributes is refused, not rolled as dice", asyn
   expect(await say("retry")).toEqual([]);
 });
 
+test("a check with an attribute above 100 or more than 100 tries is refused", async () => {
+  const { say, drawn } = await bot();
+  expect(await say("12,12,101@5")).toEqual(["<@1> Eine Eigenschaft hat höchstens den Wert 100."]);
+  expect(await say("S101x1h 12,12,12@5")).toEqual(["<@1> Eine Sammelprobe hat höchstens 100 Versuche."]);
+  expect(drawn).toEqual([]);
+});
+
 test("Schips and Begabung after a cumulative check are refused whatever its unused dice show", async () => {
   const { say } = await bot([10, 10, 10, 20, 20, 1]);
   await say("S1x1h 12,12,12@5");

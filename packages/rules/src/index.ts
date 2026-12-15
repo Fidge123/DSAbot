@@ -1,7 +1,7 @@
 export { type CheckState, createCheck, force, incompetentDie, repeat, reroll, retry } from "./checks/check.ts";
 export { isBotch } from "./checks/dice.ts";
 export { renderCheck } from "./checks/format.ts";
-export { hasTooManyAttributes, MAX_ATTRIBUTES } from "./checks/parse.ts";
+export { refuseCheck } from "./checks/parse.ts";
 export { diceRoll } from "./diceRoll.ts";
 export { EmptyRangeError, TooManyDiceError } from "./errors.ts";
 export { hitZoneLines, parseHitZone } from "./hitZone.ts";
