@@ -38,7 +38,7 @@ export class Dispatcher {
       return { send: [`${author.mention} Würfelhelfer: https://fidge123.github.io/DSAbot/`] };
     }
 
-    const request = { message, author, content, server, context };
+    const request = { author, content, channelId: message.channelId, server, context };
     for (const handler of this.handlers) {
       const reply = await handler(request);
       if (reply) return { send: reply };

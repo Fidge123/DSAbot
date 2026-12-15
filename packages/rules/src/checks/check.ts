@@ -1,7 +1,7 @@
 import type { Rng } from "../rng.ts";
 import { type Dice, rerollDie, rollDice } from "./dice.ts";
 import { eav, isImpossible, ql, skillPoints, skillVerdict, type Verdict } from "./evaluate.ts";
-import { type CheckSpec, type CumulativeSpec, parseCheck } from "./parse.ts";
+import { type CheckSpec, type CumulativeSpec, type GenericSpec, parseCheck, type SkillSpec } from "./parse.ts";
 
 export interface Round {
   number: number;
@@ -18,15 +18,28 @@ export interface CumulativeRun {
   totalQl: number;
 }
 
-export interface CheckState {
-  readonly spec: CheckSpec;
-  /** For a cumulative check, the modifier every run starts with. */
+interface BaseState {
   readonly modifier: number;
-  /** For a cumulative check, the dice drawn after its last round. */
   readonly dice: Dice;
   readonly forced: boolean;
-  readonly run: CumulativeRun | null;
 }
+
+export interface SingleCheckState extends BaseState {
+  readonly spec: GenericSpec | SkillSpec;
+  readonly run: null;
+}
+
+export interface CumulativeCheckState extends BaseState {
+  readonly spec: CumulativeSpec;
+  /** The modifier every run starts with. */
+  readonly modifier: number;
+  /** The dice drawn after the last round. */
+  readonly dice: Dice;
+  readonly run: CumulativeRun;
+}
+
+/** Narrow on run, which only a cumulative check has. */
+export type CheckState = SingleCheckState | CumulativeCheckState;
 
 function playRounds(spec: CumulativeSpec, initialModifier: number, first: Dice, rng: Rng): { run: CumulativeRun; dice: Dice } {
   const rounds: Round[] = [];
@@ -83,7 +96,8 @@ export function repeat(state: CheckState, rng: Rng): CheckState {
 
 /** Rolls a routine check instead of taking its fixed result. */
 export function force(state: CheckState): CheckState {
-  return { ...state, forced: true, run: state.run && { ...state.run, rounds: [] } };
+  if (state.run === null) return { ...state, forced: true };
+  return { ...state, forced: true, run: { ...state.run, rounds: [] } };
 }
 
 export function reroll(state: CheckState, i: number, rng: Rng, keepBetter = false): CheckState {

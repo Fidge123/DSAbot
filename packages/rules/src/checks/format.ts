@@ -1,3 +1,4 @@
+import type { RollRecord } from "../records.ts";
 import { alignLeft, alignRight } from "../strings.ts";
 import type { CheckState, CumulativeRun, Round } from "./check.ts";
 import { formatColumns, formatDice } from "./dice.ts";
@@ -14,13 +15,7 @@ import {
   skillVerdict,
   type Verdict,
 } from "./evaluate.ts";
-import type { CheckKind, CumulativeSpec, SkillSpec } from "./parse.ts";
-
-export interface RollRecord {
-  rollType: CheckKind;
-  rolls: number[];
-  sides: number;
-}
+import type { CumulativeSpec, SkillSpec } from "./parse.ts";
 
 export interface Rendered {
   text: string;
@@ -85,8 +80,8 @@ function renderCumulative(spec: CumulativeSpec, run: CumulativeRun): Rendered {
 }
 
 export function renderCheck(state: CheckState): Rendered {
+  if (state.run !== null) return renderCumulative(state.spec, state.run);
   const { spec, dice } = state;
-  if (spec.kind === "CumulativeCheck") return renderCumulative(spec, state.run as CumulativeRun);
   if (spec.kind === "SkillCheck" && isRoutine(spec, state.modifier) && !state.forced && !spec.forcePrefix) {
     const points = routineSkillPoints(spec.sr);
     return { text: block(spec.comment, `Routineprobe: ${points} FP = QS ${ql(points)}`), records: [] };

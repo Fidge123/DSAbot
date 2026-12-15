@@ -32,9 +32,9 @@ export interface DispatchContext {
 
 /** A message in a channel the bot listens in. */
 export interface Request {
-  message: IncomingMessage;
   author: Author;
   content: string;
+  channelId: string;
   server: string;
   context: DispatchContext;
 }

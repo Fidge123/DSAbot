@@ -1,22 +1,11 @@
 import fc from "fast-check";
 import { describe, expect, test } from "vitest";
-import {
-  type CheckState,
-  createCheck,
-  type Dice,
-  eav,
-  force,
-  formatDice,
-  isBotch,
-  isCriticalSuccess,
-  type Rng,
-  renderCheck,
-  reroll,
-  rerollDie,
-  rollDice,
-  type SkillSpec,
-  skillPoints,
-} from "../src/index.ts";
+import { type CheckState, createCheck, force, reroll } from "../src/checks/check.ts";
+import { type Dice, formatDice, isBotch, isCriticalSuccess, rerollDie, rollDice } from "../src/checks/dice.ts";
+import { eav, skillPoints } from "../src/checks/evaluate.ts";
+import { renderCheck } from "../src/checks/format.ts";
+import type { SkillSpec } from "../src/checks/parse.ts";
+import type { Rng } from "../src/rng.ts";
 
 function dice(values: number[]): Rng {
   let i = 0;

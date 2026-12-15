@@ -7,10 +7,10 @@ export async function summon(message: IncomingMessage, server: string, context: 
   return ["I'm listening for rolls here!"];
 }
 
-export const channel: Handler = async ({ message, content, context }) => {
+export const channel: Handler = async ({ content, channelId, context }) => {
   if (content === "SUMMON") return ["I am already listening"];
   if (content === "BEGONE") {
-    await context.store.removeChannel(message.channelId);
+    await context.store.removeChannel(channelId);
     return ["I have left"];
   }
   return null;

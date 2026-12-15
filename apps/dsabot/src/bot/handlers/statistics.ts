@@ -1,15 +1,9 @@
-import { statisticsToStr } from "@dsabot/rules";
+import { type RollRecord, statisticsToStr } from "@dsabot/rules";
 import type { Handler, Request } from "../types.ts";
 
 const STATS = /^(stats)(?=\n?$)/iu;
 
-export interface Rolls {
-  rollType: string;
-  rolls: number[];
-  sides: number;
-}
-
-export async function saveRolls({ author, server, context }: Request, records: Rolls[]): Promise<void> {
+export async function saveRolls({ author, server, context }: Request, records: RollRecord[]): Promise<void> {
   for (const { rollType, rolls, sides } of records) {
     await context.store.saveStatistic({ user: author.tag, rollType, rolls, sides, server, createdAt: context.now() });
   }

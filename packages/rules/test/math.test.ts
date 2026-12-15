@@ -1,6 +1,7 @@
 import fc from "fast-check";
 import { describe, expect, test } from "vitest";
-import { CalcError, calc, EmptyRangeError, isCalcError, ParseError, type Rng, toInteger } from "../src/index.ts";
+import { CalcError, calc, isCalcError, ParseError, toInteger } from "../src/math.ts";
+import { EmptyRangeError, type Rng } from "../src/rng.ts";
 
 function fixed(...values: number[]): Rng {
   return { int: (min, max) => Math.min(Math.max(values.shift() ?? min, min), max) };
