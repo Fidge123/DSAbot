@@ -68,3 +68,21 @@ describe("retry, repeat and force", () => {
     expect(await say(content)).toEqual([expect.stringContaining("<@1> Kraftakt\n```py\n")]);
   });
 });
+
+test("webhooks may only use the commands for everyone", async () => {
+  const { store, drawn } = await bot();
+  const dispatcher = new Dispatcher({
+    store,
+    wiki: null,
+    rng: { int: () => 1 },
+    now: () => new Date(),
+    isOwner: async () => false,
+  });
+  const webhook = { ...alrik, isMember: false };
+  const say = async (content: string) =>
+    (await dispatcher.handle({ content, author: webhook, channelId: "4711", serverId: "1", fromSelf: false })).send;
+  for (const content of ["d20", "13 14 15 @ 5", "note LeP", "stats", "Treffer Mensch"]) expect(await say(content)).toEqual([]);
+  expect(await say("help")).toHaveLength(1);
+  expect(await say("SUMMON")).toEqual(["I am already listening"]);
+  expect(drawn).toEqual([]);
+});
