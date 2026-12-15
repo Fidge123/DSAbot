@@ -574,7 +574,17 @@ $ mise run db:check     # fails if the schema has changes without a migration, a
 
 The bot applies new migrations when it starts.
 
-`test/fixtures/parity.json` holds the answers of the former Python bot to scripted dice; the tests replay them.
+## Conversation snapshots
+
+`apps/dsabot/test/conversations.ts` lists conversations with the dice each message draws.
+The tests play them and compare the bot's answers with `apps/dsabot/test/__snapshots__/conversations.test.ts.snap`; conversations with notes, Schips, statistics or SUMMON/BEGONE also run on PostgreSQL.
+When a change to an answer is intended, update the snapshots and review their diff:
+
+```sh-session
+$ pnpm exec vitest run -u apps/dsabot/test/conversations.test.ts
+```
+
+A message must draw exactly the dice listed for it; when a change draws more or fewer, adjust the dice in `conversations.ts`.
 
 ## Docker image
 

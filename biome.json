@@ -6,15 +6,7 @@
     "useIgnoreFile": true
   },
   "files": {
-    "includes": [
-      "**",
-      "!**/dist",
-      "!**/coverage",
-      "!test/fixtures/*.json",
-      "!packages/db/drizzle/meta",
-      "!docs",
-      "!tools/regelwiki/test/pages"
-    ]
+    "includes": ["**", "!**/dist", "!**/coverage", "!packages/db/drizzle/meta", "!docs", "!tools/regelwiki/test/pages"]
   },
   "formatter": {
     "indentStyle": "space",
