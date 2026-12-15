@@ -1,8 +1,7 @@
 import fc from "fast-check";
 import { describe, expect, test } from "vitest";
 import { diceRoll } from "../src/diceRoll.ts";
-import { CalcError, ParseError } from "../src/errors.ts";
-import { calc, toInteger } from "../src/math.ts";
+import { CalcError, calc, ParseError, toInteger } from "../src/math.ts";
 import type { Rng } from "../src/rng.ts";
 
 function fixed(...values: number[]): Rng {

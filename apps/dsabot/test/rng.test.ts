@@ -1,4 +1,3 @@
-import { EmptyRangeError } from "@dsabot/rules";
 import { describe, expect, test } from "vitest";
 import { cryptoRng } from "../src/bot/rng.ts";
 
@@ -15,9 +14,5 @@ describe("cryptoRng", () => {
     const values = Array.from({ length: 20_000 }, () => cryptoRng.int(1, 1000));
     expect(Math.min(...values)).toBe(1);
     expect(Math.max(...values)).toBe(1000);
-  });
-
-  test("rejects empty ranges", () => {
-    expect(() => cryptoRng.int(2, 1)).toThrow(EmptyRangeError);
   });
 });

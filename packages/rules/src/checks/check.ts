@@ -1,7 +1,7 @@
 import type { Rng } from "../rng.ts";
 import { type Dice, rerollDie, rollDice } from "./dice.ts";
 import { eav, isImpossible, ql, skillPoints, skillVerdict, type Verdict } from "./evaluate.ts";
-import { type CheckSpec, type CumulativeSpec, type GenericSpec, parseCheck, type SkillSpec } from "./parse.ts";
+import { type CheckSpec, type CumulativeSpec, type GenericSpec, parseCheck, type Refusal, type SkillSpec } from "./parse.ts";
 
 export interface Round {
   eav: number[];
@@ -73,9 +73,11 @@ function roll(spec: CheckSpec, modifier: number, forced: boolean, rng: Rng): Che
   return { spec, modifier, forced, ...playRounds(spec, modifier, dice, rng) };
 }
 
-export function createCheck(message: string, rng: Rng): CheckState | null {
+/** Null for a message that is no check. */
+export function createCheck(message: string, rng: Rng): CheckState | Refusal | null {
   const spec = parseCheck(message);
-  return spec && roll(spec, spec.modifier, false, rng);
+  if (spec === null || "error" in spec) return spec;
+  return roll(spec, spec.modifier, false, rng);
 }
 
 export function retry(state: CheckState, rng: Rng): CheckState {

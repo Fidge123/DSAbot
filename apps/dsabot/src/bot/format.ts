@@ -1,4 +1,5 @@
-import { alignLeft, alignRight, charLength } from "./strings.ts";
+import type { Note, StatisticCount } from "@dsabot/db";
+import { alignLeft, alignRight, charLength } from "@dsabot/rules";
 
 const MINUTE = 60;
 const HOUR = 3600;
@@ -20,13 +21,7 @@ export function formatAge(now: Date, then: Date): string {
   return "a long time ago";
 }
 
-export interface NoteRow {
-  key: string;
-  value: bigint;
-  changedAt: Date;
-}
-
-export function formatNotes(notes: readonly NoteRow[], now: Date): string | null {
+export function formatNotes(notes: readonly Note[], now: Date): string | null {
   if (notes.length === 0) return null;
   const keyWidth = Math.max(...notes.map((note) => charLength(note.key))) + 1;
   const valueWidth = Math.max(...notes.map((note) => String(note.value).length));
@@ -36,12 +31,6 @@ export function formatNotes(notes: readonly NoteRow[], now: Date): string | null
         `${alignLeft(note.key, keyWidth)} ${alignRight(String(note.value), valueWidth)}      -- ${formatAge(now, note.changedAt)}`,
     )
     .join("\n");
-}
-
-export interface StatisticCount {
-  sides: number;
-  roll: number;
-  count: number;
 }
 
 const FULL_LIST = new Set([6, 20]);

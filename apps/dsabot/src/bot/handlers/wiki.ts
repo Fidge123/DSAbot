@@ -9,7 +9,7 @@ export const wiki: Handler = async ({ author, content, context }) => {
   const match = WIKI.exec(content);
   if (!match) return null;
   const search = context.wiki;
-  if (!search) return [`${author.mention} Die Wiki-Suche ist nicht eingerichtet.`];
+  if (!search) return { send: [`${author.mention} Die Wiki-Suche ist nicht eingerichtet.`] };
   const term = match.groups?.search ?? "";
   let hits: WikiHit[];
   let bodyHits: WikiHit[];
@@ -17,9 +17,9 @@ export const wiki: Handler = async ({ author, content, context }) => {
     hits = await search.find(term, false);
     bodyHits = (hits[0]?.score ?? 0) < 60 ? await search.find(term, true) : [];
   } catch {
-    return [`${author.mention} Die Wiki-Suche ist gerade nicht erreichbar.`];
+    return { send: [`${author.mention} Die Wiki-Suche ist gerade nicht erreichbar.`] };
   }
-  return wikiAnswer(author.mention, hits, bodyHits);
+  return { send: wikiAnswer(author.mention, hits, bodyHits) };
 };
 
 function sameHit(a: WikiHit, b: WikiHit): boolean {

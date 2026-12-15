@@ -4,7 +4,7 @@ import { type CheckState, createCheck, force, reroll } from "../src/checks/check
 import { type Dice, formatDice, isBotch, isCriticalSuccess, rerollDie, rollDice } from "../src/checks/dice.ts";
 import { eav, skillPoints } from "../src/checks/evaluate.ts";
 import { renderCheck } from "../src/checks/format.ts";
-import { parseCheck, refuseCheck, type SkillSpec } from "../src/checks/parse.ts";
+import { type CheckSpec, parseCheck, type SkillSpec } from "../src/checks/parse.ts";
 import type { Rng } from "../src/rng.ts";
 
 function dice(values: number[]): Rng {
@@ -26,8 +26,8 @@ type SkillInput = { attributes: number[]; sr: number; modifier: number; fp: numb
 function skillCheck({ attributes, sr, modifier, fp, rolls }: SkillInput) {
   const mod = modifier === 0 ? "" : ` ${modifier > 0 ? "+" : ""}${modifier}`;
   const fpMod = fp === 0 ? "" : ` ${fp > 0 ? "+" : ""}${fp}FP`;
-  const check = createCheck(`force ${attributes.join(",")} @ ${sr}${mod}${fpMod}`, dice(rolls));
-  expect(check?.spec.kind).toBe("SkillCheck");
+  const check = createCheck(`force ${attributes.join(",")} @ ${sr}${mod}${fpMod}`, dice(rolls)) as CheckState;
+  expect(check.spec.kind).toBe("SkillCheck");
   return check as CheckState & { spec: SkillSpec };
 }
 
@@ -189,17 +189,14 @@ describe("parsing", () => {
     ["12,12,12@5 -100FP", "12,12,12@5 -101FP", "Ein FP-Modifikator liegt zwischen -100 und +100."],
     ["S7x1h 12,12,12@5 +100FP", "S7x1h 12,12,12@5 +101fp", "Ein FP-Modifikator liegt zwischen -100 und +100."],
   ])("%s is a check, %s is refused", (allowed, refused, reason) => {
-    expect(parseCheck(allowed)).not.toBeNull();
-    expect(refuseCheck(allowed)).toBeNull();
-    expect(parseCheck(refused)).toBeNull();
-    expect(refuseCheck(refused)).toBe(reason);
+    expect(parseCheck(allowed)).toHaveProperty("kind");
+    expect(parseCheck(refused)).toEqual({ error: reason });
   });
 
   test.each(["15 + 2d6", "15 +2d6", "15 - d6", "15 * 2", "12,12 / 2", "12 + (3)"])(
     "%s is a calculation, not a check",
     (text) => {
       expect(parseCheck(text)).toBeNull();
-      expect(refuseCheck(text)).toBeNull();
     },
   );
 
@@ -209,7 +206,7 @@ describe("parsing", () => {
     ["12,12 - Zechen", 12, 0, "- Zechen"],
   ])("%s is still a check", (text, attribute, modifier, comment) => {
     expect(parseCheck(text)).toMatchObject({ modifier, comment });
-    expect(parseCheck(text)?.attributes[0]).toBe(attribute);
+    expect((parseCheck(text) as CheckSpec).attributes[0]).toBe(attribute);
   });
 
   test.each([
@@ -218,10 +215,6 @@ describe("parsing", () => {
     ["S5x5KR 12,12,12@2 Wildnisleben", { tries: 5, time: 5, unit: "KR", sr: 2, comment: "Wildnisleben" }],
   ])("%s is a cumulative check", (text, spec) => {
     expect(parseCheck(text)).toMatchObject({ kind: "CumulativeCheck", ...spec });
-  });
-
-  test("a message that is no check is not refused", () => {
-    expect(refuseCheck("retry")).toBeNull();
   });
 
   test.each([`${"1".repeat(1990)}a`, `S1x1h ${"1".repeat(1980)}a`, `f ${"1".repeat(1990)} @`])(

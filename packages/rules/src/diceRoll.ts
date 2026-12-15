@@ -1,5 +1,4 @@
-import { CalcError, ParseError } from "./errors.ts";
-import { calc, toInteger } from "./math.ts";
+import { CalcError, calc, ParseError, toInteger } from "./math.ts";
 import type { RollRecord } from "./records.ts";
 import type { Rng } from "./rng.ts";
 import { trim } from "./strings.ts";

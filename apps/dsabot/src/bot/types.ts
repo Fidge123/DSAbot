@@ -1,5 +1,5 @@
 import type { Store, WikiSearch } from "@dsabot/db";
-import type { Rng } from "@dsabot/rules";
+import type { Rng, RollRecord } from "@dsabot/rules";
 
 export interface Author {
   id: string;
@@ -38,7 +38,13 @@ export interface Request {
   context: DispatchContext;
 }
 
-export type Handler = (request: Request) => Promise<string[] | null>;
+/** The messages to send, and the dice rolled for the statistics. */
+export interface Answer {
+  send: string[];
+  rolls?: RollRecord[];
+}
+
+export type Handler = (request: Request) => Promise<Answer | null>;
 
 export function membersOnly(handler: Handler): Handler {
   return async (request) => (request.author.isMember ? handler(request) : null);

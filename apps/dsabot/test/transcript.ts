@@ -1,6 +1,7 @@
 import type { Store } from "@dsabot/db";
-import { EmptyRangeError, type Rng } from "@dsabot/rules";
-import { type Author, Dispatcher } from "../src/bot/dispatch.ts";
+import type { Rng } from "@dsabot/rules";
+import { Dispatcher } from "../src/bot/dispatch.ts";
+import type { Author } from "../src/bot/types.ts";
 
 export type Message = readonly [content: string, dice?: readonly number[], author?: string];
 export type Conversation = readonly Message[];
@@ -27,7 +28,6 @@ class ScriptedRng implements Rng {
   }
 
   int(min: number, max: number): number {
-    if (min > max) throw new EmptyRangeError(`empty range ${min}..${max}`);
     const die = min === 1 ? `d${max}` : `${min}..${max}`;
     const value = this.values.shift();
     if (value === undefined) throw new Error(`drew a ${die}, but the conversation has no more dice`);

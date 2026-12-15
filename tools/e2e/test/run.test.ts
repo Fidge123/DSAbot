@@ -1,7 +1,7 @@
+import { Dispatcher } from "@dsabot/app/dispatch";
+import { cryptoRng } from "@dsabot/app/rng";
 import { MemoryStore } from "@dsabot/db/memory";
 import { describe, expect, test } from "vitest";
-import { Dispatcher } from "../../../apps/dsabot/src/bot/dispatch.ts";
-import { cryptoRng } from "../../../apps/dsabot/src/bot/rng.ts";
 import { CASES, type Case } from "../src/cases.ts";
 import { type DiscordMessage, Rest } from "../src/rest.ts";
 import { Mismatch, Runner } from "../src/run.ts";

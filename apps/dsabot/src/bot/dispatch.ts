@@ -7,8 +7,6 @@ import { stats } from "./handlers/statistics.ts";
 import { wiki } from "./handlers/wiki.ts";
 import { type DispatchContext, type Handler, type IncomingMessage, membersOnly, type Reply } from "./types.ts";
 
-export type { Author, DispatchContext, IncomingMessage, Reply } from "./types.ts";
-
 export class Dispatcher {
   readonly context: DispatchContext;
   private readonly handlers: Handler[] = [
@@ -39,8 +37,12 @@ export class Dispatcher {
 
     const request = { author, content, channelId: message.channelId, server, context };
     for (const handler of this.handlers) {
-      const reply = await handler(request);
-      if (reply) return { send: reply };
+      const answer = await handler(request);
+      if (!answer) continue;
+      for (const { rollType, rolls, sides } of answer.rolls ?? []) {
+        await context.store.saveStatistic({ user: author.tag, rollType, rolls, sides, server, createdAt: context.now() });
+      }
+      return { send: answer.send };
     }
     return { send: [] };
   }

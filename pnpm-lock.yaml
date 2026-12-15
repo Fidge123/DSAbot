@@ -244,6 +244,9 @@ importers:
 
   tools/e2e:
     devDependencies:
+      '@dsabot/app':
+        specifier: workspace:*
+        version: link:../../apps/dsabot
       '@dsabot/db':
         specifier: workspace:*
         version: link:../../packages/db

@@ -4,15 +4,13 @@ import {
   force,
   incompetentDie,
   isBotch,
-  refuseCheck,
   renderCheck,
   repeat,
   reroll,
   retry,
 } from "@dsabot/rules";
+import { changeNote, NOTE_RANGE, NoteRangeError } from "../notes.ts";
 import type { Handler, Request } from "../types.ts";
-import { changeNote, NOTE_RANGE, NoteRangeError } from "./notes.ts";
-import { saveRolls } from "./statistics.ts";
 
 const FATE = /^(s?chips?|fate) (?<reroll>((r|reroll ?)|(k|keep ?))+)(?=\n?$)/iu;
 const APTITUDE = /^(begabung|aptitude) (?<reroll>[1-3])(?=\n?$)/iu;
@@ -77,19 +75,17 @@ export function checks(): Handler {
   return async (request) => {
     const { author, content, context } = request;
     let state = createCheck(content, context.rng);
+    if (state && "error" in state) return { send: [`${author.mention} ${state.error}`] };
     if (!state) {
-      const refused = refuseCheck(content);
-      if (refused) return [`${author.mention} ${refused}`];
       const last = lastCheck.get(author.id);
       if (!last) return null;
       const next = await followUp(request, last);
       if (next === null) return null;
-      if (typeof next === "string") return [author.mention + next];
+      if (typeof next === "string") return { send: [author.mention + next] };
       state = next;
     }
     lastCheck.set(author.id, state);
     const { text, records } = renderCheck(state);
-    await saveRolls(request, records);
-    return [author.mention + text];
+    return { send: [author.mention + text], rolls: records };
   };
 }

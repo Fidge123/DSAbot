@@ -1,6 +1,7 @@
 import { type Client, type Message, type MessageMentionOptions, Team, type User } from "discord.js";
-import type { Author, Dispatcher, IncomingMessage, Reply } from "./bot/dispatch.ts";
+import type { Dispatcher } from "./bot/dispatch.ts";
 import { splitMessage } from "./bot/messages.ts";
+import type { Author, IncomingMessage, Reply } from "./bot/types.ts";
 
 export const SKULL = "\u{1F480}";
 

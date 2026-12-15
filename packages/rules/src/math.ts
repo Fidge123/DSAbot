@@ -1,8 +1,17 @@
 // Parses the longest valid prefix of a text and ignores the rest.
 
-import { CalcError, ParseError } from "./errors.ts";
 import type { RollRecord } from "./records.ts";
 import type { Rng } from "./rng.ts";
+
+/** A calculation that cannot be done; the message is the reply. */
+export class CalcError extends Error {
+  override name = "CalcError";
+}
+
+/** A text that is no calculation, which gets no reply. */
+export class ParseError extends CalcError {
+  override name = "ParseError";
+}
 
 type Node =
   | { kind: "const"; value: number }
@@ -117,7 +126,7 @@ class Parser {
   }
 }
 
-function rollDice(amount: number, sides: number, rng: Rng, rolls: RollRecord[]): number {
+function drawDice(amount: number, sides: number, rng: Rng, rolls: RollRecord[]): number {
   const count = toInteger(amount);
   const faces = toInteger(sides);
   const drawn = rolls.reduce((total, record) => total + record.rolls.length, 0);
@@ -140,13 +149,13 @@ function evaluate(node: Node, rng: Rng, rolls: RollRecord[]): number {
     case "const":
       return node.value;
     case "die":
-      return rollDice(1, evaluate(node.operand, rng, rolls), rng, rolls);
+      return drawDice(1, evaluate(node.operand, rng, rolls), rng, rolls);
     case "sign":
       return (node.sign === "-" ? -1 : 1) * evaluate(node.operand, rng, rolls);
     case "dice": {
       const amount = evaluate(node.amount, rng, rolls);
       let result = 0;
-      for (const sides of node.sides) result = rollDice(amount, evaluate(sides, rng, rolls), rng, rolls);
+      for (const sides of node.sides) result = drawDice(amount, evaluate(sides, rng, rolls), rng, rolls);
       return result;
     }
     case "infix": {

@@ -1,8 +1,9 @@
 import type { WikiHit, WikiSearch } from "@dsabot/db";
 import { MemoryStore } from "@dsabot/db/memory";
 import { describe, expect, test } from "vitest";
-import { type Author, Dispatcher } from "../src/bot/dispatch.ts";
+import { Dispatcher } from "../src/bot/dispatch.ts";
 import { wikiAnswer } from "../src/bot/handlers/wiki.ts";
+import type { Author } from "../src/bot/types.ts";
 
 const alrik: Author = { id: "1", tag: "alrik", mention: "<@1>", isMember: true };
 const hit = (title: string, score: number, body = ""): WikiHit => ({ title, url: `https://wiki/${title}`, body, score });
