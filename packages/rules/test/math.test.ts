@@ -1,7 +1,6 @@
 import fc from "fast-check";
 import { describe, expect, test } from "vitest";
-import { ArithmeticError, calc, EmptyRangeError, isCalcError, ParseError, type Rng } from "../src/index.ts";
-import { int, ljust, rjust, strip } from "../src/py.ts";
+import { CalcError, calc, EmptyRangeError, isCalcError, ParseError, type Rng, toInteger } from "../src/index.ts";
 
 function fixed(...values: number[]): Rng {
   return { int: (min, max) => Math.min(Math.max(values.shift() ?? min, min), max) };
@@ -55,11 +54,11 @@ describe("calc", () => {
     ["", ParseError],
     ["(1+2", ParseError],
     ["abc", ParseError],
-    ["4/0", ArithmeticError],
+    ["4/0", CalcError],
     ["3d0", EmptyRangeError],
-    ["9".repeat(400), ArithmeticError],
-    ["5000d6", ArithmeticError],
-    ["1d9007199254740993", ArithmeticError],
+    ["9".repeat(400), CalcError],
+    ["5000d6", CalcError],
+    ["1d9007199254740993", CalcError],
   ])("%s fails with %o", (text, error) => {
     const rng: Rng = {
       int: (min, max) =>
@@ -108,23 +107,11 @@ describe("calc", () => {
   });
 });
 
-describe("Python semantics", () => {
-  test("strip uses Python's whitespace", () => {
-    expect(strip("\x1c a \x85")).toBe("a");
-    expect(strip("﻿a")).toBe("﻿a");
-    expect(strip(", 1,2, ", ", ")).toBe("1,2");
-  });
-
-  test("padding counts code points", () => {
-    expect(rjust("ä", 3)).toBe("  ä");
-    expect(ljust("😀", 3)).toBe("😀  ");
-    expect(rjust("toolong", 3)).toBe("toolong");
-  });
-
-  test("int truncates toward zero and rejects infinity", () => {
-    expect(int(-2.5)).toBe(-2);
-    expect(Object.is(int(-0.5), 0)).toBe(true);
-    expect(() => int(Number.POSITIVE_INFINITY)).toThrow(ArithmeticError);
-    expect(() => int(Number.NaN)).toThrow(ArithmeticError);
+describe("toInteger", () => {
+  test("truncates toward zero and rejects infinity", () => {
+    expect(toInteger(-2.5)).toBe(-2);
+    expect(Object.is(toInteger(-0.5), 0)).toBe(true);
+    expect(() => toInteger(Number.POSITIVE_INFINITY)).toThrow(CalcError);
+    expect(() => toInteger(Number.NaN)).toThrow(CalcError);
   });
 });

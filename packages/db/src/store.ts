@@ -111,7 +111,7 @@ export class PgWikiSearch implements WikiSearch {
   }
 
   private async findInBody(db: Transaction, term: string): Promise<WikiHit[]> {
-    // The term is used as a regular expression, as the Python bot did (#114).
+    // The term is used as a regular expression (#114).
     const result = await db.execute<{ title: string; url: string; body: string }>(sql`
       SELECT title, url, body
       FROM

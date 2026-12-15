@@ -1,6 +1,5 @@
-// Like pyparsing without parse_all: parses the longest valid prefix and ignores the rest.
+// Parses the longest valid prefix of a text and ignores the rest.
 
-import { ArithmeticError, int } from "./py.ts";
 import { EmptyRangeError, type Rng } from "./rng.ts";
 
 export type Rolls = [sides: number, results: number[]][];
@@ -15,6 +14,16 @@ type Node =
 type Parsed = { node: Node; pos: number } | null;
 
 export class ParseError extends Error {}
+
+/** A calculation whose result is no usable number, or that needs too many dice. */
+export class CalcError extends Error {}
+
+/** Truncates toward zero, without a negative zero. */
+export function toInteger(value: number): number {
+  if (!Number.isFinite(value)) throw new CalcError(`${value} is no integer`);
+  const truncated = Math.trunc(value);
+  return truncated === 0 ? 0 : truncated;
+}
 
 const MAX_DICE = 1000;
 
@@ -41,7 +50,7 @@ class Parser {
     const digits = /^[0-9]+/.exec(this.text.slice(start));
     if (digits) {
       const value = Number(digits[0]);
-      if (!Number.isFinite(value)) throw new ArithmeticError("int too large to convert to float");
+      if (!Number.isFinite(value)) throw new CalcError("number too large");
       return { node: { kind: "const", value }, pos: start + digits[0].length };
     }
     const lpar = this.op(start, "(");
@@ -114,17 +123,17 @@ class Parser {
 }
 
 function rollDice(amount: number, sides: number, rng: Rng, rolls: Rolls): number {
-  const count = int(amount);
-  if (count > MAX_DICE) throw new ArithmeticError(`too many dice: ${count}`);
-  if (count > 0 && int(sides) > Number.MAX_SAFE_INTEGER) throw new ArithmeticError(`too many sides: ${int(sides)}`);
+  const count = toInteger(amount);
+  if (count > MAX_DICE) throw new CalcError(`too many dice: ${count}`);
+  if (count > 0 && toInteger(sides) > Number.MAX_SAFE_INTEGER) throw new CalcError(`too many sides: ${toInteger(sides)}`);
   let aggregate = 0;
   const results: number[] = [];
   for (let i = 0; i < count; i++) {
-    const roll = rng.int(1, int(sides));
+    const roll = rng.int(1, toInteger(sides));
     results.push(roll);
     aggregate += roll;
   }
-  rolls.push([int(sides), results]);
+  rolls.push([toInteger(sides), results]);
   return aggregate;
 }
 
@@ -151,7 +160,7 @@ function evaluate(node: Node, rng: Rng, rolls: Rolls): number {
         else if (op === "-") result -= value;
         else if (op === "*") result *= value;
         else {
-          if (value === 0) throw new ArithmeticError("float division by zero");
+          if (value === 0) throw new CalcError("division by zero");
           result /= value;
         }
       }
@@ -174,5 +183,5 @@ export const noDice: Rng = {
 };
 
 export function isCalcError(error: unknown): boolean {
-  return error instanceof ParseError || error instanceof ArithmeticError || error instanceof EmptyRangeError;
+  return error instanceof ParseError || error instanceof CalcError || error instanceof EmptyRangeError;
 }

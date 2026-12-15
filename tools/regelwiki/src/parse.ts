@@ -1,4 +1,4 @@
-import { strip } from "@dsabot/rules";
+import { trim } from "@dsabot/rules";
 import minifyHtmlModule from "@minify-html/node";
 import { type Cheerio, type CheerioAPI, load } from "cheerio";
 import { type AnyNode, type Element, isTag, isText, Text } from "domhandler";
@@ -14,7 +14,7 @@ export interface ParsedPage {
   html: string;
 }
 
-/** lxml also drops the title of a whole document pasted into a paragraph, which some pages have. */
+/** Includes title, which some pages have where a whole document was pasted into a paragraph. */
 const HIDDEN = new Set(["script", "style", "template", "title"]);
 
 function textOf(node: AnyNode): string {
@@ -57,27 +57,27 @@ function colon(key: string, value: string): string {
 function spellContent($: CheerioAPI, body: Cheerio<Element>): string {
   for (const br of body.find("br").toArray()) replaceWithText($, br, "\n");
   for (const spalte of body.find("div.spalte1").toArray()) {
-    const stripped = strip(textOf(spalte));
+    const stripped = trim(textOf(spalte));
     if (stripped) replaceWithText($, spalte, `\n\n**${stripped}**`);
   }
   for (const line of body.find("div.body_einzeln").toArray()) {
     const full = textOf(line);
-    const stripped = strip(full);
+    const stripped = trim(full);
     if (stripped) {
       const [pre, post] = around(full, stripped);
       replaceWithText($, line, `\n\n${pre}**${stripped}**${post}\n\n`);
     }
   }
-  return strip(text(body))
+  return trim(text(body))
     .split("#")
-    .map((part) => strip(part))
+    .map((part) => trim(part))
     .join("\n\n#");
 }
 
 function markText($: CheerioAPI, scope: Cheerio<Element>, selector: string, mark: string): void {
   for (const element of scope.find(selector).toArray()) {
     const full = textOf(element);
-    const stripped = strip(full);
+    const stripped = trim(full);
     if (stripped) {
       const [pre, post] = around(full, stripped);
       replaceWithText($, element, `${pre}${mark}${stripped}${mark}${post}`);
@@ -102,7 +102,7 @@ function content($: CheerioAPI, main: Cheerio<Element>): string {
     if (el.name === "table") {
       const table = $(el);
       const rows = table.find("tr").length;
-      // lxml does not add a missing tbody, and the Python scraper failed on such a table.
+      // A table written without tbody fails the page; cheerio adds a tbody that has no start tag in the source.
       const tbody = table.find("tbody").filter((_, node) => node.sourceCodeLocation?.startTag !== undefined);
       if (tbody.length === 0) throw new PageError("no tbody");
       const firstRow = first($, tbody.first(), "tr", "row");
@@ -111,12 +111,10 @@ function content($: CheerioAPI, main: Cheerio<Element>): string {
         const headers = table
           .find("th")
           .toArray()
-          .map((th) => strip(textOf(th)));
+          .map((th) => trim(textOf(th)));
         const cells = firstRow.find("td").toArray();
         parts.push(
-          cells
-            .flatMap((cell, i) => (i < headers.length ? [colon(headers[i] as string, strip(textOf(cell)))] : []))
-            .join("\n"),
+          cells.flatMap((cell, i) => (i < headers.length ? [colon(headers[i] as string, trim(textOf(cell)))] : [])).join("\n"),
         );
       }
       if (columns === 2) {
@@ -127,15 +125,15 @@ function content($: CheerioAPI, main: Cheerio<Element>): string {
             .map((row) => {
               const cells = $(row).find("th, td").toArray();
               if (cells.length < 2) throw new PageError("a row with fewer than two cells");
-              return colon(strip(textOf(cells[0] as Element)), strip(textOf(cells[1] as Element)));
+              return colon(trim(textOf(cells[0] as Element)), trim(textOf(cells[1] as Element)));
             })
             .join("\n"),
         );
       }
     }
-    if (el.name === "p" && strip(textOf(el))) {
+    if (el.name === "p" && trim(textOf(el))) {
       for (const br of $(el).find("br").toArray()) replaceWithText($, br, "\n");
-      parts.push(strip(textOf(el)));
+      parts.push(trim(textOf(el)));
     }
   }
   return [spell, ...parts].join("\n\n");
@@ -180,11 +178,11 @@ export function parsePage(input: string, url: string, base = DEFAULT_BASE): Pars
   const headerString = header.length > 0 ? stringOf(header[0] as Element) : null;
   let title: string;
   if (headerString !== null) {
-    title = strip(headerString);
+    title = trim(headerString);
   } else {
     const titleString = stringOf(first($, null, "title", "title")[0] as Element);
     if (titleString === null) throw new PageError("no title");
-    title = strip(titleString.split("- DSA Regel Wiki")[0] as string);
+    title = trim(titleString.split("- DSA Regel Wiki")[0] as string);
   }
   const body = content($, first($, null, "div#main", "main"));
   return { title, body, children: children($, url.includes("auswahl.html"), base), html };

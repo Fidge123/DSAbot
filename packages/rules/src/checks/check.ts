@@ -12,7 +12,7 @@ export interface Round {
 }
 
 export interface CumulativeRun {
-  /** The rounds to show, which force() clears like the Python bot did. */
+  /** The rounds to show; force() clears them, so a forced check shows only its summary. */
   rounds: Round[];
   roundsPlayed: number;
   totalQl: number;

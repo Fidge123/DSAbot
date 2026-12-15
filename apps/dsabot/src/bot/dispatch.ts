@@ -1,13 +1,13 @@
 import type { Note, Store, WikiHit, WikiSearch } from "@dsabot/db";
 import {
   type CheckState,
+  charLength,
   createCheck,
   diceRoll,
   force,
   hitZoneLines,
   incompetentDie,
   isBotch,
-  len,
   notesToStr,
   parseHitZone,
   type Rng,
@@ -302,7 +302,7 @@ export function wikiAnswer(mention: string, hits: WikiHit[], bodyHits: WikiHit[]
   const top = hits[0]?.score ?? 0;
   let matches = hits
     .filter((hit) => hit.score + 20 > top)
-    .sort((a, b) => len(a.title) - len(b.title))
+    .sort((a, b) => charLength(a.title) - charLength(b.title))
     .sort((a, b) => b.score - a.score);
   if (bodyHits.length > 0) {
     const weight = (hit: WikiHit) => hit.score * (bodyHits.some((bodyHit) => sameHit(bodyHit, hit)) ? 6 : 1);
@@ -313,7 +313,7 @@ export function wikiAnswer(mention: string, hits: WikiHit[], bodyHits: WikiHit[]
   if (first && first.score > 80 && first.body) {
     let next = `**${first.title}**`;
     for (const section of first.body.split("\n\n")) {
-      if (len(next) + len(section) <= 2000) {
+      if (charLength(next) + charLength(section) <= 2000) {
         next = `${next}\n${section}`;
       } else {
         messages.push([...next].slice(0, 2000).join(""));

@@ -1,5 +1,5 @@
-import { IndexError, rjust } from "../py.ts";
 import type { Rng } from "../rng.ts";
+import { alignRight } from "../strings.ts";
 
 export interface Dice {
   readonly rolls: readonly number[];
@@ -22,7 +22,7 @@ export function rollDice(count: number, rng: Rng): Dice {
 /** With keepBetter, a higher new roll is drawn but the old die stays. */
 export function rerollDie(dice: Dice, i: number, rng: Rng, keepBetter = false): Dice {
   const current = dice.rolls[i];
-  if (current === undefined) throw new IndexError(`list index ${i} out of range`);
+  if (current === undefined) throw new RangeError(`there is no die ${i + 1}`);
   const roll = rng.int(1, 20);
   if (keepBetter && roll >= current) return dice;
   return confirmed(dice.rolls.with(i, roll), rng);
@@ -39,10 +39,10 @@ export function isBotch({ rolls }: Dice): boolean {
 }
 
 export function formatDice({ rolls, confirmation }: Dice): string {
-  if (confirmation !== undefined) return `${rjust(rolls[0] as number, 4)} --> ${confirmation}`;
+  if (confirmation !== undefined) return `${alignRight(rolls[0] as number, 4)} --> ${confirmation}`;
   return formatColumns(rolls);
 }
 
 export function formatColumns(values: readonly number[]): string {
-  return values.map((value) => rjust(value, 4)).join("");
+  return values.map((value) => alignRight(value, 4)).join("");
 }

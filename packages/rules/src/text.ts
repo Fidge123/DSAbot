@@ -1,10 +1,10 @@
-import { len, ljust, rjust } from "./py.ts";
+import { alignLeft, alignRight, charLength } from "./strings.ts";
 
 const MINUTE = 60;
 const HOUR = 3600;
 const DAY = 86400;
 
-/** Leaves out whole days, as the Python bot did: one day and three hours is "3 hours ago". */
+/** Below two days, counts only the hours past the last whole day: one day and three hours is "3 hours ago". */
 export function dateToStr(now: Date, then: Date): string {
   const totalSeconds = (now.getTime() - then.getTime()) / 1000;
   const days = Math.floor(totalSeconds / DAY);
@@ -26,12 +26,12 @@ export interface NoteRow {
 
 export function notesToStr(notes: readonly NoteRow[], now: Date): string | null {
   if (notes.length === 0) return null;
-  const keyWidth = Math.max(...notes.map((note) => len(note.key))) + 1;
+  const keyWidth = Math.max(...notes.map((note) => charLength(note.key))) + 1;
   const valueWidth = Math.max(...notes.map((note) => String(note.value).length));
   return notes
     .map(
       (note) =>
-        `${ljust(note.key, keyWidth)} ${rjust(String(note.value), valueWidth)}      -- ${dateToStr(now, note.changedAt)}`,
+        `${alignLeft(note.key, keyWidth)} ${alignRight(String(note.value), valueWidth)}      -- ${dateToStr(now, note.changedAt)}`,
     )
     .join("\n");
 }
@@ -53,7 +53,7 @@ export function statisticsToStr(rows: readonly StatisticRow[]): string | null {
     .sort(([a], [b]) => a - b)
     .map(([sides, counter]) => {
       let text = `W${sides}:\n`;
-      for (let i = 1; i <= sides; i++) text += `${rjust(i, 2)} -> ${counter.get(i) ?? 0}\n`;
+      for (let i = 1; i <= sides; i++) text += `${alignRight(i, 2)} -> ${counter.get(i) ?? 0}\n`;
       return text;
     })
     .join("\n\n");

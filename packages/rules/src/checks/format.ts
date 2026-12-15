@@ -1,4 +1,4 @@
-import { ljust, rjust } from "../py.ts";
+import { alignLeft, alignRight } from "../strings.ts";
 import type { CheckState, CumulativeRun, Round } from "./check.ts";
 import { formatColumns, formatDice } from "./dice.ts";
 import {
@@ -44,12 +44,12 @@ function block(comment: string, lines: string): string {
 }
 
 function formatDiffs(values: readonly number[]): string {
-  return values.map((diff) => rjust(diff === 0 ? "" : diff, 4)).join("");
+  return values.map((diff) => alignRight(diff === 0 ? "" : diff, 4)).join("");
 }
 
 function srWithModifier({ sr, modifierFP }: SkillSpec): string {
-  if (modifierFP === 0) return ljust(sr, 5);
-  return ljust(sr, 2) + ljust(modifierFP > 0 ? `+${modifierFP}` : String(modifierFP), 3);
+  if (modifierFP === 0) return alignLeft(sr, 5);
+  return alignLeft(sr, 2) + alignLeft(modifierFP > 0 ? `+${modifierFP}` : String(modifierFP), 3);
 }
 
 function skillResult(points: number, verdict: Verdict): string {
@@ -68,12 +68,12 @@ function roundText(spec: CumulativeSpec, { eav: values, dice, outcome }: Round):
     failed: "Nicht bestanden",
     passed: `QS${ql(points)}`,
   }[verdict];
-  return `EEW${formatColumns(values)}  Würfel${formatDice(dice)}  FW${spec.sr}${formatDiffs(diffs(values, dice))}=${rjust(points, 2)}FP  ${result}`;
+  return `EEW${formatColumns(values)}  Würfel${formatDice(dice)}  FW${spec.sr}${formatDiffs(diffs(values, dice))}=${alignRight(points, 2)}FP  ${result}`;
 }
 
 function renderCumulative(spec: CumulativeSpec, run: CumulativeRun): Rendered {
   let text = ` ${spec.comment}\n${FENCE}py`;
-  for (const round of run.rounds) text += `\nRunde ${rjust(round.number, 2)}: ${roundText(spec, round)}`;
+  for (const round of run.rounds) text += `\nRunde ${alignRight(round.number, 2)}: ${roundText(spec, round)}`;
   if (run.totalQl < 6) text += "\n\nProbe fehlgeschlagen";
   else if (run.totalQl < 10) text += "\n\nTeilerfolg";
   else text += "\n\nProbe erfolgreich";

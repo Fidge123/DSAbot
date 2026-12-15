@@ -7,7 +7,6 @@ import {
   eav,
   force,
   formatDice,
-  IndexError,
   isBotch,
   isCriticalSuccess,
   type Rng,
@@ -110,7 +109,7 @@ describe("dice of a check", () => {
   test("rerolling a die that does not exist fails without drawing", () => {
     let drawn = 0;
     const rng: Rng = { int: () => ++drawn };
-    expect(() => rerollDie(rollDice(2, rng), 2, rng)).toThrow(IndexError);
+    expect(() => rerollDie(rollDice(2, rng), 2, rng)).toThrow(RangeError);
     expect(drawn).toBe(2);
   });
 

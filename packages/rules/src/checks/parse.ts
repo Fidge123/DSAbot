@@ -1,5 +1,5 @@
-import { calc, noDice } from "../math.ts";
-import { int, strip } from "../py.ts";
+import { calc, noDice, toInteger } from "../math.ts";
+import { trim } from "../strings.ts";
 
 export type CheckKind = "GenericCheck" | "AttributeCheck" | "SkillCheck" | "CumulativeCheck";
 
@@ -50,16 +50,16 @@ const CUMULATIVE = new RegExp(
 type Groups = Record<string, string | undefined>;
 
 function sum(text: string | undefined): number {
-  return int(calc(text || "0", noDice).value);
+  return toInteger(calc(text || "0", noDice).value);
 }
 
 function base(groups: Groups): BaseSpec {
   return {
-    attributes: strip(groups.attributes ?? "", ", ")
+    attributes: trim(groups.attributes ?? "", ", ")
       .split(/[, ]+/)
       .map((part) => Number(part)),
     modifier: sum(groups.modifier),
-    comment: strip(groups.comment ?? ""),
+    comment: trim(groups.comment ?? ""),
   };
 }
 
