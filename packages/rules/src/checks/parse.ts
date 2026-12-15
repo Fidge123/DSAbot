@@ -1,0 +1,88 @@
+import { calc, noDice } from "../math.ts";
+import { int, strip } from "../py.ts";
+
+export type CheckKind = "GenericCheck" | "AttributeCheck" | "SkillCheck" | "CumulativeCheck";
+
+interface BaseSpec {
+  attributes: number[];
+  modifier: number;
+  comment: string;
+}
+
+export interface GenericSpec extends BaseSpec {
+  kind: "GenericCheck" | "AttributeCheck";
+}
+
+export interface SkillSpec extends BaseSpec {
+  kind: "SkillCheck";
+  sr: number;
+  modifierFP: number;
+  /** Written as "force …", which skips the routine check. */
+  forcePrefix: boolean;
+}
+
+export interface CumulativeSpec extends Omit<SkillSpec, "kind"> {
+  kind: "CumulativeCheck";
+  tries: number;
+  time: number;
+  unit: string;
+}
+
+export type CheckSpec = GenericSpec | SkillSpec | CumulativeSpec;
+
+const END = String.raw`(?=\n?$)`;
+const MODIFIER = String.raw`(?<modifier>( *[+\-] *[0-9]+)*)`;
+const MODIFIER_FP = String.raw`(?<modifierFP>( *[+\-] *[0-9]+FP)*)`;
+const COMMENT = String.raw`( (?<comment>[^\n]*?))?`;
+
+const GENERIC = new RegExp(`^!? ?(?<attributes>(?:[0-9]+,? ?)+) ?${MODIFIER}${COMMENT}${END}`, "iu");
+const ATTRIBUTE = new RegExp(String.raw`^!? ?(?<attributes>[0-9]+) ?${MODIFIER}( (?<comment>[^0-9][^\n]*?))?${END}`, "iu");
+const SKILL = new RegExp(
+  `^!? ?(?<force>f(?:orce)? )?(?<attributes>(?:[0-9]+,? ?){3}) ?(?:@ ?(?<SR>[0-9]+)) ?${MODIFIER}${MODIFIER_FP}${COMMENT}${END}`,
+  "iu",
+);
+const CUMULATIVE = new RegExp(
+  String.raw`^!? ?(?<force>f(?:orce)? )?S(ammelprobe)? ?(?<tries>[0-9]+) ?[x* ] ?(?<time>[0-9]+) ?(?<unit>[\p{L}\p{N}_]+) ?` +
+    `(?<attributes>(?:[0-9]+,? ?){3}) ?(?:@ ?(?<SR>[0-9]+)) ?${MODIFIER}${MODIFIER_FP}${COMMENT}${END}`,
+  "iu",
+);
+
+type Groups = Record<string, string | undefined>;
+
+function sum(text: string | undefined): number {
+  return int(calc(text || "0", noDice).value);
+}
+
+function base(groups: Groups): BaseSpec {
+  return {
+    attributes: strip(groups.attributes ?? "", ", ")
+      .split(/[, ]+/)
+      .map((part) => Number(part)),
+    modifier: sum(groups.modifier),
+    comment: strip(groups.comment ?? ""),
+  };
+}
+
+function skill(groups: Groups): Omit<SkillSpec, "kind"> {
+  return {
+    ...base(groups),
+    sr: Number(groups.SR),
+    modifierFP: sum((groups.modifierFP ?? "").replaceAll("FP", "")),
+    forcePrefix: groups.force !== undefined,
+  };
+}
+
+export function parseCheck(message: string): CheckSpec | null {
+  let groups = CUMULATIVE.exec(message)?.groups;
+  if (groups) {
+    const { tries, time, unit } = groups;
+    return { kind: "CumulativeCheck", ...skill(groups), tries: Number(tries), time: Number(time), unit: unit ?? "" };
+  }
+  groups = SKILL.exec(message)?.groups;
+  if (groups) return { kind: "SkillCheck", ...skill(groups) };
+  groups = ATTRIBUTE.exec(message)?.groups;
+  if (groups) return { kind: "AttributeCheck", ...base(groups) };
+  groups = GENERIC.exec(message)?.groups;
+  if (groups) return { kind: "GenericCheck", ...base(groups) };
+  return null;
+}

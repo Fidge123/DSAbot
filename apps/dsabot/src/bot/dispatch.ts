@@ -1,15 +1,20 @@
-import type { Note, StatisticRecord, Store, WikiHit, WikiSearch } from "@dsabot/db";
+import type { Note, Store, WikiHit, WikiSearch } from "@dsabot/db";
 import {
-  type Check,
-  CumulativeCheck,
+  type CheckState,
   createCheck,
   diceRoll,
+  force,
   hitZoneLines,
+  incompetentDie,
+  isBotch,
   len,
   notesToStr,
   parseHitZone,
   type Rng,
-  SkillCheck,
+  renderCheck,
+  repeat,
+  reroll,
+  retry,
   statisticsToStr,
 } from "@dsabot/rules";
 
@@ -57,7 +62,7 @@ const INT64_MIN = -(2n ** 63n);
 const INT64_MAX = 2n ** 63n - 1n;
 
 export class Dispatcher {
-  readonly lastCheck = new Map<string, Check>();
+  readonly lastCheck = new Map<string, CheckState>();
   readonly context: DispatchContext;
 
   constructor(context: DispatchContext) {
@@ -110,94 +115,78 @@ export class Dispatcher {
     return null;
   }
 
-  private async render(check: Check, author: Author, server: string): Promise<string> {
-    const records: StatisticRecord[] = [];
-    try {
-      return check.render((rollType, rolls, sides) =>
-        records.push({ user: author.tag, rollType, rolls, sides, server, createdAt: this.context.now() }),
-      );
-    } finally {
-      for (const record of records) await this.context.store.saveStatistic(record);
+  private async render(state: CheckState, author: Author, server: string): Promise<string> {
+    const { text, records } = renderCheck(state);
+    for (const { rollType, rolls, sides } of records) {
+      await this.context.store.saveStatistic({
+        user: author.tag,
+        rollType,
+        rolls,
+        sides,
+        server,
+        createdAt: this.context.now(),
+      });
     }
+    return text;
   }
 
   private async check(message: IncomingMessage, server: string): Promise<string[] | null> {
     const { author, content } = message;
     if (!author.isMember) return null;
-    const check = createCheck(content, this.context.rng);
-    if (check) {
-      this.lastCheck.set(author.id, check);
-      return [author.mention + (await this.render(check, author, server))];
+    let state = createCheck(content, this.context.rng);
+    if (!state) {
+      const last = this.lastCheck.get(author.id);
+      if (!last) return null;
+      const followUp = await this.followUp(content, author, last, server);
+      if (followUp === null) return null;
+      if (typeof followUp === "string") return [author.mention + followUp];
+      state = followUp;
     }
-    const last = this.lastCheck.get(author.id);
-    if (!last) return null;
-    for (const followUp of [this.fate, this.aptitude, this.incompetence, this.retry, this.repeat, this.force]) {
-      const response = await followUp.call(this, content, author, last, server);
-      if (response) return [author.mention + response];
+    this.lastCheck.set(author.id, state);
+    return [author.mention + (await this.render(state, author, server))];
+  }
+
+  /** The check to show next, a refusal to show instead, or null if the message is no follow-up. */
+  private async followUp(
+    content: string,
+    author: Author,
+    check: CheckState,
+    server: string,
+  ): Promise<CheckState | string | null> {
+    const { rng } = this.context;
+    const cumulative = check.spec.kind === "CumulativeCheck";
+    const fate = FATE.exec(content);
+    if (fate) {
+      if (isBotch(check.dice)) return " Einsatz von Schips nicht erlaubt";
+      if (cumulative) return " Einsatz von Schips bei Sammelproben (bisher) nicht unterstützt";
+      // Only a lowercase r rerolls.
+      const marks = [...(fate.groups?.reroll ?? "").replace(/reroll ?/giu, "r").replace(/keep ?/giu, "k")];
+      const rerolls = marks.flatMap((mark, i) => (mark === "r" ? [i] : []));
+      // Checked before a Schip is spent or a die rolled.
+      if (rerolls.some((i) => i >= check.dice.rolls.length)) return tooFewDice(check);
+      const noteId = `schips_${author.tag}`;
+      const note =
+        (await this.context.store.getNote(noteId, server)) ?? (await this.createNote(noteId, true, 3n, author, server));
+      if (note.value === 0n) return " Keine Schips übrig!";
+      await this.createNote(noteId, false, -1n, author, server);
+      return rerolls.reduce((state, i) => reroll(state, i, rng), check);
     }
+    const aptitude = APTITUDE.exec(content);
+    if (aptitude) {
+      if (isBotch(check.dice)) return " Einsatz von Begabung nicht erlaubt";
+      if (cumulative) return " Einsatz von Begabung bei Sammelproben (bisher) nicht unterstützt";
+      const i = Number(aptitude.groups?.reroll) - 1;
+      if (i >= check.dice.rolls.length) return tooFewDice(check);
+      return reroll(check, i, rng, true);
+    }
+    if (INCOMPETENCE.test(content)) {
+      if (cumulative) return " Einsatz von Unfähig bei Sammelproben (bisher) nicht unterstützt";
+      return reroll(check, incompetentDie(check), rng);
+    }
+    if (RETRY.test(content)) return retry(check, rng);
+    if (REPEAT.test(content)) return repeat(check, rng);
+    if (FORCE.test(content) && (check.spec.kind === "SkillCheck" || cumulative)) return force(check);
     return null;
-  }
-
-  private async fate(content: string, author: Author, check: Check, server: string): Promise<string | null> {
-    const match = FATE.exec(content);
-    if (!match) return null;
-    if (check.rolls.botch) return " Einsatz von Schips nicht erlaubt";
-    if (check instanceof CumulativeCheck) return " Einsatz von Schips bei Sammelproben (bisher) nicht unterstützt";
-    // Only a lowercase r rerolls.
-    const marks = [...(match.groups?.reroll ?? "").replace(/reroll ?/giu, "r").replace(/keep ?/giu, "k")];
-    const rerolls = marks.flatMap((mark, i) => (mark === "r" ? [i] : []));
-    // Checked before a Schip is spent or a die rolled.
-    if (rerolls.some((i) => i >= check.rolls.length)) return tooFewDice(check);
-    const noteId = `schips_${author.tag}`;
-    let note = await this.context.store.getNote(noteId, server);
-    if (!note) note = await this.createNote(noteId, true, 3n, author, server);
-    if (note.value === 0n) return " Keine Schips übrig!";
-    await this.createNote(noteId, false, -1n, author, server);
-    for (const i of rerolls) check.rolls.reroll(i);
-    return this.render(check, author, server);
-  }
-
-  private async aptitude(content: string, author: Author, check: Check, server: string): Promise<string | null> {
-    const match = APTITUDE.exec(content);
-    if (!match) return null;
-    if (check.rolls.botch) return " Einsatz von Begabung nicht erlaubt";
-    if (check instanceof CumulativeCheck) return " Einsatz von Begabung bei Sammelproben (bisher) nicht unterstützt";
-    const i = Number(match.groups?.reroll) - 1;
-    if (i >= check.rolls.length) return tooFewDice(check);
-    check.rolls.reroll(i, true);
-    return this.render(check, author, server);
-  }
-
-  private async incompetence(content: string, author: Author, check: Check, server: string): Promise<string | null> {
-    if (!INCOMPETENCE.test(content)) return null;
-    if (check instanceof CumulativeCheck) return " Einsatz von Unfähig bei Sammelproben (bisher) nicht unterstützt";
-    const pairs = check.rolls.rolls.slice(0, check.eav.length).map((roll, i) => ({ i, roll, eav: check.eav[i] as number }));
-    const best = pairs.reduce((prev, curr) => {
-      if (prev.roll !== curr.roll) return prev.roll < curr.roll ? prev : curr;
-      return curr.eav < prev.eav ? curr : prev;
-    });
-    check.rolls.reroll(best.i);
-    return this.render(check, author, server);
-  }
-
-  private async retry(content: string, author: Author, check: Check, server: string): Promise<string | null> {
-    if (!RETRY.test(content)) return null;
-    if (check instanceof CumulativeCheck) check.initialMod = (check.initialMod as number) - 1;
-    else check.modifier -= 1;
-    check.recalculate();
-    return this.render(check, author, server);
-  }
-
-  private async repeat(content: string, author: Author, check: Check, server: string): Promise<string | null> {
-    if (!REPEAT.test(content)) return null;
-    check.recalculate();
-    return this.render(check, author, server);
-  }
-
-  private async force(content: string, author: Author, check: Check, server: string): Promise<string | null> {
-    if (!FORCE.test(content) || !(check instanceof SkillCheck)) return null;
-    check.force();
-    return this.render(check, author, server);
   }
 
   private async createNote(key: string, override: boolean, value: bigint, author: Author, server: string): Promise<Note> {
@@ -301,8 +290,8 @@ export class Dispatcher {
   }
 }
 
-function tooFewDice(check: Check): string {
-  return ` Die Probe hat nur ${check.rolls.length} Würfel.`;
+function tooFewDice(check: CheckState): string {
+  return ` Die Probe hat nur ${check.dice.rolls.length} Würfel.`;
 }
 
 function sameHit(a: WikiHit, b: WikiHit): boolean {

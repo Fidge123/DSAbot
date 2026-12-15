@@ -1,6 +1,23 @@
 import fc from "fast-check";
 import { describe, expect, test } from "vitest";
-import { CheckRolls, CumulativeCheck, createCheck, IndexError, type Rng, SkillCheck } from "../src/index.ts";
+import {
+  type CheckState,
+  createCheck,
+  type Dice,
+  eav,
+  force,
+  formatDice,
+  IndexError,
+  isBotch,
+  isCriticalSuccess,
+  type Rng,
+  renderCheck,
+  reroll,
+  rerollDie,
+  rollDice,
+  type SkillSpec,
+  skillPoints,
+} from "../src/index.ts";
 
 function dice(values: number[]): Rng {
   let i = 0;
@@ -22,15 +39,15 @@ function skillCheck({ attributes, sr, modifier, fp, rolls }: SkillInput) {
   const mod = modifier === 0 ? "" : ` ${modifier > 0 ? "+" : ""}${modifier}`;
   const fpMod = fp === 0 ? "" : ` ${fp > 0 ? "+" : ""}${fp}FP`;
   const check = createCheck(`force ${attributes.join(",")} @ ${sr}${mod}${fpMod}`, dice(rolls));
-  expect(check).toBeInstanceOf(SkillCheck);
-  return check as SkillCheck;
+  expect(check?.spec.kind).toBe("SkillCheck");
+  return check as CheckState & { spec: SkillSpec };
 }
 
 describe("skill checks", () => {
   test("passed checks have a quality level from 1 to 6", () => {
     fc.assert(
       fc.property(skillInput, (input) => {
-        const text = skillCheck(input).render(() => {});
+        const { text } = renderCheck(skillCheck(input));
         const ql = /QS (\d+)/.exec(text);
         if (ql) expect(Number(ql[1])).toBeGreaterThanOrEqual(1);
         if (ql) expect(Number(ql[1])).toBeLessThanOrEqual(6);
@@ -41,8 +58,8 @@ describe("skill checks", () => {
   test("skill points never exceed the skill rating plus the FP modifier", () => {
     fc.assert(
       fc.property(skillInput, (input) => {
-        const check = skillCheck(input);
-        expect(check.skillPoints).toBeLessThanOrEqual(check.sr + check.modifierFP);
+        const { spec, modifier, dice } = skillCheck(input);
+        expect(skillPoints(spec, eav(spec.attributes, modifier), dice)).toBeLessThanOrEqual(spec.sr + spec.modifierFP);
       }),
     );
   });
@@ -51,24 +68,23 @@ describe("skill checks", () => {
     fc.assert(
       fc.property(skillInput, (input) => {
         const check = skillCheck(input);
-        const recorded: number[][] = [];
-        const text = check.render((_type, rolls) => recorded.push(rolls));
-        if (check.impossible()) {
+        const { text, records } = renderCheck(check);
+        if (eav(check.spec.attributes, check.modifier).some((value) => value <= 0)) {
           expect(text).not.toContain("Würfel");
-          expect(recorded).toEqual([]);
+          expect(records).toEqual([]);
         } else {
-          expect(recorded).toEqual([check.rolls.rolls]);
+          expect(records).toEqual([{ rollType: "SkillCheck", rolls: check.dice.rolls, sides: 20 }]);
         }
       }),
     );
   });
 
   test("a routine check needs no dice until it is forced, and then stays forced", () => {
-    const check = createCheck("14 14 15 @ 17 -2", dice([5])) as SkillCheck;
-    expect(check.render(() => {})).toContain("Routineprobe: 9 FP = QS 3");
-    check.force();
-    expect(check.render(() => {})).toContain("Würfel");
-    expect(check.render(() => {})).toContain("Würfel");
+    const check = createCheck("14 14 15 @ 17 -2", dice([5])) as CheckState;
+    expect(renderCheck(check)).toEqual({ text: expect.stringContaining("Routineprobe: 9 FP = QS 3"), records: [] });
+    const forced = force(check);
+    expect(renderCheck(forced).text).toContain("Würfel");
+    expect(renderCheck(forced).text).toContain("Würfel");
   });
 });
 
@@ -78,57 +94,66 @@ describe("dice of a check", () => {
       fc.property(d20, fc.integer({ min: 0, max: 2 }), (other, position) => {
         const botch = [20, 20, 20];
         botch[position] = other;
-        expect(new CheckRolls(3, dice(botch)).botch).toBe(true);
+        expect(isBotch(rollDice(3, dice(botch)))).toBe(true);
         const crit = [1, 1, 1];
         crit[position] = other;
-        expect(new CheckRolls(3, dice(crit)).criticalSuccess).toBe(true);
+        expect(isCriticalSuccess(rollDice(3, dice(crit)))).toBe(true);
       }),
     );
   });
 
   test("a single 1 or 20 draws a confirmation roll", () => {
-    expect(new CheckRolls(1, dice([1, 7])).toString()).toBe("   1 --> 7");
-    expect(new CheckRolls(1, dice([12])).confirmationRoll).toBeUndefined();
+    expect(formatDice(rollDice(1, dice([1, 7])))).toBe("   1 --> 7");
+    expect(rollDice(1, dice([12])).confirmation).toBeUndefined();
   });
 
   test("rerolling a die that does not exist fails without drawing", () => {
     let drawn = 0;
-    const rolls = new CheckRolls(2, { int: () => ++drawn });
-    expect(() => rolls.reroll(2)).toThrow(IndexError);
+    const rng: Rng = { int: () => ++drawn };
+    expect(() => rerollDie(rollDice(2, rng), 2, rng)).toThrow(IndexError);
     expect(drawn).toBe(2);
   });
 
   test("a reroll of a single die confirms a new 1 or 20 and drops an old confirmation", () => {
-    const rolls = new CheckRolls(1, dice([8, 20, 15, 1, 3]));
-    expect(rolls.confirmationRoll).toBeUndefined();
-    rolls.reroll(0);
-    expect(rolls.toString()).toBe("  20 --> 15");
-    rolls.reroll(0);
-    expect(rolls.toString()).toBe("   1 --> 3");
-    rolls.reroll(0);
-    expect(rolls.toString()).toBe("   8");
+    const rng = dice([8, 20, 15, 1, 3]);
+    let rolls: Dice = rollDice(1, rng);
+    expect(rolls.confirmation).toBeUndefined();
+    rolls = rerollDie(rolls, 0, rng);
+    expect(formatDice(rolls)).toBe("  20 --> 15");
+    rolls = rerollDie(rolls, 0, rng);
+    expect(formatDice(rolls)).toBe("   1 --> 3");
+    rolls = rerollDie(rolls, 0, rng);
+    expect(formatDice(rolls)).toBe("   8");
   });
 
   test("an attribute check rerolled into a 1 or 20 is confirmed", () => {
-    const check = createCheck("12", dice([5, 1, 9]));
-    expect(check?.result()).toBe("Bestanden");
-    check?.rolls.reroll(0);
-    expect(check?.result()).toBe("Kritischer Erfolg!");
+    const rng = dice([5, 1, 9]);
+    const check = createCheck("12", rng) as CheckState;
+    expect(renderCheck(check).text).toMatch(/\nBestanden\n/);
+    expect(renderCheck(reroll(check, 0, rng)).text).toMatch(/\nKritischer Erfolg!\n/);
   });
 
   test("keeping the better roll keeps the lower value", () => {
-    const rolls = new CheckRolls(3, dice([10, 10, 10, 15, 4]));
-    rolls.reroll(0, true);
-    rolls.reroll(1, true);
+    const rng = dice([10, 10, 10, 15, 4]);
+    const rolls = rerollDie(rerollDie(rollDice(3, rng), 0, rng, true), 1, rng, true);
     expect(rolls.rolls).toEqual([10, 4, 10]);
   });
 });
 
 describe("cumulative checks", () => {
+  test("show only the summary once forced, as the Python bot did", () => {
+    const check = createCheck("S2x1h 12,12,12@4", dice([5, 5, 5])) as CheckState;
+    expect(renderCheck(check).records).toHaveLength(2);
+    const forced = renderCheck(force(check));
+    expect(forced.text).not.toMatch(/Runde +\d+:/);
+    expect(forced.text).toContain("nach 2 Runden (2h)");
+    expect(forced.records).toEqual([]);
+  });
+
   test("stop after a botch and report the elapsed time", () => {
-    const check = createCheck("S5x2h 12,12,12@4", dice([20, 20, 3])) as CumulativeCheck;
-    expect(check).toBeInstanceOf(CumulativeCheck);
-    const text = check.render(() => {});
+    const check = createCheck("S5x2h 12,12,12@4", dice([20, 20, 3])) as CheckState;
+    expect(check.spec.kind).toBe("CumulativeCheck");
+    const { text } = renderCheck(check);
     expect(text).toContain("Patzer!");
     expect(text).toContain("Probe fehlgeschlagen nach 1 Runden (2h)");
   });
@@ -136,9 +161,8 @@ describe("cumulative checks", () => {
   test("never run more rounds than allowed", () => {
     fc.assert(
       fc.property(fc.integer({ min: 0, max: 12 }), fc.array(d20, { minLength: 3, maxLength: 30 }), (tries, rolls) => {
-        const check = createCheck(`S${tries}x1KR 12,12,12@6`, dice(rolls)) as CumulativeCheck;
-        check.render(() => {});
-        expect(check.round).toBeLessThanOrEqual(tries);
+        const check = createCheck(`S${tries}x1KR 12,12,12@6`, dice(rolls)) as CheckState;
+        expect(check.run?.roundsPlayed).toBeLessThanOrEqual(tries);
       }),
     );
   });

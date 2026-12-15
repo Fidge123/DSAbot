@@ -1,13 +1,19 @@
 export {
-  type Check,
-  type CheckKind,
-  CumulativeCheck,
+  type CheckState,
+  type CumulativeRun,
   createCheck,
-  GenericCheck,
-  type RollRecorder,
-  SkillCheck,
-} from "./checks/checks.ts";
-export { CheckRolls } from "./checks/rolls.ts";
+  force,
+  incompetentDie,
+  type Round,
+  repeat,
+  reroll,
+  retry,
+  startCheck,
+} from "./checks/check.ts";
+export { type Dice, formatDice, isBotch, isCriticalSuccess, rerollDie, rollDice } from "./checks/dice.ts";
+export { eav, isRoutine, ql, skillPoints } from "./checks/evaluate.ts";
+export { type Rendered, type RollRecord, renderCheck } from "./checks/format.ts";
+export { type CheckKind, type CheckSpec, type CumulativeSpec, parseCheck, type SkillSpec } from "./checks/parse.ts";
 export { diceRoll } from "./diceRoll.ts";
 export { hitZoneLines, parseHitZone } from "./hitZone.ts";
 export { calc, isCalcError, ParseError, type Rolls } from "./math.ts";
