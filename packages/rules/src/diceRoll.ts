@@ -4,7 +4,7 @@ import type { RollRecord } from "./records.ts";
 import type { Rng } from "./rng.ts";
 import { trim } from "./strings.ts";
 
-const DICE_ROLL = /^!? ?(?=(?<calc>[0-9+\-*/()dw ]+))\k<calc>(?<comment>[^\n]*)\n?$/iu;
+const DICE_ROLL = /^(?=(?<calc>[0-9+\-*/()dw ]+))\k<calc>(?<comment>[^\n]*)\n?$/iu;
 const MAX_LENGTH = 100;
 
 export type DiceRollResult = { text: string; rolls: RollRecord[] } | { error: string };

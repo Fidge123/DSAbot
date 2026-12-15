@@ -15,7 +15,7 @@ for (let input of document.querySelectorAll("#Talentprobe input")) {
 
     document.getElementById(
       "talentprobe-output"
-    ).innerText = `!${force}${e1},${e2},${e3} @ ${fw} ${mod} ${modFP} ${comment}`;
+    ).innerText = `${force}${e1},${e2},${e3} @ ${fw} ${mod} ${modFP} ${comment}`;
   });
 }
 
@@ -39,7 +39,7 @@ const updateSammelprobe = () => {
 
   document.getElementById(
     "sammelprobe-output"
-  ).innerText = `!${force}S${v}x${time} ${e1},${e2},${e3} @ ${fw} ${mod} ${modFP} ${comment}`;
+  ).innerText = `${force}S${v}x${time} ${e1},${e2},${e3} @ ${fw} ${mod} ${modFP} ${comment}`;
 };
 
 for (let input of document.querySelectorAll("#Sammelprobe input")) {

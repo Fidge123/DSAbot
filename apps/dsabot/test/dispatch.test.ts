@@ -87,6 +87,12 @@ test("a calculation that cannot be done gets a reply, other text none", async ()
   expect(await store.statistics("1")).toEqual([]);
 });
 
+test("a message starting with ! is no roll or check", async () => {
+  const { say, drawn } = await bot();
+  for (const content of ["!2d6", "! 14 14 15 @ 10", "!S5x5KR 12,12,12@2"]) expect(await say(content)).toEqual([]);
+  expect(drawn).toEqual([]);
+});
+
 test("15 + 2d6 is a dice roll, not an attribute check", async () => {
   const { say } = await bot([3, 4]);
   expect(await say("15 + 2d6")).toEqual(["<@1> \n2d6: [3 + 4]\nErgebnis: **22**"]);

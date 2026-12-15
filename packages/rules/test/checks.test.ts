@@ -216,7 +216,7 @@ describe("parsing", () => {
     expect(refuseCheck("retry")).toBeNull();
   });
 
-  test.each([`${"1".repeat(1990)}a`, `S1x1h ${"1".repeat(1980)}a`, `! f ${"1".repeat(1990)} @`])(
+  test.each([`${"1".repeat(1990)}a`, `S1x1h ${"1".repeat(1980)}a`, `f ${"1".repeat(1990)} @`])(
     "rejects long runs of digits at once: %#",
     (text) => {
       const start = performance.now();

@@ -57,7 +57,7 @@ export const CASES: Case[] = [
   {
     name: "skill check and its follow-ups",
     steps: [
-      { send: "! 14 14 15 @ 10-1-2 Kraftakt", expect: [skill("Kraftakt")] },
+      { send: "14 14 15 @ 10-1-2 Kraftakt", expect: [skill("Kraftakt")] },
       { send: "retry", expect: [skill("Kraftakt")] },
       { send: "repeat", expect: [skill("Kraftakt")] },
       { send: "force", expect: [skill("Kraftakt")] },
@@ -71,14 +71,14 @@ export const CASES: Case[] = [
     steps: [
       { send: "12,12,14 @ 4 - 1", expect: [skill("")] },
       { send: "f 13,14,15 @ 12", expect: [skill("")] },
-      { send: "!4 5 15 @ 12 -4", expect: [String.raw`{m} \n${FENCE}py\nEEW:   0   1  11\nProbe nicht möglich\n${FENCE}`] },
+      { send: "4 5 15 @ 12 -4", expect: [String.raw`{m} \n${FENCE}py\nEEW:   0   1  11\nProbe nicht möglich\n${FENCE}`] },
     ],
   },
   {
     name: "cumulative checks",
     steps: [
       { send: "Sammelprobe 3 * 30 Min 12 13 14 @ 5", expect: [cumulative("")] },
-      { send: "!S5x5KR 12,12,12@2 Wildnisleben", expect: [cumulative("Wildnisleben")] },
+      { send: "S5x5KR 12,12,12@2 Wildnisleben", expect: [cumulative("Wildnisleben")] },
     ],
   },
   {

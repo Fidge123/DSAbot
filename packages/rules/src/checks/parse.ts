@@ -38,19 +38,19 @@ const NO_CALCULATION = String.raw`(?![+\-*/] *[0-9(dw])`;
 
 const SEPARATOR = "(?:, ?| )";
 const GENERIC = new RegExp(
-  String.raw`^!? ?(?<attributes>[0-9]+(?:${SEPARATOR}[0-9]+)*${SEPARATOR}?) ?${MODIFIER}( ${NO_CALCULATION}(?<comment>[^\n]*?))?${END}`,
+  String.raw`^(?<attributes>[0-9]+(?:${SEPARATOR}[0-9]+)*${SEPARATOR}?) ?${MODIFIER}( ${NO_CALCULATION}(?<comment>[^\n]*?))?${END}`,
   "iu",
 );
 const ATTRIBUTE = new RegExp(
-  String.raw`^!? ?(?<attributes>[0-9]+) ?${MODIFIER}( ${NO_CALCULATION}(?<comment>[^0-9][^\n]*?))?${END}`,
+  String.raw`^(?<attributes>[0-9]+) ?${MODIFIER}( ${NO_CALCULATION}(?<comment>[^0-9][^\n]*?))?${END}`,
   "iu",
 );
 const SKILL = new RegExp(
-  `^!? ?(?<force>f(?:orce)? )?(?<attributes>[0-9]+(?:${SEPARATOR}[0-9]+){2}${SEPARATOR}?) ?(?:@ ?(?<SR>[0-9]+)) ?${MODIFIER}${MODIFIER_FP}${COMMENT}${END}`,
+  `^(?<force>f(?:orce)? )?(?<attributes>[0-9]+(?:${SEPARATOR}[0-9]+){2}${SEPARATOR}?) ?(?:@ ?(?<SR>[0-9]+)) ?${MODIFIER}${MODIFIER_FP}${COMMENT}${END}`,
   "iu",
 );
 const CUMULATIVE = new RegExp(
-  String.raw`^!? ?(?<force>f(?:orce)? )?S(ammelprobe)? ?(?<tries>[0-9]+) ?[x* ] ?(?<time>[0-9]+) ?(?<unit>[\p{L}\p{N}_]+) ?` +
+  String.raw`^(?<force>f(?:orce)? )?S(ammelprobe)? ?(?<tries>[0-9]+) ?[x* ] ?(?<time>[0-9]+) ?(?<unit>[\p{L}\p{N}_]+) ?` +
     `(?<attributes>[0-9]+(?:${SEPARATOR}[0-9]+){2}${SEPARATOR}?) ?(?:@ ?(?<SR>[0-9]+)) ?${MODIFIER}${MODIFIER_FP}${COMMENT}${END}`,
   "iu",
 );

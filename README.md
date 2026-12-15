@@ -12,10 +12,9 @@ The bot allows normal dice rolls with comments and modifiers
 | ----------- | -------------------------------- | ------------------------------------------------------------------------------------------------------------- |
 | `1d6`       | @User <br>5 = 5                  | Rolls one six-sided die                                                                                       |
 | `3d20`      | @User <br>3 + 12 + 9 = 24        | First number is the amount of dice, second the number of sides                                                |
-| `!2d13`     | @User <br>1 + 13 = 14            | Prefixing with `!` is optional                                                                                |
 | `3w20`      | @User <br>1 + 1 + 19 = 21        | You can use `d` as in dice or `w` as in Würfel (German for dice)                                              |
 | `3D20 +1`   | @User <br>2 + 4 + 6 (+1) = 13    | You can add or subtract from the total.<br> **IMPORTANT:** this works different for skill checks (see below). |
-| `!d20-1-2`  | @User <br>4 (-3) = 1             | Multiple modifiers are summed up.                                                                             |
+| `d20-1-2`   | @User <br>4 (-3) = 1             | Multiple modifiers are summed up.                                                                             |
 | `3d6+3 Axt` | @User Axt<br>5 + 3 + 4 (+3) = 15 | You can add a comment at the end                                                                              |
 
 Values have these limits, and the bot replies with the reason when one is exceeded:
@@ -63,7 +62,7 @@ Bestanden mit QS 1
 
 It also allows giving multiple modifiers which are summed up and automatically detects critical successes and botches. You can also pass a comment.
 
-> ! 14 14 15 @ 10-1-2 Kraftakt
+> 14 14 15 @ 10-1-2 Kraftakt
 
 ```
 @User Kraftakt
@@ -86,7 +85,7 @@ Patzer!
 If you have a special abilities like a skill specialization, you may want to modify the resulting skill points (`FP`).
 This modifier needs to be added AFTER any general modifier.
 
-> ! 14 14 15 @ 10 -3 +2FP Fertigkeitsspezialisierung
+> 14 14 15 @ 10 -3 +2FP Fertigkeitsspezialisierung
 
 ```
 @User Fertigkeitsspezialisierung
@@ -100,7 +99,7 @@ Bestanden mit QS 2
 
 Impossible checks are detected automatically.
 
-> !4 5 15 @ 12 -4
+> 4 5 15 @ 12 -4
 
 ```
 @User
@@ -112,7 +111,7 @@ Probe nicht möglich
 
 Same applies to routine checks, but they can be forced by replying with **Force**
 
-> ! 14 14 15 @ 17 -2
+> 14 14 15 @ 17 -2
 
 ```
 @User
@@ -131,7 +130,7 @@ Bestanden mit QS 3
 
 You may prefix any skill check with _force_ or _f_ directly to force the roll.
 
-> !force 14 14 15 @ 17 -2
+> force 14 14 15 @ 17 -2
 
 ```
 @User
@@ -146,7 +145,7 @@ Bestanden mit QS 3
 Checks can be retried by replying **Retry** or repeated with **Repeat**. Retries are automatically modified with -1 on top of the previous modifier. Repeats will keep the initial modifier.
 The reply has to start with the word, like **Force** above; a message that only contains it somewhere else is ignored.
 
-> ! 14 14 15 @ 10-1-2 Kraftakt
+> 14 14 15 @ 10-1-2 Kraftakt
 
 ```
 @User Kraftakt
@@ -182,7 +181,7 @@ Bestanden mit QS 2
 
 You can also reply with **Schips** followed by a three **Keep**/**k** or **Reroll**/**r**. This will decrease your number note called `Schips` by 1 and re-roll only the dice you marked with re-roll. This is not possible on critical successes or botches.
 
-> ! 14 14 15 @ 10-1-2 Kraftakt
+> 14 14 15 @ 10-1-2 Kraftakt
 
 ```
 @User Kraftakt
@@ -211,7 +210,7 @@ Bestanden mit QS 3
 If your character has aptitude in a certain skill, you may re-roll one die and keep the better result.
 The bot supports this similarly to fate points.
 
-> ! 14 14 15 @ 10-1-2 Kraftakt
+> 14 14 15 @ 10-1-2 Kraftakt
 
 ```
 @User Kraftakt
@@ -238,7 +237,7 @@ Bestanden mit QS 2
 If your character is incompetent in a certain skill, your best die needs to be re-rolled.
 This is interpreted as the lowest rolled number, using the lowest attribute value as a tiebreaker.
 
-> ! 14 14 15 @ 10-1-2 Kraftakt
+> 14 14 15 @ 10-1-2 Kraftakt
 
 ```
 @User Kraftakt
@@ -266,7 +265,7 @@ Nicht bestanden
 
 At the moment the bot only supports cumulative checks for one person that uses the same skill with the same base modifier throughout.
 
-> !S5x5KR 12,12,12@2 Wildnisleben
+> S5x5KR 12,12,12@2 Wildnisleben
 
 ```
 @User
@@ -306,7 +305,7 @@ Bestanden
 It also allows giving multiple modifiers which are summed up and automatically detects critical successes and botches if you roll for 1 or 3 attributes.
 You can also pass a comment.
 
-> ! 14 14 15 -1-2 Kraftakt
+> 14 14 15 -1-2 Kraftakt
 
 ```
 @User Kraftakt
