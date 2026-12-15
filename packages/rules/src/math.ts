@@ -1,6 +1,6 @@
 // Parses the longest valid prefix of a text and ignores the rest.
 
-import { CalcError, ParseError, TooManyDiceError } from "./errors.ts";
+import { CalcError, ParseError } from "./errors.ts";
 import type { RollRecord } from "./records.ts";
 import type { Rng } from "./rng.ts";
 
@@ -15,11 +15,12 @@ type Parsed = { node: Node; pos: number } | null;
 
 /** Truncates toward zero, without a negative zero. */
 export function toInteger(value: number): number {
-  if (!Number.isFinite(value)) throw new CalcError(`${value} is no integer`);
+  if (!Number.isFinite(value)) throw new CalcError("Das Ergebnis ist zu groß.");
   return Math.trunc(value) || 0;
 }
 
-export const MAX_DICE = 100;
+const MAX_NUMBER = 1_000_000;
+const MAX_DICE = 100;
 const MAX_SIDES = 1000;
 
 class Parser {
@@ -45,7 +46,7 @@ class Parser {
     const digits = /^[0-9]+/.exec(this.text.slice(start));
     if (digits) {
       const value = Number(digits[0]);
-      if (!Number.isFinite(value)) throw new CalcError("number too large");
+      if (value > MAX_NUMBER) throw new CalcError(`Eine Zahl ist höchstens ${MAX_NUMBER}.`);
       return { node: { kind: "const", value }, pos: start + digits[0].length };
     }
     const lpar = this.op(start, "(");
@@ -120,8 +121,9 @@ function rollDice(amount: number, sides: number, rng: Rng, rolls: RollRecord[]):
   const count = toInteger(amount);
   const faces = toInteger(sides);
   const drawn = rolls.reduce((total, record) => total + record.rolls.length, 0);
-  if (drawn + count > MAX_DICE) throw new TooManyDiceError(`more than ${MAX_DICE} dice`);
-  if (faces > MAX_SIDES) throw new CalcError(`more than ${MAX_SIDES} sides`);
+  if (drawn + count > MAX_DICE) throw new CalcError(`Ein Wurf hat höchstens ${MAX_DICE} Würfel.`);
+  if (faces > MAX_SIDES) throw new CalcError(`Ein Würfel hat höchstens ${MAX_SIDES} Seiten.`);
+  if (count > 0 && faces < 1) throw new CalcError("Ein Würfel hat mindestens eine Seite.");
   let aggregate = 0;
   const results: number[] = [];
   for (let i = 0; i < count; i++) {
@@ -155,7 +157,7 @@ function evaluate(node: Node, rng: Rng, rolls: RollRecord[]): number {
         else if (op === "-") result -= value;
         else if (op === "*") result *= value;
         else {
-          if (value === 0) throw new CalcError("division by zero");
+          if (value === 0) throw new CalcError("Durch 0 kann nicht geteilt werden.");
           result /= value;
         }
       }
@@ -170,9 +172,3 @@ export function calc(text: string, rng: Rng): { value: number; rolls: RollRecord
   const rolls: RollRecord[] = [];
   return { value: evaluate(parsed.node, rng, rolls), rolls };
 }
-
-export const noDice: Rng = {
-  int() {
-    throw new Error("unexpected die in a modifier");
-  },
-};

@@ -18,7 +18,22 @@ The bot allows normal dice rolls with comments and modifiers
 | `!d20-1-2`  | @User <br>4 (-3) = 1             | Multiple modifiers are summed up.                                                                             |
 | `3d6+3 Axt` | @User Axt<br>5 + 3 + 4 (+3) = 15 | You can add a comment at the end                                                                              |
 
-A roll may use up to 100 dice with up to 1000 sides each, and the bot says so when a roll has more dice. A check has at most 10 attributes of up to 100 each, and a cumulative check at most 100 tries; the bot says so otherwise. The calculation before the comment may be up to 100 characters long. Replies longer than Discord's 2000 characters come in several messages.
+Values have these limits, and the bot replies with the reason when one is exceeded:
+
+| Value                              | Limit               |
+| ---------------------------------- | ------------------- |
+| Dice per roll                      | 100                 |
+| Sides per die                      | 1 to 1000           |
+| Number in a calculation            | 1000000             |
+| Calculation before the comment     | 100 characters      |
+| Attributes per check               | 10                  |
+| Attribute, skill rating            | 100                 |
+| Modifier, FP modifier              | -100 to +100        |
+| Tries of a cumulative check        | 100                 |
+| Time per try of a cumulative check | 1000                |
+| Note                               | -1000000 to 1000000 |
+
+A number followed by an operator and another number or die, such as `15 + 2d6`, is a calculation; `15 - Klettern` is an attribute check with a comment. Replies longer than Discord's 2000 characters come in several messages.
 
 ## Skill Checks
 

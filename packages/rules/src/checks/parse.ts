@@ -1,4 +1,3 @@
-import { calc, noDice, toInteger } from "../math.ts";
 import { trim } from "../strings.ts";
 
 export type CheckKind = "GenericCheck" | "AttributeCheck" | "SkillCheck" | "CumulativeCheck";
@@ -34,13 +33,18 @@ const END = String.raw`(?=\n?$)`;
 const MODIFIER = String.raw`(?<modifier>( *[+\-] *[0-9]+)*)`;
 const MODIFIER_FP = String.raw`(?<modifierFP>( *[+\-] *[0-9]+FP)*)`;
 const COMMENT = String.raw`( (?<comment>[^\n]*?))?`;
+/** A single check's comment does not start like a calculation, so "15 + 2d6" is a dice roll. */
+const NO_CALCULATION = String.raw`(?![+\-*/] *[0-9(dw])`;
 
 const SEPARATOR = "(?:, ?| )";
 const GENERIC = new RegExp(
-  `^!? ?(?<attributes>[0-9]+(?:${SEPARATOR}[0-9]+)*${SEPARATOR}?) ?${MODIFIER}${COMMENT}${END}`,
+  String.raw`^!? ?(?<attributes>[0-9]+(?:${SEPARATOR}[0-9]+)*${SEPARATOR}?) ?${MODIFIER}( ${NO_CALCULATION}(?<comment>[^\n]*?))?${END}`,
   "iu",
 );
-const ATTRIBUTE = new RegExp(String.raw`^!? ?(?<attributes>[0-9]+) ?${MODIFIER}( (?<comment>[^0-9][^\n]*?))?${END}`, "iu");
+const ATTRIBUTE = new RegExp(
+  String.raw`^!? ?(?<attributes>[0-9]+) ?${MODIFIER}( ${NO_CALCULATION}(?<comment>[^0-9][^\n]*?))?${END}`,
+  "iu",
+);
 const SKILL = new RegExp(
   `^!? ?(?<force>f(?:orce)? )?(?<attributes>[0-9]+(?:${SEPARATOR}[0-9]+){2}${SEPARATOR}?) ?(?:@ ?(?<SR>[0-9]+)) ?${MODIFIER}${MODIFIER_FP}${COMMENT}${END}`,
   "iu",
@@ -52,13 +56,19 @@ const CUMULATIVE = new RegExp(
 );
 
 const MAX_ATTRIBUTES = 10;
-const MAX_ATTRIBUTE = 100;
+const MAX_VALUE = 100;
+const MAX_MODIFIER = 100;
 const MAX_TRIES = 100;
+const MAX_TIME = 1000;
 
 type Groups = Record<string, string | undefined>;
 
+/** Adds terms like "+ 3" and "-2FP"; a number too long for a double makes the sum infinite or NaN. */
 function sum(text: string | undefined): number {
-  return toInteger(calc(text || "0", noDice).value);
+  let total = 0;
+  for (const [, sign, digits] of (text ?? "").matchAll(/([+-]) *([0-9]+)/gu))
+    total += (sign === "-" ? -1 : 1) * Number(digits);
+  return total;
 }
 
 function attributes(groups: Groups): number[] {
@@ -79,7 +89,7 @@ function skill(groups: Groups): Omit<SkillSpec, "kind"> {
   return {
     ...base(groups),
     sr: Number(groups.SR),
-    modifierFP: sum((groups.modifierFP ?? "").replaceAll("FP", "")),
+    modifierFP: sum(groups.modifierFP),
     forcePrefix: groups.force !== undefined,
   };
 }
@@ -98,12 +108,25 @@ function parseAny(message: string): CheckSpec | null {
   return groups ? { kind: "GenericCheck", ...base(groups) } : null;
 }
 
+/** Negated, so that NaN is out of range too. */
+function outOfRange(value: number, max: number): boolean {
+  return !(Math.abs(value) <= max);
+}
+
 function refusal(spec: CheckSpec): string | null {
   if (spec.attributes.length > MAX_ATTRIBUTES) return `Eine Probe hat höchstens ${MAX_ATTRIBUTES} Eigenschaften.`;
-  if (spec.attributes.some((value) => value > MAX_ATTRIBUTE))
-    return `Eine Eigenschaft hat höchstens den Wert ${MAX_ATTRIBUTE}.`;
-  if (spec.kind === "CumulativeCheck" && spec.tries > MAX_TRIES)
-    return `Eine Sammelprobe hat höchstens ${MAX_TRIES} Versuche.`;
+  if (spec.attributes.some((value) => outOfRange(value, MAX_VALUE))) {
+    return `Eine Eigenschaft hat höchstens den Wert ${MAX_VALUE}.`;
+  }
+  if (outOfRange(spec.modifier, MAX_MODIFIER)) return `Ein Modifikator liegt zwischen -${MAX_MODIFIER} und +${MAX_MODIFIER}.`;
+  if (spec.kind !== "SkillCheck" && spec.kind !== "CumulativeCheck") return null;
+  if (outOfRange(spec.sr, MAX_VALUE)) return `Ein Fertigkeitswert hat höchstens den Wert ${MAX_VALUE}.`;
+  if (outOfRange(spec.modifierFP, MAX_MODIFIER)) {
+    return `Ein FP-Modifikator liegt zwischen -${MAX_MODIFIER} und +${MAX_MODIFIER}.`;
+  }
+  if (spec.kind === "SkillCheck") return null;
+  if (outOfRange(spec.tries, MAX_TRIES)) return `Eine Sammelprobe hat höchstens ${MAX_TRIES} Versuche.`;
+  if (outOfRange(spec.time, MAX_TIME)) return `Ein Versuch einer Sammelprobe dauert höchstens ${MAX_TIME} Zeiteinheiten.`;
   return null;
 }
 

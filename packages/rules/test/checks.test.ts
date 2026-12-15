@@ -179,11 +179,37 @@ describe("parsing", () => {
     ["12,12,100@5", "12,12,101@5", "Eine Eigenschaft hat höchstens den Wert 100."],
     ["S100x1h 12,12,100@5", "S100x1h 12,12,101@5", "Eine Eigenschaft hat höchstens den Wert 100."],
     ["S100x1h 12,12,12@5", "S101x1h 12,12,12@5", "Eine Sammelprobe hat höchstens 100 Versuche."],
+    ["S7x1000min 12,12,12@5", "S7x1001min 12,12,12@5", "Ein Versuch einer Sammelprobe dauert höchstens 1000 Zeiteinheiten."],
+    ["12,12,12@100", "12,12,12@101", "Ein Fertigkeitswert hat höchstens den Wert 100."],
+    ["S7x1h 12,12,12@100", "S7x1h 12,12,12@101", "Ein Fertigkeitswert hat höchstens den Wert 100."],
+    ["12 -100", "12 -101", "Ein Modifikator liegt zwischen -100 und +100."],
+    ["12,12 +60 +40", "12,12 +60 +41", "Ein Modifikator liegt zwischen -100 und +100."],
+    ["12,12,12@5 +100", `12,12,12@5 +${"9".repeat(400)}`, "Ein Modifikator liegt zwischen -100 und +100."],
+    ["12 +1", `12 +${"9".repeat(400)} -${"9".repeat(400)}`, "Ein Modifikator liegt zwischen -100 und +100."],
+    ["12,12,12@5 -100FP", "12,12,12@5 -101FP", "Ein FP-Modifikator liegt zwischen -100 und +100."],
+    ["S7x1h 12,12,12@5 +100FP", "S7x1h 12,12,12@5 +101fp", "Ein FP-Modifikator liegt zwischen -100 und +100."],
   ])("%s is a check, %s is refused", (allowed, refused, reason) => {
     expect(parseCheck(allowed)).not.toBeNull();
     expect(refuseCheck(allowed)).toBeNull();
     expect(parseCheck(refused)).toBeNull();
     expect(refuseCheck(refused)).toBe(reason);
+  });
+
+  test.each(["15 + 2d6", "15 +2d6", "15 - d6", "15 * 2", "12,12 / 2", "12 + (3)"])(
+    "%s is a calculation, not a check",
+    (text) => {
+      expect(parseCheck(text)).toBeNull();
+      expect(refuseCheck(text)).toBeNull();
+    },
+  );
+
+  test.each([
+    ["15 - Klettern", 15, 0, "- Klettern"],
+    ["15 + 2 Klettern", 15, 2, "Klettern"],
+    ["12,12 - Zechen", 12, 0, "- Zechen"],
+  ])("%s is still a check", (text, attribute, modifier, comment) => {
+    expect(parseCheck(text)).toMatchObject({ modifier, comment });
+    expect(parseCheck(text)?.attributes[0]).toBe(attribute);
   });
 
   test("a message that is no check is not refused", () => {

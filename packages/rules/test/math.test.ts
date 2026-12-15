@@ -1,7 +1,7 @@
 import fc from "fast-check";
 import { describe, expect, test } from "vitest";
 import { diceRoll } from "../src/diceRoll.ts";
-import { CalcError, EmptyRangeError, ParseError, TooManyDiceError } from "../src/errors.ts";
+import { CalcError, ParseError } from "../src/errors.ts";
 import { calc, toInteger } from "../src/math.ts";
 import type { Rng } from "../src/rng.ts";
 
@@ -50,24 +50,18 @@ describe("calc", () => {
     ["", ParseError],
     ["(1+2", ParseError],
     ["abc", ParseError],
-    ["4/0", CalcError],
-    ["3d0", EmptyRangeError],
-    ["9".repeat(400), CalcError],
-    ["101d6", TooManyDiceError],
-    ["60d6+40d6+d6", TooManyDiceError],
-    ["100d6d6", TooManyDiceError],
-    ["1d1001", CalcError],
-    ["0d1001", CalcError],
+    ["4/0", "Durch 0 kann nicht geteilt werden."],
+    ["3d0", "Ein Würfel hat mindestens eine Seite."],
+    ["d(1-3)", "Ein Würfel hat mindestens eine Seite."],
+    ["1000001", "Eine Zahl ist höchstens 1000000."],
+    ["9".repeat(400), "Eine Zahl ist höchstens 1000000."],
+    ["101d6", "Ein Wurf hat höchstens 100 Würfel."],
+    ["60d6+40d6+d6", "Ein Wurf hat höchstens 100 Würfel."],
+    ["100d6d6", "Ein Wurf hat höchstens 100 Würfel."],
+    ["1d1001", "Ein Würfel hat höchstens 1000 Seiten."],
+    ["0d1001", "Ein Würfel hat höchstens 1000 Seiten."],
   ])("%s fails with %o", (text, error) => {
-    const rng: Rng = {
-      int: (min, max) =>
-        min > max
-          ? (() => {
-              throw new EmptyRangeError();
-            })()
-          : min,
-    };
-    expect(() => calc(text, rng)).toThrow(error);
+    expect(() => calc(text, fixed())).toThrow(error);
   });
 
   test("a message rolls up to 100 dice with up to 1000 sides", () => {
@@ -120,15 +114,29 @@ describe("toInteger", () => {
 });
 
 describe("diceRoll", () => {
-  test("ignores calculations longer than 100 characters", () => {
-    const nested = (depth: number) => `${"(".repeat(depth)}1${")".repeat(depth)}`;
-    expect(diceRoll(nested(49), fixed())?.text).toBe(" \n\nErgebnis: **1**");
-    expect(diceRoll(nested(50), fixed())).toBeNull();
-    expect(diceRoll(nested(5000), fixed())).toBeNull();
+  test("rolls and adds", () => {
+    expect(diceRoll("2d6+1 Schaden", fixed(3, 5))).toEqual({
+      text: " Schaden\n2d6: [3 + 5]\nErgebnis: **9**",
+      rolls: [dice(6, [3, 5])],
+    });
   });
 
-  test("fails with TooManyDiceError for more than 100 dice", () => {
-    expect(diceRoll("100d6 Schaden", fixed())?.rolls[0]?.rolls).toHaveLength(100);
-    expect(() => diceRoll("101d6 Schaden", fixed())).toThrow(TooManyDiceError);
+  test("ignores a message that is no calculation", () => {
+    expect(diceRoll("dann los", fixed())).toBeNull();
+    expect(diceRoll("Hallo", fixed())).toBeNull();
+  });
+
+  test("explains why a calculation cannot be done", () => {
+    expect(diceRoll("101d6 Schaden", fixed())).toEqual({ error: "Ein Wurf hat höchstens 100 Würfel." });
+    expect(diceRoll("1d1001", fixed())).toEqual({ error: "Ein Würfel hat höchstens 1000 Seiten." });
+    expect(diceRoll("4/0", fixed())).toEqual({ error: "Durch 0 kann nicht geteilt werden." });
+    expect(diceRoll("1000000*1000000*1000000", fixed())).toEqual({ error: "Das Ergebnis ist zu groß." });
+  });
+
+  test("refuses calculations longer than 100 characters", () => {
+    const nested = (depth: number) => `${"(".repeat(depth)}1${")".repeat(depth)}`;
+    expect(diceRoll(nested(49), fixed())).toEqual({ text: " \n\nErgebnis: **1**", rolls: [] });
+    expect(diceRoll(nested(50), fixed())).toEqual({ error: "Eine Rechnung hat höchstens 100 Zeichen." });
+    expect(diceRoll(nested(5000), fixed())).toEqual({ error: "Eine Rechnung hat höchstens 100 Zeichen." });
   });
 });

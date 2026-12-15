@@ -11,7 +11,7 @@ import {
   retry,
 } from "@dsabot/rules";
 import type { Handler, Request } from "../types.ts";
-import { changeNote, NOTE_RANGE, NoteOverflowError } from "./notes.ts";
+import { changeNote, NOTE_RANGE, NoteRangeError } from "./notes.ts";
 import { saveRolls } from "./statistics.ts";
 
 const FATE = /^(s?chips?|fate) (?<reroll>((r|reroll ?)|(k|keep ?))+)(?=\n?$)/iu;
@@ -49,7 +49,7 @@ async function followUp(request: Request, check: CheckState): Promise<CheckState
     try {
       if (!(await spendSchip(request))) return " Keine Schips übrig!";
     } catch (error) {
-      if (error instanceof NoteOverflowError) return ` ${NOTE_RANGE}`;
+      if (error instanceof NoteRangeError) return ` ${NOTE_RANGE}`;
       throw error;
     }
     return rerolls.reduce((state, i) => reroll(state, i, rng), check);

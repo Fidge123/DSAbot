@@ -258,12 +258,12 @@ exports[`edge cases > 2d6d4 1`] = `
 
 exports[`edge cases > 3d0 1`] = `
 "> 3d0
-  (no answer)"
+< @Alrik Ein Würfel hat mindestens eine Seite."
 `;
 
 exports[`edge cases > 4/0 1`] = `
 "> 4/0
-  (no answer)"
+< @Alrik Durch 0 kann nicht geteilt werden."
 `;
 
 exports[`edge cases > 10/4 1`] = `
