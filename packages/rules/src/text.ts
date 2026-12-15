@@ -4,14 +4,12 @@ const MINUTE = 60;
 const HOUR = 3600;
 const DAY = 86400;
 
-/** Below two days, counts only the hours past the last whole day: one day and three hours is "3 hours ago". */
 export function formatAge(now: Date, then: Date): string {
   const totalSeconds = (now.getTime() - then.getTime()) / 1000;
   const days = Math.floor(totalSeconds / DAY);
-  const seconds = Math.floor(totalSeconds - days * DAY);
   if (totalSeconds < 2 * MINUTE) return "a few moments ago";
-  if (totalSeconds < HOUR) return `${Math.floor(seconds / MINUTE)} minutes ago`;
-  if (totalSeconds < 2 * DAY) return `${Math.floor(seconds / HOUR)} hours ago`;
+  if (totalSeconds < HOUR) return `${Math.floor(totalSeconds / MINUTE)} minutes ago`;
+  if (totalSeconds < DAY) return `${Math.floor(totalSeconds / HOUR)} hours ago`;
   if (totalSeconds < 14 * DAY) return `${days} days ago`;
   if (totalSeconds < 70 * DAY) return `${Math.floor(days / 7)} weeks ago`;
   if (totalSeconds < 300 * DAY) return `${Math.floor(days / 30)} months ago`;
