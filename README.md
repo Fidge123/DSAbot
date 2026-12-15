@@ -593,6 +593,7 @@ The bot applies new migrations when it starts.
 ## Conversation snapshots
 
 `apps/dsabot/test/conversations.ts` lists conversations with the dice each message draws.
+Besides the README examples, each conversation adds something no other one has: code only it runs, a spelling only it uses or a reply only it shows, as its group name says.
 The tests play them and compare the bot's answers with `apps/dsabot/test/__snapshots__/conversations.test.ts.snap`; conversations with notes, Schips, statistics or SUMMON/BEGONE also run on PostgreSQL.
 When a change to an answer is intended, update the snapshots and review their diff:
 
