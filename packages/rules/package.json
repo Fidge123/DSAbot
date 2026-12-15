@@ -1,0 +1,11 @@
+{
+  "name": "@dsabot/rules",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "devDependencies": {
+    "fast-check": "^4.11.0"
+  }
+}

@@ -1,0 +1,106 @@
+name: E2E
+on:
+  workflow_dispatch:
+    inputs:
+      image:
+        description: Image to test, such as ghcr.io/fidge123/dsabot:1.42; empty builds the image of this commit
+        required: false
+        default: ""
+  pull_request:
+    paths:
+      - apps/**
+      - packages/**
+      - tools/e2e/**
+      - pnpm-lock.yaml
+      - .github/workflows/e2e.yml
+
+permissions: {}
+
+concurrency:
+  group: discord-e2e
+  cancel-in-progress: false
+
+jobs:
+  e2e:
+    name: Discord E2E
+    # Pull requests from forks get no secrets.
+    if: github.event_name == 'workflow_dispatch' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: discord-e2e
+    permissions:
+      contents: read
+      packages: read
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: dsabot
+          POSTGRES_PASSWORD: dsabot
+          POSTGRES_DB: dsabot
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -U dsabot" --health-interval 2s --health-timeout 5s --health-retries 30
+    env:
+      IMAGE: ${{ inputs.image || 'dsabot-e2e' }}
+    steps:
+      - id: setup
+        name: Check the setup
+        env:
+          BOT_TOKEN: ${{ secrets.E2E_BOT_TOKEN }}
+          DRIVER_TOKEN: ${{ secrets.E2E_DRIVER_TOKEN }}
+          CHANNEL_ID: ${{ vars.E2E_CHANNEL_ID }}
+        run: |
+          if [ -n "$BOT_TOKEN" ] && [ -n "$DRIVER_TOKEN" ] && [ -n "$CHANNEL_ID" ]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          elif [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then
+            echo "::error::The environment discord-e2e needs E2E_BOT_TOKEN, E2E_DRIVER_TOKEN and E2E_CHANNEL_ID"
+            exit 1
+          else
+            echo "::notice::Skipped: the environment discord-e2e is not set up yet"
+          fi
+      - if: steps.setup.outputs.ready == 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - if: steps.setup.outputs.ready == 'true'
+        uses: jdx/mise-action@ea69a564b0fc6275e517b0f8e00bb1c5cb3cbedd # v5.6.1
+      - name: Build the image
+        if: steps.setup.outputs.ready == 'true' && inputs.image == ''
+        run: docker build --tag "$IMAGE" .
+      - name: Pull the image
+        if: steps.setup.outputs.ready == 'true' && inputs.image != ''
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          echo "$GH_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+          docker pull "$IMAGE"
+      - name: Start the bot as in production
+        if: steps.setup.outputs.ready == 'true'
+        env:
+          DISCORD_TOKEN: ${{ secrets.E2E_BOT_TOKEN }}
+        run: |
+          docker run --detach --name bot --network host \
+            --read-only --cap-drop ALL --tmpfs /tmp --user 10001 --memory 256m --pids-limit 64 \
+            --security-opt no-new-privileges \
+            --env DISCORD_TOKEN --env DATABASE_URL=postgresql://dsabot:dsabot@localhost:5432/dsabot \
+            "$IMAGE"
+          for _ in $(seq 60); do
+            status=$(docker inspect --format '{{.State.Health.Status}}' bot)
+            [ "$status" = healthy ] && exit 0
+            [ "$(docker inspect --format '{{.State.Running}}' bot)" = true ] || break
+            sleep 2
+          done
+          echo "::error::The bot did not connect to Discord"
+          docker logs bot
+          exit 1
+      - name: Drive the bot
+        if: steps.setup.outputs.ready == 'true'
+        env:
+          E2E_DRIVER_TOKEN: ${{ secrets.E2E_DRIVER_TOKEN }}
+          E2E_CHANNEL_ID: ${{ vars.E2E_CHANNEL_ID }}
+        run: node tools/e2e/src/main.ts
+      - name: Bot log
+        if: always() && steps.setup.outputs.ready == 'true'
+        run: |
+          docker logs bot || true
+          docker rm --force bot || true

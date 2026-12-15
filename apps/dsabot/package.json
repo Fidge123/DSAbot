@@ -1,0 +1,17 @@
+{
+  "name": "@dsabot/app",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./dispatch": "./src/bot/dispatch.ts",
+    "./rng": "./src/bot/rng.ts"
+  },
+  "dependencies": {
+    "@dsabot/db": "workspace:*",
+    "@dsabot/rules": "workspace:*",
+    "discord.js": "^14.28.1"
+  },
+  "devDependencies": {
+    "tsdown": "^0.23.10"
+  }
+}

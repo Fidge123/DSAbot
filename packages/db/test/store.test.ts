@@ -1,0 +1,154 @@
+import { sql } from "drizzle-orm";
+import { afterAll, beforeAll, beforeEach, describe, expect, test } from "vitest";
+import { STATISTICS_LIMIT } from "../src/model.ts";
+import { regelwiki } from "../src/schema.ts";
+import { PgStore, PgWikiSearch } from "../src/store.ts";
+import { startDatabase, type TestDatabase } from "../src/testing.ts";
+
+let database: TestDatabase;
+let store: PgStore;
+beforeAll(async () => {
+  database = await startDatabase();
+  store = new PgStore(database.db);
+});
+afterAll(async () => {
+  await database?.stop();
+});
+beforeEach(async () => {
+  await database.reset();
+});
+
+const at = new Date("2026-01-01T12:00:00.123Z");
+
+describe("channels", () => {
+  test("are permitted between add and remove", async () => {
+    expect(await store.isPermitted("4711")).toBe(false);
+    await store.addChannel({ id: "4711", server: "1", addedAt: at, addedBy: "Alrik" });
+    expect(await store.isPermitted("4711")).toBe(true);
+    expect(await store.isPermitted("4712")).toBe(false);
+    await store.removeChannel("4711");
+    expect(await store.isPermitted("4711")).toBe(false);
+  });
+});
+
+describe("notes", () => {
+  const lep = { key: "LeP", server: "1", value: 30n, changedAt: at, changedBy: "Alrik" };
+
+  test("round-trip the full int64 range", async () => {
+    await store.putNote({ ...lep, value: 2n ** 63n - 1n });
+    await store.putNote({ ...lep, key: "min", value: -(2n ** 63n) });
+    expect((await store.getNote("LeP", "1"))?.value).toBe(2n ** 63n - 1n);
+    expect((await store.getNote("min", "1"))?.value).toBe(-(2n ** 63n));
+  });
+
+  test("keep times in UTC whatever the time zone", async () => {
+    await store.putNote(lep);
+    const raw = await database.db.execute(sql`SELECT changed_at::text AS t FROM note`);
+    expect(raw.rows[0]).toEqual({ t: "2026-01-01 12:00:00.123" });
+    expect((await store.getNote("LeP", "1"))?.changedAt).toEqual(at);
+  });
+
+  test("are replaced by key and server", async () => {
+    await store.putNote(lep);
+    await store.putNote({ ...lep, server: "2", value: 1n });
+    await store.putNote({ ...lep, value: 25n, changedBy: "Ælfrida" });
+    expect(await store.getNote("LeP", "1")).toEqual({ ...lep, value: 25n, changedBy: "Ælfrida" });
+    expect((await store.getNote("LeP", "2"))?.value).toBe(1n);
+    await store.deleteNote("LeP", "1");
+    expect(await store.getNote("LeP", "1")).toBeNull();
+    expect(await store.getNote("LeP", "2")).not.toBeNull();
+  });
+
+  test("are listed per server by time, then key by code point", async () => {
+    const later = new Date(at.getTime() + 1000);
+    for (const [key, changedAt] of [
+      ["b", at],
+      ["B", at],
+      ["a", later],
+      ["Ä", at],
+    ] as const) {
+      await store.putNote({ ...lep, key, changedAt });
+    }
+    await store.putNote({ ...lep, server: "2" });
+    expect((await store.listNotes("1")).map((n) => n.key)).toEqual(["B", "b", "Ä", "a"]);
+  });
+});
+
+describe("statistics", () => {
+  const roll = { user: "Alrik", rollType: "Skill", rolls: [1, 20, 7], sides: 20, server: "1", createdAt: at };
+
+  test("are stored per server", async () => {
+    await store.saveStatistic(roll);
+    await store.saveStatistic({ ...roll, server: "2", sides: 6, rolls: [6] });
+    expect(await store.statistics("1")).toEqual([
+      { sides: 20, roll: 1, count: 1 },
+      { sides: 20, roll: 7, count: 1 },
+      { sides: 20, roll: 20, count: 1 },
+    ]);
+  });
+
+  test("are counted per die and face", async () => {
+    await store.saveStatistic(roll);
+    await store.saveStatistic({ ...roll, rolls: [7, 7] });
+    await store.saveStatistic({ ...roll, sides: 6, rolls: [] });
+    expect(await store.statistics("1")).toEqual([
+      { sides: 20, roll: 1, count: 1 },
+      { sides: 20, roll: 7, count: 3 },
+      { sides: 20, roll: 20, count: 1 },
+    ]);
+  });
+
+  test("drop the oldest rows above the limit, with headroom", async () => {
+    await database.db.execute(sql`
+      INSERT INTO statistic ("user", roll_type, rolls, sides, server, created_at)
+      SELECT 'Alrik', 'Skill', '{1}', 20, '1', now() FROM generate_series(1, ${STATISTICS_LIMIT + 10})`);
+    await store.saveStatistic(roll);
+    const rows = await database.db.execute(sql`SELECT count(*)::int AS n, min(id) AS low FROM statistic`);
+    // 10 rows above the limit, so ids up to 1 + 10 + 100 go.
+    expect(rows.rows[0]).toEqual({ n: STATISTICS_LIMIT + 10 - 111 + 1, low: 112 });
+    await store.saveStatistic(roll);
+    const again = await database.db.execute(sql`SELECT count(*)::int AS n FROM statistic`);
+    expect(again.rows[0]).toEqual({ n: STATISTICS_LIMIT + 10 - 111 + 2 });
+  });
+});
+
+describe("wiki search", () => {
+  const page = (title: string, body: string, parents: string[]) =>
+    database.db
+      .insert(regelwiki)
+      .values({ url: `https://example.org/${title}`, title, body, html: "", children: [], parents });
+
+  beforeEach(async () => {
+    await page("Ausweichen", "Ausweichen ist eine Verteidigung.\n\nWer ausweicht, bewegt sich.", ["Kampf"]);
+    await page("Attacke", "Die Attacke greift an.\n\nGegen eine Attacke hilft Ausweichen.", ["Kampf"]);
+    await page("Kampf", "Kampfregeln.", []);
+  });
+
+  test("ranks titles by word similarity", async () => {
+    const hits = await new PgWikiSearch(database.db).find("Ausweichen", false);
+    expect(hits[0]).toMatchObject({ title: "Ausweichen", score: 100 });
+    expect(hits).toHaveLength(3);
+  });
+
+  test("ranks bodies by occurrences and scores the share of sections", async () => {
+    const hits = await new PgWikiSearch(database.db).find("ausweich", true);
+    expect(hits.map((h) => [h.title, h.score])).toEqual([
+      ["Ausweichen", 100],
+      ["Attacke", 50],
+    ]);
+  });
+
+  test("finds nothing in bodies for an empty term", async () => {
+    expect(await new PgWikiSearch(database.db).find("", true)).toEqual([]);
+  });
+
+  test("cancels slow regular expressions", async () => {
+    await page("Langsam", `${"a".repeat(2000)}b${"a".repeat(2000)}ac`, []);
+    const search = new PgWikiSearch(database.db, 200);
+    const started = Date.now();
+    await expect(search.find(String.raw`(a*)(a*)b\1\2c`, true)).rejects.toThrow();
+    expect(Date.now() - started).toBeLessThan(5000);
+    const { rows } = await database.db.execute<{ statement_timeout: string }>(sql`SHOW statement_timeout`);
+    expect(rows[0]?.statement_timeout).toBe("0");
+  });
+});

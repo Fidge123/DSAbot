@@ -8,15 +8,31 @@ A bot that makes it easy to roll skill checks for 5th edition Das Schwarze Auge 
 
 The bot allows normal dice rolls with comments and modifiers
 
-| Input       | Example Output                   | Comment                                                                                                       |
-| ----------- | -------------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| `1d6`       | @User <br>5 = 5                  | Rolls one six-sided die                                                                                       |
-| `3d20`      | @User <br>3 + 12 + 9 = 24        | First number is the amount of dice, second the number of sides                                                |
-| `!2d13`     | @User <br>1 + 13 = 14            | Prefixing with `!` is optional                                                                                |
-| `3w20`      | @User <br>1 + 1 + 19 = 21        | You can use `d` as in dice or `w` as in Würfel (German for dice)                                              |
-| `3D20 +1`   | @User <br>2 + 4 + 6 (+1) = 13    | You can add or subtract from the total.<br> **IMPORTANT:** this works different for skill checks (see below). |
-| `!d20-1-2`  | @User <br>4 (-3) = 1             | Multiple modifiers are summed up.                                                                             |
-| `3d6+3 Axt` | @User Axt<br>5 + 3 + 4 (+3) = 15 | You can add a comment at the end                                                                              |
+| Input       | Example Output                                    | Comment                                                                                                       |
+| ----------- | ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| `1d6`       | @User<br>1d6: [4]<br>Ergebnis: **4**              | Rolls one six-sided die                                                                                       |
+| `3d20`      | @User<br>3d20: [5 + 19 + 3]<br>Ergebnis: **27**   | First number is the amount of dice, second the number of sides                                                |
+| `3w20`      | @User<br>3d20: [8 + 19 + 18]<br>Ergebnis: **45**  | You can use `d` as in dice or `w` as in Würfel (German for dice)                                              |
+| `3D20 +1`   | @User<br>3d20: [8 + 10 + 4]<br>Ergebnis: **23**   | You can add or subtract from the total.<br> **IMPORTANT:** this works different for skill checks (see below). |
+| `d20-1-2`   | @User<br>1d20: [20]<br>Ergebnis: **17**           | Multiple modifiers are summed up.                                                                             |
+| `3d6+3 Axt` | @User Axt<br>3d6: [5 + 1 + 4]<br>Ergebnis: **13** | You can add a comment at the end                                                                              |
+
+Values have these limits, and the bot replies with the reason when one is exceeded:
+
+| Value                              | Limit               |
+| ---------------------------------- | ------------------- |
+| Dice per roll                      | 100                 |
+| Sides per die                      | 1 to 1000           |
+| Number in a calculation            | 1000000             |
+| Calculation before the comment     | 100 characters      |
+| Attributes per check               | 10                  |
+| Attribute, skill rating            | 100                 |
+| Modifier, FP modifier              | -100 to +100        |
+| Tries of a cumulative check        | 100                 |
+| Time per try of a cumulative check | 1000                |
+| Note                               | -1000000 to 1000000 |
+
+A number followed by an operator and another number or die, such as `15 + 2d6`, is a calculation; `15 - Klettern` is an attribute check with a comment. Replies longer than Discord's 2000 characters come in several messages.
 
 ## Skill Checks
 
@@ -46,7 +62,7 @@ Bestanden mit QS 1
 
 It also allows giving multiple modifiers which are summed up and automatically detects critical successes and botches. You can also pass a comment.
 
-> ! 14 14 15 @ 10-1-2 Kraftakt
+> 14 14 15 @ 10-1-2 Kraftakt
 
 ```
 @User Kraftakt
@@ -69,7 +85,7 @@ Patzer!
 If you have a special abilities like a skill specialization, you may want to modify the resulting skill points (`FP`).
 This modifier needs to be added AFTER any general modifier.
 
-> ! 14 14 15 @ 10 -3 +2FP Fertigkeitsspezialisierung
+> 14 14 15 @ 10 -3 +2FP Fertigkeitsspezialisierung
 
 ```
 @User Fertigkeitsspezialisierung
@@ -83,7 +99,7 @@ Bestanden mit QS 2
 
 Impossible checks are detected automatically.
 
-> !4 5 15 @ 12 -4
+> 4 5 15 @ 12 -4
 
 ```
 @User
@@ -95,7 +111,7 @@ Probe nicht möglich
 
 Same applies to routine checks, but they can be forced by replying with **Force**
 
-> ! 14 14 15 @ 17 -2
+> 14 14 15 @ 17 -2
 
 ```
 @User
@@ -106,45 +122,46 @@ Routineprobe: 9 FP = QS 3
 
 ```
 @User
-EEW:     12  12  13
-Würfel:   5  18  16
-FW 17        -6  -3 = 8 FP
+EEW:      12  12  13
+Würfel:    5  18  16
+FW 17         -6  -3 = 8 FP
 Bestanden mit QS 3
 ```
 
 You may prefix any skill check with _force_ or _f_ directly to force the roll.
 
-> !force 14 14 15 @ 17 -2
+> force 14 14 15 @ 17 -2
 
 ```
 @User
-EEW:     12  12  13
-Würfel:   5  18  16
-FW 17        -6  -3 = 8 FP
+EEW:      12  12  13
+Würfel:    5  18  16
+FW 17         -6  -3 = 8 FP
 Bestanden mit QS 3
 ```
 
 ### Retry and Repeat
 
-Checks can be retried by replying **Retry** or repeated with **Repeat**. Retries are automatically modified with -1 on top of the previous modifier. Repeats will keep the initial modifier.
+Checks can be retried by replying **Retry** or repeated with **Repeat**. Retries are automatically modified with -1 on top of the previous modifier. Repeats keep the modifier of the previous check.
+The reply has to start with the word, like **Force** above; a message that only contains it somewhere else is ignored.
 
-> ! 14 14 15 @ 10-1-2 Kraftakt
+> 14 14 15 @ 10-1-2 Kraftakt
 
 ```
 @User Kraftakt
-EEW:     11  11  12
-Würfel:  20   1  18
-FW 10    -9      -6 = -5 FP
+EEW:      11  11  12
+Würfel:   20   1  18
+FW 10     -9      -6 = -5 FP
 Nicht bestanden
 ```
 
 > Retry
 
 ```
-@User Zweiter Versuch - Kraftakt
-EEW:     10  10  11
-Würfel:   6   9  16
-FW 10            -5 = 5 FP
+@User Kraftakt
+EEW:      10  10  11
+Würfel:    6   9  16
+FW 10             -5 = 5 FP
 Bestanden mit QS 2
 ```
 
@@ -153,24 +170,25 @@ or
 > Repeat
 
 ```
-@User Zweite Probe - Kraftakt
-EEW:     11  11  12
-Würfel:   6   9  16
-FW 10            -4 = 6 FP
+@User Kraftakt
+EEW:      11  11  12
+Würfel:    6   9  16
+FW 10             -4 = 6 FP
 Bestanden mit QS 2
 ```
 
 ### Fate Points / Schips
 
-You can also reply with **Schips** followed by a three **Keep**/**k** or **Reroll**/**r**. This will decrease your number note called `Schips` by 1 and re-roll only the dice you marked with re-roll. This is not possible on critical successes or botches.
+You can also reply with **Schips** followed by three **Keep**/**k** or **Reroll**/**r**. This uses one of your Schips and re-rolls only the dice you marked with re-roll. This is not possible on critical successes or botches.
+Your Schips are kept in the note `schips_<your name>`, which starts at 3; when it reaches 0, the bot answers `Keine Schips übrig!`.
 
-> ! 14 14 15 @ 10-1-2 Kraftakt
+> 14 14 15 @ 10-1-2 Kraftakt
 
 ```
 @User Kraftakt
-EEW:     11  11  12
-Würfel:  20   1  18
-FW 10    -9      -6 = -5 FP
+EEW:      11  11  12
+Würfel:   20   1  18
+FW 10     -9      -6 = -5 FP
 Nicht bestanden
 ```
 
@@ -181,10 +199,10 @@ or
 > Schips Reroll Keep Reroll
 
 ```
-@User 2 Schips verbleibend - Kraftakt
-EEW:    11  11  12
-Würfel:  3   1  15
-FW 10           -3 = 7 FP
+@User Kraftakt
+EEW:      11  11  12
+Würfel:    3   1  15
+FW 10             -3 = 7 FP
 Bestanden mit QS 3
 ```
 
@@ -193,13 +211,13 @@ Bestanden mit QS 3
 If your character has aptitude in a certain skill, you may re-roll one die and keep the better result.
 The bot supports this similarly to fate points.
 
-> ! 14 14 15 @ 10-1-2 Kraftakt
+> 14 14 15 @ 10-1-2 Kraftakt
 
 ```
 @User Kraftakt
-EEW:     11  11  12
-Würfel:  20   1  18
-FW 10    -9      -6 = -5 FP
+EEW:      11  11  12
+Würfel:   20   1  18
+FW 10     -9      -6 = -5 FP
 Nicht bestanden
 ```
 
@@ -211,22 +229,22 @@ or
 
 ```
 @User Kraftakt
-EEW:    11  11  12
-Würfel:  3   1  18
-FW 10           -6 = 4 FP
+EEW:      11  11  12
+Würfel:    3   1  18
+FW 10             -6 = 4 FP
 Bestanden mit QS 2
 ```
 
 If your character is incompetent in a certain skill, your best die needs to be re-rolled.
 This is interpreted as the lowest rolled number, using the lowest attribute value as a tiebreaker.
 
-> ! 14 14 15 @ 10-1-2 Kraftakt
+> 14 14 15 @ 10-1-2 Kraftakt
 
 ```
 @User Kraftakt
-EEW:     13  11  12
-Würfel:   1   1  18
-FW 10            -6 = 4 FP
+EEW:      11  11  12
+Würfel:    1   1  18
+FW 10             -6 = 4 FP
 Kritischer Erfolg! (QS 2)
 ```
 
@@ -238,9 +256,9 @@ or
 
 ```
 @User Kraftakt
-EEW:    13  11  12
-Würfel:  1  20  18
-FW 10       -9  -6 = -5 FP
+EEW:      11  11  12
+Würfel:   20   1  18
+FW 10     -9      -6 = -5 FP
 Nicht bestanden
 ```
 
@@ -248,7 +266,7 @@ Nicht bestanden
 
 At the moment the bot only supports cumulative checks for one person that uses the same skill with the same base modifier throughout.
 
-> !S5x5KR 12,12,12@2 Wildnisleben
+> S5x5KR 12,12,12@2 Wildnisleben
 
 ```
 @User
@@ -267,33 +285,32 @@ Usage of fate points is not (yet) supported for cumulative checks.
 ## Generic Checks
 
 These follow almost the same guidelines as skill checks but allow any number of attributes and don't support adding skill rating.
-It shows the minimum needed skill rating to succeed after the arrow.
 
 > 12,12 - 1
 
 ```
 @User
-EEW:    11  11
-Würfel: 15   8
+EEW:     11  11
+Würfel:  15   8
 Nicht bestanden
 ```
 
 ```
 @User
-EEW:    11  11
-Würfel:  4  10
+EEW:     11  11
+Würfel:   4  10
 Bestanden
 ```
 
 It also allows giving multiple modifiers which are summed up and automatically detects critical successes and botches if you roll for 1 or 3 attributes.
 You can also pass a comment.
 
-> ! 14 14 15 -1-2 Kraftakt
+> 14 14 15 -1-2 Kraftakt
 
 ```
 @User Kraftakt
-EEW:    11  11  12
-Würfel:  1   1  18
+EEW:     11  11  12
+Würfel:   1   1  18
 Kritischer Erfolg!
 ```
 
@@ -301,38 +318,40 @@ or
 
 ```
 @User Kraftakt
-EEW:    11  11  12
-Würfel: 20  20   1
+EEW:     11  11  12
+Würfel:  20  20   1
 Patzer!
 ```
+
+With a single attribute, a 1 or a 20 is confirmed with a second roll, which is shown after the arrow.
 
 > 17-4 Wuchtschlag II
 
 ```
 @User Wuchtschlag II
-EEW:    13
-Würfel:  1 --> 3
+EEW:     13
+Würfel:   1 --> 3
 Kritischer Erfolg!
 ```
 
 ```
 @User Wuchtschlag II
-EEW:    13
-Würfel:  1 --> 18
+EEW:     13
+Würfel:   1 --> 18
 Unbestätigter kritischer Erfolg
 ```
 
 ```
 @User Wuchtschlag II
-EEW:    13
-Würfel: 20 --> 18
+EEW:     13
+Würfel:  20 --> 18
 Patzer!
 ```
 
 ```
 @User Wuchtschlag II
-EEW:    13
-Würfel: 20 --> 5
+EEW:     13
+Würfel:  20 --> 5
 Unbestätigter Patzer
 ```
 
@@ -341,19 +360,19 @@ Impossible checks are detected automatically.
 > 8 -3 -2 -4 Angst Schmerz WuchtschlagII
 
 ```
-@User
-EEW:     -1
+@User Angst Schmerz WuchtschlagII
+EEW:  -1
 Probe nicht möglich
 ```
 
-You can also reply with **Schips** followed by a number of **Keep**/**k** or **Reroll**/**r**. This will decrease your number note called `Schips` by 1 and re-roll only the dice you marked with re-roll. This is not possible on critical successes or botches.
+You can also reply with **Schips** followed by a number of **Keep**/**k** or **Reroll**/**r**. This uses one of your Schips and re-rolls only the dice you marked with re-roll. This is not possible on critical successes or botches.
 
 > 11-4 Parieren gegen Finte 2
 
 ```
 @User Parieren gegen Finte 2
-EEW:     7
-Würfel: 17
+EEW:      7
+Würfel:  17
 Nicht bestanden
 ```
 
@@ -364,9 +383,9 @@ or
 > Schips Reroll
 
 ```
-@User 0 Schips verbleibend - Parieren gegen Finte 2
-EEW:     7
-Würfel:  5
+@User Parieren gegen Finte 2
+EEW:      7
+Würfel:   5
 Bestanden
 ```
 
@@ -384,17 +403,22 @@ No specific rolls are implemented yet. You can use the generic roll as a workaro
 
 ## Regelwiki Integration
 
-You can get links (and content) from https://ulisses-regelwiki.de by typing
+You can get links (and content) from the local copy of https://ulisses-regelwiki.de by typing
 
 > wiki [TITLE]
 
-This will find the articles with similar titles (using `fuzzysearch`) and if it is a perfect match, load the content from the linked article to display it directly inline.
+The bot lists the articles whose titles are most similar to the search, using the trigram similarity of PostgreSQL, with how well each matches.
+When no title matches at least 60%, it also searches the texts of the articles.
+When the best match is above 80%, the bot also shows that article, in several messages if it is longer than Discord allows.
 
 > wiki Wuchtschlag
 
 ```
 @User
-Wuchtschlag I-III (100%): http://ulisses-regelwiki.de/index.php/KSF_Wuchtschlag.html
+Wuchtschlag I-III (100%): <https://ulisses-regelwiki.de/…>
+```
+
+```
 **Wuchtschlag I-III**
 (Basismanöver)
 **Regel:**Die Attacke wird um 2 pro Stufe der Sonderfertigkeit erschwert. Bei Erfolg werden die Trefferpunkte um 2 pro Stufe der Sonderfertigkeit erhöht.
@@ -407,34 +431,12 @@ Regelwerk, Seite 250
 Der Rote Schlächter, Seite 60
 ```
 
-> wiki Ignifaxius
-
-```
-Ignifaxius (100%): http://ulisses-regelwiki.de/index.php/ZS_Ignifaxius.html
-Ignifaxius
-**Probe:** MU/KL/CH
-**Wirkung:** Aus den Fingern des Zaubernden schießt einen Flammenstrahl, der in gerader Linie sein Ziel trifft. Der Magier muss keine zusätzliche Aktion aufwenden,um nach dem Wirken des Zaubers zu treffen. Das Treffen ist in der Zauberdauer inbegriffen.
-Das getroffene Ziel erleidet 2W6+(QS x 2) TrefferpunkteSchaden.
-Der Flammenstrahl zählt als Fernkampfangriff mit einer Schusswaffe und kann entsprechend geblockt werden, und auch ein Ausweichen ist möglich. An Schilden erzeugt er Strukturschaden, wenn er auf sie trifft. Der Strahl trifft automatisch, wenn man sich nicht verteidigt.
-Trifft der Flammenstrahl sein Ziel, werden die TP durch den RS des Ziels vermindert. Entflammbare Ziele werden bei 1-3 auf 1W6 angezündet und erleidet somit den Status Brennend auf kleiner Fläche.
-**Zauberdauer:** 2 Aktionen
-**AsP-Kosten:** 8 AsP (Kosten sind nicht modifizierbar)
-**Reichweite:** 16 Schritt
-
-[...]
-
-**Publikationen:**
-Regelwerk (3. überarbeiten. Aufl.), Seite 293
-Aventurische Magie, Seite 157
-Aventurische Magie 3 Bonusmaterial und Errata, Seite 10
-```
-
 > wiki igni
 
 ```
 @User
-Ignifaxius (80%): http://ulisses-regelwiki.de/index.php/ZS_Ignifaxius.html
-Ignisphaero (80%): http://ulisses-regelwiki.de/index.php/ZS_Ignisphaero.html
+Ignifaxius (80%): <https://ulisses-regelwiki.de/…>
+Ignisphaero (80%): <https://ulisses-regelwiki.de/…>
 ```
 
 ## Numeric Notes
@@ -499,10 +501,12 @@ Once you have a token, copy `mise.local.toml.example` to `mise.local.toml` (it i
 ```toml
 [env]
 DISCORD_TOKEN = "<YOUR TOKEN HERE>"
+DATABASE_URL = "postgres://localhost/dsabot"
 ```
 
-mise exports it whenever it is active in the project (see below).
-`uv` does not read `.env` files, so a `.env` from older setups is no longer picked up.
+The bot needs PostgreSQL; it creates its tables and the `pg_trgm` extension on start.
+
+mise exports it whenever it is active in the project (see below); a `.env` file is not read.
 
 ## How to add the bot to your discord server
 
@@ -527,8 +531,8 @@ The bot only works in server channels; direct messages are ignored.
 
 ## How to set up the development environment
 
-The project uses [mise](https://mise.jdx.dev/) to provide the right tool versions (Python, `uv`) and environment variables,
-and [`uv`](https://docs.astral.sh/uv/) to manage the Python dependencies (`pyproject.toml` / `uv.lock`).
+The bot is written in TypeScript and runs on Node.js.
+The project uses [mise](https://mise.jdx.dev/) to provide Node.js and pnpm in the pinned versions and the environment variables.
 If you don't have mise yet, follow the [installation instructions](https://mise.jdx.dev/getting-started.html)
 and [activate it in your shell](https://mise.jdx.dev/getting-started.html#activate-mise).
 
@@ -537,15 +541,16 @@ $ mise trust
 $ mise install
 ```
 
-`mise install` installs Python and `uv` in the versions pinned in `mise.toml` and then runs `uv sync --group dev`.
-While mise is active in the project, the `.venv` created by `uv` is activated as well.
-Optionally enable the `pre-commit` hooks:
+`mise install` installs the tools pinned in `mise.toml` and then runs `pnpm install`.
+Dependencies are added or updated with pnpm, e.g. `pnpm --filter @dsabot/app add <package>` or `pnpm update`.
 
-```sh-session
-$ uv run pre-commit install
-```
+The workspace has these packages:
 
-Dependencies are added or updated with `uv`, e.g. `uv add <package>` or `uv lock --upgrade`.
+- `packages/rules`: dice, checks, hit zones and the texts of their results, without Discord or a database
+- `packages/db`: the PostgreSQL schema, its migrations in `packages/db/drizzle`, the `Store` interface with its PostgreSQL and in-memory implementations, and `@dsabot/db/testing` to start a test database
+- `apps/dsabot`: the Discord bot
+- `tools/regelwiki`: the scraper for the local copy of the regelwiki
+- `tools/e2e`: the driver of the end-to-end test in Discord (`.github/workflows/e2e.yml`)
 
 ## Run the bot and other tasks
 
@@ -553,39 +558,55 @@ Common commands are defined as mise tasks (`mise tasks` lists them all):
 
 ```sh-session
 $ mise run start      # run the bot
-$ mise run test       # unit tests and coverage report
-$ mise run lint       # ruff lint and format check (as in CI)
-$ mise run fix        # apply ruff fixes and formatting
-$ mise run typecheck  # type check with ty
+$ mise run test       # Vitest with coverage; the database tests need Docker
+$ mise run lint       # Biome lint and format check (as in CI)
+$ mise run fix        # apply Biome fixes and formatting
+$ mise run typecheck  # tsc
 ```
 
-The tests always run against a temporary in-memory SQLite database, even if `DATABASE_URL` is set.
-To run them without mise, keep the top-level directory so the test setup in `test/__init__.py` runs first:
-`uv run python -m unittest discover --start-directory test --top-level-directory .`
+## Change the database schema
+
+Edit `packages/db/src/schema.ts`, then write the migration and commit it with the change:
+
+```sh-session
+$ mise run db:generate  # adds a migration to packages/db/drizzle
+$ mise run db:check     # fails if the schema has changes without a migration, as in CI
+```
+
+The bot applies new migrations when it starts.
+
+## Conversation snapshots
+
+`apps/dsabot/test/conversations.ts` lists conversations with the dice each message draws.
+Besides the README examples, each conversation adds something no other one has: code only it runs or a reply only it shows, as its group name says.
+The tests play them and compare the bot's answers with `apps/dsabot/test/__snapshots__/conversations.test.ts.snap`; conversations with notes, Schips, statistics or SUMMON/BEGONE also run on PostgreSQL.
+When a change to an answer is intended, update the snapshots and review their diff:
+
+```sh-session
+$ pnpm exec vitest run -u apps/dsabot/test/conversations.test.ts
+```
+
+A message must draw exactly the dice listed for it; when a change draws more or fewer, adjust the dice in `conversations.ts`.
 
 ## Docker image
 
-Every push to `master` builds the image `ghcr.io/fidge123/dsabot:1.<run number>` (`.github/workflows/image.yml`) and attests its provenance.
-The container reads `DISCORD_TOKEN` and `DATABASE_URL` from its environment.
-Without `DATABASE_URL` it uses SQLite at `/data/persistence.db`.
-The container reports healthy while the bot is connected to Discord (`bot/health.py`).
+Every push to `main` builds the image `ghcr.io/fidge123/dsabot:1.<run number>` (`.github/workflows/image.yml`) and attests its provenance.
+The container reads `DISCORD_TOKEN` and `DATABASE_URL` from its environment and migrates the database on start.
+It runs read-only as uid 10001 and reports healthy while the bot is connected to Discord (`apps/dsabot/src/health.ts`).
 
 ```sh-session
 $ docker build -t dsabot .
-$ docker run --rm -e DISCORD_TOKEN=... -e DATABASE_URL=... dsabot
+$ docker run --rm --read-only --tmpfs /tmp -e DISCORD_TOKEN=... -e DATABASE_URL=... dsabot
 ```
 
 ## Create local copy of regelwiki
 
-Add the postgres URL to `mise.local.toml`.
-
-```toml
-[env]
-DATABASE_URL = "postgres://localhost/DSABot"
-```
-
-To start the generation, run
+With `DATABASE_URL` in `mise.local.toml`, run
 
 ```sh-session
-$ mise run wiki
+$ mise run wiki             # pages the database already has are parsed from their stored copy
+$ mise run wiki --refetch   # fetches every page again
 ```
+
+The wiki has moved to `https://dsa.ulisses-regelwiki.de/` and changed its layout, so a crawl from the old address finds no pages (#92).
+`REGELWIKI_BASE` sets the address; the stored URLs keep the old one until then.

@@ -1,14 +1,14 @@
-# Builds the image that Fidge123/nix deploys (its PLAN.md, Phase 9).
 # Renaming this file restarts the run number and with it the image tags.
 name: Image
 on:
   push:
-    branches: [master]
+    branches: [main]
 
 permissions: {}
 
 jobs:
   image:
+    name: Build and publish
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -43,6 +43,7 @@ jobs:
 
   # A job of its own, without checkout or third-party code, so no build dependency can read the token.
   notify:
+    name: Notify deployment
     needs: image
     runs-on: ubuntu-latest
     environment: nix-dispatch

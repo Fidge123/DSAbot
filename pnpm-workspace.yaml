@@ -1,0 +1,17 @@
+packages:
+  - packages/*
+  - apps/*
+  - tools/*
+
+minimumReleaseAge: 4320
+
+# esbuild and the Testcontainers SSH modules work without their install scripts.
+allowBuilds:
+  cpu-features: false
+  esbuild: false
+  protobufjs: false
+  ssh2: false
+
+permissions:
+  tsdown:
+    skills: false
