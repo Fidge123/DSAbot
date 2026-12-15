@@ -5374,6 +5374,42 @@ exports[`several follow-ups in a row > force 9, 2, 7 @17 - 4 - 2 -5 -2FP | Schip
   \`\`\`"
 `;
 
+exports[`statistics > 2d4 | 3d100 | 0d8 | d6 | stats 1`] = `
+"> 2d4
+  dice d4=1 d4=4
+< @Alrik 
+  2d4: [1 + 4]
+  Ergebnis: **5**
+> 3d100
+  dice d100=10 d100=90 d100=51
+< @Alrik 
+  3d100: [10 + 90 + 51]
+  Ergebnis: **151**
+> 0d8
+< @Alrik 
+  0d8: []
+  Ergebnis: **0**
+> d6
+  dice d6=6
+< @Alrik 
+  1d6: [6]
+  Ergebnis: **6**
+> stats
+< @Alrik
+  \`\`\`W6:
+   1 -> 0
+   2 -> 0
+   3 -> 0
+   4 -> 0
+   5 -> 0
+   6 -> 1
+  
+  
+  W4: 2 Würfe, Median 2,5, Durchschnitt 2,5
+  W100: 3 Würfe, Median 51, Durchschnitt 50,3
+  \`\`\`"
+`;
+
 exports[`statistics > 3d6 | 12,12,12@5 | hz mensch mittel | Ælfrida: 2w20 | stats 1`] = `
 "> 3d6
   dice d6=2 d6=3 d6=4

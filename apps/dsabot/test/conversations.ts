@@ -577,6 +577,8 @@ export const conversations: Record<string, Conversation[]> = {
   "BEGONE and SUMMON": [[["1d6", [6]], ["BEGONE"], ["1d6"], ["SUMMON"], ["1d6", [4]]]],
   statistics: [
     [["3d6", [2, 3, 4]], ["12,12,12@5", [3, 15, 11]], ["hz mensch mittel", [20]], ["2w20", [15, 2], "Ælfrida"], ["stats"]],
+
+    [["2d4", [1, 4]], ["3d100", [10, 90, 51]], ["0d8"], ["d6", [6]], ["stats"]],
   ],
   "hit zones of every size": [
     [["klein mensch tz", [2]]],

@@ -20,7 +20,7 @@ export function toInteger(value: number): number {
 }
 
 const MAX_DICE = 1000;
-export const MAX_SIDES = 1000;
+const MAX_SIDES = 1000;
 
 class Parser {
   readonly text: string;

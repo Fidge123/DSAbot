@@ -1,4 +1,4 @@
-import { expect, test } from "vitest";
+import { describe, expect, test } from "vitest";
 import { formatAge, formatStatistics } from "../src/text.ts";
 
 const now = new Date("2026-01-01T12:00:00Z");
@@ -25,12 +25,39 @@ test.each([
   expect(formatAge(now, new Date(now.getTime() - seconds * 1000))).toBe(text);
 });
 
-test("formatStatistics leaves out dice with more than 1000 sides", () => {
-  expect(formatStatistics([{ sides: 2_000_000_000, rolls: [7] }])).toBeNull();
-  expect(
-    formatStatistics([
-      { sides: 2, rolls: [2] },
-      { sides: 1001, rolls: [1] },
-    ]),
-  ).toBe("W2:\n 1 -> 0\n 2 -> 1\n");
+describe("formatStatistics", () => {
+  test("lists every face of the d6 and the d20", () => {
+    expect(formatStatistics([{ sides: 6, rolls: [2, 2, 6] }])).toBe(
+      "W6:\n 1 -> 0\n 2 -> 2\n 3 -> 0\n 4 -> 0\n 5 -> 0\n 6 -> 1\n",
+    );
+    expect(formatStatistics([{ sides: 20, rolls: [] }])?.split("\n")).toHaveLength(22);
+  });
+
+  test("sums up other dice by throws, median and average", () => {
+    const rows = [
+      { sides: 100, rolls: [10, 90] },
+      { sides: 100, rolls: [51, 2] },
+      { sides: 3, rolls: [3] },
+    ];
+    expect(formatStatistics(rows)).toBe(
+      "W3: 1 Wurf, Median 3, Durchschnitt 3\nW100: 4 Würfe, Median 30,5, Durchschnitt 38,3\n",
+    );
+  });
+
+  test("works for dice of any size", () => {
+    expect(formatStatistics([{ sides: 2_000_000_000, rolls: [7, 8, 1_999_999_999] }])).toBe(
+      "W2000000000: 3 Würfe, Median 8, Durchschnitt 666666671,3\n",
+    );
+  });
+
+  test("lists the d6 and d20 first, then the other dice, and leaves out other dice without throws", () => {
+    expect(formatStatistics([{ sides: 8, rolls: [] }])).toBeNull();
+    expect(
+      formatStatistics([
+        { sides: 4, rolls: [1] },
+        { sides: 6, rolls: [] },
+        { sides: 8, rolls: [] },
+      ]),
+    ).toBe("W6:\n 1 -> 0\n 2 -> 0\n 3 -> 0\n 4 -> 0\n 5 -> 0\n 6 -> 0\n\n\nW4: 1 Wurf, Median 1, Durchschnitt 1\n");
+  });
 });

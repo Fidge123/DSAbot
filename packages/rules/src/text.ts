@@ -1,4 +1,3 @@
-import { MAX_SIDES } from "./math.ts";
 import { alignLeft, alignRight, charLength } from "./strings.ts";
 
 const MINUTE = 60;
@@ -44,20 +43,50 @@ export interface StatisticRow {
   rolls: readonly number[];
 }
 
+const FULL_LIST = new Set([6, 20]);
+
+function decimal(value: number): string {
+  return String(Math.round(value * 10) / 10).replace(".", ",");
+}
+
+function median(counter: Map<number, number>, total: number): number {
+  const sorted = [...counter.entries()].sort(([a], [b]) => a - b);
+  const at = (index: number) => {
+    let seen = 0;
+    for (const [value, count] of sorted) {
+      seen += count;
+      if (index < seen) return value;
+    }
+    return Number.NaN;
+  };
+  return total % 2 === 1 ? at((total - 1) / 2) : (at(total / 2 - 1) + at(total / 2)) / 2;
+}
+
+function fullList(sides: number, counter: Map<number, number>): string {
+  let text = `W${sides}:\n`;
+  for (let i = 1; i <= sides; i++) text += `${alignRight(i, 2)} -> ${counter.get(i) ?? 0}\n`;
+  return text;
+}
+
+function summary(sides: number, counter: Map<number, number>): string | null {
+  const counts = [...counter.entries()];
+  const total = counts.reduce((sum, [, count]) => sum + count, 0);
+  if (total === 0) return null;
+  const average = counts.reduce((sum, [value, count]) => sum + value * count, 0) / total;
+  const throws = `${total} ${total === 1 ? "Wurf" : "Würfe"}`;
+  return `W${sides}: ${throws}, Median ${decimal(median(counter, total))}, Durchschnitt ${decimal(average)}\n`;
+}
+
 export function formatStatistics(rows: readonly StatisticRow[]): string | null {
   const counts = new Map<number, Map<number, number>>();
-  for (const row of rows.filter(({ sides }) => sides <= MAX_SIDES)) {
+  for (const row of rows) {
     const counter = counts.get(row.sides) ?? new Map<number, number>();
     counts.set(row.sides, counter);
     for (const roll of row.rolls) counter.set(roll, (counter.get(roll) ?? 0) + 1);
   }
-  if (counts.size === 0) return null;
-  return [...counts.entries()]
-    .sort(([a], [b]) => a - b)
-    .map(([sides, counter]) => {
-      let text = `W${sides}:\n`;
-      for (let i = 1; i <= sides; i++) text += `${alignRight(i, 2)} -> ${counter.get(i) ?? 0}\n`;
-      return text;
-    })
-    .join("\n\n");
+  const sorted = [...counts.entries()].sort(([a], [b]) => a - b);
+  const lists = sorted.filter(([sides]) => FULL_LIST.has(sides)).map(([sides, counter]) => fullList(sides, counter));
+  const summaries = sorted.flatMap(([sides, counter]) => (FULL_LIST.has(sides) ? [] : (summary(sides, counter) ?? [])));
+  const sections = summaries.length > 0 ? [...lists, summaries.join("")] : lists;
+  return sections.length > 0 ? sections.join("\n\n") : null;
 }
