@@ -1,6 +1,7 @@
 import type { WikiHit } from "@dsabot/db";
 import { charLength } from "@dsabot/rules";
-import { type Handler, MAX_MESSAGE } from "../types.ts";
+import { MAX_MESSAGE, pieces } from "../messages.ts";
+import type { Handler } from "../types.ts";
 
 const WIKI = /^wiki (?<search>[^\n]*)(?=\n?$)/iu;
 
@@ -51,11 +52,4 @@ export function wikiAnswer(mention: string, hits: WikiHit[], bodyHits: WikiHit[]
     messages.push(...pieces(next));
   }
   return messages;
-}
-
-function pieces(text: string): string[] {
-  const chars = [...text];
-  return Array.from({ length: Math.ceil(chars.length / MAX_MESSAGE) }, (_, i) =>
-    chars.slice(i * MAX_MESSAGE, (i + 1) * MAX_MESSAGE).join(""),
-  );
 }

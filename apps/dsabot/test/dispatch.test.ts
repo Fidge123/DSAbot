@@ -40,6 +40,16 @@ describe("note without a value", () => {
   });
 });
 
+test("a long list of notes comes in several messages", async () => {
+  const { say } = await bot();
+  for (let i = 0; i < 80; i++) await say(`note:Vorrat_${i}->${i}`);
+  const messages = await say("notes");
+  expect(messages.length).toBeGreaterThan(1);
+  expect(messages.every((message) => [...message].length <= 2000)).toBe(true);
+  expect(messages[0]?.startsWith("<@1>\n```")).toBe(true);
+  expect(messages.join("").match(/Vorrat_\d+ /g)).toHaveLength(80);
+});
+
 describe("rerolls of dice the check does not have", () => {
   test("Schips cost nothing and roll nothing", async () => {
     const { say, store, drawn } = await bot([5, 6]);

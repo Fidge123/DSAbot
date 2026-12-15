@@ -1,5 +1,6 @@
 import type { Note } from "@dsabot/db";
 import { formatNotes } from "@dsabot/rules";
+import { codeBlocks } from "../messages.ts";
 import type { Handler, Request } from "../types.ts";
 
 const NOTES = /^(notes|notizen)(?=\n?$)/iu;
@@ -29,7 +30,7 @@ export const notes: Handler = async (request) => {
 
   if (NOTES.test(content)) {
     const table = formatNotes(await store.listNotes(server), context.now());
-    return [author.mention + (table === null ? " Es gibt keine Notizen." : `\n\`\`\`${table}\`\`\``)];
+    return table === null ? [`${author.mention} Es gibt keine Notizen.`] : codeBlocks(author.mention, table);
   }
 
   const remove = DELETE_NOTE.exec(content);
