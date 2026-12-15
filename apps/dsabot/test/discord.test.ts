@@ -2,7 +2,7 @@ import type { Message } from "discord.js";
 import { describe, expect, test, vi } from "vitest";
 import { Dispatcher } from "../src/bot/dispatch.ts";
 import { MemoryStore } from "../src/bot/memoryStore.ts";
-import { type Delivery, deliver, onMessage, SKULL, toIncoming, userTag } from "../src/discord.ts";
+import { type Delivery, deliver, deliveryFor, onMessage, SKULL, toIncoming, userTag } from "../src/discord.ts";
 
 function recorder(): Delivery & { calls: string[] } {
   const calls: string[] = [];
@@ -42,6 +42,27 @@ test("toIncoming maps a guild message", () => {
     author: { isMember: false },
     serverId: null,
     fromSelf: false,
+  });
+});
+
+describe("deliveryFor", () => {
+  test("only pings the author", async () => {
+    const send = vi.fn(async () => undefined);
+    const message = {
+      author: { id: "42" },
+      channelId: "4711",
+      channel: { isSendable: () => true, send },
+    } as unknown as Message;
+    await deliveryFor(message).send("<@42> <@&7> @everyone <@99>");
+    expect(send).toHaveBeenCalledWith({
+      content: "<@42> <@&7> @everyone <@99>",
+      allowedMentions: { users: ["42"] },
+    });
+  });
+
+  test("refuses channels it cannot send in", async () => {
+    const message = { author: { id: "42" }, channelId: "4711", channel: { isSendable: () => false } } as unknown as Message;
+    await expect(deliveryFor(message).send("x")).rejects.toThrow("cannot send in channel 4711");
   });
 });
 

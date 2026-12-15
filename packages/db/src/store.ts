@@ -5,6 +5,7 @@ import * as schema from "./schema.ts";
 const { channel, note, statistic, regelwiki } = schema;
 
 export type Database = NodePgDatabase<typeof schema>;
+type Transaction = Parameters<Parameters<Database["transaction"]>[0]>[0];
 
 export interface NoteRecord {
   key: string;
@@ -106,20 +107,32 @@ export interface WikiHit {
 
 export class PgWikiSearch {
   readonly db: Database;
+  readonly timeoutMs: number;
 
-  constructor(db: Database) {
+  constructor(db: Database, timeoutMs = 5000) {
     this.db = db;
+    this.timeoutMs = timeoutMs;
   }
 
-  async find(term: string, inBody: boolean): Promise<WikiHit[]> {
-    if (!inBody) {
-      const result = await this.db.execute<{ title: string; url: string; body: string; score: number }>(
-        sql`SELECT title, url, body, word_similarity(${term}, title) AS score FROM ${regelwiki} ORDER BY 4 DESC LIMIT 5`,
-      );
-      return result.rows.map((row) => ({ ...row, score: Math.trunc(Number(row.score) * 100) }));
-    }
+  /** The term is a user-supplied regular expression, which Postgres can take minutes to run. */
+  find(term: string, inBody: boolean): Promise<WikiHit[]> {
+    if (inBody && term === "") return Promise.resolve([]);
+    return this.db.transaction(async (tx) => {
+      await tx.execute(sql.raw(`SET LOCAL statement_timeout = ${Math.trunc(this.timeoutMs)}`));
+      return inBody ? this.findInBody(tx, term) : this.findInTitle(tx, term);
+    });
+  }
+
+  private async findInTitle(db: Transaction, term: string): Promise<WikiHit[]> {
+    const result = await db.execute<{ title: string; url: string; body: string; score: number }>(
+      sql`SELECT title, url, body, word_similarity(${term}, title) AS score FROM ${regelwiki} ORDER BY 4 DESC LIMIT 5`,
+    );
+    return result.rows.map((row) => ({ ...row, score: Math.trunc(Number(row.score) * 100) }));
+  }
+
+  private async findInBody(db: Transaction, term: string): Promise<WikiHit[]> {
     // The term is used as a regular expression, as the Python bot did (#114).
-    const result = await this.db.execute<{ title: string; url: string; body: string }>(sql`
+    const result = await db.execute<{ title: string; url: string; body: string }>(sql`
       SELECT title, url, body
       FROM
         (SELECT

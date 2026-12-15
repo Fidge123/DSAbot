@@ -116,6 +116,7 @@ class Parser {
 function rollDice(amount: number, sides: number, rng: Rng, rolls: Rolls): number {
   const count = int(amount);
   if (count > MAX_DICE) throw new ArithmeticError(`too many dice: ${count}`);
+  if (count > 0 && int(sides) > Number.MAX_SAFE_INTEGER) throw new ArithmeticError(`too many sides: ${int(sides)}`);
   let aggregate = 0;
   const results: number[] = [];
   for (let i = 0; i < count; i++) {

@@ -121,4 +121,18 @@ describe("wiki search", () => {
       ["Attacke", 50],
     ]);
   });
+
+  test("finds nothing in bodies for an empty term", async () => {
+    expect(await new PgWikiSearch(database.db).find("", true)).toEqual([]);
+  });
+
+  test("cancels slow regular expressions", async () => {
+    await page("Langsam", `${"a".repeat(2000)}b${"a".repeat(2000)}ac`, []);
+    const search = new PgWikiSearch(database.db, 200);
+    const started = Date.now();
+    await expect(search.find(String.raw`(a*)(a*)b\1\2c`, true)).rejects.toThrow();
+    expect(Date.now() - started).toBeLessThan(5000);
+    const { rows } = await database.db.execute<{ statement_timeout: string }>(sql`SHOW statement_timeout`);
+    expect(rows[0]?.statement_timeout).toBe("0");
+  });
 });

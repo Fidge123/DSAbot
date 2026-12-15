@@ -2,7 +2,7 @@ import { connect, DEFAULT_MIGRATIONS, PgStore, PgWikiSearch, runMigrations } fro
 import { Client, Events, GatewayIntentBits, Options } from "discord.js";
 import { Dispatcher } from "./bot/dispatch.ts";
 import { cryptoRng } from "./bot/rng.ts";
-import { deliveryFor, isApplicationOwner, onMessage, toIncoming } from "./discord.ts";
+import { deliveryFor, isApplicationOwner, NO_MENTIONS, onMessage, toIncoming } from "./discord.ts";
 import { Health } from "./health.ts";
 
 function fail(message: string): never {
@@ -22,6 +22,7 @@ await runMigrations(db, process.env.MIGRATIONS_DIR || DEFAULT_MIGRATIONS);
 
 const client = new Client({
   intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildMessages, GatewayIntentBits.MessageContent],
+  allowedMentions: NO_MENTIONS,
   makeCache: Options.cacheWithLimits({
     ...Options.DefaultMakeCacheSettings,
     MessageManager: 0,

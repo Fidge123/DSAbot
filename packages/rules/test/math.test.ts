@@ -59,6 +59,7 @@ describe("calc", () => {
     ["3d0", EmptyRangeError],
     ["9".repeat(400), ArithmeticError],
     ["5000d6", ArithmeticError],
+    ["1d9007199254740993", ArithmeticError],
   ])("%s fails with %o", (text, error) => {
     const rng: Rng = {
       int: (min, max) =>

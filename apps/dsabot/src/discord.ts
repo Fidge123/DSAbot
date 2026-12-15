@@ -1,7 +1,9 @@
-import { type Client, type Message, Team, type User } from "discord.js";
+import { type Client, type Message, type MessageMentionOptions, Team, type User } from "discord.js";
 import type { Author, Dispatcher, IncomingMessage, Reply } from "./bot/dispatch.ts";
 
 export const SKULL = "\u{1F480}";
+
+export const NO_MENTIONS: MessageMentionOptions = { parse: [] };
 
 export function userTag(user: Pick<User, "username" | "discriminator">): string {
   return user.discriminator && user.discriminator !== "0" ? `${user.username}#${user.discriminator}` : user.username;
@@ -47,7 +49,7 @@ export function deliveryFor(message: Message): Delivery {
     react: (emoji) => message.react(emoji),
     send: async (text) => {
       if (!message.channel.isSendable()) throw new Error(`cannot send in channel ${message.channelId}`);
-      return message.channel.send(text);
+      return message.channel.send({ content: text, allowedMentions: { users: [message.author.id] } });
     },
   };
 }
