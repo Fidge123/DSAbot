@@ -1,9 +1,8 @@
 import type { WikiHit } from "@dsabot/db";
 import { charLength } from "@dsabot/rules";
-import type { Handler } from "../types.ts";
+import { type Handler, MAX_MESSAGE } from "../types.ts";
 
 const WIKI = /^wiki (?<search>[^\n]*)(?=\n?$)/iu;
-const MAX_MESSAGE = 2000;
 
 export const wiki: Handler = async ({ author, content, context }) => {
   const match = WIKI.exec(content);

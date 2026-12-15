@@ -1,6 +1,8 @@
 import type { Store, WikiSearch } from "@dsabot/db";
 import type { Rng } from "@dsabot/rules";
 
+export const MAX_MESSAGE = 2000;
+
 export interface Author {
   id: string;
   tag: string;
