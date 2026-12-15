@@ -44,9 +44,9 @@ export interface DispatchContext {
 const FATE = /^(s?chips?|fate) (?<reroll>((r|reroll ?)|(k|keep ?))+)(?=\n?$)/iu;
 const APTITUDE = /^(begabung|aptitude) (?<reroll>[1-3])(?=\n?$)/iu;
 const INCOMPETENCE = /^(unfaehig|unfähig|incompetence|incompetent)(?=\n?$)/iu;
-const RETRY = /retry/iu;
-const REPEAT = /repeat/iu;
-const FORCE = /force/iu;
+const RETRY = /^retry/iu;
+const REPEAT = /^repeat/iu;
+const FORCE = /^force/iu;
 const NOTES = /^(notes|notizen)(?=\n?$)/iu;
 const DELETE_NOTE = /^delete (note|notiz) (?<id>[\p{L}\p{N}_#]+)(?=\n?$)/iu;
 const NOTE = /^(note|notiz):? ?(?<id>[\p{L}\p{N}_#]+) ?((?<op>(->|=)) ?(?<number>[+-]?[0-9]+))?(?=\n?$)/iu;

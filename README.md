@@ -127,6 +127,7 @@ Bestanden mit QS 3
 ### Retry and Repeat
 
 Checks can be retried by replying **Retry** or repeated with **Repeat**. Retries are automatically modified with -1 on top of the previous modifier. Repeats will keep the initial modifier.
+The reply has to start with the word, like **Force** above; a message that only contains it somewhere else is ignored.
 
 > ! 14 14 15 @ 10-1-2 Kraftakt
 

@@ -361,12 +361,12 @@
   {"id": 84, "messages": [
    {"author": "Alrik", "content": "SUMMON", "dice": [], "sent": ["I'm listening for rolls here!"]},
    {"author": "Alrik", "content": "! 14 14 15 @ 10-1-2 Kraftakt", "dice": [[1, 20, 10], [1, 20, 2], [1, 20, 16]], "sent": ["@Alrik Kraftakt\n```py\nEEW:      11  11  12\nWürfel:   10   2  16\nFW 10             -4 = 6 FP\nBestanden mit QS 2\n```"]},
-   {"author": "Alrik", "content": "please retry that", "dice": [[1, 20, 1], [1, 20, 17], [1, 20, 11]], "sent": ["@Alrik Kraftakt\n```py\nEEW:      10  10  11\nWürfel:    1  17  11\nFW 10         -7     = 3 FP\nBestanden mit QS 1\n```"]}
+   {"author": "Alrik", "content": "retry that", "dice": [[1, 20, 1], [1, 20, 17], [1, 20, 11]], "sent": ["@Alrik Kraftakt\n```py\nEEW:      10  10  11\nWürfel:    1  17  11\nFW 10         -7     = 3 FP\nBestanden mit QS 1\n```"]}
   ]},
   {"id": 85, "messages": [
    {"author": "Alrik", "content": "SUMMON", "dice": [], "sent": ["I'm listening for rolls here!"]},
    {"author": "Alrik", "content": "! 14 14 15 @ 10-1-2 Kraftakt", "dice": [[1, 20, 7], [1, 20, 20], [1, 20, 4]], "sent": ["@Alrik Kraftakt\n```py\nEEW:      11  11  12\nWürfel:    7  20   4\nFW 10         -9     = 1 FP\nBestanden mit QS 1\n```"]},
-   {"author": "Alrik", "content": "I will force it", "dice": [], "sent": ["@Alrik Kraftakt\n```py\nEEW:      11  11  12\nWürfel:    7  20   4\nFW 10         -9     = 1 FP\nBestanden mit QS 1\n```"]}
+   {"author": "Alrik", "content": "force it", "dice": [], "sent": ["@Alrik Kraftakt\n```py\nEEW:      11  11  12\nWürfel:    7  20   4\nFW 10         -9     = 1 FP\nBestanden mit QS 1\n```"]}
   ]},
   {"id": 86, "messages": [
    {"author": "Alrik", "content": "SUMMON", "dice": [], "sent": ["I'm listening for rolls here!"]},
@@ -456,12 +456,12 @@
   {"id": 103, "messages": [
    {"author": "Alrik", "content": "SUMMON", "dice": [], "sent": ["I'm listening for rolls here!"]},
    {"author": "Alrik", "content": "12,12 - 1", "dice": [[1, 20, 15], [1, 20, 7]], "sent": ["@Alrik \n```py\nEEW:     11  11\nWürfel:  15   7\nNicht bestanden\n```"]},
-   {"author": "Alrik", "content": "please retry that", "dice": [[1, 20, 3], [1, 20, 20]], "sent": ["@Alrik \n```py\nEEW:     10  10\nWürfel:   3  20\nNicht bestanden\n```"]}
+   {"author": "Alrik", "content": "retry that", "dice": [[1, 20, 3], [1, 20, 20]], "sent": ["@Alrik \n```py\nEEW:     10  10\nWürfel:   3  20\nNicht bestanden\n```"]}
   ]},
   {"id": 104, "messages": [
    {"author": "Alrik", "content": "SUMMON", "dice": [], "sent": ["I'm listening for rolls here!"]},
    {"author": "Alrik", "content": "12,12 - 1", "dice": [[1, 20, 1], [1, 20, 7]], "sent": ["@Alrik \n```py\nEEW:     11  11\nWürfel:   1   7\nBestanden\n```"]},
-   {"author": "Alrik", "content": "I will force it", "dice": [], "sent": []}
+   {"author": "Alrik", "content": "force it", "dice": [], "sent": []}
   ]},
   {"id": 105, "messages": [
    {"author": "Alrik", "content": "SUMMON", "dice": [], "sent": ["I'm listening for rolls here!"]},
@@ -551,12 +551,12 @@
   {"id": 122, "messages": [
    {"author": "Alrik", "content": "SUMMON", "dice": [], "sent": ["I'm listening for rolls here!"]},
    {"author": "Alrik", "content": "17-4 Wuchtschlag II", "dice": [[1, 20, 17]], "sent": ["@Alrik Wuchtschlag II\n```py\nEEW:     13\nWürfel:  17\nNicht bestanden\n```"]},
-   {"author": "Alrik", "content": "please retry that", "dice": [[1, 20, 7]], "sent": ["@Alrik Wuchtschlag II\n```py\nEEW:     12\nWürfel:   7\nBestanden\n```"]}
+   {"author": "Alrik", "content": "retry that", "dice": [[1, 20, 7]], "sent": ["@Alrik Wuchtschlag II\n```py\nEEW:     12\nWürfel:   7\nBestanden\n```"]}
   ]},
   {"id": 123, "messages": [
    {"author": "Alrik", "content": "SUMMON", "dice": [], "sent": ["I'm listening for rolls here!"]},
    {"author": "Alrik", "content": "17-4 Wuchtschlag II", "dice": [[1, 20, 2]], "sent": ["@Alrik Wuchtschlag II\n```py\nEEW:     13\nWürfel:   2\nBestanden\n```"]},
-   {"author": "Alrik", "content": "I will force it", "dice": [], "sent": []}
+   {"author": "Alrik", "content": "force it", "dice": [], "sent": []}
   ]},
   {"id": 124, "messages": [
    {"author": "Alrik", "content": "SUMMON", "dice": [], "sent": ["I'm listening for rolls here!"]},
@@ -646,12 +646,12 @@
   {"id": 141, "messages": [
    {"author": "Alrik", "content": "SUMMON", "dice": [], "sent": ["I'm listening for rolls here!"]},
    {"author": "Alrik", "content": "!S5x5KR 12,12,12@2 Wildnisleben", "dice": [[1, 20, 17], [1, 20, 1], [1, 20, 19], [1, 20, 16], [1, 20, 6], [1, 20, 19], [1, 20, 15], [1, 20, 1], [1, 20, 9], [1, 20, 18], [1, 20, 1], [1, 20, 11], [1, 20, 14], [1, 20, 8], [1, 20, 9], [1, 20, 17], [1, 20, 12], [1, 20, 20]], "sent": ["@Alrik Wildnisleben\n```py\nRunde  1: EEW  12  12  12  Würfel  17   1  19  FW2  -5      -7=-10FP  Nicht bestanden\nRunde  2: EEW  11  11  11  Würfel  16   6  19  FW2  -5      -8=-11FP  Nicht bestanden\nRunde  3: EEW  10  10  10  Würfel  15   1   9  FW2  -5        =-3FP  Nicht bestanden\nRunde  4: EEW   9   9   9  Würfel  18   1  11  FW2  -9      -2=-9FP  Nicht bestanden\nRunde  5: EEW   8   8   8  Würfel  14   8   9  FW2  -6      -1=-5FP  Nicht bestanden\n\nProbe fehlgeschlagen nach 5 Runden (25KR)\n```"]},
-   {"author": "Alrik", "content": "please retry that", "dice": [[1, 20, 16], [1, 20, 18], [1, 20, 6], [1, 20, 6], [1, 20, 12], [1, 20, 12], [1, 20, 19], [1, 20, 8], [1, 20, 20], [1, 20, 18], [1, 20, 9], [1, 20, 16], [1, 20, 18], [1, 20, 16], [1, 20, 9], [1, 20, 16], [1, 20, 9], [1, 20, 14]], "sent": ["@Alrik Wildnisleben\n```py\nRunde  1: EEW  11  11  11  Würfel  16  18   6  FW2  -5  -7    =-10FP  Nicht bestanden\nRunde  2: EEW  10  10  10  Würfel   6  12  12  FW2      -2  -2=-2FP  Nicht bestanden\nRunde  3: EEW   9   9   9  Würfel  19   8  20  FW2 -10     -11=-19FP  Nicht bestanden\nRunde  4: EEW   8   8   8  Würfel  18   9  16  FW2 -10  -1  -8=-17FP  Nicht bestanden\nRunde  5: EEW   7   7   7  Würfel  18  16   9  FW2 -11  -9  -2=-20FP  Nicht bestanden\n\nProbe fehlgeschlagen nach 5 Runden (25KR)\n```"]}
+   {"author": "Alrik", "content": "retry that", "dice": [[1, 20, 16], [1, 20, 18], [1, 20, 6], [1, 20, 6], [1, 20, 12], [1, 20, 12], [1, 20, 19], [1, 20, 8], [1, 20, 20], [1, 20, 18], [1, 20, 9], [1, 20, 16], [1, 20, 18], [1, 20, 16], [1, 20, 9], [1, 20, 16], [1, 20, 9], [1, 20, 14]], "sent": ["@Alrik Wildnisleben\n```py\nRunde  1: EEW  11  11  11  Würfel  16  18   6  FW2  -5  -7    =-10FP  Nicht bestanden\nRunde  2: EEW  10  10  10  Würfel   6  12  12  FW2      -2  -2=-2FP  Nicht bestanden\nRunde  3: EEW   9   9   9  Würfel  19   8  20  FW2 -10     -11=-19FP  Nicht bestanden\nRunde  4: EEW   8   8   8  Würfel  18   9  16  FW2 -10  -1  -8=-17FP  Nicht bestanden\nRunde  5: EEW   7   7   7  Würfel  18  16   9  FW2 -11  -9  -2=-20FP  Nicht bestanden\n\nProbe fehlgeschlagen nach 5 Runden (25KR)\n```"]}
   ]},
   {"id": 142, "messages": [
    {"author": "Alrik", "content": "SUMMON", "dice": [], "sent": ["I'm listening for rolls here!"]},
    {"author": "Alrik", "content": "!S5x5KR 12,12,12@2 Wildnisleben", "dice": [[1, 20, 19], [1, 20, 16], [1, 20, 6], [1, 20, 16], [1, 20, 10], [1, 20, 12], [1, 20, 12], [1, 20, 9], [1, 20, 2], [1, 20, 4], [1, 20, 10], [1, 20, 6], [1, 20, 19], [1, 20, 18], [1, 20, 7], [1, 20, 20], [1, 20, 18], [1, 20, 2]], "sent": ["@Alrik Wildnisleben\n```py\nRunde  1: EEW  12  12  12  Würfel  19  16   6  FW2  -7  -4    =-9FP  Nicht bestanden\nRunde  2: EEW  11  11  11  Würfel  16  10  12  FW2  -5      -1=-4FP  Nicht bestanden\nRunde  3: EEW  10  10  10  Würfel  12   9   2  FW2  -2        = 0FP  QS1\nRunde  4: EEW  10  10  10  Würfel   4  10   6  FW2            = 2FP  QS1\nRunde  5: EEW  10  10  10  Würfel  19  18   7  FW2  -9  -8    =-15FP  Nicht bestanden\n\nProbe fehlgeschlagen nach 5 Runden (25KR)\n```"]},
-   {"author": "Alrik", "content": "I will force it", "dice": [], "sent": ["@Alrik Wildnisleben\n```py\n\nProbe fehlgeschlagen nach 5 Runden (25KR)\n```"]}
+   {"author": "Alrik", "content": "force it", "dice": [], "sent": ["@Alrik Wildnisleben\n```py\n\nProbe fehlgeschlagen nach 5 Runden (25KR)\n```"]}
   ]},
   {"id": 143, "messages": [
    {"author": "Alrik", "content": "SUMMON", "dice": [], "sent": ["I'm listening for rolls here!"]},
@@ -741,12 +741,12 @@
   {"id": 160, "messages": [
    {"author": "Alrik", "content": "SUMMON", "dice": [], "sent": ["I'm listening for rolls here!"]},
    {"author": "Alrik", "content": "! 14 14 15 @ 17 -2", "dice": [[1, 20, 4], [1, 20, 17], [1, 20, 11]], "sent": ["@Alrik \n```py\nRoutineprobe: 9 FP = QS 3\n```"]},
-   {"author": "Alrik", "content": "please retry that", "dice": [[1, 20, 13], [1, 20, 6], [1, 20, 19]], "sent": ["@Alrik \n```py\nEEW:      11  11  12\nWürfel:   13   6  19\nFW 17     -2      -7 = 8 FP\nBestanden mit QS 3\n```"]}
+   {"author": "Alrik", "content": "retry that", "dice": [[1, 20, 13], [1, 20, 6], [1, 20, 19]], "sent": ["@Alrik \n```py\nEEW:      11  11  12\nWürfel:   13   6  19\nFW 17     -2      -7 = 8 FP\nBestanden mit QS 3\n```"]}
   ]},
   {"id": 161, "messages": [
    {"author": "Alrik", "content": "SUMMON", "dice": [], "sent": ["I'm listening for rolls here!"]},
    {"author": "Alrik", "content": "! 14 14 15 @ 17 -2", "dice": [[1, 20, 17], [1, 20, 7], [1, 20, 18]], "sent": ["@Alrik \n```py\nRoutineprobe: 9 FP = QS 3\n```"]},
-   {"author": "Alrik", "content": "I will force it", "dice": [], "sent": ["@Alrik \n```py\nEEW:      12  12  13\nWürfel:   17   7  18\nFW 17     -5      -5 = 7 FP\nBestanden mit QS 3\n```"]}
+   {"author": "Alrik", "content": "force it", "dice": [], "sent": ["@Alrik \n```py\nEEW:      12  12  13\nWürfel:   17   7  18\nFW 17     -5      -5 = 7 FP\nBestanden mit QS 3\n```"]}
   ]},
   {"id": 162, "messages": [
    {"author": "Alrik", "content": "SUMMON", "dice": [], "sent": ["I'm listening for rolls here!"]},
@@ -836,12 +836,12 @@
   {"id": 179, "messages": [
    {"author": "Alrik", "content": "SUMMON", "dice": [], "sent": ["I'm listening for rolls here!"]},
    {"author": "Alrik", "content": "11-4 Parieren gegen Finte 2", "dice": [[1, 20, 7]], "sent": ["@Alrik Parieren gegen Finte 2\n```py\nEEW:      7\nWürfel:   7\nBestanden\n```"]},
-   {"author": "Alrik", "content": "please retry that", "dice": [[1, 20, 4]], "sent": ["@Alrik Parieren gegen Finte 2\n```py\nEEW:      6\nWürfel:   4\nBestanden\n```"]}
+   {"author": "Alrik", "content": "retry that", "dice": [[1, 20, 4]], "sent": ["@Alrik Parieren gegen Finte 2\n```py\nEEW:      6\nWürfel:   4\nBestanden\n```"]}
   ]},
   {"id": 180, "messages": [
    {"author": "Alrik", "content": "SUMMON", "dice": [], "sent": ["I'm listening for rolls here!"]},
    {"author": "Alrik", "content": "11-4 Parieren gegen Finte 2", "dice": [[1, 20, 5]], "sent": ["@Alrik Parieren gegen Finte 2\n```py\nEEW:      7\nWürfel:   5\nBestanden\n```"]},
-   {"author": "Alrik", "content": "I will force it", "dice": [], "sent": []}
+   {"author": "Alrik", "content": "force it", "dice": [], "sent": []}
   ]},
   {"id": 181, "messages": [
    {"author": "Alrik", "content": "SUMMON", "dice": [], "sent": ["I'm listening for rolls here!"]},
@@ -4047,7 +4047,7 @@
   {"id": 950, "messages": [
    {"author": "Alrik", "content": "SUMMON", "dice": [], "sent": ["I'm listening for rolls here!"]},
    {"author": "Alrik", "content": "!15 + 1", "dice": [[1, 20, 7]], "sent": ["@Alrik \n```py\nEEW:     16\nWürfel:   7\nBestanden\n```"]},
-   {"author": "Alrik", "content": "please retry that", "dice": [[1, 20, 7]], "sent": ["@Alrik \n```py\nEEW:     15\nWürfel:   7\nBestanden\n```"]}
+   {"author": "Alrik", "content": "retry that", "dice": [[1, 20, 7]], "sent": ["@Alrik \n```py\nEEW:     15\nWürfel:   7\nBestanden\n```"]}
   ]},
   {"id": 951, "messages": [
    {"author": "Alrik", "content": "SUMMON", "dice": [], "sent": ["I'm listening for rolls here!"]},
@@ -4122,7 +4122,7 @@
   {"id": 965, "messages": [
    {"author": "Alrik", "content": "SUMMON", "dice": [], "sent": ["I'm listening for rolls here!"]},
    {"author": "Alrik", "content": "! 1,20,19 @10 +4 -1- 0 Kraftakt", "dice": [[1, 20, 8], [1, 20, 16], [1, 20, 11]], "sent": ["@Alrik Kraftakt\n```py\nEEW:       4  23  22\nWürfel:    8  16  11\nFW 10     -4         = 6 FP\nBestanden mit QS 2\n```"]},
-   {"author": "Alrik", "content": "please retry that", "dice": [[1, 20, 15], [1, 20, 9], [1, 20, 9]], "sent": ["@Alrik Kraftakt\n```py\nEEW:       3  22  21\nWürfel:   15   9   9\nFW 10    -12         = -2 FP\nNicht bestanden\n```"]}
+   {"author": "Alrik", "content": "retry that", "dice": [[1, 20, 15], [1, 20, 9], [1, 20, 9]], "sent": ["@Alrik Kraftakt\n```py\nEEW:       3  22  21\nWürfel:   15   9   9\nFW 10    -12         = -2 FP\nNicht bestanden\n```"]}
   ]},
   {"id": 966, "messages": [
    {"author": "Alrik", "content": "SUMMON", "dice": [], "sent": ["I'm listening for rolls here!"]},
@@ -4207,7 +4207,7 @@
   {"id": 982, "messages": [
    {"author": "Alrik", "content": "SUMMON", "dice": [], "sent": ["I'm listening for rolls here!"]},
    {"author": "Alrik", "content": "!F 1, 15, 16 @17 -3FP", "dice": [[1, 20, 17], [1, 20, 4], [1, 20, 12]], "sent": ["@Alrik \n```py\nEEW:       1  15  16\nWürfel:   17   4  12\nFW 17-3  -16         = -2 FP\nNicht bestanden\n```"]},
-   {"author": "Alrik", "content": "I will force it", "dice": [], "sent": ["@Alrik \n```py\nEEW:       1  15  16\nWürfel:   17   4  12\nFW 17-3  -16         = -2 FP\nNicht bestanden\n```"]}
+   {"author": "Alrik", "content": "force it", "dice": [], "sent": ["@Alrik \n```py\nEEW:       1  15  16\nWürfel:   17   4  12\nFW 17-3  -16         = -2 FP\nNicht bestanden\n```"]}
   ]},
   {"id": 983, "messages": [
    {"author": "Alrik", "content": "SUMMON", "dice": [], "sent": ["I'm listening for rolls here!"]},
@@ -4242,7 +4242,7 @@
   {"id": 989, "messages": [
    {"author": "Alrik", "content": "SUMMON", "dice": [], "sent": ["I'm listening for rolls here!"]},
    {"author": "Alrik", "content": "14 13 14+3", "dice": [[1, 20, 3], [1, 20, 5], [1, 20, 10]], "sent": ["@Alrik \n```py\nEEW:     17  16  17\nWürfel:   3   5  10\nBestanden\n```"]},
-   {"author": "Alrik", "content": "I will force it", "dice": [], "sent": []}
+   {"author": "Alrik", "content": "force it", "dice": [], "sent": []}
   ]},
   {"id": 990, "messages": [
    {"author": "Alrik", "content": "SUMMON", "dice": [], "sent": ["I'm listening for rolls here!"]},
@@ -4307,7 +4307,7 @@
   {"id": 1002, "messages": [
    {"author": "Alrik", "content": "SUMMON", "dice": [], "sent": ["I'm listening for rolls here!"]},
    {"author": "Alrik", "content": "! F 15 6 3@ 2-2 -5", "dice": [[1, 20, 17], [1, 20, 20], [1, 20, 14]], "sent": ["@Alrik \n```py\nEEW:   8  -1  -4\nProbe nicht möglich\n```"]},
-   {"author": "Alrik", "content": "please retry that", "dice": [[1, 20, 8], [1, 20, 5], [1, 20, 5]], "sent": ["@Alrik \n```py\nEEW:   7  -2  -5\nProbe nicht möglich\n```"]}
+   {"author": "Alrik", "content": "retry that", "dice": [[1, 20, 8], [1, 20, 5], [1, 20, 5]], "sent": ["@Alrik \n```py\nEEW:   7  -2  -5\nProbe nicht möglich\n```"]}
   ]},
   {"id": 1003, "messages": [
    {"author": "Alrik", "content": "SUMMON", "dice": [], "sent": ["I'm listening for rolls here!"]},
@@ -4367,7 +4367,7 @@
   {"id": 1014, "messages": [
    {"author": "Alrik", "content": "SUMMON", "dice": [], "sent": ["I'm listening for rolls here!"]},
    {"author": "Alrik", "content": "19 5 19 MU", "dice": [[1, 20, 17], [1, 20, 1], [1, 20, 8]], "sent": ["@Alrik MU\n```py\nEEW:     19   5  19\nWürfel:  17   1   8\nBestanden\n```"]},
-   {"author": "Alrik", "content": "I will force it", "dice": [], "sent": []}
+   {"author": "Alrik", "content": "force it", "dice": [], "sent": []}
   ]},
   {"id": 1015, "messages": [
    {"author": "Alrik", "content": "SUMMON", "dice": [], "sent": ["I'm listening for rolls here!"]},
@@ -4392,7 +4392,7 @@
   {"id": 1019, "messages": [
    {"author": "Alrik", "content": "SUMMON", "dice": [], "sent": ["I'm listening for rolls here!"]},
    {"author": "Alrik", "content": "! F 13 18 5@13 äöü ß", "dice": [[1, 20, 2], [1, 20, 11], [1, 20, 7]], "sent": ["@Alrik äöü ß\n```py\nEEW:      13  18   5\nWürfel:    2  11   7\nFW 13             -2 = 11 FP\nBestanden mit QS 4\n```"]},
-   {"author": "Alrik", "content": "please retry that", "dice": [[1, 20, 4], [1, 20, 8], [1, 20, 15]], "sent": ["@Alrik äöü ß\n```py\nEEW:      12  17   4\nWürfel:    4   8  15\nFW 13            -11 = 2 FP\nBestanden mit QS 1\n```"]}
+   {"author": "Alrik", "content": "retry that", "dice": [[1, 20, 4], [1, 20, 8], [1, 20, 15]], "sent": ["@Alrik äöü ß\n```py\nEEW:      12  17   4\nWürfel:    4   8  15\nFW 13            -11 = 2 FP\nBestanden mit QS 1\n```"]}
   ]},
   {"id": 1020, "messages": [
    {"author": "Alrik", "content": "SUMMON", "dice": [], "sent": ["I'm listening for rolls here!"]},
@@ -4462,7 +4462,7 @@
   {"id": 1033, "messages": [
    {"author": "Alrik", "content": "SUMMON", "dice": [], "sent": ["I'm listening for rolls here!"]},
    {"author": "Alrik", "content": "13 Wuchtschlag II", "dice": [[1, 20, 7]], "sent": ["@Alrik Wuchtschlag II\n```py\nEEW:     13\nWürfel:   7\nBestanden\n```"]},
-   {"author": "Alrik", "content": "I will force it", "dice": [], "sent": []}
+   {"author": "Alrik", "content": "force it", "dice": [], "sent": []}
   ]},
   {"id": 1034, "messages": [
    {"author": "Alrik", "content": "SUMMON", "dice": [], "sent": ["I'm listening for rolls here!"]},
@@ -4492,7 +4492,7 @@
   {"id": 1039, "messages": [
    {"author": "Alrik", "content": "SUMMON", "dice": [], "sent": ["I'm listening for rolls here!"]},
    {"author": "Alrik", "content": "! F 18, 3, 1 @ 2-0 - 0 - 0 Klettern 2", "dice": [[1, 20, 6], [1, 20, 7], [1, 20, 4]], "sent": ["@Alrik Klettern 2\n```py\nEEW:      18   3   1\nWürfel:    6   7   4\nFW 2          -4  -3 = -5 FP\nNicht bestanden\n```"]},
-   {"author": "Alrik", "content": "I will force it", "dice": [], "sent": ["@Alrik Klettern 2\n```py\nEEW:      18   3   1\nWürfel:    6   7   4\nFW 2          -4  -3 = -5 FP\nNicht bestanden\n```"]}
+   {"author": "Alrik", "content": "force it", "dice": [], "sent": ["@Alrik Klettern 2\n```py\nEEW:      18   3   1\nWürfel:    6   7   4\nFW 2          -4  -3 = -5 FP\nNicht bestanden\n```"]}
   ]},
   {"id": 1040, "messages": [
    {"author": "Alrik", "content": "SUMMON", "dice": [], "sent": ["I'm listening for rolls here!"]},
@@ -4844,10 +4844,10 @@
   {"id": 1094, "messages": [
    {"author": "Alrik", "content": "SUMMON", "dice": [], "sent": ["I'm listening for rolls here!"]},
    {"author": "Alrik", "content": "F 15, 9, 17@20 + 4 - 4 -1FP Kraftakt", "dice": [[1, 20, 18], [1, 20, 18], [1, 20, 12]], "sent": ["@Alrik Kraftakt\n```py\nEEW:      15   9  17\nWürfel:   18  18  12\nFW 20-1   -3  -9     = 7 FP\nBestanden mit QS 3\n```"]},
-   {"author": "Alrik", "content": "please retry that", "dice": [[1, 20, 16], [1, 20, 2], [1, 20, 16]], "sent": ["@Alrik Kraftakt\n```py\nEEW:      14   8  16\nWürfel:   16   2  16\nFW 20-1   -2         = 17 FP\nBestanden mit QS 6\n```"]},
+   {"author": "Alrik", "content": "retry that", "dice": [[1, 20, 16], [1, 20, 2], [1, 20, 16]], "sent": ["@Alrik Kraftakt\n```py\nEEW:      14   8  16\nWürfel:   16   2  16\nFW 20-1   -2         = 17 FP\nBestanden mit QS 6\n```"]},
    {"author": "Alrik", "content": "chips kk", "dice": [], "sent": ["@Alrik Kraftakt\n```py\nEEW:      14   8  16\nWürfel:   16   2  16\nFW 20-1   -2         = 17 FP\nBestanden mit QS 6\n```"]},
    {"author": "Alrik", "content": "chips kk", "dice": [], "sent": ["@Alrik Kraftakt\n```py\nEEW:      14   8  16\nWürfel:   16   2  16\nFW 20-1   -2         = 17 FP\nBestanden mit QS 6\n```"]},
-   {"author": "Alrik", "content": "I will force it", "dice": [], "sent": ["@Alrik Kraftakt\n```py\nEEW:      14   8  16\nWürfel:   16   2  16\nFW 20-1   -2         = 17 FP\nBestanden mit QS 6\n```"]}
+   {"author": "Alrik", "content": "force it", "dice": [], "sent": ["@Alrik Kraftakt\n```py\nEEW:      14   8  16\nWürfel:   16   2  16\nFW 20-1   -2         = 17 FP\nBestanden mit QS 6\n```"]}
   ]},
   {"id": 1095, "messages": [
    {"author": "Alrik", "content": "SUMMON", "dice": [], "sent": ["I'm listening for rolls here!"]},
@@ -4875,7 +4875,7 @@
    {"author": "Alrik", "content": "SUMMON", "dice": [], "sent": ["I'm listening for rolls here!"]},
    {"author": "Alrik", "content": "18,2,13 @ 13 Kraftakt", "dice": [[1, 20, 6], [1, 20, 9], [1, 20, 17]], "sent": ["@Alrik Kraftakt\n```py\nEEW:      18   2  13\nWürfel:    6   9  17\nFW 13         -7  -4 = 2 FP\nBestanden mit QS 1\n```"]},
    {"author": "Alrik", "content": "fate rrr", "dice": [[1, 20, 10], [1, 20, 19], [1, 20, 18]], "sent": ["@Alrik Kraftakt\n```py\nEEW:      18   2  13\nWürfel:   10  19  18\nFW 13        -17  -5 = -9 FP\nNicht bestanden\n```"]},
-   {"author": "Alrik", "content": "I will force it", "dice": [], "sent": ["@Alrik Kraftakt\n```py\nEEW:      18   2  13\nWürfel:   10  19  18\nFW 13        -17  -5 = -9 FP\nNicht bestanden\n```"]},
+   {"author": "Alrik", "content": "force it", "dice": [], "sent": ["@Alrik Kraftakt\n```py\nEEW:      18   2  13\nWürfel:   10  19  18\nFW 13        -17  -5 = -9 FP\nNicht bestanden\n```"]},
    {"author": "Alrik", "content": "aptitude 3", "dice": [[1, 20, 17]], "sent": ["@Alrik Kraftakt\n```py\nEEW:      18   2  13\nWürfel:   10  19  17\nFW 13        -17  -4 = -8 FP\nNicht bestanden\n```"]},
    {"author": "Alrik", "content": "Repeat", "dice": [[1, 20, 14], [1, 20, 8], [1, 20, 3]], "sent": ["@Alrik Kraftakt\n```py\nEEW:      18   2  13\nWürfel:   14   8   3\nFW 13         -6     = 7 FP\nBestanden mit QS 3\n```"]}
   ]},
@@ -4916,7 +4916,7 @@
    {"author": "Alrik", "content": "SUMMON", "dice": [], "sent": ["I'm listening for rolls here!"]},
    {"author": "Alrik", "content": "!force 14,7,1@ 19", "dice": [[1, 20, 9], [1, 20, 10], [1, 20, 11]], "sent": ["@Alrik \n```py\nEEW:      14   7   1\nWürfel:    9  10  11\nFW 19         -3 -10 = 6 FP\nBestanden mit QS 2\n```"]},
    {"author": "Alrik", "content": "fate rrr", "dice": [[1, 20, 4], [1, 20, 9], [1, 20, 11]], "sent": ["@Alrik \n```py\nEEW:      14   7   1\nWürfel:    4   9  11\nFW 19         -2 -10 = 7 FP\nBestanden mit QS 3\n```"]},
-   {"author": "Alrik", "content": "I will force it", "dice": [], "sent": ["@Alrik \n```py\nEEW:      14   7   1\nWürfel:    4   9  11\nFW 19         -2 -10 = 7 FP\nBestanden mit QS 3\n```"]},
+   {"author": "Alrik", "content": "force it", "dice": [], "sent": ["@Alrik \n```py\nEEW:      14   7   1\nWürfel:    4   9  11\nFW 19         -2 -10 = 7 FP\nBestanden mit QS 3\n```"]},
    {"author": "Alrik", "content": "schips reroll keep reroll", "dice": [[1, 20, 3], [1, 20, 13]], "sent": ["@Alrik \n```py\nEEW:      14   7   1\nWürfel:    3   9  13\nFW 19         -2 -12 = 5 FP\nBestanden mit QS 2\n```"]}
   ]},
   {"id": 1105, "messages": [
@@ -4972,10 +4972,10 @@
    {"author": "Alrik", "content": "SUMMON", "dice": [], "sent": ["I'm listening for rolls here!"]},
    {"author": "Alrik", "content": "! 11, 18, 13 @2 + 6", "dice": [[1, 20, 10], [1, 20, 3], [1, 20, 9]], "sent": ["@Alrik \n```py\nEEW:      17  24  19\nWürfel:   10   3   9\nFW 2                 = 2 FP\nBestanden mit QS 1\n```"]},
    {"author": "Alrik", "content": "Force", "dice": [], "sent": ["@Alrik \n```py\nEEW:      17  24  19\nWürfel:   10   3   9\nFW 2                 = 2 FP\nBestanden mit QS 1\n```"]},
-   {"author": "Alrik", "content": "I will force it", "dice": [], "sent": ["@Alrik \n```py\nEEW:      17  24  19\nWürfel:   10   3   9\nFW 2                 = 2 FP\nBestanden mit QS 1\n```"]},
+   {"author": "Alrik", "content": "force it", "dice": [], "sent": ["@Alrik \n```py\nEEW:      17  24  19\nWürfel:   10   3   9\nFW 2                 = 2 FP\nBestanden mit QS 1\n```"]},
    {"author": "Alrik", "content": "incompetent", "dice": [[1, 20, 17]], "sent": ["@Alrik \n```py\nEEW:      17  24  19\nWürfel:   10  17   9\nFW 2                 = 2 FP\nBestanden mit QS 1\n```"]},
    {"author": "Alrik", "content": "Retry", "dice": [[1, 20, 2], [1, 20, 14], [1, 20, 3]], "sent": ["@Alrik \n```py\nEEW:      16  23  18\nWürfel:    2  14   3\nFW 2                 = 2 FP\nBestanden mit QS 1\n```"]},
-   {"author": "Alrik", "content": "please retry that", "dice": [[1, 20, 19], [1, 20, 11], [1, 20, 6]], "sent": ["@Alrik \n```py\nEEW:      15  22  17\nWürfel:   19  11   6\nFW 2      -4         = -2 FP\nNicht bestanden\n```"]}
+   {"author": "Alrik", "content": "retry that", "dice": [[1, 20, 19], [1, 20, 11], [1, 20, 6]], "sent": ["@Alrik \n```py\nEEW:      15  22  17\nWürfel:   19  11   6\nFW 2      -4         = -2 FP\nNicht bestanden\n```"]}
   ]},
   {"id": 1113, "messages": [
    {"author": "Alrik", "content": "SUMMON", "dice": [], "sent": ["I'm listening for rolls here!"]},
@@ -4983,17 +4983,17 @@
    {"author": "Alrik", "content": "repeat", "dice": [[1, 20, 3], [1, 20, 4], [1, 20, 1]], "sent": ["@Alrik \n```py\nEEW:   8   0   8\nProbe nicht möglich\n```"]},
    {"author": "Alrik", "content": "Force", "dice": [], "sent": ["@Alrik \n```py\nEEW:   8   0   8\nProbe nicht möglich\n```"]},
    {"author": "Alrik", "content": "unfähig", "dice": [[1, 20, 6]], "sent": ["@Alrik \n```py\nEEW:   8   0   8\nProbe nicht möglich\n```"]},
-   {"author": "Alrik", "content": "I will force it", "dice": [], "sent": ["@Alrik \n```py\nEEW:   8   0   8\nProbe nicht möglich\n```"]},
+   {"author": "Alrik", "content": "force it", "dice": [], "sent": ["@Alrik \n```py\nEEW:   8   0   8\nProbe nicht möglich\n```"]},
    {"author": "Alrik", "content": "Schips r", "dice": [[1, 20, 4]], "sent": ["@Alrik \n```py\nEEW:   8   0   8\nProbe nicht möglich\n```"]}
   ]},
   {"id": 1114, "messages": [
    {"author": "Alrik", "content": "SUMMON", "dice": [], "sent": ["I'm listening for rolls here!"]},
    {"author": "Alrik", "content": "17 11 14@13-1 +2FP Gaukeleien (Jonglieren)", "dice": [[1, 20, 17], [1, 20, 9], [1, 20, 15]], "sent": ["@Alrik Gaukeleien (Jonglieren)\n```py\nEEW:      16  10  13\nWürfel:   17   9  15\nFW 13+2   -1      -2 = 12 FP\nBestanden mit QS 4\n```"]},
-   {"author": "Alrik", "content": "I will force it", "dice": [], "sent": ["@Alrik Gaukeleien (Jonglieren)\n```py\nEEW:      16  10  13\nWürfel:   17   9  15\nFW 13+2   -1      -2 = 12 FP\nBestanden mit QS 4\n```"]},
+   {"author": "Alrik", "content": "force it", "dice": [], "sent": ["@Alrik Gaukeleien (Jonglieren)\n```py\nEEW:      16  10  13\nWürfel:   17   9  15\nFW 13+2   -1      -2 = 12 FP\nBestanden mit QS 4\n```"]},
    {"author": "Alrik", "content": "Repeat", "dice": [[1, 20, 15], [1, 20, 20], [1, 20, 19]], "sent": ["@Alrik Gaukeleien (Jonglieren)\n```py\nEEW:      16  10  13\nWürfel:   15  20  19\nFW 13+2      -10  -6 = -1 FP\nNicht bestanden\n```"]},
-   {"author": "Alrik", "content": "I will force it", "dice": [], "sent": ["@Alrik Gaukeleien (Jonglieren)\n```py\nEEW:      16  10  13\nWürfel:   15  20  19\nFW 13+2      -10  -6 = -1 FP\nNicht bestanden\n```"]},
+   {"author": "Alrik", "content": "force it", "dice": [], "sent": ["@Alrik Gaukeleien (Jonglieren)\n```py\nEEW:      16  10  13\nWürfel:   15  20  19\nFW 13+2      -10  -6 = -1 FP\nNicht bestanden\n```"]},
    {"author": "Alrik", "content": "Schips r", "dice": [[1, 20, 17]], "sent": ["@Alrik Gaukeleien (Jonglieren)\n```py\nEEW:      16  10  13\nWürfel:   17  20  19\nFW 13+2   -1 -10  -6 = -2 FP\nNicht bestanden\n```"]},
-   {"author": "Alrik", "content": "please retry that", "dice": [[1, 20, 14], [1, 20, 1], [1, 20, 8]], "sent": ["@Alrik Gaukeleien (Jonglieren)\n```py\nEEW:      15   9  12\nWürfel:   14   1   8\nFW 13+2              = 15 FP\nBestanden mit QS 5\n```"]}
+   {"author": "Alrik", "content": "retry that", "dice": [[1, 20, 14], [1, 20, 1], [1, 20, 8]], "sent": ["@Alrik Gaukeleien (Jonglieren)\n```py\nEEW:      15   9  12\nWürfel:   14   1   8\nFW 13+2              = 15 FP\nBestanden mit QS 5\n```"]}
   ]},
   {"id": 1115, "messages": [
    {"author": "Alrik", "content": "SUMMON", "dice": [], "sent": ["I'm listening for rolls here!"]},
@@ -5001,7 +5001,7 @@
    {"author": "Alrik", "content": "Begabung 2", "dice": [[1, 20, 2]], "sent": ["@Alrik \n```py\nEEW:       5  18  14\nWürfel:    9   2   2\nFW 3      -4         = -1 FP\nNicht bestanden\n```"]},
    {"author": "Alrik", "content": "repeat", "dice": [[1, 20, 7], [1, 20, 13], [1, 20, 9]], "sent": ["@Alrik \n```py\nEEW:       5  18  14\nWürfel:    7  13   9\nFW 3      -2         = 1 FP\nBestanden mit QS 1\n```"]},
    {"author": "Alrik", "content": "Retry", "dice": [[1, 20, 20], [1, 20, 1], [1, 20, 19]], "sent": ["@Alrik \n```py\nEEW:       4  17  13\nWürfel:   20   1  19\nFW 3     -16      -6 = -19 FP\nNicht bestanden\n```"]},
-   {"author": "Alrik", "content": "I will force it", "dice": [], "sent": ["@Alrik \n```py\nEEW:       4  17  13\nWürfel:   20   1  19\nFW 3     -16      -6 = -19 FP\nNicht bestanden\n```"]}
+   {"author": "Alrik", "content": "force it", "dice": [], "sent": ["@Alrik \n```py\nEEW:       4  17  13\nWürfel:   20   1  19\nFW 3     -16      -6 = -19 FP\nNicht bestanden\n```"]}
   ]}
  ],
  "dateToStr": [
