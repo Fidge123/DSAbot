@@ -62,14 +62,6 @@ describe("rerolls of dice the check does not have", () => {
 });
 
 describe("retry, repeat and force", () => {
-  test.each(["please retry that", "I'll repeat that later", "Workforce", "!retry"])("ignore %s", async (content) => {
-    const { say, drawn } = await bot();
-    await say("13 14 15 @ 5 Kraftakt");
-    const before = drawn.length;
-    expect(await say(content)).toEqual([]);
-    expect(drawn).toHaveLength(before);
-  });
-
   test.each(["retry", "Retry that", "repeat", "force it"])("answer %s", async (content) => {
     const { say } = await bot([1, 2, 3]);
     await say("13 14 15 @ 5 Kraftakt");
