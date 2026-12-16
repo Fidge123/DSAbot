@@ -22,7 +22,51 @@ export interface CrawlReport {
 }
 
 const WDV = "Wege der Vereinigungen - ab 18 Jahre";
-const EXCLUDED = ["/", "/test_auswahl.html", "/test_detail.html"];
+const TEMPLATE_DEMOS = [
+  "accordion",
+  "adipoli-images",
+  "adipoli-gallery",
+  "advanced-banner",
+  "alert-box",
+  "background-gradient",
+  "background-ken-burns",
+  "background-overlay-mask",
+  "background-parallax",
+  "background-slideshow",
+  "background-video",
+  "background-youtube-video",
+  "buttons",
+  "blockquote",
+  "circle-progress",
+  "circular-countdowns",
+  "code",
+  "columns",
+  "contact-info",
+  "counters",
+  "custom-list",
+  "dividers",
+  "downloads",
+  "flip-box",
+  "flip-clock",
+  "form",
+  "google-trends",
+  "galleries",
+  "hover-box",
+  "icon",
+  "icon-box",
+  "icon-list",
+  "intense-images",
+  "light-gallery",
+  "notification",
+  "promo-box",
+  "qucik-facts",
+  "slick-slider",
+  "tables",
+  "typography",
+  "row-separator",
+  "video-audio",
+];
+const EXCLUDED = ["/", "/test_auswahl.html", "/test_detail.html", ...TEMPLATE_DEMOS.map((name) => `/${name}.html`)];
 
 export async function fetchPage(url: string): Promise<string> {
   await setTimeout(250);

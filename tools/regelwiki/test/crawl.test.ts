@@ -9,7 +9,7 @@ import { INDEX, index, page, RULE, rule, SPELL, sitemap, spell } from "./pages.t
 const { regelwiki, regelwikiVersion } = schema;
 const WDV = `${BASE}wdv.html`;
 const SITEMAP = `${BASE}sitemap.xml`;
-const BROKEN = `${BASE}tables.html`;
+const BROKEN = `${BASE}kaputt.html`;
 
 let database: TestDatabase;
 let site: Map<string, string>;
