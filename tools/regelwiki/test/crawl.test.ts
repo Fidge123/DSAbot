@@ -1,8 +1,10 @@
+import { createServer } from "node:http";
+import type { AddressInfo } from "node:net";
 import { schema } from "@dsabot/db";
 import { startDatabase, type TestDatabase } from "@dsabot/db/testing";
 import { asc, eq } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, expect, test } from "vitest";
-import { crawl } from "../src/crawl.ts";
+import { crawl, fetchPage } from "../src/crawl.ts";
 import { DEFAULT_BASE as BASE } from "../src/parse.ts";
 import { INDEX, index, page, RULE, rule, SPELL, sitemap, spell } from "./pages.ts";
 
@@ -12,7 +14,7 @@ const SITEMAP = `${BASE}sitemap.xml`;
 const BROKEN = `${BASE}kaputt.html`;
 
 let database: TestDatabase;
-let site: Map<string, string>;
+let site: Map<string, string | null>;
 let fetched: string[];
 
 const run = () =>
@@ -35,7 +37,7 @@ afterAll(async () => {
 beforeEach(async () => {
   await database.reset();
   fetched = [];
-  site = new Map([
+  site = new Map<string, string | null>([
     [SITEMAP, sitemap(BASE, RULE, INDEX, `${BASE}test_auswahl.html`, "https://ulisses-regelwiki.de/x.html", WDV)],
     [RULE, rule()],
     [INDEX, index],
@@ -71,14 +73,22 @@ test("marks a page that is gone as removed, and as added when it is back", async
   await run();
   site.delete(RULE);
   site.set(SITEMAP, sitemap(INDEX, BROKEN));
+  site.set(SPELL, null);
   expect(await run()).toMatchObject({
-    removed: [{ title: "Hammerschlag", url: RULE }],
+    removed: [
+      { title: "Hammerschlag", url: RULE },
+      { title: "Funkenflug", url: SPELL },
+    ],
     failed: [{ url: BROKEN, error: `GET ${BROKEN}: 404` }],
   });
 
   site.set(RULE, rule());
+  site.set(SPELL, spell);
   site.set(SITEMAP, sitemap(RULE, INDEX));
-  expect((await run()).added).toEqual([{ title: "Hammerschlag", url: RULE }]);
+  expect((await run()).added).toEqual([
+    { title: "Hammerschlag", url: RULE },
+    { title: "Funkenflug", url: SPELL },
+  ]);
   expect((await pages()).every((p) => p.removedAt === null)).toBe(true);
 });
 
@@ -89,4 +99,26 @@ test("marks no page as removed when a stored page failed", async () => {
   const report = await run();
   expect(report).toMatchObject({ removed: null, failed: [{ url: SPELL, error: `GET ${SPELL}: 404` }] });
   expect((await pages()).every((p) => p.removedAt === null)).toBe(true);
+});
+
+test("fails without marking pages as removed when the sitemap lists no pages", async () => {
+  await run();
+  site.set(SITEMAP, "<html>Wartung</html>");
+  await expect(run()).rejects.toThrow("the sitemap lists no pages");
+  expect((await pages()).every((p) => p.removedAt === null)).toBe(true);
+});
+
+test("treats a redirected page as missing", async () => {
+  const server = createServer((request, response) => {
+    if (request.url === "/gone.html") response.writeHead(302, { location: "/suche.html" }).end();
+    else response.end("<html></html>");
+  });
+  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+  try {
+    expect(await fetchPage(`${base}/gone.html`)).toBeNull();
+    expect(await fetchPage(`${base}/page.html`)).toBe("<html></html>");
+  } finally {
+    server.close();
+  }
 });

@@ -10,7 +10,7 @@ export const sitemap = (...urls: string[]) => `<urlset>${urls.map((url) => `<url
 
 export const RULE = `${DEFAULT_BASE}hammerschlag.html`;
 export const INDEX = `${DEFAULT_BASE}zauberauswahl.html`;
-export const SPELL = `${DEFAULT_BASE}zauber.html?zauber=Funkenflug`;
+export const SPELL = `${DEFAULT_BASE}zauber.html?zauber=Kleiner+Funkenflug`;
 
 export const rule = (value = "erschwert") =>
   page(
@@ -24,7 +24,7 @@ export const rule = (value = "erschwert") =>
 
 export const index = page(
   ["Magie", "Zauberauswahl"],
-  `<a href="zauber.html?zauber=Funkenflug#oben">Funkenflug</a>
+  `<a href="zauber.html?zauber=Kleiner%20Funkenflug#oben">Funkenflug</a>
   <a href="${SPELL}">Funkenflug</a>
   <a href="https://example.org/zauber.html?zauber=Fremd">Fremd</a>
   <a href="hammerschlag.html">Hammerschlag</a>`,

@@ -201,6 +201,7 @@ export function parsePage(input: string, url: string): ParsedPage {
     const target = URL.parse(a.attribs.href ?? "", url);
     if (target?.origin === origin && target.search !== "" && target.pathname.endsWith(".html")) {
       target.hash = "";
+      target.search = new URLSearchParams(target.search).toString();
       links.add(target.href);
     }
   }

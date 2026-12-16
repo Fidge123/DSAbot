@@ -5,7 +5,7 @@ import { DEFAULT_BASE, type ParsedPage, parsePage, sitemapUrls } from "./parse.t
 
 const { regelwiki, regelwikiVersion } = schema;
 
-export type Fetch = (url: string) => Promise<string>;
+export type Fetch = (url: string) => Promise<string | null>;
 
 export interface Page {
   title: string;
@@ -68,14 +68,15 @@ const TEMPLATE_DEMOS = [
 ];
 const EXCLUDED = ["/", "/test_auswahl.html", "/test_detail.html", ...TEMPLATE_DEMOS.map((name) => `/${name}.html`)];
 
-export async function fetchPage(url: string): Promise<string> {
+export async function fetchPage(url: string): Promise<string | null> {
   await setTimeout(250);
   const response = await fetch(url, {
     headers: { "user-agent": "DSAbot regelwiki crawler (+https://github.com/Fidge123/DSAbot)" },
     signal: AbortSignal.timeout(30_000),
   });
   if (!response.ok) throw new Error(`GET ${url}: ${response.status}`);
-  return response.text();
+  // The wiki redirects an entry that no longer exists to its search.
+  return response.redirected ? null : response.text();
 }
 
 async function store(db: Database, url: string, page: ParsedPage): Promise<"added" | "changed" | null> {
@@ -108,15 +109,18 @@ export async function crawl(db: Database, fetch: Fetch = fetchPage, base = DEFAU
   const report: CrawlReport = { date: new Date(), pages: 0, added: [], changed: [], removed: null, failed: [] };
   const { origin } = new URL(base);
   const queue = new Set(
-    sitemapUrls(await fetch(new URL("sitemap.xml", base).href)).filter((url) => {
+    sitemapUrls((await fetch(new URL("sitemap.xml", base).href)) ?? "").filter((url) => {
       const { origin: other, pathname } = new URL(url);
       return other === origin && !EXCLUDED.includes(pathname);
     }),
   );
+  if (queue.size === 0) throw new Error("the sitemap lists no pages");
 
   for (const url of queue) {
     try {
-      const page = parsePage(await fetch(url), url);
+      const html = await fetch(url);
+      if (html === null) continue;
+      const page = parsePage(html, url);
       if ([...page.parents, page.title][0] === WDV) continue;
       for (const link of page.links) queue.add(link);
       const change = await store(db, url, page);
