@@ -9,6 +9,7 @@ import { INDEX, index, page, RULE, rule, SPELL, sitemap, spell } from "./pages.t
 const { regelwiki, regelwikiVersion } = schema;
 const WDV = `${BASE}wdv.html`;
 const SITEMAP = `${BASE}sitemap.xml`;
+const BROKEN = `${BASE}tables.html`;
 
 let database: TestDatabase;
 let site: Map<string, string>;
@@ -69,8 +70,11 @@ test("records a new version only when the text changed", async () => {
 test("marks a page that is gone as removed, and as added when it is back", async () => {
   await run();
   site.delete(RULE);
-  site.set(SITEMAP, sitemap(INDEX));
-  expect((await run()).removed).toEqual([{ title: "Hammerschlag", url: RULE }]);
+  site.set(SITEMAP, sitemap(INDEX, BROKEN));
+  expect(await run()).toMatchObject({
+    removed: [{ title: "Hammerschlag", url: RULE }],
+    failed: [{ url: BROKEN, error: `GET ${BROKEN}: 404` }],
+  });
 
   site.set(RULE, rule());
   site.set(SITEMAP, sitemap(RULE, INDEX));
@@ -78,7 +82,7 @@ test("marks a page that is gone as removed, and as added when it is back", async
   expect((await pages()).every((p) => p.removedAt === null)).toBe(true);
 });
 
-test("marks no page as removed when a page failed", async () => {
+test("marks no page as removed when a stored page failed", async () => {
   await run();
   site.delete(SPELL);
   site.set(SITEMAP, sitemap(INDEX));

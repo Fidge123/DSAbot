@@ -1,6 +1,6 @@
 import { setTimeout } from "node:timers/promises";
 import { type Database, schema } from "@dsabot/db";
-import { and, desc, eq, isNull, lt } from "drizzle-orm";
+import { and, desc, eq, inArray, isNull, lt } from "drizzle-orm";
 import { DEFAULT_BASE, type ParsedPage, parsePage, sitemapUrls } from "./parse.ts";
 
 const { regelwiki, regelwikiVersion } = schema;
@@ -83,7 +83,13 @@ export async function crawl(db: Database, fetch: Fetch = fetchPage, base = DEFAU
     }
   }
 
-  if (report.failed.length === 0) {
+  const failedUrls = report.failed.map(({ url }) => url);
+  const [storedFailure] = await db
+    .select({ url: regelwiki.url })
+    .from(regelwiki)
+    .where(inArray(regelwiki.url, failedUrls))
+    .limit(1);
+  if (!storedFailure) {
     report.removed = await db
       .update(regelwiki)
       .set({ removedAt: new Date() })
