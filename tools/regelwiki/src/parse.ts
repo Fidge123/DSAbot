@@ -1,191 +1,223 @@
-import { trim } from "@dsabot/rules";
-import minifyHtmlModule from "@minify-html/node";
-import { type Cheerio, type CheerioAPI, load } from "cheerio";
-import { type AnyNode, type Element, isTag, isText, Text } from "domhandler";
+import { createHash } from "node:crypto";
+import { type CheerioAPI, load } from "cheerio";
+import { type AnyNode, type Element, isTag, isText } from "domhandler";
 
-export const DEFAULT_BASE = "https://ulisses-regelwiki.de/";
-
-export class PageError extends Error {
-  override name = "PageError";
-}
+export const DEFAULT_BASE = "https://dsa.ulisses-regelwiki.de/";
+export const MAX_SECTION = 1900;
 
 export interface ParsedPage {
   title: string;
+  parents: string[];
   body: string;
-  children: string[];
   html: string;
+  textHash: string;
+  links: string[];
 }
 
-/** Includes title, which some pages have where a whole document was pasted into a paragraph. */
-const HIDDEN = new Set(["script", "style", "template", "title"]);
+// The wiki writes `#` for list items, which Discord would show as a heading.
+const BULLET = "";
 
-function textOf(node: AnyNode): string {
-  if (isText(node)) return node.data;
-  if (isTag(node)) return HIDDEN.has(node.name) ? "" : node.children.map(textOf).join("");
-  if (node.type === "root") return node.children.map(textOf).join("");
-  return "";
+const BLOCK = new Set([
+  "article",
+  "blockquote",
+  "div",
+  "h1",
+  "h2",
+  "h3",
+  "h4",
+  "h5",
+  "h6",
+  "hr",
+  "li",
+  "ol",
+  "p",
+  "section",
+  "table",
+  "ul",
+]);
+
+function tidy(text: string): string {
+  return text
+    .replace(/﻿/g, "")
+    .split("\n")
+    .map((line) => line.replace(/\s+/g, " ").trim())
+    .filter((line) => line !== "")
+    .join("\n");
 }
 
-const text = (nodes: Cheerio<AnyNode>): string => nodes.toArray().map(textOf).join("");
-
-function stringOf(node: AnyNode): string | null {
-  if (!isTag(node) || node.children.length !== 1) return null;
-  const [child] = node.children as [AnyNode];
-  if (isText(child)) return child.data;
-  return stringOf(child);
+function mark(text: string, symbol: string): string {
+  const [, before, core, after] = /^([\s]*)([\s\S]*?)([\s]*)$/.exec(text) ?? [];
+  return core ? `${before}${symbol}${core}${symbol}${after}` : text;
 }
 
-function first($: CheerioAPI, scope: Cheerio<AnyNode> | null, selector: string, what: string): Cheerio<Element> {
-  const found = (scope ? scope.find(selector) : $(selector)).first() as Cheerio<Element>;
-  if (found.length === 0) throw new PageError(`no ${what}`);
-  return found;
+const bold = (text: string) => mark(text.replaceAll("**", ""), "**");
+
+function inline(node: AnyNode): string {
+  if (isText(node)) return node.data.replace(/\s+/g, " ").replace(/^ ?#/, (hash) => hash.replace("#", BULLET));
+  if (!isTag(node)) return "";
+  if (node.name === "br") return "\n";
+  const inner = node.children.map(inline).join("");
+  if (node.name === "strong" || node.name === "b") return bold(inner);
+  if (node.name === "em" || node.name === "i") return mark(inner, "_");
+  return inner;
 }
 
-function around(full: string, stripped: string): [string, string] {
-  const parts = full.split(stripped);
-  if (parts.length !== 2) throw new PageError(`cannot split ${JSON.stringify(full)} around ${JSON.stringify(stripped)}`);
-  return parts as [string, string];
+function paragraph(nodes: AnyNode[]): string {
+  return tidy(nodes.map(inline).join(""))
+    .replace(/^((?:\*\*|_)*)\s*/gm, "- $1")
+    .replaceAll(BULLET, "#");
 }
 
-function replaceWithText($: CheerioAPI, element: AnyNode, value: string): void {
-  $(element).replaceWith(new Text(value));
-}
-
-function colon(key: string, value: string): string {
-  // biome-ignore lint/suspicious/noControlCharactersInRegex: the ASCII range, as in str.encode("ascii", errors="ignore")
-  return [key, value].filter((el) => /[\u0000-\u007f]/u.test(el)).join(": ");
-}
-
-function spellContent($: CheerioAPI, body: Cheerio<Element>): string {
-  for (const br of body.find("br").toArray()) replaceWithText($, br, "\n");
-  for (const spalte of body.find("div.spalte1").toArray()) {
-    const stripped = trim(textOf(spalte));
-    if (stripped) replaceWithText($, spalte, `\n\n**${stripped}**`);
-  }
-  for (const line of body.find("div.body_einzeln").toArray()) {
-    const full = textOf(line);
-    const stripped = trim(full);
-    if (stripped) {
-      const [pre, post] = around(full, stripped);
-      replaceWithText($, line, `\n\n${pre}**${stripped}**${post}\n\n`);
-    }
-  }
-  return trim(text(body))
-    .split("#")
-    .map((part) => trim(part))
-    .join("\n\n#");
-}
-
-function markText($: CheerioAPI, scope: Cheerio<Element>, selector: string, mark: string): void {
-  for (const element of scope.find(selector).toArray()) {
-    const full = textOf(element);
-    const stripped = trim(full);
-    if (stripped) {
-      const [pre, post] = around(full, stripped);
-      replaceWithText($, element, `${pre}${mark}${stripped}${mark}${post}`);
-    }
-  }
-}
-
-function content($: CheerioAPI, main: Cheerio<Element>): string {
-  markText($, main, "strong, b", "**");
-  markText($, main, "em, i", "_");
-
-  let spell = "";
-  const grid = main.find("div.grid").first();
-  const box = grid.find("div.body").first();
-  if (grid.length > 0 && box.length > 0) {
-    box.remove();
-    spell = spellContent($, box);
-  }
-
-  const parts: string[] = [];
-  for (const el of main.find("table, p").toArray()) {
-    if (el.name === "table") {
-      const table = $(el);
-      const rows = table.find("tr").length;
-      // A table written without tbody fails the page; cheerio adds a tbody that has no start tag in the source.
-      const tbody = table.find("tbody").filter((_, node) => node.sourceCodeLocation?.startTag !== undefined);
-      if (tbody.length === 0) throw new PageError("no tbody");
-      const firstRow = first($, tbody.first(), "tr", "row");
-      const columns = firstRow.find("th, td").length;
-      if (rows === 2) {
-        const headers = table
-          .find("th")
-          .toArray()
-          .map((th) => trim(textOf(th)));
-        const cells = firstRow.find("td").toArray();
-        parts.push(
-          cells.flatMap((cell, i) => (i < headers.length ? [colon(headers[i] as string, trim(textOf(cell)))] : [])).join("\n"),
-        );
-      }
-      if (columns === 2) {
-        parts.push(
-          table
-            .find("tr")
-            .toArray()
-            .map((row) => {
-              const cells = $(row).find("th, td").toArray();
-              if (cells.length < 2) throw new PageError("a row with fewer than two cells");
-              return colon(trim(textOf(cells[0] as Element)), trim(textOf(cells[1] as Element)));
-            })
-            .join("\n"),
-        );
-      }
-    }
-    if (el.name === "p" && trim(textOf(el))) {
-      for (const br of $(el).find("br").toArray()) replaceWithText($, br, "\n");
-      parts.push(trim(textOf(el)));
-    }
-  }
-  return [spell, ...parts].join("\n\n");
-}
-
-function valid(href: string | undefined): href is string {
-  return href !== undefined && !href.includes("index.php") && !href.includes("#");
-}
-
-function children($: CheerioAPI, keepMain: boolean, base: string): string[] {
-  first($, null, "header", "header").remove();
-  first($, null, "footer", "footer").remove();
-  $("form").remove();
-  $("div.breadcrumb_boxed").remove();
-  if (!keepMain) first($, null, "div#main", "main").remove();
-  return $("a")
+function cells($: CheerioAPI, row: Element): string[] {
+  const values = $(row)
+    .children("th, td")
     .toArray()
-    .map((a) => a.attribs.href)
-    .filter(valid)
-    .map((href) => base + href);
+    .map((cell) => tidy(inline(cell)).replace(/\n/g, " "));
+  while (values.at(-1) === "") values.pop();
+  return values;
 }
 
-export function minifyHtml(html: string): string {
-  // A CommonJS module with a native binding, so it has no named exports.
-  return minifyHtmlModule.minify(Buffer.from(html), {}).toString();
-}
-
-export function categories(html: string, base = DEFAULT_BASE): string[] {
-  const $ = load(html);
-  return first($, first($, null, "header", "header"), "nav", "nav")
-    .find("a")
-    .toArray()
-    .map((a) => a.attribs.href)
-    .filter(valid)
-    .map((href) => base + href);
-}
-
-export function parsePage(input: string, url: string, base = DEFAULT_BASE): ParsedPage {
-  const $ = load(minifyHtml(input), { sourceCodeLocationInfo: true });
-  const html = $.html();
-  const header = $("div.header").first();
-  const headerString = header.length > 0 ? stringOf(header[0] as Element) : null;
-  let title: string;
-  if (headerString !== null) {
-    title = trim(headerString);
-  } else {
-    const titleString = stringOf(first($, null, "title", "title")[0] as Element);
-    if (titleString === null) throw new PageError("no title");
-    title = trim(titleString.split("- DSA Regel Wiki")[0] as string);
+function table($: CheerioAPI, element: Element): string[] {
+  const rows = $(element).find("tr").toArray();
+  const [first] = rows;
+  const headed = first && $(first).children("td").length === 0 && $(first).children("th").length > 1;
+  const header = headed ? cells($, first) : null;
+  const data = rows
+    .slice(header ? 1 : 0)
+    .map((row) => cells($, row))
+    .filter((row) => row.length > 0);
+  if (header && data.length === 1) {
+    return [
+      header
+        .map((name, i) => `${name}: ${data[0]?.[i] ?? ""}`)
+        .filter((line) => !line.endsWith(": "))
+        .join("\n"),
+    ];
   }
-  const body = content($, first($, null, "div#main", "main"));
-  return { title, body, children: children($, url.includes("auswahl.html"), base), html };
+  const separator = header?.length === 2 || (!header && data.every((row) => row.length <= 2)) ? ": " : " | ";
+  const lines = data.map((row) => (row.length === 1 ? bold(row[0] ?? "") : row.join(separator)));
+  if (header) lines.unshift(bold(header.join(separator)));
+  return [lines.join("\n")];
+}
+
+function list($: CheerioAPI, element: Element): string {
+  return $(element)
+    .children("li")
+    .toArray()
+    .map(
+      (item, i) =>
+        `${element.name === "ol" ? `${i + 1}.` : "-"} ${blocks($, item.children).join("\n").replace(/\n/g, "\n  ")}`,
+    )
+    .join("\n");
+}
+
+function box($: CheerioAPI, element: Element): string[] {
+  const sections: string[] = [];
+  let label: string | null = null;
+  for (const child of $(element).children().toArray()) {
+    if ($(child).hasClass("spalte1")) {
+      label = tidy(inline(child));
+    } else if ($(child).is(".body_einzeln, .line_separator")) {
+      const heading = bold(tidy(inline(child)));
+      if (heading !== "") sections.push(heading);
+      label = null;
+    } else if (label !== null) {
+      const [first = "", ...rest] = blocks($, child.children);
+      sections.push(`${bold(label)} ${first}`.trim(), ...rest);
+      label = null;
+    } else {
+      const text = blocks($, child.children).join("\n");
+      if (text.startsWith("- ") || sections.length === 0) sections.push(text);
+      else if (text !== "") sections.push(`${sections.pop()}\n${text}`);
+    }
+  }
+  return sections;
+}
+
+function blocks($: CheerioAPI, nodes: AnyNode[]): string[] {
+  const sections: string[] = [];
+  let run: AnyNode[] = [];
+  const flush = () => {
+    sections.push(paragraph(run));
+    run = [];
+  };
+  for (const node of nodes) {
+    if (!isTag(node) || !BLOCK.has(node.name)) {
+      run.push(node);
+      continue;
+    }
+    flush();
+    const grid = $(node).parent().hasClass("grid");
+    if (/^h\d$/.test(node.name)) sections.push(bold(paragraph(node.children)));
+    else if (node.name === "table") sections.push(...table($, node));
+    else if (node.name === "ul" || node.name === "ol") sections.push(list($, node));
+    else if (grid && $(node).hasClass("body")) sections.push(...box($, node));
+    else if (!(grid && $(node).hasClass("header"))) sections.push(...blocks($, node.children));
+  }
+  flush();
+  return sections.filter((section) => section !== "");
+}
+
+function fit(section: string): string[] {
+  const parts = [""];
+  for (const line of section.split("\n")) {
+    const last = parts.length - 1;
+    if (parts[last] === "") parts[last] = line;
+    else if (`${parts[last]}\n${line}`.length <= MAX_SECTION) parts[last] += `\n${line}`;
+    else parts.push(line);
+  }
+  return parts;
+}
+
+export function parsePage(input: string, url: string): ParsedPage {
+  const $ = load(input);
+  const main = $("div#main").first();
+  if (main.length === 0) throw new Error("no main block");
+  main.find("script, style, title, meta, link, noscript, form").remove();
+  main
+    .find("*")
+    .contents()
+    .filter((_, node) => node.type === "comment" || node.type === "directive")
+    .remove();
+
+  const crumbs = $(".mod_breadcrumb li:not(.sep)")
+    .toArray()
+    .map((item) => tidy($(item).text()))
+    .filter((item) => item !== "" && item !== "DSA Regel-Wiki");
+  const dynamic = new URL(url).search !== "";
+  const title =
+    (dynamic ? tidy(main.find("div.grid > div.header").first().text()) : crumbs.at(-1)) ||
+    tidy($("head > title").text()).replace(/ - DSA Regel-Wiki$/, "");
+  if (title === "") throw new Error("no title");
+
+  const html = $.html(main);
+  const text = tidy(main.text()).replace(/\s+/g, " ");
+  const heading = main.find("h1, h2, h3, h4, h5, h6").first();
+  if (tidy(heading.text()) === title) heading.remove();
+
+  const { origin } = new URL(url);
+  const links = new Set<string>();
+  for (const a of main.find("a[href]").toArray()) {
+    const target = URL.parse(a.attribs.href ?? "", url);
+    if (target?.origin === origin && target.search !== "" && target.pathname.endsWith(".html")) {
+      target.hash = "";
+      links.add(target.href);
+    }
+  }
+
+  return {
+    title,
+    parents: crumbs.at(-1) === title ? crumbs.slice(0, -1) : crumbs,
+    body: blocks($, main.toArray()).flatMap(fit).join("\n\n"),
+    html,
+    textHash: createHash("sha256").update(`${title}\n${text}`).digest("hex"),
+    links: [...links],
+  };
+}
+
+export function sitemapUrls(xml: string): string[] {
+  const $ = load(xml, { xml: true });
+  return $("url > loc")
+    .toArray()
+    .map((loc) => $(loc).text().trim());
 }

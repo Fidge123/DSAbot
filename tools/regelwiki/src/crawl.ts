@@ -1,96 +1,94 @@
+import { setTimeout } from "node:timers/promises";
 import { type Database, schema } from "@dsabot/db";
-import { eq } from "drizzle-orm";
-import { categories, DEFAULT_BASE, parsePage } from "./parse.ts";
+import { and, desc, eq, isNull, lt } from "drizzle-orm";
+import { DEFAULT_BASE, type ParsedPage, parsePage, sitemapUrls } from "./parse.ts";
 
-const { regelwiki, regelwikiBackup } = schema;
+const { regelwiki, regelwikiVersion } = schema;
 
 export type Fetch = (url: string) => Promise<string>;
 
-export interface CrawlOptions {
-  base?: string;
-  refetch?: boolean;
-  fetch?: Fetch;
-  log?: (line: string) => void;
+export interface Page {
+  title: string;
+  url: string;
 }
 
 export interface CrawlReport {
+  date: Date;
   pages: number;
-  bodyNotMatching: string[];
-  titleNotMatching: string[];
-  articleNotFound: string[];
-  failed: string[];
+  added: Page[];
+  changed: Page[];
+  removed: Page[] | null;
+  failed: { url: string; error: string }[];
 }
 
-export const fetchText: Fetch = async (url) => {
-  const response = await fetch(url, { headers: { "user-agent": "DSAbot regelwiki crawler" } });
+const WDV = "Wege der Vereinigungen - ab 18 Jahre";
+const EXCLUDED = ["/", "/test_auswahl.html", "/test_detail.html"];
+
+export async function fetchPage(url: string): Promise<string> {
+  await setTimeout(250);
+  const response = await fetch(url, {
+    headers: { "user-agent": "DSAbot regelwiki crawler (+https://github.com/Fidge123/DSAbot)" },
+    signal: AbortSignal.timeout(30_000),
+  });
   if (!response.ok) throw new Error(`GET ${url}: ${response.status}`);
   return response.text();
-};
+}
 
-const exists = async (db: Database, column: typeof regelwiki.title | typeof regelwiki.body, value: string) =>
-  (await db.select({ url: regelwiki.url }).from(regelwiki).where(eq(column, value)).limit(1)).length > 0;
+async function store(db: Database, url: string, page: ParsedPage): Promise<"added" | "changed" | null> {
+  return db.transaction(async (tx) => {
+    const now = new Date();
+    const [stored] = await tx.select().from(regelwiki).where(eq(regelwiki.url, url));
+    const [latest] = await tx
+      .select({ textHash: regelwikiVersion.textHash })
+      .from(regelwikiVersion)
+      .where(eq(regelwikiVersion.url, url))
+      .orderBy(desc(regelwikiVersion.seenFrom))
+      .limit(1);
+    const values = { title: page.title, body: page.body, parents: page.parents, lastSeen: now, removedAt: null };
+    await tx
+      .insert(regelwiki)
+      .values({ url, ...values })
+      .onConflictDoUpdate({ target: regelwiki.url, set: values });
 
-export async function crawl(db: Database, options: CrawlOptions = {}): Promise<CrawlReport> {
-  const { base = DEFAULT_BASE, refetch = false, fetch = fetchText, log = console.log } = options;
-  const report: CrawlReport = { pages: 0, bodyNotMatching: [], titleNotMatching: [], articleNotFound: [], failed: [] };
-  const queue: [string, string[]][] = categories(await fetch(base), base).map((url) => [url, []]);
-  const seen = new Set<string>();
-
-  for (let next = queue.shift(); next; next = queue.shift()) {
-    const [url, parents] = next;
-    if (seen.has(url)) continue;
-    seen.add(url);
-    try {
-      const page = await crawlPage(db, url, parents, { base, refetch, fetch, log }, report);
-      report.pages++;
-      for (const child of page.children) queue.push([child, [...page.parents, page.title]]);
-    } catch (error) {
-      report.failed.push(`- [ ] ${[...parents, url].join(" > ")}: ${error instanceof Error ? error.message : error}`);
+    const changed = latest?.textHash !== page.textHash;
+    if (changed) {
+      const version = { url, seenFrom: now, changedAfter: stored?.lastSeen ?? null, textHash: page.textHash, html: page.html };
+      await tx.insert(regelwikiVersion).values(version);
     }
+    if (!stored || stored.removedAt) return "added";
+    return changed ? "changed" : null;
+  });
+}
+
+export async function crawl(db: Database, fetch: Fetch = fetchPage, base = DEFAULT_BASE): Promise<CrawlReport> {
+  const report: CrawlReport = { date: new Date(), pages: 0, added: [], changed: [], removed: null, failed: [] };
+  const { origin } = new URL(base);
+  const queue = new Set(
+    sitemapUrls(await fetch(new URL("sitemap.xml", base).href)).filter((url) => {
+      const { origin: other, pathname } = new URL(url);
+      return other === origin && !EXCLUDED.includes(pathname);
+    }),
+  );
+
+  for (const url of queue) {
+    try {
+      const page = parsePage(await fetch(url), url);
+      if ([...page.parents, page.title][0] === WDV) continue;
+      for (const link of page.links) queue.add(link);
+      const change = await store(db, url, page);
+      report.pages++;
+      if (change) report[change].push({ title: page.title, url });
+    } catch (error) {
+      report.failed.push({ url, error: error instanceof Error ? error.message : String(error) });
+    }
+  }
+
+  if (report.failed.length === 0) {
+    report.removed = await db
+      .update(regelwiki)
+      .set({ removedAt: new Date() })
+      .where(and(isNull(regelwiki.removedAt), lt(regelwiki.lastSeen, report.date)))
+      .returning({ title: regelwiki.title, url: regelwiki.url });
   }
   return report;
-}
-
-async function crawlPage(
-  db: Database,
-  url: string,
-  parents: string[],
-  options: Required<Pick<CrawlOptions, "base" | "refetch" | "fetch" | "log">>,
-  report: CrawlReport,
-) {
-  const [stored] = await db.select().from(regelwiki).where(eq(regelwiki.url, url));
-  const input = stored && !options.refetch ? stored.html : await options.fetch(url);
-  const { title, body, children, html } = parsePage(input, url, options.base);
-  const path = [...parents, title].join(" > ");
-  options.log(path);
-  const row = { url, title, body, html, children, parents };
-
-  if (!stored) {
-    report.articleNotFound.push(`- [ ] ${path} (${url})`);
-    await db.insert(regelwiki).values(row);
-    return row;
-  }
-  const sameTitle = await exists(db, regelwiki.title, title);
-  const sameBody = await exists(db, regelwiki.body, body);
-  await db.transaction(async (tx) => {
-    if (!(sameTitle && sameBody)) {
-      await tx.insert(regelwikiBackup).values(stored).onConflictDoNothing();
-      if (sameTitle) report.bodyNotMatching.push(`- [ ] ${path} (${url})`);
-      else if (sameBody) report.titleNotMatching.push(`- [ ] ${path} (${url})`);
-    }
-    await tx.update(regelwiki).set(row).where(eq(regelwiki.url, url));
-  });
-  return row;
-}
-
-export function formatReport(report: CrawlReport): string {
-  const sections: [string, string[]][] = [
-    ["Body not matching", report.bodyNotMatching],
-    ["Title not matching", report.titleNotMatching],
-    ["Failed", report.failed],
-  ];
-  return [
-    `${report.pages} pages, ${report.articleNotFound.length} new`,
-    ...sections.filter(([, list]) => list.length > 0).map(([name, list]) => `\n${name} (${list.length}):\n${list.join("\n")}`),
-  ].join("\n");
 }

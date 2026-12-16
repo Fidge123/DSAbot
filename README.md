@@ -604,9 +604,10 @@ $ docker run --rm --read-only --tmpfs /tmp -e DISCORD_TOKEN=... -e DATABASE_URL=
 With `DATABASE_URL` in `mise.local.toml`, run
 
 ```sh-session
-$ mise run wiki             # pages the database already has are parsed from their stored copy
-$ mise run wiki --refetch   # fetches every page again
+$ mise run wiki
 ```
 
-The wiki has moved to `https://dsa.ulisses-regelwiki.de/` and changed its layout, so a crawl from the old address finds no pages (#92).
-`REGELWIKI_BASE` sets the address; the stored URLs keep the old one until then.
+The crawl reads the pages of the wiki's `sitemap.xml` and the dynamic pages they link to, such as `zauber.html?zauber=Ignifaxius`, and skips Wege der Vereinigungen (18+).
+`regelwiki` holds each page as the last crawl saw it; `regelwiki_version` keeps the main block of every text a page had.
+Pages a crawl without failures no longer finds get `removed_at` and drop out of the bot's search.
+Node's `fetch` ignores `HTTPS_PROXY` unless `NODE_USE_ENV_PROXY=1` is set.

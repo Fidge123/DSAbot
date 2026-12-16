@@ -1,31 +1,30 @@
-import { readFileSync } from "node:fs";
 import { schema } from "@dsabot/db";
 import { startDatabase, type TestDatabase } from "@dsabot/db/testing";
-import { eq } from "drizzle-orm";
+import { asc, eq } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, expect, test } from "vitest";
-import { crawl, formatReport } from "../src/crawl.ts";
+import { crawl } from "../src/crawl.ts";
+import { DEFAULT_BASE as BASE } from "../src/parse.ts";
+import { INDEX, index, page, RULE, rule, SPELL, sitemap, spell } from "./pages.ts";
 
-const base = "https://wiki.example/";
-const read = (name: string) => readFileSync(new URL(`pages/${name}.html`, import.meta.url), "utf8");
-const page = (
-  title: string,
-  body: string,
-  links: string[],
-) => `<!DOCTYPE html><html><head><title>${title} - DSA Regel Wiki</title></head>
-<body><header><nav>${links.map((l) => `<a href="${l}">${l}</a>`).join("")}</nav></header>
-<div id="main"><div class="header">${title}</div><p>${body}</p></div>
-<div class="sidebar">${links.map((l) => `<a href="${l}">${l}</a>`).join("")}</div><footer></footer></body></html>`;
-
-let site: Record<string, string>;
-let fetched: string[];
-const fetchPage = async (url: string) => {
-  fetched.push(url);
-  const html = site[url];
-  if (html === undefined) throw new Error(`GET ${url}: 404`);
-  return html;
-};
+const { regelwiki, regelwikiVersion } = schema;
+const WDV = `${BASE}wdv.html`;
+const SITEMAP = `${BASE}sitemap.xml`;
 
 let database: TestDatabase;
+let site: Map<string, string>;
+let fetched: string[];
+
+const run = () =>
+  crawl(database.db, async (url) => {
+    fetched.push(url);
+    const html = site.get(url);
+    if (html === undefined) throw new Error(`GET ${url}: 404`);
+    return html;
+  });
+const pages = () => database.db.select().from(regelwiki).orderBy(asc(regelwiki.title));
+const versions = (url: string) =>
+  database.db.select().from(regelwikiVersion).where(eq(regelwikiVersion.url, url)).orderBy(asc(regelwikiVersion.seenFrom));
+
 beforeAll(async () => {
   database = await startDatabase();
 });
@@ -35,58 +34,55 @@ afterAll(async () => {
 beforeEach(async () => {
   await database.reset();
   fetched = [];
-  // a links to b and back, and to a page that fails.
-  site = {
-    [base]: page("Start", "Willkommen", ["a.html"]),
-    [`${base}a.html`]: page("A", "Text A", ["b.html", "kaputt.html"]),
-    [`${base}b.html`]: page("B", "Text B", ["a.html"]),
-    [`${base}kaputt.html`]: read("broken"),
-  };
-});
-
-const rows = () => database.db.select().from(schema.regelwiki).orderBy(schema.regelwiki.url);
-
-test("keeps every page once, under the first path to it", async () => {
-  const report = await crawl(database.db, { base, fetch: fetchPage, log: () => {} });
-  expect(await rows()).toMatchObject([
-    { url: `${base}a.html`, title: "A", body: "\n\nText A", parents: [], children: [`${base}b.html`, `${base}kaputt.html`] },
-    { url: `${base}b.html`, title: "B", body: "\n\nText B", parents: ["A"], children: [`${base}a.html`] },
+  site = new Map([
+    [SITEMAP, sitemap(BASE, RULE, INDEX, `${BASE}test_auswahl.html`, "https://ulisses-regelwiki.de/x.html", WDV)],
+    [RULE, rule()],
+    [INDEX, index],
+    [SPELL, spell],
+    [WDV, page(["Wege der Vereinigungen - ab 18 Jahre", "Seite"], "<p>Text</p>")],
   ]);
-  expect(report).toMatchObject({ pages: 2, bodyNotMatching: [], titleNotMatching: [] });
-  expect(report.articleNotFound).toHaveLength(2);
-  expect(report.failed).toEqual([`- [ ] A > ${base}kaputt.html: no tbody`]);
-  expect(formatReport(report)).toContain("Failed (1):");
 });
 
-test("uses the stored copy unless asked to fetch again", async () => {
-  await crawl(database.db, { base, fetch: fetchPage, log: () => {} });
-  fetched = [];
-  await crawl(database.db, { base, fetch: fetchPage, log: () => {} });
-  expect(fetched).toEqual([base, `${base}kaputt.html`]);
-  expect(await database.db.select().from(schema.regelwikiBackup)).toEqual([]);
+test("stores the pages of the sitemap and the dynamic pages they link to", async () => {
+  const report = await run();
+  expect((await pages()).map((p) => p.title)).toEqual(["Funkenflug", "Hammerschlag", "Zauberauswahl"]);
+  expect(fetched).toEqual([SITEMAP, RULE, INDEX, WDV, SPELL]);
+  expect(report).toMatchObject({ pages: 3, changed: [], removed: [], failed: [] });
+  expect(report.added.map((p) => p.title)).toEqual(["Hammerschlag", "Zauberauswahl", "Funkenflug"]);
+  expect(await versions(SPELL)).toMatchObject([{ changedAfter: null }]);
 });
 
-test("backs up a page whose text changed", async () => {
-  await crawl(database.db, { base, fetch: fetchPage, log: () => {} });
-  site[`${base}b.html`] = page("B", "Neuer Text", ["a.html"]);
-  const report = await crawl(database.db, { base, fetch: fetchPage, log: () => {}, refetch: true });
-  expect(report.bodyNotMatching).toEqual([`- [ ] A > B (${base}b.html)`]);
-  const [backup] = await database.db.select().from(schema.regelwikiBackup);
-  expect(backup).toMatchObject({ url: `${base}b.html`, body: "\n\nText B" });
-  const [b] = await database.db
-    .select()
-    .from(schema.regelwiki)
-    .where(eq(schema.regelwiki.url, `${base}b.html`));
-  expect(b?.body).toBe("\n\nNeuer Text");
+test("records a new version only when the text changed", async () => {
+  await run();
+  site.set(RULE, rule().replace("<h1>", '<h1 class="neu">'));
+  expect(await run()).toMatchObject({ added: [], changed: [], removed: [] });
 
-  site[`${base}b.html`] = page("B", "Noch neuer", ["a.html"]);
-  await crawl(database.db, { base, fetch: fetchPage, log: () => {}, refetch: true });
-  expect(await database.db.select().from(schema.regelwikiBackup)).toMatchObject([{ body: "\n\nText B" }]);
+  const before = (await pages()).find((p) => p.url === RULE);
+  site.set(RULE, rule("stark erschwert"));
+  expect((await run()).changed).toEqual([{ title: "Hammerschlag", url: RULE }]);
+  const [first, second] = await versions(RULE);
+  expect(first?.changedAfter).toBeNull();
+  expect(second?.changedAfter).toEqual(before?.lastSeen);
+  expect(second?.html).toContain("stark erschwert");
 });
 
-test("reports a renamed page", async () => {
-  await crawl(database.db, { base, fetch: fetchPage, log: () => {} });
-  site[`${base}b.html`] = page("Bee", "Text B", ["a.html"]);
-  const report = await crawl(database.db, { base, fetch: fetchPage, log: () => {}, refetch: true });
-  expect(report.titleNotMatching).toEqual([`- [ ] A > Bee (${base}b.html)`]);
+test("marks a page that is gone as removed, and as added when it is back", async () => {
+  await run();
+  site.delete(RULE);
+  site.set(SITEMAP, sitemap(INDEX));
+  expect((await run()).removed).toEqual([{ title: "Hammerschlag", url: RULE }]);
+
+  site.set(RULE, rule());
+  site.set(SITEMAP, sitemap(RULE, INDEX));
+  expect((await run()).added).toEqual([{ title: "Hammerschlag", url: RULE }]);
+  expect((await pages()).every((p) => p.removedAt === null)).toBe(true);
+});
+
+test("marks no page as removed when a page failed", async () => {
+  await run();
+  site.delete(SPELL);
+  site.set(SITEMAP, sitemap(INDEX));
+  const report = await run();
+  expect(report).toMatchObject({ removed: null, failed: [{ url: SPELL, error: `GET ${SPELL}: 404` }] });
+  expect((await pages()).every((p) => p.removedAt === null)).toBe(true);
 });

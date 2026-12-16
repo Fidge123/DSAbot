@@ -20,7 +20,7 @@ function normalize(dump: string): string {
     .trim();
 }
 
-test("an empty database migrates to the production schema", async () => {
+test("an empty database migrates to the expected schema", async () => {
   const dump = await database.container.exec([
     "pg_dump",
     "--schema-only",
@@ -30,19 +30,19 @@ test("an empty database migrates to the production schema", async () => {
     "dsabot",
   ]);
   expect(dump.exitCode, dump.stderr).toBe(0);
-  const production = readFileSync(new URL("production-schema.sql", import.meta.url), "utf8");
-  expect(normalize(dump.output)).toBe(normalize(production));
+  const expected = readFileSync(new URL("schema.sql", import.meta.url), "utf8");
+  expect(normalize(dump.output)).toBe(normalize(expected));
 });
 
-test("the migration is recorded and running it again changes nothing", async () => {
+test("the migrations are recorded and running them again changes nothing", async () => {
   await runMigrations(database.db);
   const applied = await database.db.execute(sql`SELECT count(*)::int AS n FROM drizzle.__drizzle_migrations`);
-  expect(applied.rows[0]).toEqual({ n: 1 });
+  expect(applied.rows[0]).toEqual({ n: 2 });
 });
 
-test("the baseline leaves an existing production database alone", async () => {
+test("the migrations keep the data of an existing production database", async () => {
   await database.db.execute(sql`INSERT INTO channel VALUES ('1', '2', now(), 'Alrik')`);
-  await database.db.execute(sql`DROP SCHEMA drizzle CASCADE`);
+  await database.db.execute(sql`DROP SCHEMA drizzle CASCADE; DROP TABLE regelwiki_version`);
   await runMigrations(database.db);
   const channels = await database.db.execute(sql`SELECT count(*)::int AS n FROM channel`);
   expect(channels.rows[0]).toEqual({ n: 1 });

@@ -108,7 +108,11 @@ export class PgWikiSearch implements WikiSearch {
 
   private async findInTitle(db: Transaction, term: string): Promise<WikiHit[]> {
     const result = await db.execute<{ title: string; url: string; body: string; score: number }>(
-      sql`SELECT title, url, body, word_similarity(${term}, title) AS score FROM ${regelwiki} ORDER BY 4 DESC LIMIT 5`,
+      sql`SELECT title, url, body, word_similarity(${term}, title) AS score
+        FROM ${regelwiki}
+        WHERE ${regelwiki.removedAt} IS NULL
+        ORDER BY 4 DESC
+        LIMIT 5`,
     );
     return result.rows.map((row) => ({ ...row, score: Math.trunc(Number(row.score) * 100) }));
   }
@@ -124,6 +128,7 @@ export class PgWikiSearch implements WikiSearch {
           (length(body) - length(regexp_replace(body, ${term}, '', 'gi'))) / length(${term}) AS o,
           parents
         FROM ${regelwiki}
+        WHERE ${regelwiki.removedAt} IS NULL
         ORDER BY 4 DESC
         LIMIT 20) AS i
       WHERE o > 0

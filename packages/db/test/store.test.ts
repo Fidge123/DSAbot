@@ -113,10 +113,11 @@ describe("statistics", () => {
 });
 
 describe("wiki search", () => {
-  const page = (title: string, body: string, parents: string[]) =>
+  const seen = new Date("2026-12-01T00:00:00Z");
+  const page = (title: string, body: string, parents: string[], removedAt: Date | null = null) =>
     database.db
       .insert(regelwiki)
-      .values({ url: `https://example.org/${title}`, title, body, html: "", children: [], parents });
+      .values({ url: `https://example.org/${title}`, title, body, parents, lastSeen: seen, removedAt });
 
   beforeEach(async () => {
     await page("Ausweichen", "Ausweichen ist eine Verteidigung.\n\nWer ausweicht, bewegt sich.", ["Kampf"]);
@@ -136,6 +137,14 @@ describe("wiki search", () => {
       ["Ausweichen", 100],
       ["Attacke", 50],
     ]);
+  });
+
+  test("leaves out removed pages", async () => {
+    await page("Ausweichen II", "Ausweichen ist abgeschafft.", ["Kampf"], seen);
+    const titles = await new PgWikiSearch(database.db).find("Ausweichen II", false);
+    expect(titles.map((h) => h.title)).not.toContain("Ausweichen II");
+    const bodies = await new PgWikiSearch(database.db).find("abgeschafft", true);
+    expect(bodies).toEqual([]);
   });
 
   test("finds nothing in bodies for an empty term", async () => {

@@ -1,6 +1,6 @@
 import { connect, runMigrations } from "@dsabot/db";
-import { crawl, formatReport } from "./crawl.ts";
-import { DEFAULT_BASE } from "./parse.ts";
+import { crawl } from "./crawl.ts";
+import { formatReport } from "./report.ts";
 
 const url = process.env.DATABASE_URL;
 if (!url) {
@@ -10,11 +10,7 @@ if (!url) {
 const { db, pool } = connect(url);
 try {
   await runMigrations(db);
-  const report = await crawl(db, {
-    base: process.env.REGELWIKI_BASE || DEFAULT_BASE,
-    refetch: process.argv.includes("--refetch"),
-  });
-  console.log(`\n${formatReport(report)}`);
+  console.log(formatReport(await crawl(db)));
 } finally {
   await pool.end();
 }
