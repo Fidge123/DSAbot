@@ -57,6 +57,7 @@ function inline(node: AnyNode): string {
   if (!isTag(node)) return "";
   if (node.name === "br") return "\n";
   const inner = node.children.map(inline).join("");
+  if (BLOCK.has(node.name)) return `\n${inner}\n`;
   if (node.name === "strong" || node.name === "b") return bold(inner);
   if (node.name === "em" || node.name === "i") return mark(inner, "_");
   return inner;
@@ -72,7 +73,7 @@ function cells($: CheerioAPI, row: Element): string[] {
   const values = $(row)
     .children("th, td")
     .toArray()
-    .map((cell) => tidy(inline(cell)).replace(/\n/g, " "));
+    .map((cell) => tidy(inline(cell).replaceAll(BULLET, " ")).replace(/\n/g, " "));
   while (values.at(-1) === "") values.pop();
   return values;
 }
@@ -114,23 +115,36 @@ function list($: CheerioAPI, element: Element): string {
 function box($: CheerioAPI, element: Element): string[] {
   const sections: string[] = [];
   let label: string | null = null;
-  for (const child of $(element).children().toArray()) {
-    if ($(child).hasClass("spalte1")) {
-      label = tidy(inline(child));
-    } else if ($(child).is(".body_einzeln, .line_separator")) {
-      const heading = bold(tidy(inline(child)));
-      if (heading !== "") sections.push(heading);
-      label = null;
-    } else if (label !== null) {
-      const [first = "", ...rest] = blocks($, child.children);
+  const flushLabel = () => {
+    if (label !== null) sections.push(bold(label));
+    label = null;
+  };
+  const value = (nodes: AnyNode[]) => {
+    const [first = "", ...rest] = blocks($, nodes);
+    if (label !== null) {
       sections.push(`${bold(label)} ${first}`.trim(), ...rest);
       label = null;
+      return;
+    }
+    const text = [first, ...rest].join("\n");
+    if (text.startsWith("- ") || sections.length === 0) sections.push(text);
+    else if (text !== "") sections.push(`${sections.pop()}\n${text}`);
+  };
+  for (const child of element.children) {
+    if (!isTag(child)) {
+      if (blocks($, [child]).length > 0) value([child]);
+    } else if ($(child).hasClass("spalte1")) {
+      flushLabel();
+      label = tidy(inline(child));
+    } else if ($(child).is(".body_einzeln, .line_separator")) {
+      flushLabel();
+      const heading = bold(tidy(inline(child)));
+      if (heading !== "") sections.push(heading);
     } else {
-      const text = blocks($, child.children).join("\n");
-      if (text.startsWith("- ") || sections.length === 0) sections.push(text);
-      else if (text !== "") sections.push(`${sections.pop()}\n${text}`);
+      value(child.children);
     }
   }
+  flushLabel();
   return sections;
 }
 

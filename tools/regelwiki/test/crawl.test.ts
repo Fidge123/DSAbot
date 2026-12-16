@@ -92,13 +92,20 @@ test("marks a page that is gone as removed, and as added when it is back", async
   expect((await pages()).every((p) => p.removedAt === null)).toBe(true);
 });
 
-test("marks no page as removed when a stored page failed", async () => {
+test("marks no page as removed while a stored page fails, until it has failed for over a month", async () => {
   await run();
   site.delete(SPELL);
   site.set(SITEMAP, sitemap(INDEX));
   const report = await run();
   expect(report).toMatchObject({ removed: null, failed: [{ url: SPELL, error: `GET ${SPELL}: 404` }] });
   expect((await pages()).every((p) => p.removedAt === null)).toBe(true);
+
+  const longAgo = new Date(Date.now() - 41 * 24 * 60 * 60 * 1000);
+  await database.db.update(regelwiki).set({ lastSeen: longAgo }).where(eq(regelwiki.url, SPELL));
+  expect((await run()).removed).toEqual([
+    { title: "Hammerschlag", url: RULE },
+    { title: "Funkenflug", url: SPELL },
+  ]);
 });
 
 test("fails without marking pages as removed when the sitemap lists no pages", async () => {
@@ -108,15 +115,17 @@ test("fails without marking pages as removed when the sitemap lists no pages", a
   expect((await pages()).every((p) => p.removedAt === null)).toBe(true);
 });
 
-test("treats a redirected page as missing", async () => {
+test("treats a page redirected to the search as missing, and other redirects as failures", async () => {
   const server = createServer((request, response) => {
     if (request.url === "/gone.html") response.writeHead(302, { location: "/suche.html" }).end();
+    else if (request.url === "/moved.html") response.writeHead(302, { location: "/wartung.html" }).end();
     else response.end("<html></html>");
   });
   await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
   const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
   try {
     expect(await fetchPage(`${base}/gone.html`)).toBeNull();
+    await expect(fetchPage(`${base}/moved.html`)).rejects.toThrow("redirected to");
     expect(await fetchPage(`${base}/page.html`)).toBe("<html></html>");
   } finally {
     server.close();

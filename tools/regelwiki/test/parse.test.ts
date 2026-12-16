@@ -40,3 +40,14 @@ test("splits sections that Discord could not send at once", () => {
   expect(sections.length).toBeGreaterThan(1);
   for (const section of sections) expect(section.length).toBeLessThanOrEqual(MAX_SECTION);
 });
+
+test("keeps the text of table cells and spell boxes apart and complete", () => {
+  const main = `<table><tr><td><p>eins</p><p>zwei</p></td><td>drei</td></tr></table>
+    <div class="grid"><div class="header">T</div><div class="body">
+      <div class="spalte1">Probe:</div><div class="body_einzeln">Kopf</div>
+      <div>Text</div>#Kraft: weniger<br># Ziel: besser
+    </div></div>`;
+  expect(parsePage(page(["T"], main), `${DEFAULT_BASE}t.html`).body).toBe(
+    ["eins zwei: drei", "**Probe:**", "**Kopf**\nText", "- Kraft: weniger", "- Ziel: besser"].join("\n\n"),
+  );
+});

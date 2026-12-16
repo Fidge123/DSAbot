@@ -1,6 +1,6 @@
 import { setTimeout } from "node:timers/promises";
 import { type Database, schema } from "@dsabot/db";
-import { and, desc, eq, inArray, isNull, lt } from "drizzle-orm";
+import { and, desc, eq, gt, inArray, isNull, lt } from "drizzle-orm";
 import { DEFAULT_BASE, type ParsedPage, parsePage, sitemapUrls } from "./parse.ts";
 
 const { regelwiki, regelwikiVersion } = schema;
@@ -66,6 +66,7 @@ const TEMPLATE_DEMOS = [
   "row-separator",
   "video-audio",
 ];
+const HOLD_REMOVALS_FOR = 40 * 24 * 60 * 60 * 1000;
 const EXCLUDED = ["/", "/test_auswahl.html", "/test_detail.html", ...TEMPLATE_DEMOS.map((name) => `/${name}.html`)];
 
 export async function fetchPage(url: string): Promise<string | null> {
@@ -75,8 +76,10 @@ export async function fetchPage(url: string): Promise<string | null> {
     signal: AbortSignal.timeout(30_000),
   });
   if (!response.ok) throw new Error(`GET ${url}: ${response.status}`);
+  if (!response.redirected) return response.text();
   // The wiki redirects an entry that no longer exists to its search.
-  return response.redirected ? null : response.text();
+  if (new URL(response.url).pathname === "/suche.html") return null;
+  throw new Error(`GET ${url}: redirected to ${response.url}`);
 }
 
 async function store(db: Database, url: string, page: ParsedPage): Promise<"added" | "changed" | null> {
@@ -135,7 +138,9 @@ export async function crawl(db: Database, fetch: Fetch = fetchPage, base = DEFAU
   const [storedFailure] = await db
     .select({ url: regelwiki.url })
     .from(regelwiki)
-    .where(inArray(regelwiki.url, failedUrls))
+    .where(
+      and(inArray(regelwiki.url, failedUrls), gt(regelwiki.lastSeen, new Date(report.date.getTime() - HOLD_REMOVALS_FOR))),
+    )
     .limit(1);
   if (!storedFailure) {
     report.removed = await db
