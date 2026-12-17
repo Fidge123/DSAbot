@@ -23,7 +23,6 @@ CREATE TABLE "kreatur" (
 	"sk" integer,
 	"zk" integer,
 	"gs" integer,
-	"angriffe" text,
 	"rs" integer,
 	"be" integer,
 	"aktionen" integer,
@@ -41,4 +40,29 @@ CREATE TABLE "kreatur" (
 	CONSTRAINT "kreatur_url_unique" UNIQUE("url")
 );
 --> statement-breakpoint
-ALTER TABLE "kreatur" ADD CONSTRAINT "kreatur_url_regelwiki_url_fk" FOREIGN KEY ("url") REFERENCES "public"."regelwiki"("url") ON DELETE no action ON UPDATE no action;
+CREATE TABLE "kreaturangriff" (
+	"kreatur_id" integer NOT NULL,
+	"nr" integer NOT NULL,
+	"name" text NOT NULL,
+	"at" integer,
+	"pa" integer,
+	"fk" integer,
+	"lz" integer,
+	"tp" text,
+	"rw" text,
+	"text" text NOT NULL,
+	CONSTRAINT "kreaturangriff_kreatur_id_nr_pk" PRIMARY KEY("kreatur_id","nr")
+);
+--> statement-breakpoint
+CREATE TABLE "kreaturkunde" (
+	"kreatur_id" integer NOT NULL,
+	"nr" integer NOT NULL,
+	"talent" text NOT NULL,
+	"qs" integer NOT NULL,
+	"text" text NOT NULL,
+	CONSTRAINT "kreaturkunde_kreatur_id_nr_pk" PRIMARY KEY("kreatur_id","nr")
+);
+--> statement-breakpoint
+ALTER TABLE "kreatur" ADD CONSTRAINT "kreatur_url_regelwiki_url_fk" FOREIGN KEY ("url") REFERENCES "public"."regelwiki"("url") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "kreaturangriff" ADD CONSTRAINT "kreaturangriff_kreatur_id_kreatur_id_fk" FOREIGN KEY ("kreatur_id") REFERENCES "public"."kreatur"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "kreaturkunde" ADD CONSTRAINT "kreaturkunde_kreatur_id_kreatur_id_fk" FOREIGN KEY ("kreatur_id") REFERENCES "public"."kreatur"("id") ON DELETE no action ON UPDATE no action;

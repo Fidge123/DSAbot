@@ -304,7 +304,6 @@ CREATE TABLE public.kreatur (
     sk integer,
     zk integer,
     gs integer,
-    angriffe text,
     rs integer,
     be integer,
     aktionen integer,
@@ -345,6 +344,41 @@ ALTER SEQUENCE public.kreatur_id_seq OWNER TO dsabot;
 
 ALTER SEQUENCE public.kreatur_id_seq OWNED BY public.kreatur.id;
 
+
+--
+-- Name: kreaturangriff; Type: TABLE; Schema: public; Owner: dsabot
+--
+
+CREATE TABLE public.kreaturangriff (
+    kreatur_id integer NOT NULL,
+    nr integer NOT NULL,
+    name text NOT NULL,
+    at integer,
+    pa integer,
+    fk integer,
+    lz integer,
+    tp text,
+    rw text,
+    text text NOT NULL
+);
+
+
+ALTER TABLE public.kreaturangriff OWNER TO dsabot;
+
+--
+-- Name: kreaturkunde; Type: TABLE; Schema: public; Owner: dsabot
+--
+
+CREATE TABLE public.kreaturkunde (
+    kreatur_id integer NOT NULL,
+    nr integer NOT NULL,
+    talent text NOT NULL,
+    qs integer NOT NULL,
+    text text NOT NULL
+);
+
+
+ALTER TABLE public.kreaturkunde OWNER TO dsabot;
 
 --
 -- Name: liturgie; Type: TABLE; Schema: public; Owner: dsabot
@@ -788,6 +822,22 @@ ALTER TABLE ONLY public.kreatur
 
 
 --
+-- Name: kreaturangriff kreaturangriff_kreatur_id_nr_pk; Type: CONSTRAINT; Schema: public; Owner: dsabot
+--
+
+ALTER TABLE ONLY public.kreaturangriff
+    ADD CONSTRAINT kreaturangriff_kreatur_id_nr_pk PRIMARY KEY (kreatur_id, nr);
+
+
+--
+-- Name: kreaturkunde kreaturkunde_kreatur_id_nr_pk; Type: CONSTRAINT; Schema: public; Owner: dsabot
+--
+
+ALTER TABLE ONLY public.kreaturkunde
+    ADD CONSTRAINT kreaturkunde_kreatur_id_nr_pk PRIMARY KEY (kreatur_id, nr);
+
+
+--
 -- Name: liturgie liturgie_art_name_unique; Type: CONSTRAINT; Schema: public; Owner: dsabot
 --
 
@@ -929,6 +979,22 @@ ALTER TABLE ONLY public.krankheit
 
 ALTER TABLE ONLY public.kreatur
     ADD CONSTRAINT kreatur_url_regelwiki_url_fk FOREIGN KEY (url) REFERENCES public.regelwiki(url);
+
+
+--
+-- Name: kreaturangriff kreaturangriff_kreatur_id_kreatur_id_fk; Type: FK CONSTRAINT; Schema: public; Owner: dsabot
+--
+
+ALTER TABLE ONLY public.kreaturangriff
+    ADD CONSTRAINT kreaturangriff_kreatur_id_kreatur_id_fk FOREIGN KEY (kreatur_id) REFERENCES public.kreatur(id);
+
+
+--
+-- Name: kreaturkunde kreaturkunde_kreatur_id_kreatur_id_fk; Type: FK CONSTRAINT; Schema: public; Owner: dsabot
+--
+
+ALTER TABLE ONLY public.kreaturkunde
+    ADD CONSTRAINT kreaturkunde_kreatur_id_kreatur_id_fk FOREIGN KEY (kreatur_id) REFERENCES public.kreatur(id);
 
 
 --

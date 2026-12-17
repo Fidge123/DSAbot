@@ -1,5 +1,5 @@
 {
-  "id": "63c0a62a-d0af-4819-8e06-ded988cf3d07",
+  "id": "4a26d01b-c78a-4e4b-9f7e-e94fd42bd6c2",
   "prevId": "923440a6-c86e-4a57-9da4-68de27c9d357",
   "version": "7",
   "dialect": "postgresql",
@@ -709,12 +709,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "angriffe": {
-          "name": "angriffe",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
         "rs": {
           "name": "rs",
           "type": "integer",
@@ -826,6 +820,166 @@
           ]
         }
       },
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.kreaturangriff": {
+      "name": "kreaturangriff",
+      "schema": "",
+      "columns": {
+        "kreatur_id": {
+          "name": "kreatur_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "nr": {
+          "name": "nr",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "at": {
+          "name": "at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "pa": {
+          "name": "pa",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "fk": {
+          "name": "fk",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "lz": {
+          "name": "lz",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "tp": {
+          "name": "tp",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "rw": {
+          "name": "rw",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "text": {
+          "name": "text",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "kreaturangriff_kreatur_id_kreatur_id_fk": {
+          "name": "kreaturangriff_kreatur_id_kreatur_id_fk",
+          "tableFrom": "kreaturangriff",
+          "tableTo": "kreatur",
+          "columnsFrom": [
+            "kreatur_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "kreaturangriff_kreatur_id_nr_pk": {
+          "name": "kreaturangriff_kreatur_id_nr_pk",
+          "columns": [
+            "kreatur_id",
+            "nr"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.kreaturkunde": {
+      "name": "kreaturkunde",
+      "schema": "",
+      "columns": {
+        "kreatur_id": {
+          "name": "kreatur_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "nr": {
+          "name": "nr",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "talent": {
+          "name": "talent",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "qs": {
+          "name": "qs",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "text": {
+          "name": "text",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "kreaturkunde_kreatur_id_kreatur_id_fk": {
+          "name": "kreaturkunde_kreatur_id_kreatur_id_fk",
+          "tableFrom": "kreaturkunde",
+          "tableTo": "kreatur",
+          "columnsFrom": [
+            "kreatur_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "kreaturkunde_kreatur_id_nr_pk": {
+          "name": "kreaturkunde_kreatur_id_nr_pk",
+          "columns": [
+            "kreatur_id",
+            "nr"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {},
       "isRLSEnabled": false

@@ -18,6 +18,8 @@ const {
   krankheit,
   elixier,
   kreatur,
+  kreaturangriff,
+  kreaturkunde,
 } = schema;
 
 type Transaction = Parameters<Parameters<Database["transaction"]>[0]>[0];
@@ -231,7 +233,20 @@ async function saveEntry(tx: Transaction, entry: Entry): Promise<Saved> {
   }
   if (entry.table === "kreatur") {
     const [before] = await tx.select().from(kreatur).where(eq(kreatur.url, values.url));
-    await tx.insert(kreatur).values(entry.values).onConflictDoUpdate({ target: kreatur.url, set: entry.values });
+    const [row] = await tx
+      .insert(kreatur)
+      .values(entry.values)
+      .onConflictDoUpdate({ target: kreatur.url, set: entry.values })
+      .returning({ id: kreatur.id });
+    if (!row) throw new Error(`${values.name} was not stored`);
+    await tx.delete(kreaturangriff).where(eq(kreaturangriff.kreaturId, row.id));
+    await tx.delete(kreaturkunde).where(eq(kreaturkunde.kreaturId, row.id));
+    if (entry.angriffe.length > 0) {
+      await tx.insert(kreaturangriff).values(entry.angriffe.map((a, i) => ({ ...a, nr: i + 1, kreaturId: row.id })));
+    }
+    if (entry.kunde.length > 0) {
+      await tx.insert(kreaturkunde).values(entry.kunde.map((k, i) => ({ ...k, nr: i + 1, kreaturId: row.id })));
+    }
     return { before, others: [] };
   }
   const table = { talent, kampftechnik, gift, krankheit, elixier }[entry.table];

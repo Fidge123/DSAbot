@@ -264,7 +264,6 @@ export const kreatur = pgTable("kreatur", {
   sk: integer(),
   zk: integer(),
   gs: integer(),
-  angriffe: text(),
   rs: integer(),
   be: integer(),
   aktionen: integer(),
@@ -280,3 +279,36 @@ export const kreatur = pgTable("kreatur", {
   schmerz: text(),
   sonderregeln: text(),
 });
+
+export const kreaturangriff = pgTable(
+  "kreaturangriff",
+  {
+    kreaturId: integer("kreatur_id")
+      .notNull()
+      .references(() => kreatur.id),
+    nr: integer().notNull(),
+    name: text().notNull(),
+    at: integer(),
+    pa: integer(),
+    fk: integer(),
+    lz: integer(),
+    tp: text(),
+    rw: text(),
+    text: text().notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.kreaturId, table.nr] })],
+);
+
+export const kreaturkunde = pgTable(
+  "kreaturkunde",
+  {
+    kreaturId: integer("kreatur_id")
+      .notNull()
+      .references(() => kreatur.id),
+    nr: integer().notNull(),
+    talent: text().notNull(),
+    qs: integer().notNull(),
+    text: text().notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.kreaturId, table.nr] })],
+);

@@ -77,8 +77,11 @@ export const creature = (lep = "30 (60)") =>
     <p><strong>LeP</strong> ${lep} <strong>AsP</strong> – <strong>KaP</strong> – <strong>INI</strong> 14+1W6</p>
     <p><strong>AW</strong> 7<strong> SK</strong> –1 <strong>ZK</strong> 0 <strong>GS</strong> 1.200</p>
     <p><strong>Biss: AT</strong> 13 <strong>TP</strong> 1W6+3 <strong>RW</strong> kurz <strong>RS/BE 1/0</strong></p>
+    <p><strong>Waffenlos:</strong> AT 10 PA 5 TP 1W6 RW kurz <strong>Funkenhauch:</strong> <strong>FK</strong> 12, <strong>LZ</strong> 1 <strong>SP</strong> 2W6 <strong>RW</strong> 5/10/15</p>
     <p><strong>Aktionen:</strong> 1</p>
     <p><strong>Typus:</strong> Tier, nicht humanoid</p>
+    <p><strong>Tierkunde (Ungeheuer)</strong></p>
+    <p>\uE000 <strong>QS 1:</strong> Er glüht.<br>• QS 2: Er glüht im<br>Dunkeln.<br>• QS 3+: Er glüht nie.</p>
     <p><strong>Sonderregeln:</strong></p>
     <p>Funkenflug: Der Wolf sprüht Funken.</p>
     <p><strong>Publikation(en):</strong><br>Wolfsbuch, Seite 7</p></div>`,

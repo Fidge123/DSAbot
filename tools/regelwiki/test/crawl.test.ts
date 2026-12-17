@@ -8,7 +8,8 @@ import { crawl, fetchPage, reparse } from "../src/crawl.ts";
 import { DEFAULT_BASE as BASE } from "../src/parse.ts";
 import { CREATURE, creature, INDEX, index, POISON, page, poison, RULE, rule, SPELL, sitemap, spell } from "./pages.ts";
 
-const { regelwiki, regelwikiVersion, publikation, zauber, zaubererweiterung, gift, kreatur } = schema;
+const { regelwiki, regelwikiVersion, publikation, zauber, zaubererweiterung, gift, kreatur, kreaturangriff, kreaturkunde } =
+  schema;
 const WDV = `${BASE}wdv.html`;
 const SITEMAP = `${BASE}sitemap.xml`;
 const BROKEN = `${BASE}kaputt.html`;
@@ -93,6 +94,8 @@ test("refills the game data from the stored versions as a crawl does", async () 
     zauber: await database.db.select().from(zauber),
     gift: await database.db.select().from(gift),
     kreatur: await database.db.select().from(kreatur).orderBy(asc(kreatur.lep)),
+    angriffe: await database.db.select().from(kreaturangriff).orderBy(asc(kreaturangriff.kreaturId), asc(kreaturangriff.nr)),
+    kunde: await database.db.select().from(kreaturkunde).orderBy(asc(kreaturkunde.kreaturId), asc(kreaturkunde.nr)),
     erweiterungen: await database.db.select().from(zaubererweiterung),
     publikationen: await database.db.select().from(publikation).orderBy(asc(publikation.buch), asc(publikation.url)),
   });
@@ -101,6 +104,8 @@ test("refills the game data from the stored versions as a crawl does", async () 
   await database.db.delete(publikation);
   await database.db.delete(zauber);
   await database.db.delete(gift);
+  await database.db.delete(kreaturangriff);
+  await database.db.delete(kreaturkunde);
   await database.db.delete(kreatur);
   await database.db.execute(sql`ALTER SEQUENCE zauber_id_seq RESTART`);
   await database.db.execute(sql`ALTER SEQUENCE gift_id_seq RESTART`);
@@ -113,6 +118,8 @@ test("refills the game data from the stored versions as a crawl does", async () 
     { name: "Funkenwolf", lep: 30 },
     { name: "Funkenwolf", lep: 40 },
   ]);
+  expect(crawled.angriffe).toHaveLength(6);
+  expect(crawled.kunde).toHaveLength(6);
   expect(await tables()).toEqual(crawled);
 });
 
