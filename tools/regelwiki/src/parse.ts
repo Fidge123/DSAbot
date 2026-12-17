@@ -42,7 +42,8 @@ function tidy(text: string): string {
     .split("\n")
     .map((line) => line.replace(/\s+/g, " ").trim())
     .filter((line) => line !== "")
-    .join("\n");
+    .join("\n")
+    .replace(/(?<!\\)\*{4}/g, "");
 }
 
 function mark(text: string, symbol: string): string {
@@ -73,38 +74,72 @@ function paragraph(nodes: AnyNode[]): string {
     .replaceAll(BULLET, "#");
 }
 
-function cells($: CheerioAPI, row: Element): string[] {
-  const values = $(row)
-    .children("th, td")
-    .toArray()
-    .map((cell) => tidy(inline(cell).replaceAll(BULLET, " ")).replace(/\n/g, " "));
-  while (values.at(-1) === "") values.pop();
-  return values;
+function cellText($: CheerioAPI, cell: Element): string {
+  const lines = tidy(inline(cell).replaceAll(BULLET, " ")).split("\n");
+  const links = new Set(
+    $(cell)
+      .find("a")
+      .toArray()
+      .map((link) => tidy(inline(link)).replaceAll("**", "")),
+  );
+  const linkList = lines.length > 1 && lines.every((line) => links.has(line.replaceAll("**", "")));
+  return lines.join(linkList ? ", " : " ");
 }
 
-function table($: CheerioAPI, element: Element): string[] {
-  const rows = $(element).find("tr").toArray();
-  const rowCells = rows.map((row) => $(row).children("th, td").toArray());
-  if (rowCells.every((row) => row.length <= 1)) return rowCells.flat().flatMap((cell) => blocks($, cell.children));
-  const [first] = rows;
-  const headed = first && $(first).children("td").length === 0 && $(first).children("th").length > 1;
-  const header = headed ? cells($, first) : null;
-  const data = rows
-    .slice(header ? 1 : 0)
-    .map((row) => cells($, row))
-    .filter((row) => row.length > 0);
+function pair(row: string[]): string {
+  return row.filter((cell) => cell !== "").reduce((key, value) => `${key}${/:\**$/.test(key) ? " " : ": "}${value}`);
+}
+
+function sideBySide(values: string[][], spacers: number[]): string {
+  const ends = [...spacers, Math.max(...values.map((row) => row.length))];
+  return ends
+    .flatMap((end, i) => values.map((row) => row.slice(i === 0 ? 0 : (spacers[i - 1] ?? 0) + 1, end)))
+    .map((cells) => cells.filter((cell) => cell !== "").join(" "))
+    .filter((line) => line !== "")
+    .join("\n");
+}
+
+function table($: CheerioAPI, rows: Element[][], headed: boolean): string[] {
+  if (rows.every((row) => row.length <= 1)) return rows.flat().flatMap((cell) => blocks($, cell.children));
+  const values = rows.map((row) => row.map((cell) => cellText($, cell)));
+  const width = Math.max(...values.map((row) => row.length));
+  const spacers = [...Array(width).keys()].filter((i) => i > 0 && i < width - 1 && values.every((row) => !row[i]));
+  if (!headed && spacers.length > 0) return [sideBySide(values, spacers)];
+  for (const row of values) while (row.at(-1) === "") row.pop();
+  const header = headed ? (values[0] ?? null) : null;
+  const data = values.slice(header ? 1 : 0).filter((row) => row.length > 0);
   if (header && data.length === 1) {
     return [
       header
-        .map((name, i) => `${name}: ${data[0]?.[i] ?? ""}`)
-        .filter((line) => !line.endsWith(": "))
+        .map((name, i) => [name, data[0]?.[i] ?? ""])
+        .filter(([, value]) => value !== "")
+        .map(pair)
         .join("\n"),
     ];
   }
-  const separator = header?.length === 2 || (!header && data.every((row) => row.length <= 2)) ? ": " : " | ";
-  const lines = data.map((row) => (row.length === 1 ? bold(row[0] ?? "") : row.join(separator)));
-  if (header) lines.unshift(bold(header.join(separator)));
+  const twoColumns = header?.length === 2 || (!header && data.every((row) => row.length <= 2));
+  const lines = data.map((row) => (row.length === 1 ? bold(row[0] ?? "") : twoColumns ? pair(row) : row.join(" | ")));
+  if (header) lines.unshift(bold(twoColumns ? pair(header) : header.join(" | ")));
   return [lines.join("\n")];
+}
+
+function htmlTable($: CheerioAPI, element: Element): string[] {
+  const rows = $(element).find("tr").toArray();
+  const [first] = rows;
+  const headed = first !== undefined && $(first).children("td").length === 0 && $(first).children("th").length > 1;
+  return table(
+    $,
+    rows.map((row) => $(row).children("th, td").toArray()),
+    headed,
+  );
+}
+
+function collection($: CheerioAPI, element: Element): string[] {
+  const rows = $(element)
+    .children("li")
+    .toArray()
+    .map((item) => $(item).children(".attribute").toArray());
+  return table($, rows, rows[0]?.every((cell) => cell.attribs["data-name"] === undefined) ?? false);
 }
 
 function list($: CheerioAPI, element: Element): string {
@@ -142,7 +177,7 @@ function box($: CheerioAPI, element: Element): string[] {
     } else if ($(child).hasClass("spalte1")) {
       flushLabel();
       label = tidy(inline(child));
-    } else if ($(child).is(".body_einzeln, .line_separator")) {
+    } else if ($(child).is(".line_separator") || ($(child).hasClass("body_einzeln") && $(child).children("a").length === 0)) {
       flushLabel();
       const heading = bold(tidy(inline(child)));
       if (heading !== "") sections.push(heading);
@@ -169,7 +204,8 @@ function blocks($: CheerioAPI, nodes: AnyNode[]): string[] {
     flush();
     const grid = $(node).parent().hasClass("grid");
     if (/^h\d$/.test(node.name)) sections.push(bold(paragraph(node.children)));
-    else if (node.name === "table") sections.push(...table($, node));
+    else if (node.name === "table") sections.push(...htmlTable($, node));
+    else if ($(node).hasClass("collection")) sections.push(...collection($, node));
     else if (node.name === "ul" || node.name === "ol") sections.push(list($, node));
     else if (grid && $(node).hasClass("body")) sections.push(...box($, node));
     else if (!(grid && $(node).hasClass("header"))) sections.push(...blocks($, node.children));
