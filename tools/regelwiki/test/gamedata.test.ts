@@ -70,6 +70,19 @@ test("keeps the text of values it cannot read and reports them", () => {
   });
 });
 
+test("reads costs with a part per interval or a permanent part", () => {
+  const costs = (text: string) => {
+    const { aspKosten, aspKostenPro, aspKostenIntervall, aspKostenPermanent } = (read(SPELL, spell(text)).entry?.values ??
+      {}) as Record<string, unknown>;
+    return [aspKosten, aspKostenPro, aspKostenIntervall, aspKostenPermanent];
+  };
+  expect(costs("4 AsP (Aktivierung des Zaubers) + 2 AsP pro 5 Minuten")).toEqual([4, 2, "5 Minuten", null]);
+  expect(costs("8 AsP + 1 AsP pro Meile (Kosten sind nicht modifizierbar)")).toEqual([8, 1, "Meile", null]);
+  expect(costs("4 AsP pro Doppelgänger")).toEqual([0, 4, "Doppelgänger", null]);
+  expect(costs("64 AsP, 16 davon permanent")).toEqual([64, null, null, 16]);
+  expect(costs("32 Asp (davon 8 AsP permanent)")).toEqual([32, null, null, 8]);
+});
+
 test("reads talents, combat techniques and the publications of static pages", () => {
   const talent = grid("Schleichen", {
     "Probe:": "MU/IN/GE",

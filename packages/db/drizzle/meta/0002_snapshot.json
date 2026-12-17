@@ -1,5 +1,5 @@
 {
-  "id": "2f24b5c2-082b-4fd5-8dc0-4777fdf0b80d",
+  "id": "dac6feaf-4057-44cf-9641-313e2b391449",
   "prevId": "347e9144-1054-4323-a7f0-acf7f5d26754",
   "version": "7",
   "dialect": "postgresql",
@@ -236,6 +236,24 @@
         },
         "kap_kosten": {
           "name": "kap_kosten",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "kap_kosten_pro": {
+          "name": "kap_kosten_pro",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "kap_kosten_intervall": {
+          "name": "kap_kosten_intervall",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "kap_kosten_permanent": {
+          "name": "kap_kosten_permanent",
           "type": "integer",
           "primaryKey": false,
           "notNull": false
@@ -878,6 +896,24 @@
         },
         "asp_kosten": {
           "name": "asp_kosten",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "asp_kosten_pro": {
+          "name": "asp_kosten_pro",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "asp_kosten_intervall": {
+          "name": "asp_kosten_intervall",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "asp_kosten_permanent": {
+          "name": "asp_kosten_permanent",
           "type": "integer",
           "primaryKey": false,
           "notNull": false

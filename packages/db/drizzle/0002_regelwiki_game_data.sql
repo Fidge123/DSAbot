@@ -31,6 +31,9 @@ CREATE TABLE "liturgie" (
 	"liturgiedauer" text,
 	"kap_kosten_text" text,
 	"kap_kosten" integer,
+	"kap_kosten_pro" integer,
+	"kap_kosten_intervall" text,
+	"kap_kosten_permanent" integer,
 	"kosten_modifizierbar" boolean,
 	CONSTRAINT "liturgie_art_name_unique" UNIQUE("art","name")
 );
@@ -93,6 +96,9 @@ CREATE TABLE "zauber" (
 	"zauberdauer" text,
 	"asp_kosten_text" text,
 	"asp_kosten" integer,
+	"asp_kosten_pro" integer,
+	"asp_kosten_intervall" text,
+	"asp_kosten_permanent" integer,
 	"kosten_modifizierbar" boolean,
 	"merkmal" text[] NOT NULL,
 	"reversalis" text,

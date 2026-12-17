@@ -42,7 +42,10 @@ const EIGENSCHAFTEN: Record<string, Eigenschaft> = {
 const ATTRIBUTE = "(MU|KL|IN|CH|FF|GE|KO|KK)";
 const PROBE = new RegExp(`^${ATTRIBUTE}/${ATTRIBUTE}/${ATTRIBUTE}(.*)$`);
 const MODIFIKATOR = /^\((?:modifiziert durch|erschwert um) (SK|ZK)\)$/;
-const KOSTEN = /^(\d+)(?: AsP| KaP)?(?: \(Kosten sind nicht modifizierbar\))?$/;
+const KOSTEN = /^(\d+)(?: (?:AsP|KaP))?$/i;
+const KOSTEN_PRO = /^(\d+) (?:AsP|KaP)(?: \(Aktivierung[^)]*\))?(?:,? \+ ?|, )(\d+)(?: (?:AsP|KaP))? (?:pro|für) ([^,+]+)$/i;
+const NUR_PRO = /^(\d+) (?:AsP|KaP) pro ([^,+]+)$/i;
+const KOSTEN_PERMANENT = /^(\d+) (?:AsP|KaP),? \(?davon (\d+)(?: (?:AsP|KaP))? permanent\)?$/i;
 const ERWEITERUNG = /^- _?(.+?)_? \(FW (\d+), (\d+) AP\):?$/;
 const PUBLIKATION = /^(.+?)(?: \((\d+)\. Auflage\))?, Seite (.+)$/;
 
@@ -98,11 +101,35 @@ export function readGameData(url: string, name: string, html: string): GameData 
       probeText: text("Probe"),
     };
   };
-  const kosten = (label: string) => ({
-    text: text(label),
-    value: parse(label, (value) => (KOSTEN.test(value) ? Number.parseInt(value, 10) : null)),
-    modifizierbar: fields.has(label) ? !fields.get(label)?.includes("Kosten sind nicht modifizierbar") : null,
-  });
+  const kosten = (label: string) => {
+    const value = (fields.get(label) ?? "")
+      .replace(/\((?:alle )?Kosten (?:sind )?nicht modifizierbar\)/g, "")
+      .replace(/(\d+) davon permanent/, "davon $1 permanent")
+      .replace(/\*/g, "")
+      .replace(/\s+/g, " ")
+      .trim();
+    const parsed = (base: string | undefined, pro?: string, intervall?: string, permanent?: string) => ({
+      base: Number(base),
+      pro: pro ? Number(pro) : null,
+      intervall: intervall ?? null,
+      permanent: permanent ? Number(permanent) : null,
+    });
+    const plain = KOSTEN.exec(value);
+    const scaling = KOSTEN_PRO.exec(value);
+    const perUnit = NUR_PRO.exec(value);
+    const permanent = KOSTEN_PERMANENT.exec(value);
+    const result =
+      (plain && parsed(plain[1])) ??
+      (scaling && parsed(scaling[1], scaling[2], scaling[3])) ??
+      (perUnit && parsed("0", perUnit[1], perUnit[2])) ??
+      (permanent && parsed(permanent[1], undefined, undefined, permanent[2]));
+    if (!result) unparsed.push({ field: label, value: fields.get(label) ?? "" });
+    return {
+      text: text(label),
+      ...(result ?? { base: null, pro: null, intervall: null, permanent: null }),
+      modifizierbar: fields.has(label) ? !fields.get(label)?.includes("nicht modifizierbar") : null,
+    };
+  };
   const steigerungsfaktor = () =>
     parse("Steigerungsfaktor", (value) => (/^[A-E]$/.test(value) ? (value as Steigerungsfaktor) : null));
   const spell = () => ({
@@ -129,7 +156,10 @@ export function readGameData(url: string, name: string, html: string): GameData 
           art: kind === "zauber" ? "zauberspruch" : "ritual",
           zauberdauer: text(kind === "zauber" ? "Zauberdauer" : "Ritualdauer"),
           aspKostenText: asp.text,
-          aspKosten: asp.value,
+          aspKosten: asp.base,
+          aspKostenPro: asp.pro,
+          aspKostenIntervall: asp.intervall,
+          aspKostenPermanent: asp.permanent,
           kostenModifizierbar: asp.modifizierbar,
           merkmal: list(fields.get("Merkmal")),
           reversalis: text("Reversalis"),
@@ -146,7 +176,10 @@ export function readGameData(url: string, name: string, html: string): GameData 
           art: kind,
           liturgiedauer: text(kind === "liturgie" ? "Liturgiedauer" : "Zeremoniedauer"),
           kapKostenText: kap.text,
-          kapKosten: kap.value,
+          kapKosten: kap.base,
+          kapKostenPro: kap.pro,
+          kapKostenIntervall: kap.intervall,
+          kapKostenPermanent: kap.permanent,
           kostenModifizierbar: kap.modifizierbar,
         },
         erweiterungen: erweiterungen(fields.get("Liturgieerweiterungen")),

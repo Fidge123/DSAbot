@@ -606,7 +606,8 @@ The crawl reads the pages of the wiki's `sitemap.xml` and the dynamic pages they
 `regelwiki` holds each page as the last crawl saw it; `regelwiki_version` keeps the main block of every text a page had.
 Pages a crawl no longer finds get `removed_at` and drop out of the bot's search, unless a stored page failed in that crawl after being seen in the last 40 days.
 The crawl also fills typed tables with the game data of each page, read from its main block: `publikation` for every page, `zauber` (spells and rituals) and `liturgie` (liturgies and ceremonies) with their extensions, `talent` and `kampftechnik`.
-A value that does not parse, such as AsP costs that are not a plain number, is stored as `null` next to its original text and listed in the report when its page is new or changed; changes of typed values are listed as well.
+Costs are split into a base, a cost per interval (`8 AsP + 4 AsP pro 5 Minuten`) and a permanent part (`32 KaP, davon 8 permanent`).
+A value that does not parse, such as costs that depend on size (`8 AsP bzw. 16 AsP`), is stored as `null` next to its original text and listed in the report when its page is new or changed; changes of typed values are listed as well.
 Entries are kept when their page is removed, and keep their `id` when their URL changes.
 `mise run wiki -- --reparse` refills these tables from the stored versions without fetching anything.
 Node's `fetch` ignores `HTTPS_PROXY` unless `NODE_USE_ENV_PROXY=1` is set.
