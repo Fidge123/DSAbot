@@ -59,3 +59,15 @@ test("keeps the text of table cells and spell boxes apart and complete", () => {
     ["eins zwei: drei", "**Probe:**", "**Kopf**\nText", "- Kraft: weniger", "- Ziel: besser"].join("\n\n"),
   );
 });
+
+test("keeps one-column tables, flex rows and literal asterisks as the wiki shows them", () => {
+  const main = `<table><tr><td><strong>Kasten</strong></td></tr><tr><td>Erste Zeile<br>Zweite Zeile</td></tr></table>
+    <div style="display: flex; gap: 12px;"><a>Zauberer</a><strong>25 AP</strong></div>
+    <h4 style="display: flex;">Körper<small>FW</small></h4>
+    <p>Wert 7** und *) Fußnote</p>`;
+  expect(parsePage(page(["T"], main), `${DEFAULT_BASE}t.html`).body).toBe(
+    ["**Kasten**", "Erste Zeile\nZweite Zeile", "Zauberer **25 AP**", "**Körper FW**", "Wert 7\\*\\* und \\*) Fußnote"].join(
+      "\n\n",
+    ),
+  );
+});

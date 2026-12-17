@@ -53,7 +53,11 @@ function mark(text: string, symbol: string): string {
 const bold = (text: string) => mark(text.replaceAll("**", ""), "**");
 
 function inline(node: AnyNode): string {
-  if (isText(node)) return node.data.replace(/\s+/g, " ").replace(/^ ?#/, (hash) => hash.replace("#", BULLET));
+  if (isText(node))
+    return node.data
+      .replace(/\s+/g, " ")
+      .replaceAll("*", "\\*")
+      .replace(/^ ?#/, (hash) => hash.replace("#", BULLET));
   if (!isTag(node)) return "";
   if (node.name === "br") return "\n";
   const inner = node.children.map(inline).join("");
@@ -80,6 +84,8 @@ function cells($: CheerioAPI, row: Element): string[] {
 
 function table($: CheerioAPI, element: Element): string[] {
   const rows = $(element).find("tr").toArray();
+  const rowCells = rows.map((row) => $(row).children("th, td").toArray());
+  if (rowCells.every((row) => row.length <= 1)) return rowCells.flat().flatMap((cell) => blocks($, cell.children));
   const [first] = rows;
   const headed = first && $(first).children("td").length === 0 && $(first).children("th").length > 1;
   const header = headed ? cells($, first) : null;
@@ -208,6 +214,7 @@ export function parsePage(input: string, url: string): ParsedPage {
   const text = tidy(main.text()).replace(/\s+/g, " ");
   const heading = main.find("h1, h2, h3, h4, h5, h6").first();
   if (tidy(heading.text()) === title) heading.remove();
+  main.find('[style*="display: flex"]').children().before(" ").after(" ");
 
   const { origin } = new URL(url);
   const links = new Set<string>();
