@@ -270,7 +270,7 @@ export function readGameData(url: string, name: string, parents: string[], html:
       };
     }
     const [bereich, gruppe, kategorie] = parents;
-    if (bereich === "Gifte und Krankheiten" && gruppe === "Gifte" && kategorie && parents.length === 3) {
+    if (bereich === "Gifte und Krankheiten" && gruppe === "Gifte" && parents.length === 3) {
       const stufeLabel = findLabel("Stufe", "Giftstufe");
       return {
         table: "gift",
@@ -291,7 +291,7 @@ export function readGameData(url: string, name: string, parents: string[], html:
         },
       };
     }
-    if (bereich === "Gifte und Krankheiten" && gruppe === "Krankheiten" && kategorie && parents.length === 3) {
+    if (bereich === "Gifte und Krankheiten" && gruppe === "Krankheiten" && parents.length === 3) {
       return {
         table: "krankheit",
         values: {
