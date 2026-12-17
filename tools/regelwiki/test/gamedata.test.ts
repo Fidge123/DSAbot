@@ -169,7 +169,7 @@ test("reads poisons, diseases and elixirs from the labelled paragraphs of static
       `<p><strong>Rezepttyp:</strong> Nützlich, Heilung</p>
       <p><strong>Typische Ingredenzien:</strong> Asche</p>
       <p><strong>Brauschwierigkeit:</strong> +/–0</p>
-      <p><strong>AP-Wert (Berufsgeheimnis):</strong> 4 AP (Voraussetzung: Alchimie 6)</p>
+      <p><strong>AP-Wert </strong><a href="sf.html">(Berufsgeheimnis)</a><strong>: </strong>4 AP (Voraussetzung: Alchimie 6)</p>
       ${stufen}`,
     );
   const funken = ["eins", "zwei", "drei", "vier", "fünf", "sechs"];

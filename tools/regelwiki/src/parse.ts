@@ -248,8 +248,12 @@ function labelled($: CheerioAPI, line: AnyNode[]): { label: string; value: strin
   const rest = line.slice(start + 1);
   const label = tidy($(first).text());
   const value = paragraph(rest);
-  if (!label.endsWith(":") && !value.startsWith(":") && value !== "") return null;
-  return { label: label.replace(/:$/, "").trim(), value: value.replace(/^:\s*/, "") };
+  const colon = /^(\([^)]*\))?\s*(?:\*\*)?:(?:\*\*)?\s*/.exec(value);
+  if (!label.endsWith(":") && !colon && value !== "") return null;
+  return {
+    label: [label.replace(/:$/, "").trim(), colon?.[1]].filter(Boolean).join(" "),
+    value: colon ? value.slice(colon[0].length) : value,
+  };
 }
 
 function lines(element: Element): AnyNode[][] {
