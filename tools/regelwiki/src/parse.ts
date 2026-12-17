@@ -210,9 +210,10 @@ export function parsePage(input: string, url: string): ParsedPage {
   if (tidy(heading.text()) === title) heading.remove();
 
   const { origin } = new URL(url);
+  const base = URL.parse($("base[href]").attr("href") ?? "", url) ?? url;
   const links = new Set<string>();
   for (const a of main.find("a[href]").toArray()) {
-    const target = URL.parse(a.attribs.href ?? "", url);
+    const target = URL.parse(a.attribs.href ?? "", base);
     if (target?.origin === origin && target.search !== "" && target.pathname.endsWith(".html")) {
       target.hash = "";
       target.search = new URLSearchParams(target.search).toString();

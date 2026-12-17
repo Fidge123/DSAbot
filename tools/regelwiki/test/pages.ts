@@ -4,7 +4,7 @@ const breadcrumb = (path: string[]) =>
   `<div class="mod_breadcrumb"><ul>${["DSA Regel-Wiki", ...path].map((item) => `<li>${item}</li>`).join('<li class="sep">›</li>')}</ul></div>`;
 
 export const page = (path: string[], main: string) =>
-  `<html><head><title>${path.at(-1)} - DSA Regel-Wiki</title></head><body>${breadcrumb(path)}<div id="main">${main}</div></body></html>`;
+  `<html><head><base href="${DEFAULT_BASE}"><title>${path.at(-1)} - DSA Regel-Wiki</title></head><body>${breadcrumb(path)}<div id="main">${main}</div></body></html>`;
 
 export const sitemap = (...urls: string[]) => `<urlset>${urls.map((url) => `<url><loc>${url}</loc></url>`).join("")}</urlset>`;
 
