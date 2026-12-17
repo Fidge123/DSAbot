@@ -619,7 +619,7 @@ With `REGELWIKI_REPORT_CHANNEL` set to the ID of a channel, it also posts the re
 It exits non-zero when the crawl itself fails, such as when the sitemap cannot be read; failed pages alone do not fail it, they are in the report.
 
 On the server, a monthly systemd timer runs the crawl from the bot's image as the service `regelwiki` of the dsabot stack, with the bot's env file and confinement (`Fidge123/nix`, `stacks/dsabot/compose.yaml` and `modules/services/dsabot.nix`).
-A full crawl takes over two hours and peaks at about 75 MiB; the stack gives it 256 MiB, as the bot.
+A full crawl takes over two hours and peaks at about 120 MiB; the stack gives it 256 MiB, as the bot.
 To run it by hand, there or anywhere else with the image:
 
 ```sh-session
