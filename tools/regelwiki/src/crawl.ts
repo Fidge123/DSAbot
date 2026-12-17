@@ -1,9 +1,22 @@
 import { setTimeout } from "node:timers/promises";
 import { type Database, schema } from "@dsabot/db";
 import { and, desc, eq, gt, inArray, isNull, lt } from "drizzle-orm";
+import { type Entry, readGameData, type Unparsed } from "./gamedata.ts";
 import { DEFAULT_BASE, type ParsedPage, parsePage, sitemapUrls } from "./parse.ts";
 
-const { regelwiki, regelwikiVersion } = schema;
+const {
+  regelwiki,
+  regelwikiVersion,
+  publikation,
+  zauber,
+  zaubererweiterung,
+  liturgie,
+  liturgieerweiterung,
+  talent,
+  kampftechnik,
+} = schema;
+
+type Transaction = Parameters<Parameters<Database["transaction"]>[0]>[0];
 
 export type Fetch = (url: string) => Promise<string | null>;
 
@@ -19,6 +32,8 @@ export interface CrawlReport {
   changed: Page[];
   removed: Page[] | null;
   failed: { url: string; error: string }[];
+  fieldChanges: (Page & { field: string; before: string; after: string })[];
+  unparsed: (Page & Unparsed)[];
 }
 
 const WDV = "Wege der Vereinigungen - ab 18 Jahre";
@@ -66,6 +81,34 @@ const TEMPLATE_DEMOS = [
   "row-separator",
   "video-audio",
 ];
+const REPORTED: Record<Entry["table"], Record<string, string>> = {
+  zauber: {
+    probe: "Probe",
+    probeModifikator: "Probe-Modifikator",
+    aspKosten: "AsP-Kosten",
+    kostenModifizierbar: "Kosten modifizierbar",
+    zielkategorie: "Zielkategorie",
+    merkmal: "Merkmal",
+    verbreitung: "Verbreitung",
+    steigerungsfaktor: "Steigerungsfaktor",
+  },
+  liturgie: {
+    probe: "Probe",
+    probeModifikator: "Probe-Modifikator",
+    kapKosten: "KaP-Kosten",
+    kostenModifizierbar: "Kosten modifizierbar",
+    zielkategorie: "Zielkategorie",
+    verbreitung: "Verbreitung",
+    steigerungsfaktor: "Steigerungsfaktor",
+  },
+  talent: {
+    probe: "Probe",
+    anwendungsgebiete: "Anwendungsgebiete",
+    belastung: "Belastung",
+    steigerungsfaktor: "Steigerungsfaktor",
+  },
+  kampftechnik: { kategorie: "Kategorie", leiteigenschaft: "Leiteigenschaft", steigerungsfaktor: "Steigerungsfaktor" },
+};
 const HOLD_REMOVALS_FOR = 40 * 24 * 60 * 60 * 1000;
 const EXCLUDED = ["/", "/test_auswahl.html", "/test_detail.html", ...TEMPLATE_DEMOS.map((name) => `/${name}.html`)];
 
@@ -82,7 +125,65 @@ export async function fetchPage(url: string): Promise<string | null> {
   throw new Error(`GET ${url}: redirected to ${response.url}`);
 }
 
-async function store(db: Database, url: string, page: ParsedPage): Promise<"added" | "changed" | null> {
+function format(value: unknown): string {
+  if (Array.isArray(value)) return value.join(", ");
+  if (typeof value === "boolean") return value ? "ja" : "nein";
+  return value === null || value === undefined ? "–" : String(value);
+}
+
+async function saveEntry(tx: Transaction, entry: Entry): Promise<Record<string, unknown> | undefined> {
+  const { values } = entry;
+  if (entry.table === "zauber" || entry.table === "liturgie") {
+    const [table, extensions, parent] =
+      entry.table === "zauber"
+        ? ([zauber, zaubererweiterung, zaubererweiterung.zauberId] as const)
+        : ([liturgie, liturgieerweiterung, liturgieerweiterung.liturgieId] as const);
+    const [before] = await tx
+      .select()
+      .from(table)
+      .where(and(eq(table.art, entry.values.art), eq(table.name, values.name)));
+    const [row] = await tx
+      .insert(table)
+      .values(entry.values)
+      .onConflictDoUpdate({ target: [table.art, table.name], set: entry.values })
+      .returning({ id: table.id });
+    if (!row) throw new Error(`${values.name} was not stored`);
+    await tx.delete(extensions).where(eq(parent, row.id));
+    if (entry.erweiterungen.length > 0) {
+      await (entry.table === "zauber"
+        ? tx.insert(zaubererweiterung).values(entry.erweiterungen.map((e, i) => ({ ...e, nr: i + 1, zauberId: row.id })))
+        : tx.insert(liturgieerweiterung).values(entry.erweiterungen.map((e, i) => ({ ...e, nr: i + 1, liturgieId: row.id }))));
+    }
+    return before;
+  }
+  const table = entry.table === "talent" ? talent : kampftechnik;
+  const [before] = await tx.select().from(table).where(eq(table.name, values.name));
+  await tx.insert(table).values(values).onConflictDoUpdate({ target: table.name, set: values });
+  return before;
+}
+
+async function saveGameData(tx: Transaction, page: Page, html: string, report: CrawlReport, reportUnparsed: boolean) {
+  const { entry, publikationen, unparsed } = readGameData(page.url, page.title, html);
+  await tx.delete(publikation).where(eq(publikation.url, page.url));
+  if (publikationen.length > 0) {
+    await tx
+      .insert(publikation)
+      .values(publikationen.map((p) => ({ ...p, url: page.url })))
+      .onConflictDoNothing();
+  }
+  if (reportUnparsed) report.unparsed.push(...unparsed.map((u) => ({ ...page, ...u })));
+  if (!entry) return;
+  const before = await saveEntry(tx, entry);
+  if (!before) return;
+  const after: Record<string, unknown> = entry.values;
+  for (const [key, field] of Object.entries(REPORTED[entry.table])) {
+    if (format(before[key]) !== format(after[key])) {
+      report.fieldChanges.push({ ...page, field, before: format(before[key]), after: format(after[key]) });
+    }
+  }
+}
+
+async function store(db: Database, url: string, page: ParsedPage, report: CrawlReport): Promise<"added" | "changed" | null> {
   return db.transaction(async (tx) => {
     const now = new Date();
     const [stored] = await tx.select().from(regelwiki).where(eq(regelwiki.url, url));
@@ -103,13 +204,43 @@ async function store(db: Database, url: string, page: ParsedPage): Promise<"adde
       const version = { url, seenFrom: now, changedAfter: stored?.lastSeen ?? null, textHash: page.textHash, html: page.html };
       await tx.insert(regelwikiVersion).values(version);
     }
+    await saveGameData(tx, { title: page.title, url }, page.html, report, changed);
     if (!stored || stored.removedAt) return "added";
     return changed ? "changed" : null;
   });
 }
 
+const emptyReport = (): CrawlReport => ({
+  date: new Date(),
+  pages: 0,
+  added: [],
+  changed: [],
+  removed: null,
+  failed: [],
+  fieldChanges: [],
+  unparsed: [],
+});
+
+export async function reparse(db: Database): Promise<CrawlReport> {
+  const report = emptyReport();
+  const pages = await db
+    .selectDistinctOn([regelwikiVersion.url], {
+      url: regelwikiVersion.url,
+      title: regelwiki.title,
+      html: regelwikiVersion.html,
+    })
+    .from(regelwikiVersion)
+    .innerJoin(regelwiki, eq(regelwiki.url, regelwikiVersion.url))
+    .orderBy(regelwikiVersion.url, desc(regelwikiVersion.seenFrom));
+  for (const { html, ...page } of pages) {
+    await db.transaction((tx) => saveGameData(tx, page, html, report, true));
+    report.pages++;
+  }
+  return report;
+}
+
 export async function crawl(db: Database, fetch: Fetch = fetchPage, base = DEFAULT_BASE): Promise<CrawlReport> {
-  const report: CrawlReport = { date: new Date(), pages: 0, added: [], changed: [], removed: null, failed: [] };
+  const report = emptyReport();
   const { origin } = new URL(base);
   const queue = new Set(
     sitemapUrls((await fetch(new URL("sitemap.xml", base).href)) ?? "").filter((url) => {
@@ -126,7 +257,7 @@ export async function crawl(db: Database, fetch: Fetch = fetchPage, base = DEFAU
       const page = parsePage(html, url);
       if ([...page.parents, page.title][0] === WDV) continue;
       for (const link of page.links) queue.add(link);
-      const change = await store(db, url, page);
+      const change = await store(db, url, page, report);
       report.pages++;
       if (change) report[change].push({ title: page.title, url });
     } catch (error) {

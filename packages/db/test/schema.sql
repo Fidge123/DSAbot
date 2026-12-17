@@ -33,6 +33,39 @@ CREATE EXTENSION IF NOT EXISTS pg_trgm WITH SCHEMA public;
 COMMENT ON EXTENSION pg_trgm IS 'text similarity measurement and index searching based on trigrams';
 
 
+--
+-- Name: eigenschaft; Type: TYPE; Schema: public; Owner: dsabot
+--
+
+CREATE TYPE public.eigenschaft AS ENUM (
+    'MU',
+    'KL',
+    'IN',
+    'CH',
+    'FF',
+    'GE',
+    'KO',
+    'KK'
+);
+
+
+ALTER TYPE public.eigenschaft OWNER TO dsabot;
+
+--
+-- Name: steigerungsfaktor; Type: TYPE; Schema: public; Owner: dsabot
+--
+
+CREATE TYPE public.steigerungsfaktor AS ENUM (
+    'A',
+    'B',
+    'C',
+    'D',
+    'E'
+);
+
+
+ALTER TYPE public.steigerungsfaktor OWNER TO dsabot;
+
 SET default_tablespace = '';
 
 SET default_table_access_method = heap;
@@ -52,6 +85,113 @@ CREATE TABLE public.channel (
 ALTER TABLE public.channel OWNER TO dsabot;
 
 --
+-- Name: kampftechnik; Type: TABLE; Schema: public; Owner: dsabot
+--
+
+CREATE TABLE public.kampftechnik (
+    id integer NOT NULL,
+    url text NOT NULL,
+    name text NOT NULL,
+    name_en text,
+    kategorie text,
+    leiteigenschaft public.eigenschaft[],
+    besonderheiten text,
+    steigerungsfaktor public.steigerungsfaktor
+);
+
+
+ALTER TABLE public.kampftechnik OWNER TO dsabot;
+
+--
+-- Name: kampftechnik_id_seq; Type: SEQUENCE; Schema: public; Owner: dsabot
+--
+
+CREATE SEQUENCE public.kampftechnik_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+ALTER SEQUENCE public.kampftechnik_id_seq OWNER TO dsabot;
+
+--
+-- Name: kampftechnik_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: dsabot
+--
+
+ALTER SEQUENCE public.kampftechnik_id_seq OWNED BY public.kampftechnik.id;
+
+
+--
+-- Name: liturgie; Type: TABLE; Schema: public; Owner: dsabot
+--
+
+CREATE TABLE public.liturgie (
+    id integer NOT NULL,
+    url text NOT NULL,
+    name text NOT NULL,
+    name_en text,
+    art text NOT NULL,
+    probe public.eigenschaft[],
+    probe_modifikator text,
+    probe_text text,
+    wirkung text,
+    reichweite text,
+    wirkungsdauer text,
+    zielkategorie text[] NOT NULL,
+    verbreitung text[] NOT NULL,
+    steigerungsfaktor public.steigerungsfaktor,
+    anmerkung text,
+    liturgiedauer text,
+    kap_kosten_text text,
+    kap_kosten integer,
+    kosten_modifizierbar boolean
+);
+
+
+ALTER TABLE public.liturgie OWNER TO dsabot;
+
+--
+-- Name: liturgie_id_seq; Type: SEQUENCE; Schema: public; Owner: dsabot
+--
+
+CREATE SEQUENCE public.liturgie_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+ALTER SEQUENCE public.liturgie_id_seq OWNER TO dsabot;
+
+--
+-- Name: liturgie_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: dsabot
+--
+
+ALTER SEQUENCE public.liturgie_id_seq OWNED BY public.liturgie.id;
+
+
+--
+-- Name: liturgieerweiterung; Type: TABLE; Schema: public; Owner: dsabot
+--
+
+CREATE TABLE public.liturgieerweiterung (
+    liturgie_id integer NOT NULL,
+    nr integer NOT NULL,
+    name text NOT NULL,
+    fw integer NOT NULL,
+    ap integer NOT NULL,
+    text text NOT NULL
+);
+
+
+ALTER TABLE public.liturgieerweiterung OWNER TO dsabot;
+
+--
 -- Name: note; Type: TABLE; Schema: public; Owner: dsabot
 --
 
@@ -65,6 +205,20 @@ CREATE TABLE public.note (
 
 
 ALTER TABLE public.note OWNER TO dsabot;
+
+--
+-- Name: publikation; Type: TABLE; Schema: public; Owner: dsabot
+--
+
+CREATE TABLE public.publikation (
+    url text NOT NULL,
+    buch text NOT NULL,
+    auflage integer,
+    seite text NOT NULL
+);
+
+
+ALTER TABLE public.publikation OWNER TO dsabot;
 
 --
 -- Name: regelwiki; Type: TABLE; Schema: public; Owner: dsabot
@@ -137,10 +291,156 @@ ALTER SEQUENCE public.statistic_id_seq OWNED BY public.statistic.id;
 
 
 --
+-- Name: talent; Type: TABLE; Schema: public; Owner: dsabot
+--
+
+CREATE TABLE public.talent (
+    id integer NOT NULL,
+    url text NOT NULL,
+    name text NOT NULL,
+    name_en text,
+    kategorie text,
+    probe public.eigenschaft[],
+    probe_modifikator text,
+    probe_text text,
+    anwendungsgebiete text[] NOT NULL,
+    belastung text,
+    belastung_text text,
+    werkzeuge text,
+    qualitaet text,
+    misslungene_probe text,
+    kritischer_erfolg text,
+    patzer text,
+    steigerungsfaktor public.steigerungsfaktor
+);
+
+
+ALTER TABLE public.talent OWNER TO dsabot;
+
+--
+-- Name: talent_id_seq; Type: SEQUENCE; Schema: public; Owner: dsabot
+--
+
+CREATE SEQUENCE public.talent_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+ALTER SEQUENCE public.talent_id_seq OWNER TO dsabot;
+
+--
+-- Name: talent_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: dsabot
+--
+
+ALTER SEQUENCE public.talent_id_seq OWNED BY public.talent.id;
+
+
+--
+-- Name: zauber; Type: TABLE; Schema: public; Owner: dsabot
+--
+
+CREATE TABLE public.zauber (
+    id integer NOT NULL,
+    url text NOT NULL,
+    name text NOT NULL,
+    name_en text,
+    art text NOT NULL,
+    probe public.eigenschaft[],
+    probe_modifikator text,
+    probe_text text,
+    wirkung text,
+    reichweite text,
+    wirkungsdauer text,
+    zielkategorie text[] NOT NULL,
+    verbreitung text[] NOT NULL,
+    steigerungsfaktor public.steigerungsfaktor,
+    anmerkung text,
+    zauberdauer text,
+    asp_kosten_text text,
+    asp_kosten integer,
+    kosten_modifizierbar boolean,
+    merkmal text[] NOT NULL,
+    reversalis text
+);
+
+
+ALTER TABLE public.zauber OWNER TO dsabot;
+
+--
+-- Name: zauber_id_seq; Type: SEQUENCE; Schema: public; Owner: dsabot
+--
+
+CREATE SEQUENCE public.zauber_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+ALTER SEQUENCE public.zauber_id_seq OWNER TO dsabot;
+
+--
+-- Name: zauber_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: dsabot
+--
+
+ALTER SEQUENCE public.zauber_id_seq OWNED BY public.zauber.id;
+
+
+--
+-- Name: zaubererweiterung; Type: TABLE; Schema: public; Owner: dsabot
+--
+
+CREATE TABLE public.zaubererweiterung (
+    zauber_id integer NOT NULL,
+    nr integer NOT NULL,
+    name text NOT NULL,
+    fw integer NOT NULL,
+    ap integer NOT NULL,
+    text text NOT NULL
+);
+
+
+ALTER TABLE public.zaubererweiterung OWNER TO dsabot;
+
+--
+-- Name: kampftechnik id; Type: DEFAULT; Schema: public; Owner: dsabot
+--
+
+ALTER TABLE ONLY public.kampftechnik ALTER COLUMN id SET DEFAULT nextval('public.kampftechnik_id_seq'::regclass);
+
+
+--
+-- Name: liturgie id; Type: DEFAULT; Schema: public; Owner: dsabot
+--
+
+ALTER TABLE ONLY public.liturgie ALTER COLUMN id SET DEFAULT nextval('public.liturgie_id_seq'::regclass);
+
+
+--
 -- Name: statistic id; Type: DEFAULT; Schema: public; Owner: dsabot
 --
 
 ALTER TABLE ONLY public.statistic ALTER COLUMN id SET DEFAULT nextval('public.statistic_id_seq'::regclass);
+
+
+--
+-- Name: talent id; Type: DEFAULT; Schema: public; Owner: dsabot
+--
+
+ALTER TABLE ONLY public.talent ALTER COLUMN id SET DEFAULT nextval('public.talent_id_seq'::regclass);
+
+
+--
+-- Name: zauber id; Type: DEFAULT; Schema: public; Owner: dsabot
+--
+
+ALTER TABLE ONLY public.zauber ALTER COLUMN id SET DEFAULT nextval('public.zauber_id_seq'::regclass);
 
 
 --
@@ -152,11 +452,59 @@ ALTER TABLE ONLY public.channel
 
 
 --
+-- Name: kampftechnik kampftechnik_name_unique; Type: CONSTRAINT; Schema: public; Owner: dsabot
+--
+
+ALTER TABLE ONLY public.kampftechnik
+    ADD CONSTRAINT kampftechnik_name_unique UNIQUE (name);
+
+
+--
+-- Name: kampftechnik kampftechnik_pkey; Type: CONSTRAINT; Schema: public; Owner: dsabot
+--
+
+ALTER TABLE ONLY public.kampftechnik
+    ADD CONSTRAINT kampftechnik_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: liturgie liturgie_art_name_unique; Type: CONSTRAINT; Schema: public; Owner: dsabot
+--
+
+ALTER TABLE ONLY public.liturgie
+    ADD CONSTRAINT liturgie_art_name_unique UNIQUE (art, name);
+
+
+--
+-- Name: liturgie liturgie_pkey; Type: CONSTRAINT; Schema: public; Owner: dsabot
+--
+
+ALTER TABLE ONLY public.liturgie
+    ADD CONSTRAINT liturgie_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: liturgieerweiterung liturgieerweiterung_liturgie_id_nr_pk; Type: CONSTRAINT; Schema: public; Owner: dsabot
+--
+
+ALTER TABLE ONLY public.liturgieerweiterung
+    ADD CONSTRAINT liturgieerweiterung_liturgie_id_nr_pk PRIMARY KEY (liturgie_id, nr);
+
+
+--
 -- Name: note note_pkey; Type: CONSTRAINT; Schema: public; Owner: dsabot
 --
 
 ALTER TABLE ONLY public.note
     ADD CONSTRAINT note_pkey PRIMARY KEY (key, server);
+
+
+--
+-- Name: publikation publikation_url_buch_seite_pk; Type: CONSTRAINT; Schema: public; Owner: dsabot
+--
+
+ALTER TABLE ONLY public.publikation
+    ADD CONSTRAINT publikation_url_buch_seite_pk PRIMARY KEY (url, buch, seite);
 
 
 --
@@ -184,11 +532,107 @@ ALTER TABLE ONLY public.statistic
 
 
 --
+-- Name: talent talent_name_unique; Type: CONSTRAINT; Schema: public; Owner: dsabot
+--
+
+ALTER TABLE ONLY public.talent
+    ADD CONSTRAINT talent_name_unique UNIQUE (name);
+
+
+--
+-- Name: talent talent_pkey; Type: CONSTRAINT; Schema: public; Owner: dsabot
+--
+
+ALTER TABLE ONLY public.talent
+    ADD CONSTRAINT talent_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: zauber zauber_art_name_unique; Type: CONSTRAINT; Schema: public; Owner: dsabot
+--
+
+ALTER TABLE ONLY public.zauber
+    ADD CONSTRAINT zauber_art_name_unique UNIQUE (art, name);
+
+
+--
+-- Name: zauber zauber_pkey; Type: CONSTRAINT; Schema: public; Owner: dsabot
+--
+
+ALTER TABLE ONLY public.zauber
+    ADD CONSTRAINT zauber_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: zaubererweiterung zaubererweiterung_zauber_id_nr_pk; Type: CONSTRAINT; Schema: public; Owner: dsabot
+--
+
+ALTER TABLE ONLY public.zaubererweiterung
+    ADD CONSTRAINT zaubererweiterung_zauber_id_nr_pk PRIMARY KEY (zauber_id, nr);
+
+
+--
+-- Name: kampftechnik kampftechnik_url_regelwiki_url_fk; Type: FK CONSTRAINT; Schema: public; Owner: dsabot
+--
+
+ALTER TABLE ONLY public.kampftechnik
+    ADD CONSTRAINT kampftechnik_url_regelwiki_url_fk FOREIGN KEY (url) REFERENCES public.regelwiki(url);
+
+
+--
+-- Name: liturgie liturgie_url_regelwiki_url_fk; Type: FK CONSTRAINT; Schema: public; Owner: dsabot
+--
+
+ALTER TABLE ONLY public.liturgie
+    ADD CONSTRAINT liturgie_url_regelwiki_url_fk FOREIGN KEY (url) REFERENCES public.regelwiki(url);
+
+
+--
+-- Name: liturgieerweiterung liturgieerweiterung_liturgie_id_liturgie_id_fk; Type: FK CONSTRAINT; Schema: public; Owner: dsabot
+--
+
+ALTER TABLE ONLY public.liturgieerweiterung
+    ADD CONSTRAINT liturgieerweiterung_liturgie_id_liturgie_id_fk FOREIGN KEY (liturgie_id) REFERENCES public.liturgie(id);
+
+
+--
+-- Name: publikation publikation_url_regelwiki_url_fk; Type: FK CONSTRAINT; Schema: public; Owner: dsabot
+--
+
+ALTER TABLE ONLY public.publikation
+    ADD CONSTRAINT publikation_url_regelwiki_url_fk FOREIGN KEY (url) REFERENCES public.regelwiki(url);
+
+
+--
 -- Name: regelwiki_version regelwiki_version_url_regelwiki_url_fk; Type: FK CONSTRAINT; Schema: public; Owner: dsabot
 --
 
 ALTER TABLE ONLY public.regelwiki_version
     ADD CONSTRAINT regelwiki_version_url_regelwiki_url_fk FOREIGN KEY (url) REFERENCES public.regelwiki(url);
+
+
+--
+-- Name: talent talent_url_regelwiki_url_fk; Type: FK CONSTRAINT; Schema: public; Owner: dsabot
+--
+
+ALTER TABLE ONLY public.talent
+    ADD CONSTRAINT talent_url_regelwiki_url_fk FOREIGN KEY (url) REFERENCES public.regelwiki(url);
+
+
+--
+-- Name: zauber zauber_url_regelwiki_url_fk; Type: FK CONSTRAINT; Schema: public; Owner: dsabot
+--
+
+ALTER TABLE ONLY public.zauber
+    ADD CONSTRAINT zauber_url_regelwiki_url_fk FOREIGN KEY (url) REFERENCES public.regelwiki(url);
+
+
+--
+-- Name: zaubererweiterung zaubererweiterung_zauber_id_zauber_id_fk; Type: FK CONSTRAINT; Schema: public; Owner: dsabot
+--
+
+ALTER TABLE ONLY public.zaubererweiterung
+    ADD CONSTRAINT zaubererweiterung_zauber_id_zauber_id_fk FOREIGN KEY (zauber_id) REFERENCES public.zauber(id);
 
 
 --

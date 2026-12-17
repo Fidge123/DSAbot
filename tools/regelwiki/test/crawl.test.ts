@@ -2,13 +2,13 @@ import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { schema } from "@dsabot/db";
 import { startDatabase, type TestDatabase } from "@dsabot/db/testing";
-import { asc, eq } from "drizzle-orm";
+import { asc, eq, sql } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, expect, test } from "vitest";
-import { crawl, fetchPage } from "../src/crawl.ts";
+import { crawl, fetchPage, reparse } from "../src/crawl.ts";
 import { DEFAULT_BASE as BASE } from "../src/parse.ts";
 import { INDEX, index, page, RULE, rule, SPELL, sitemap, spell } from "./pages.ts";
 
-const { regelwiki, regelwikiVersion } = schema;
+const { regelwiki, regelwikiVersion, publikation, zauber, zaubererweiterung } = schema;
 const WDV = `${BASE}wdv.html`;
 const SITEMAP = `${BASE}sitemap.xml`;
 const BROKEN = `${BASE}kaputt.html`;
@@ -41,7 +41,7 @@ beforeEach(async () => {
     [SITEMAP, sitemap(BASE, RULE, INDEX, `${BASE}test_auswahl.html`, "https://ulisses-regelwiki.de/x.html", WDV)],
     [RULE, rule()],
     [INDEX, index],
-    [SPELL, spell],
+    [SPELL, spell()],
     [WDV, page(["Wege der Vereinigungen - ab 18 Jahre", "Seite"], "<p>Text</p>")],
   ]);
 });
@@ -53,6 +53,43 @@ test("stores the pages of the sitemap and the dynamic pages they link to", async
   expect(report).toMatchObject({ pages: 3, changed: [], removed: [], failed: [] });
   expect(report.added.map((p) => p.title)).toEqual(["Hammerschlag", "Zauberauswahl", "Funkenflug"]);
   expect(await versions(SPELL)).toMatchObject([{ changedAfter: null }]);
+  expect(await database.db.select().from(zauber)).toMatchObject([{ name: "Funkenflug", url: SPELL, aspKosten: 8 }]);
+  expect(await database.db.select().from(zaubererweiterung)).toMatchObject([{ name: "Heller Funke", fw: 8 }]);
+  expect(await database.db.select({ url: publikation.url }).from(publikation)).toHaveLength(4);
+});
+
+test("reports changed values, and values it cannot read on new or changed pages", async () => {
+  await run();
+  const [before] = await database.db.select().from(zauber);
+  site.set(SPELL, spell("6 AsP"));
+  expect((await run()).fieldChanges).toEqual([
+    { title: "Funkenflug", url: SPELL, field: "AsP-Kosten", before: "8", after: "6" },
+  ]);
+  expect(await database.db.select().from(zauber)).toMatchObject([{ id: before?.id, aspKosten: 6 }]);
+
+  site.set(SPELL, spell("6 AsP je Funke"));
+  const unparsed = [{ title: "Funkenflug", url: SPELL, field: "AsP-Kosten", value: "6 AsP je Funke" }];
+  expect(await run()).toMatchObject({ unparsed });
+  expect(await run()).toMatchObject({ unparsed: [] });
+  expect(await reparse(database.db)).toMatchObject({ fieldChanges: [], unparsed });
+});
+
+test("refills the game data from the stored versions as a crawl does", async () => {
+  await run();
+  const tables = async () => ({
+    zauber: await database.db.select().from(zauber),
+    erweiterungen: await database.db.select().from(zaubererweiterung),
+    publikationen: await database.db.select().from(publikation).orderBy(asc(publikation.buch)),
+  });
+  const crawled = await tables();
+  await database.db.delete(zaubererweiterung);
+  await database.db.delete(publikation);
+  await database.db.delete(zauber);
+  await database.db.execute(sql`ALTER SEQUENCE zauber_id_seq RESTART`);
+  fetched = [];
+  expect(await reparse(database.db)).toMatchObject({ pages: 3, unparsed: [] });
+  expect(fetched).toEqual([]);
+  expect(await tables()).toEqual(crawled);
 });
 
 test("records a new version only when the text changed", async () => {
@@ -83,7 +120,7 @@ test("marks a page that is gone as removed, and as added when it is back", async
   });
 
   site.set(RULE, rule());
-  site.set(SPELL, spell);
+  site.set(SPELL, spell());
   site.set(SITEMAP, sitemap(RULE, INDEX));
   expect((await run()).added).toEqual([
     { title: "Hammerschlag", url: RULE },

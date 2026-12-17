@@ -11,21 +11,29 @@ test("reads a static page", () => {
       "**Voraussetzungen**",
       "Name: Hammer\nTP: 1W6+4",
       "**Art | Wert | Kultur**\n**Gruppe**\nA | 1 | X",
+      "**Publikation(en):**",
+      "Grundbuch (2. Auflage), Seite 250\nHammerbuch, Seite 7 f.",
+      "**Errata:**",
+      "Grundbuch: Wert korrigiert",
     ].join("\n\n"),
   );
   expect(parsed.html).toContain("<h1>Hammerschlag</h1>");
 });
 
 test("reads a dynamic page", () => {
-  const parsed = parsePage(spell, SPELL);
+  const parsed = parsePage(spell(), SPELL);
   expect(parsed).toMatchObject({ title: "Funkenflug", parents: ["Magie", "Zauber"] });
   expect(parsed.body).toBe(
     [
       "**Probe:** MU/KL/IN",
       "**Wirkung:** Funken fliegen.",
       "Es brennt.",
-      "**Erweiterungen**",
+      "**AsP-Kosten:** 8 AsP",
+      "**Zielkategorie:** Wesen, Objekte (klein, leicht)",
+      "**Steigerungsfaktor:** B",
+      "**Zaubererweiterungen**",
       "- _Heller Funke_ (FW 8, 1 AP):\nEs leuchtet.",
+      "**Publikation(en):** Grundbuch, Seite 12\nFunkenbuch, Seite 3",
     ].join("\n\n"),
   );
 });
