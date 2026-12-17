@@ -241,7 +241,7 @@ export function readText(html: string): string {
   return tidy(load(html).root().contents().toArray().map(inline).join(""));
 }
 
-function labelled($: CheerioAPI, line: AnyNode[]): { label: string; value: string } | null {
+function labelled($: CheerioAPI, line: AnyNode[]): { label: string | null; value: string } | null {
   const start = line.findIndex((node) => !isText(node) || /[^\s➤]/.test(node.data));
   const first = line[start];
   if (!first || !isTag(first) || (first.name !== "strong" && first.name !== "b")) return null;
@@ -249,7 +249,7 @@ function labelled($: CheerioAPI, line: AnyNode[]): { label: string; value: strin
   const label = tidy($(first).text());
   const value = paragraph(rest);
   const colon = /^(\([^)]*\))?\s*(?:\*\*)?:(?:\*\*)?\s*/.exec(value);
-  if (!label.endsWith(":") && !colon && value !== "") return null;
+  if (!label.endsWith(":") && !colon && value !== "") return { label: null, value: "" };
   return {
     label: [label.replace(/:$/, "").trim(), colon?.[1]].filter(Boolean).join(" "),
     value: colon ? value.slice(colon[0].length) : value,

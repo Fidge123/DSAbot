@@ -6,9 +6,9 @@ import { asc, eq, sql } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, expect, test } from "vitest";
 import { crawl, fetchPage, reparse } from "../src/crawl.ts";
 import { DEFAULT_BASE as BASE } from "../src/parse.ts";
-import { INDEX, index, POISON, page, poison, RULE, rule, SPELL, sitemap, spell } from "./pages.ts";
+import { CREATURE, creature, INDEX, index, POISON, page, poison, RULE, rule, SPELL, sitemap, spell } from "./pages.ts";
 
-const { regelwiki, regelwikiVersion, publikation, zauber, zaubererweiterung, gift } = schema;
+const { regelwiki, regelwikiVersion, publikation, zauber, zaubererweiterung, gift, kreatur } = schema;
 const WDV = `${BASE}wdv.html`;
 const SITEMAP = `${BASE}sitemap.xml`;
 const BROKEN = `${BASE}kaputt.html`;
@@ -83,26 +83,36 @@ test("reports the entry a renamed page leaves behind", async () => {
 });
 
 test("refills the game data from the stored versions as a crawl does", async () => {
-  site.set(SITEMAP, sitemap(RULE, INDEX, POISON));
+  const otherCreature = `${BASE}funkenwolf.html`;
+  site.set(SITEMAP, sitemap(RULE, INDEX, POISON, CREATURE, otherCreature));
   site.set(POISON, poison());
+  site.set(CREATURE, creature());
+  site.set(otherCreature, creature("40"));
   await run();
   const tables = async () => ({
     zauber: await database.db.select().from(zauber),
     gift: await database.db.select().from(gift),
+    kreatur: await database.db.select().from(kreatur).orderBy(asc(kreatur.lep)),
     erweiterungen: await database.db.select().from(zaubererweiterung),
-    publikationen: await database.db.select().from(publikation).orderBy(asc(publikation.buch)),
+    publikationen: await database.db.select().from(publikation).orderBy(asc(publikation.buch), asc(publikation.url)),
   });
   const crawled = await tables();
   await database.db.delete(zaubererweiterung);
   await database.db.delete(publikation);
   await database.db.delete(zauber);
   await database.db.delete(gift);
+  await database.db.delete(kreatur);
   await database.db.execute(sql`ALTER SEQUENCE zauber_id_seq RESTART`);
   await database.db.execute(sql`ALTER SEQUENCE gift_id_seq RESTART`);
+  await database.db.execute(sql`ALTER SEQUENCE kreatur_id_seq RESTART`);
   fetched = [];
-  expect(await reparse(database.db)).toMatchObject({ pages: 4, unparsed: [] });
+  expect(await reparse(database.db)).toMatchObject({ pages: 6, unparsed: [] });
   expect(fetched).toEqual([]);
   expect(crawled.gift).toMatchObject([{ name: "Funkenkäfergift", stufe: 3 }]);
+  expect(crawled.kreatur).toMatchObject([
+    { name: "Funkenwolf", lep: 30 },
+    { name: "Funkenwolf", lep: 40 },
+  ]);
   expect(await tables()).toEqual(crawled);
 });
 

@@ -17,6 +17,7 @@ const {
   gift,
   krankheit,
   elixier,
+  kreatur,
 } = schema;
 
 type Transaction = Parameters<Parameters<Database["transaction"]>[0]>[0];
@@ -149,6 +150,28 @@ const REPORTED: Record<Entry["table"], Record<string, string>> = {
     apWert: "AP-Wert",
     qualitaetsstufen: "Qualitätsstufen",
   },
+  kreatur: {
+    kategorie: "Kategorie",
+    mu: "MU",
+    kl: "KL",
+    in: "IN",
+    ch: "CH",
+    ff: "FF",
+    ge: "GE",
+    ko: "KO",
+    kk: "KK",
+    lep: "LeP",
+    asp: "AsP",
+    kap: "KaP",
+    ini: "INI",
+    vw: "VW",
+    sk: "SK",
+    zk: "ZK",
+    gs: "GS",
+    rs: "RS",
+    be: "BE",
+    aktionen: "Aktionen",
+  },
 };
 const HOLD_REMOVALS_FOR = 40 * 24 * 60 * 60 * 1000;
 const EXCLUDED = ["/", "/test_auswahl.html", "/test_detail.html", ...TEMPLATE_DEMOS.map((name) => `/${name}.html`)];
@@ -205,6 +228,11 @@ async function saveEntry(tx: Transaction, entry: Entry): Promise<Saved> {
         : tx.insert(liturgieerweiterung).values(entry.erweiterungen.map((e, i) => ({ ...e, nr: i + 1, liturgieId: row.id }))));
     }
     return { before, others };
+  }
+  if (entry.table === "kreatur") {
+    const [before] = await tx.select().from(kreatur).where(eq(kreatur.url, values.url));
+    await tx.insert(kreatur).values(entry.values).onConflictDoUpdate({ target: kreatur.url, set: entry.values });
+    return { before, others: [] };
   }
   const table = { talent, kampftechnik, gift, krankheit, elixier }[entry.table];
   const [before] = await tx.select().from(table).where(eq(table.name, values.name));

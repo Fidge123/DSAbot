@@ -37,7 +37,7 @@ test("an empty database migrates to the expected schema", async () => {
 test("the migrations are recorded and running them again changes nothing", async () => {
   await runMigrations(database.db);
   const applied = await database.db.execute(sql`SELECT count(*)::int AS n FROM drizzle.__drizzle_migrations`);
-  expect(applied.rows[0]).toEqual({ n: 4 });
+  expect(applied.rows[0]).toEqual({ n: 5 });
 });
 
 test("the migrations keep the data of an existing production database", async () => {

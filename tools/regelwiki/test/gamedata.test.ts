@@ -1,7 +1,7 @@
 import { expect, test } from "vitest";
 import { readGameData } from "../src/gamedata.ts";
 import { DEFAULT_BASE, parsePage } from "../src/parse.ts";
-import { POISON, page, poison, RULE, rule, SPELL, spell } from "./pages.ts";
+import { CREATURE, creature, POISON, page, poison, RULE, rule, SPELL, spell } from "./pages.ts";
 
 const read = (url: string, html: string) => {
   const parsed = parsePage(html, url);
@@ -197,4 +197,37 @@ test("reads poisons, diseases and elixirs from the labelled paragraphs of static
     field: "Qualitätsstufen",
     value: "je nach Laune",
   });
+});
+
+test("reads the stat block of creatures", () => {
+  expect(read(CREATURE, creature())).toEqual({
+    entry: {
+      table: "kreatur",
+      values: expect.objectContaining({
+        name: "Funkenwolf",
+        kategorie: "Tiere",
+        gewicht: "40 Stein",
+        werte: expect.stringMatching(/^\*\*MU\*\* 14 .*\n.*\n\*\*LeP\*\* 30 \(60\) .*\n\*\*AW\*\* 7 .* \*\*GS\*\* 1\.200$/),
+        mu: 14,
+        kl: 10,
+        lep: 30,
+        asp: null,
+        ini: 14,
+        vw: 7,
+        sk: -1,
+        zk: 0,
+        gs: 1200,
+        angriffe: "**Biss: AT** 13 **TP** 1W6+3 **RW** kurz **RS/BE 1/0**",
+        rs: 1,
+        be: 0,
+        aktionen: 1,
+        typus: "Tier, nicht humanoid",
+        sonderregeln: "Funkenflug: Der Wolf sprüht Funken.",
+      }),
+    },
+    publikationen: [{ buch: "Wolfsbuch", auflage: null, seite: "7" }],
+    unparsed: [],
+  });
+  expect(read(CREATURE, creature("wie Geweihte"))).toMatchObject({ entry: { values: { lep: null } }, unparsed: [] });
+  expect(read(CREATURE, creature("1W6+30")).unparsed).toEqual([{ field: "LeP", value: "1W6+30" }]);
 });

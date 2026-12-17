@@ -64,3 +64,22 @@ export const poison = (stufe = "3") =>
     <table><tr><td>➤ <strong>Weitere Informationen:</strong></td><td><a href="Gifte.html">Gifte</a></td></tr></table></div>
     <div class="ce_text block"><p><strong>Publikation(en):</strong><br>Käferbuch, Seite 12</p></div>`,
   );
+
+export const CREATURE = `${DEFAULT_BASE}Best_Funkenwolf.html`;
+
+export const creature = (lep = "30 (60)") =>
+  page(
+    ["Bestiarium", "Tiere", "Funkenwolf"],
+    `<div class="ce_text block"><h1>Funkenwolf</h1>
+    <p><strong>Gewicht:</strong> 40 Stein</p>
+    <p><strong>MU</strong> 14 <strong>KL</strong> 10(t) <strong>IN</strong> 13 <strong>CH</strong> 12</p>
+    <p><strong>FF</strong> 11 <strong>GE</strong> 14 <strong>KO</strong> 13 <strong>KK</strong> 12</p>
+    <p><strong>LeP</strong> ${lep} <strong>AsP</strong> – <strong>KaP</strong> – <strong>INI</strong> 14+1W6</p>
+    <p><strong>AW</strong> 7<strong> SK</strong> –1 <strong>ZK</strong> 0 <strong>GS</strong> 1.200</p>
+    <p><strong>Biss: AT</strong> 13 <strong>TP</strong> 1W6+3 <strong>RW</strong> kurz <strong>RS/BE 1/0</strong></p>
+    <p><strong>Aktionen:</strong> 1</p>
+    <p><strong>Typus:</strong> Tier, nicht humanoid</p>
+    <p><strong>Sonderregeln:</strong></p>
+    <p>Funkenflug: Der Wolf sprüht Funken.</p>
+    <p><strong>Publikation(en):</strong><br>Wolfsbuch, Seite 7</p></div>`,
+  );

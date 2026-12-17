@@ -28,7 +28,7 @@ export async function startDatabase(): Promise<TestDatabase> {
     pool,
     async reset() {
       await db.execute(
-        sql`TRUNCATE channel, note, statistic, regelwiki, regelwiki_version, publikation, zauber, zaubererweiterung, liturgie, liturgieerweiterung, talent, kampftechnik, gift, krankheit, elixier RESTART IDENTITY`,
+        sql`TRUNCATE channel, note, statistic, regelwiki, regelwiki_version, publikation, zauber, zaubererweiterung, liturgie, liturgieerweiterung, talent, kampftechnik, gift, krankheit, elixier, kreatur RESTART IDENTITY`,
       );
     },
     async stop() {

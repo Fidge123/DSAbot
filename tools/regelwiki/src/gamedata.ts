@@ -23,7 +23,8 @@ export type Entry =
   | { table: "kampftechnik"; values: typeof schema.kampftechnik.$inferInsert }
   | { table: "gift"; values: typeof schema.gift.$inferInsert }
   | { table: "krankheit"; values: typeof schema.krankheit.$inferInsert }
-  | { table: "elixier"; values: typeof schema.elixier.$inferInsert };
+  | { table: "elixier"; values: typeof schema.elixier.$inferInsert }
+  | { table: "kreatur"; values: typeof schema.kreatur.$inferInsert };
 
 export interface GameData {
   publikationen: Omit<typeof schema.publikation.$inferInsert, "url">[];
@@ -54,7 +55,14 @@ const STUFE = /^(\d+)(?: \([\d/]+\))?$/;
 const BRAUSCHWIERIGKEIT = /^(?:\+\/-)?([+-]?\d+)$/;
 const AP_WERT = /^(\d+) AP\b/;
 const QUALITAETSSTUFE = /^(?:- )?(?:QS )?([1-6])[.:] ?(.*)$/;
+const WERTE = ["MU", "KL", "IN", "CH", "FF", "GE", "KO", "KK", "LeP", "AsP", "KaP", "INI", "SK", "ZK", "GS"];
+const WERT = /^([+-]?\d{1,3}(?:\.\d{3})+|[+-]?\d+)(?![\d,W])/i;
+const RS_BE = /^(\d+)\/(\d+)/;
+const ANGRIFF = /^[^:]+: ?AT[\s\d:]/;
 const PUBLIKATION = /^(.+?)(?: \((\d+)\. (?:überarb\. )?Aufl(?:age|\.)\))?,? Seite (.+)$/;
+
+const WERTE_ZEILE = new RegExp(`\\*\\*\\s*(?:${WERTE.join("|")}):?\\s*\\*\\*`);
+const wertPattern = (name: string) => new RegExp(`(?<!\\p{L})${name}:? (\\S+)`, "u");
 
 function list(value: string | undefined): string[] {
   return (value ?? "")
@@ -316,6 +324,49 @@ export function readGameData(url: string, name: string, parents: string[], html:
     }
     if (parents.join(" > ") === "Herbarium > Rezepte > Alchimistische Rezepte > Elixiere") {
       return { table: "elixier", values: { url, name, wirkung: text("Wirkung"), ...rezept(true) } };
+    }
+    const markdown = parents[0] === "Bestiarium" ? readText(html) : "";
+    if (/\*\*\s*LeP:?\s*\*\*/.test(markdown)) {
+      const lines = markdown.split("\n");
+      const plain = markdown.replaceAll("**", "");
+      const wert = (name: string) => wertPattern(name).exec(plain)?.[1]?.replace(/[–−]/g, "-") ?? "";
+      const zahl = (name: string, value = wert(name)) => {
+        const [, number] = WERT.exec(value) ?? [];
+        if (number === undefined && /^[+-]?\d/.test(value)) unparsed.push({ field: name, value });
+        return number === undefined ? null : Number(number.replaceAll(".", ""));
+      };
+      const rsBe = wert("RS/BE");
+      const [, rs, be] = RS_BE.exec(rsBe) ?? [];
+      if (!rs && /^\d/.test(rsBe)) unparsed.push({ field: "RS/BE", value: rsBe });
+      return {
+        table: "kreatur",
+        values: {
+          url,
+          name,
+          kategorie: parents[1] ?? null,
+          groesse: text("Größe"),
+          gewicht: text("Gewicht"),
+          werte: lines.filter((line) => WERTE_ZEILE.test(line)).join("\n") || null,
+          ...Object.fromEntries(WERTE.map((name) => [name.toLowerCase(), zahl(name)])),
+          angriffe:
+            lines.filter((line) => line.startsWith("**") && ANGRIFF.test(line.replaceAll("**", ""))).join("\n") || null,
+          vw: zahl("VW", wert("(?:VW|AW)")),
+          rs: number(rs),
+          be: number(be),
+          aktionen: zahl("Aktionen"),
+          vorteileNachteile: text("Vorteile/Nachteile"),
+          sonderfertigkeiten: text("Sonderfertigkeiten"),
+          talente: text("Talente"),
+          anzahl: text("Anzahl"),
+          groessenkategorie: text("Größenkategorie"),
+          typus: text("Typus"),
+          beute: text("Beute"),
+          kampfverhalten: text("Kampfverhalten"),
+          flucht: text("Flucht"),
+          schmerz: text("Schmerz +1 bei"),
+          sonderregeln: text("Sonderregeln") ?? text("Sonderregel"),
+        },
+      };
     }
     if (kind === "kampftechnik") {
       return {

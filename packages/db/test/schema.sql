@@ -276,6 +276,77 @@ ALTER SEQUENCE public.krankheit_id_seq OWNED BY public.krankheit.id;
 
 
 --
+-- Name: kreatur; Type: TABLE; Schema: public; Owner: dsabot
+--
+
+CREATE TABLE public.kreatur (
+    id integer NOT NULL,
+    url text NOT NULL,
+    name text NOT NULL,
+    name_en text,
+    kategorie text,
+    groesse text,
+    gewicht text,
+    werte text,
+    mu integer,
+    kl integer,
+    "in" integer,
+    ch integer,
+    ff integer,
+    ge integer,
+    ko integer,
+    kk integer,
+    lep integer,
+    asp integer,
+    kap integer,
+    ini integer,
+    vw integer,
+    sk integer,
+    zk integer,
+    gs integer,
+    angriffe text,
+    rs integer,
+    be integer,
+    aktionen integer,
+    vorteile_nachteile text,
+    sonderfertigkeiten text,
+    talente text,
+    anzahl text,
+    groessenkategorie text,
+    typus text,
+    beute text,
+    kampfverhalten text,
+    flucht text,
+    schmerz text,
+    sonderregeln text
+);
+
+
+ALTER TABLE public.kreatur OWNER TO dsabot;
+
+--
+-- Name: kreatur_id_seq; Type: SEQUENCE; Schema: public; Owner: dsabot
+--
+
+CREATE SEQUENCE public.kreatur_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+ALTER SEQUENCE public.kreatur_id_seq OWNER TO dsabot;
+
+--
+-- Name: kreatur_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: dsabot
+--
+
+ALTER SEQUENCE public.kreatur_id_seq OWNED BY public.kreatur.id;
+
+
+--
 -- Name: liturgie; Type: TABLE; Schema: public; Owner: dsabot
 --
 
@@ -594,6 +665,13 @@ ALTER TABLE ONLY public.krankheit ALTER COLUMN id SET DEFAULT nextval('public.kr
 
 
 --
+-- Name: kreatur id; Type: DEFAULT; Schema: public; Owner: dsabot
+--
+
+ALTER TABLE ONLY public.kreatur ALTER COLUMN id SET DEFAULT nextval('public.kreatur_id_seq'::regclass);
+
+
+--
 -- Name: liturgie id; Type: DEFAULT; Schema: public; Owner: dsabot
 --
 
@@ -691,6 +769,22 @@ ALTER TABLE ONLY public.krankheit
 
 ALTER TABLE ONLY public.krankheit
     ADD CONSTRAINT krankheit_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: kreatur kreatur_pkey; Type: CONSTRAINT; Schema: public; Owner: dsabot
+--
+
+ALTER TABLE ONLY public.kreatur
+    ADD CONSTRAINT kreatur_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: kreatur kreatur_url_unique; Type: CONSTRAINT; Schema: public; Owner: dsabot
+--
+
+ALTER TABLE ONLY public.kreatur
+    ADD CONSTRAINT kreatur_url_unique UNIQUE (url);
 
 
 --
@@ -827,6 +921,14 @@ ALTER TABLE ONLY public.kampftechnik
 
 ALTER TABLE ONLY public.krankheit
     ADD CONSTRAINT krankheit_url_regelwiki_url_fk FOREIGN KEY (url) REFERENCES public.regelwiki(url);
+
+
+--
+-- Name: kreatur kreatur_url_regelwiki_url_fk; Type: FK CONSTRAINT; Schema: public; Owner: dsabot
+--
+
+ALTER TABLE ONLY public.kreatur
+    ADD CONSTRAINT kreatur_url_regelwiki_url_fk FOREIGN KEY (url) REFERENCES public.regelwiki(url);
 
 
 --
