@@ -47,7 +47,7 @@ const KOSTEN_PRO = /^(\d+) (?:AsP|KaP)(?: \(Aktivierung[^)]*\))?(?:,? \+ ?|, )(\
 const NUR_PRO = /^(\d+) (?:AsP|KaP) pro ([^,+]+)$/i;
 const KOSTEN_PERMANENT = /^(\d+) (?:AsP|KaP),? \(?davon (\d+)(?: (?:AsP|KaP))? permanent\)?$/i;
 const ERWEITERUNG = /^- _?(.+?)_? \(FW (\d+), (\d+) AP\):?$/;
-const PUBLIKATION = /^(.+?)(?: \((\d+)\. Auflage\))?, Seite (.+)$/;
+const PUBLIKATION = /^(.+?)(?: \((\d+)\. (?:überarb\. )?Aufl(?:age|\.)\))?,? Seite (.+)$/;
 
 function list(value: string | undefined): string[] {
   return (value ?? "")
@@ -69,13 +69,20 @@ function erweiterungen(value: string | undefined): Erweiterung[] {
   return result;
 }
 
-function publikationen(text: string, unparsed: Unparsed[]): GameData["publikationen"] {
+function publikationen(text: string | undefined, unparsed: Unparsed[]): GameData["publikationen"] {
   const result: GameData["publikationen"] = [];
-  for (const line of text.split("\n").filter((line) => line.trim() !== "")) {
+  if (text === undefined) return result;
+  for (const line of text
+    .split("\n")
+    .map((line) => line.trim())
+    .filter((line) => line !== "")) {
     if (line.endsWith(":")) break;
     const [, buch, auflage, seite] = PUBLIKATION.exec(line) ?? [];
     if (buch && seite) result.push({ buch, auflage: auflage ? Number(auflage) : null, seite });
     else unparsed.push({ field: "Publikation", value: line });
+  }
+  if (result.length === 0 && !unparsed.some(({ field }) => field === "Publikation")) {
+    unparsed.push({ field: "Publikation", value: text.trim() });
   }
   return result;
 }
@@ -230,7 +237,10 @@ export function readGameData(url: string, name: string, html: string): GameData 
   return {
     entry: entry(),
     publikationen: publikationen(
-      fields.get("Publikation(en)") ?? readText(html).replaceAll("**", "").split("Publikation(en):")[1] ?? "",
+      fields.get("Publikation(en)") ??
+        readText(html)
+          .replaceAll("**", "")
+          .split(/Publikation(?:\(en\)|en)?:/)[1],
       unparsed,
     ),
     unparsed,

@@ -1,6 +1,6 @@
 import { setTimeout } from "node:timers/promises";
 import { type Database, schema } from "@dsabot/db";
-import { and, desc, eq, gt, inArray, isNull, lt } from "drizzle-orm";
+import { and, desc, eq, gt, inArray, isNull, lt, ne } from "drizzle-orm";
 import { type Entry, readGameData, type Unparsed } from "./gamedata.ts";
 import { DEFAULT_BASE, type ParsedPage, parsePage, sitemapUrls } from "./parse.ts";
 
@@ -83,6 +83,7 @@ const TEMPLATE_DEMOS = [
 ];
 const REPORTED: Record<Entry["table"], Record<string, string>> = {
   zauber: {
+    url: "URL",
     probe: "Probe",
     probeModifikator: "Probe-Modifikator",
     aspKosten: "AsP-Kosten",
@@ -96,6 +97,7 @@ const REPORTED: Record<Entry["table"], Record<string, string>> = {
     steigerungsfaktor: "Steigerungsfaktor",
   },
   liturgie: {
+    url: "URL",
     probe: "Probe",
     probeModifikator: "Probe-Modifikator",
     kapKosten: "KaP-Kosten",
@@ -108,12 +110,18 @@ const REPORTED: Record<Entry["table"], Record<string, string>> = {
     steigerungsfaktor: "Steigerungsfaktor",
   },
   talent: {
+    url: "URL",
     probe: "Probe",
     anwendungsgebiete: "Anwendungsgebiete",
     belastung: "Belastung",
     steigerungsfaktor: "Steigerungsfaktor",
   },
-  kampftechnik: { kategorie: "Kategorie", leiteigenschaft: "Leiteigenschaft", steigerungsfaktor: "Steigerungsfaktor" },
+  kampftechnik: {
+    url: "URL",
+    kategorie: "Kategorie",
+    leiteigenschaft: "Leiteigenschaft",
+    steigerungsfaktor: "Steigerungsfaktor",
+  },
 };
 const HOLD_REMOVALS_FOR = 40 * 24 * 60 * 60 * 1000;
 const EXCLUDED = ["/", "/test_auswahl.html", "/test_detail.html", ...TEMPLATE_DEMOS.map((name) => `/${name}.html`)];
@@ -137,7 +145,12 @@ function format(value: unknown): string {
   return value === null || value === undefined ? "–" : String(value);
 }
 
-async function saveEntry(tx: Transaction, entry: Entry): Promise<Record<string, unknown> | undefined> {
+interface Saved {
+  before: Record<string, unknown> | undefined;
+  others: { name: string }[];
+}
+
+async function saveEntry(tx: Transaction, entry: Entry): Promise<Saved> {
   const { values } = entry;
   if (entry.table === "zauber" || entry.table === "liturgie") {
     const [table, extensions, parent] =
@@ -148,6 +161,10 @@ async function saveEntry(tx: Transaction, entry: Entry): Promise<Record<string, 
       .select()
       .from(table)
       .where(and(eq(table.art, entry.values.art), eq(table.name, values.name)));
+    const others = await tx
+      .select({ name: table.name })
+      .from(table)
+      .where(and(eq(table.url, values.url), ne(table.name, values.name)));
     const [row] = await tx
       .insert(table)
       .values(entry.values)
@@ -160,12 +177,16 @@ async function saveEntry(tx: Transaction, entry: Entry): Promise<Record<string, 
         ? tx.insert(zaubererweiterung).values(entry.erweiterungen.map((e, i) => ({ ...e, nr: i + 1, zauberId: row.id })))
         : tx.insert(liturgieerweiterung).values(entry.erweiterungen.map((e, i) => ({ ...e, nr: i + 1, liturgieId: row.id }))));
     }
-    return before;
+    return { before, others };
   }
   const table = entry.table === "talent" ? talent : kampftechnik;
   const [before] = await tx.select().from(table).where(eq(table.name, values.name));
+  const others = await tx
+    .select({ name: table.name })
+    .from(table)
+    .where(and(eq(table.url, values.url), ne(table.name, values.name)));
   await tx.insert(table).values(values).onConflictDoUpdate({ target: table.name, set: values });
-  return before;
+  return { before, others };
 }
 
 async function saveGameData(tx: Transaction, page: Page, html: string, report: CrawlReport, reportUnparsed: boolean) {
@@ -179,8 +200,12 @@ async function saveGameData(tx: Transaction, page: Page, html: string, report: C
   }
   if (reportUnparsed) report.unparsed.push(...unparsed.map((u) => ({ ...page, ...u })));
   if (!entry) return;
-  const before = await saveEntry(tx, entry);
-  if (!before) return;
+  const { before, others } = await saveEntry(tx, entry);
+  if (!before) {
+    for (const { name } of others)
+      report.fieldChanges.push({ ...page, field: "Name", before: name, after: entry.values.name });
+    return;
+  }
   const after: Record<string, unknown> = entry.values;
   for (const [key, field] of Object.entries(REPORTED[entry.table])) {
     if (format(before[key]) !== format(after[key])) {

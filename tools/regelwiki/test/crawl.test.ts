@@ -74,6 +74,14 @@ test("reports changed values, and values it cannot read on new or changed pages"
   expect(await reparse(database.db)).toMatchObject({ fieldChanges: [], unparsed });
 });
 
+test("reports the entry a renamed page leaves behind", async () => {
+  await run();
+  site.set(SPELL, spell().replace('class="header">Funkenflug', 'class="header">Funkenfeuer'));
+  expect((await run()).fieldChanges).toEqual([
+    { title: "Funkenfeuer", url: SPELL, field: "Name", before: "Funkenflug", after: "Funkenfeuer" },
+  ]);
+});
+
 test("refills the game data from the stored versions as a crawl does", async () => {
   await run();
   const tables = async () => ({

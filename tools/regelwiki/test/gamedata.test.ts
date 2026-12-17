@@ -43,6 +43,12 @@ test("reads a spell with its extensions and publications", () => {
     ],
     unparsed: [],
   });
+  const other = (text: string) => read(RULE, page(["Regeln", "Hammerschlag"], `<p>Publikation: ${text}</p>`));
+  expect(other("Regelwerk (3. überarb. Aufl.) Seite 216")).toMatchObject({
+    publikationen: [{ buch: "Regelwerk", auflage: 3, seite: "216" }],
+    unparsed: [],
+  });
+  expect(other("")).toMatchObject({ publikationen: [], unparsed: [{ field: "Publikation", value: "" }] });
 });
 
 test("keeps the text of values it cannot read and reports them", () => {
@@ -108,4 +114,10 @@ test("reads talents, combat techniques and the publications of static pages", ()
     ],
     unparsed: [],
   });
+  const other = (text: string) => read(RULE, page(["Regeln", "Hammerschlag"], `<p>Publikation: ${text}</p>`));
+  expect(other("Regelwerk (3. überarb. Aufl.) Seite 216")).toMatchObject({
+    publikationen: [{ buch: "Regelwerk", auflage: 3, seite: "216" }],
+    unparsed: [],
+  });
+  expect(other("")).toMatchObject({ publikationen: [], unparsed: [{ field: "Publikation", value: "" }] });
 });
