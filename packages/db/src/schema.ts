@@ -1,4 +1,4 @@
-import { bigint, integer, pgTable, primaryKey, serial, text, timestamp } from "drizzle-orm/pg-core";
+import { bigint, boolean, integer, pgEnum, pgTable, primaryKey, serial, text, timestamp, unique } from "drizzle-orm/pg-core";
 
 // Timestamps are UTC without a time zone.
 const utc = (name: string) => timestamp(name, { mode: "date" }).notNull();
@@ -54,3 +54,134 @@ export const regelwikiVersion = pgTable(
   },
   (table) => [primaryKey({ columns: [table.url, table.seenFrom] })],
 );
+
+export const publikation = pgTable(
+  "publikation",
+  {
+    url: text()
+      .notNull()
+      .references(() => regelwiki.url),
+    buch: text().notNull(),
+    auflage: integer(),
+    seite: text().notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.url, table.buch, table.seite] })],
+);
+
+export const eigenschaft = pgEnum("eigenschaft", ["MU", "KL", "IN", "CH", "FF", "GE", "KO", "KK"]);
+export const steigerungsfaktor = pgEnum("steigerungsfaktor", ["A", "B", "C", "D", "E"]);
+
+const gameData = {
+  id: serial().primaryKey(),
+  url: text()
+    .notNull()
+    .references(() => regelwiki.url),
+  name: text().notNull(),
+  nameEn: text("name_en"),
+};
+
+const probe = {
+  probe: eigenschaft().array(),
+  probeModifikator: text("probe_modifikator"),
+  probeText: text("probe_text"),
+};
+
+const spell = {
+  ...gameData,
+  art: text().notNull(),
+  ...probe,
+  wirkung: text(),
+  reichweite: text(),
+  wirkungsdauer: text(),
+  zielkategorie: text().array().notNull(),
+  verbreitung: text().array().notNull(),
+  steigerungsfaktor: steigerungsfaktor(),
+  anmerkung: text(),
+};
+
+const extension = {
+  nr: integer().notNull(),
+  name: text().notNull(),
+  fw: integer().notNull(),
+  ap: integer().notNull(),
+  text: text().notNull(),
+};
+
+export const zauber = pgTable(
+  "zauber",
+  {
+    ...spell,
+    zauberdauer: text(),
+    aspKostenText: text("asp_kosten_text"),
+    aspKosten: integer("asp_kosten"),
+    aspKostenPro: integer("asp_kosten_pro"),
+    aspKostenIntervall: text("asp_kosten_intervall"),
+    aspKostenPermanent: integer("asp_kosten_permanent"),
+    kostenModifizierbar: boolean("kosten_modifizierbar"),
+    merkmal: text().array().notNull(),
+    reversalis: text(),
+  },
+  (table) => [unique().on(table.art, table.name)],
+);
+
+export const zaubererweiterung = pgTable(
+  "zaubererweiterung",
+  {
+    zauberId: integer("zauber_id")
+      .notNull()
+      .references(() => zauber.id),
+    ...extension,
+  },
+  (table) => [primaryKey({ columns: [table.zauberId, table.nr] })],
+);
+
+export const liturgie = pgTable(
+  "liturgie",
+  {
+    ...spell,
+    liturgiedauer: text(),
+    kapKostenText: text("kap_kosten_text"),
+    kapKosten: integer("kap_kosten"),
+    kapKostenPro: integer("kap_kosten_pro"),
+    kapKostenIntervall: text("kap_kosten_intervall"),
+    kapKostenPermanent: integer("kap_kosten_permanent"),
+    kostenModifizierbar: boolean("kosten_modifizierbar"),
+  },
+  (table) => [unique().on(table.art, table.name)],
+);
+
+export const liturgieerweiterung = pgTable(
+  "liturgieerweiterung",
+  {
+    liturgieId: integer("liturgie_id")
+      .notNull()
+      .references(() => liturgie.id),
+    ...extension,
+  },
+  (table) => [primaryKey({ columns: [table.liturgieId, table.nr] })],
+);
+
+export const talent = pgTable("talent", {
+  ...gameData,
+  name: text().notNull().unique(),
+  kategorie: text(),
+  ...probe,
+  anwendungsgebiete: text().array().notNull(),
+  belastung: text(),
+  belastungText: text("belastung_text"),
+  werkzeuge: text(),
+  qualitaet: text(),
+  misslungeneProbe: text("misslungene_probe"),
+  kritischerErfolg: text("kritischer_erfolg"),
+  patzer: text(),
+  steigerungsfaktor: steigerungsfaktor(),
+});
+
+export const kampftechnik = pgTable("kampftechnik", {
+  ...gameData,
+  name: text().notNull().unique(),
+  kategorie: text(),
+  leiteigenschaft: eigenschaft().array(),
+  besonderheiten: text(),
+  steigerungsfaktor: steigerungsfaktor(),
+});

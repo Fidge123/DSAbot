@@ -236,3 +236,22 @@ export function sitemapUrls(xml: string): string[] {
     .toArray()
     .map((loc) => $(loc).text().trim());
 }
+
+export function readText(html: string): string {
+  return tidy(load(html).root().contents().toArray().map(inline).join(""));
+}
+
+export function readFields(html: string): Map<string, string> {
+  const $ = load(html);
+  const fields = new Map<string, string>();
+  let label: string | null = null;
+  for (const child of $("div.grid > div.body").first().children().toArray()) {
+    if ($(child).is(".spalte1, .body_einzeln")) label = tidy($(child).text()).replace(/:$/, "");
+    else if ($(child).hasClass("line_separator")) label = null;
+    else if (label !== null) {
+      const value = blocks($, child.children).join("\n\n");
+      fields.set(label, [fields.get(label), value].filter(Boolean).join("\n\n"));
+    }
+  }
+  return fields;
+}

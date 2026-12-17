@@ -10,7 +10,7 @@ function section(name: string, lines: string[]): string[] {
 
 const link = ({ title, url }: Page) => `- ${title}: <${url}>`;
 
-export function formatReport({ date, pages, added, changed, removed, failed }: CrawlReport): string {
+export function formatReport({ date, pages, added, changed, removed, failed, fieldChanges, unparsed }: CrawlReport): string {
   return [
     `**Regelwiki-Crawl vom ${date.toISOString().slice(0, 10)}:** ${pages} Seiten, ${added.length} neu, ` +
       `${changed.length} geändert, ${removed?.length ?? 0} entfernt, ${failed.length} fehlgeschlagen`,
@@ -21,6 +21,14 @@ export function formatReport({ date, pages, added, changed, removed, failed }: C
     ...section(
       "Fehlgeschlagen",
       failed.map(({ url, error }) => `- <${url}>: ${error}`),
+    ),
+    ...section(
+      "Geänderte Werte",
+      fieldChanges.map(({ title, field, before, after }) => `- ${title}: ${field} ${before} → ${after}`),
+    ),
+    ...section(
+      "Nicht erkannt",
+      unparsed.map(({ title, url, field, value }) => `- ${title}, ${field}: ${value} <${url}>`),
     ),
   ].join("\n");
 }

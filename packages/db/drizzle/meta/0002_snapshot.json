@@ -1,0 +1,1080 @@
+{
+  "id": "dac6feaf-4057-44cf-9641-313e2b391449",
+  "prevId": "347e9144-1054-4323-a7f0-acf7f5d26754",
+  "version": "7",
+  "dialect": "postgresql",
+  "tables": {
+    "public.channel": {
+      "name": "channel",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "server": {
+          "name": "server",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "added_at": {
+          "name": "added_at",
+          "type": "timestamp",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "added_by": {
+          "name": "added_by",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.kampftechnik": {
+      "name": "kampftechnik",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "url": {
+          "name": "url",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "name_en": {
+          "name": "name_en",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "kategorie": {
+          "name": "kategorie",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "leiteigenschaft": {
+          "name": "leiteigenschaft",
+          "type": "eigenschaft[]",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "besonderheiten": {
+          "name": "besonderheiten",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "steigerungsfaktor": {
+          "name": "steigerungsfaktor",
+          "type": "steigerungsfaktor",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "kampftechnik_url_regelwiki_url_fk": {
+          "name": "kampftechnik_url_regelwiki_url_fk",
+          "tableFrom": "kampftechnik",
+          "tableTo": "regelwiki",
+          "columnsFrom": [
+            "url"
+          ],
+          "columnsTo": [
+            "url"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "kampftechnik_name_unique": {
+          "name": "kampftechnik_name_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "name"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.liturgie": {
+      "name": "liturgie",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "url": {
+          "name": "url",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "name_en": {
+          "name": "name_en",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "art": {
+          "name": "art",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "probe": {
+          "name": "probe",
+          "type": "eigenschaft[]",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "probe_modifikator": {
+          "name": "probe_modifikator",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "probe_text": {
+          "name": "probe_text",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "wirkung": {
+          "name": "wirkung",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "reichweite": {
+          "name": "reichweite",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "wirkungsdauer": {
+          "name": "wirkungsdauer",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "zielkategorie": {
+          "name": "zielkategorie",
+          "type": "text[]",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "verbreitung": {
+          "name": "verbreitung",
+          "type": "text[]",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "steigerungsfaktor": {
+          "name": "steigerungsfaktor",
+          "type": "steigerungsfaktor",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "anmerkung": {
+          "name": "anmerkung",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "liturgiedauer": {
+          "name": "liturgiedauer",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "kap_kosten_text": {
+          "name": "kap_kosten_text",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "kap_kosten": {
+          "name": "kap_kosten",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "kap_kosten_pro": {
+          "name": "kap_kosten_pro",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "kap_kosten_intervall": {
+          "name": "kap_kosten_intervall",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "kap_kosten_permanent": {
+          "name": "kap_kosten_permanent",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "kosten_modifizierbar": {
+          "name": "kosten_modifizierbar",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "liturgie_url_regelwiki_url_fk": {
+          "name": "liturgie_url_regelwiki_url_fk",
+          "tableFrom": "liturgie",
+          "tableTo": "regelwiki",
+          "columnsFrom": [
+            "url"
+          ],
+          "columnsTo": [
+            "url"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "liturgie_art_name_unique": {
+          "name": "liturgie_art_name_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "art",
+            "name"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.liturgieerweiterung": {
+      "name": "liturgieerweiterung",
+      "schema": "",
+      "columns": {
+        "liturgie_id": {
+          "name": "liturgie_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "nr": {
+          "name": "nr",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "fw": {
+          "name": "fw",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "ap": {
+          "name": "ap",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "text": {
+          "name": "text",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "liturgieerweiterung_liturgie_id_liturgie_id_fk": {
+          "name": "liturgieerweiterung_liturgie_id_liturgie_id_fk",
+          "tableFrom": "liturgieerweiterung",
+          "tableTo": "liturgie",
+          "columnsFrom": [
+            "liturgie_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "liturgieerweiterung_liturgie_id_nr_pk": {
+          "name": "liturgieerweiterung_liturgie_id_nr_pk",
+          "columns": [
+            "liturgie_id",
+            "nr"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.note": {
+      "name": "note",
+      "schema": "",
+      "columns": {
+        "key": {
+          "name": "key",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "value": {
+          "name": "value",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "server": {
+          "name": "server",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "changed_at": {
+          "name": "changed_at",
+          "type": "timestamp",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "changed_by": {
+          "name": "changed_by",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {
+        "note_pkey": {
+          "name": "note_pkey",
+          "columns": [
+            "key",
+            "server"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.publikation": {
+      "name": "publikation",
+      "schema": "",
+      "columns": {
+        "url": {
+          "name": "url",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "buch": {
+          "name": "buch",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "auflage": {
+          "name": "auflage",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "seite": {
+          "name": "seite",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "publikation_url_regelwiki_url_fk": {
+          "name": "publikation_url_regelwiki_url_fk",
+          "tableFrom": "publikation",
+          "tableTo": "regelwiki",
+          "columnsFrom": [
+            "url"
+          ],
+          "columnsTo": [
+            "url"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "publikation_url_buch_seite_pk": {
+          "name": "publikation_url_buch_seite_pk",
+          "columns": [
+            "url",
+            "buch",
+            "seite"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.regelwiki": {
+      "name": "regelwiki",
+      "schema": "",
+      "columns": {
+        "url": {
+          "name": "url",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "title": {
+          "name": "title",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "body": {
+          "name": "body",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "parents": {
+          "name": "parents",
+          "type": "text[]",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "last_seen": {
+          "name": "last_seen",
+          "type": "timestamp",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "removed_at": {
+          "name": "removed_at",
+          "type": "timestamp",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.regelwiki_version": {
+      "name": "regelwiki_version",
+      "schema": "",
+      "columns": {
+        "url": {
+          "name": "url",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "seen_from": {
+          "name": "seen_from",
+          "type": "timestamp",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "changed_after": {
+          "name": "changed_after",
+          "type": "timestamp",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "text_hash": {
+          "name": "text_hash",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "html": {
+          "name": "html",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "regelwiki_version_url_regelwiki_url_fk": {
+          "name": "regelwiki_version_url_regelwiki_url_fk",
+          "tableFrom": "regelwiki_version",
+          "tableTo": "regelwiki",
+          "columnsFrom": [
+            "url"
+          ],
+          "columnsTo": [
+            "url"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "regelwiki_version_url_seen_from_pk": {
+          "name": "regelwiki_version_url_seen_from_pk",
+          "columns": [
+            "url",
+            "seen_from"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.statistic": {
+      "name": "statistic",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "user": {
+          "name": "user",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "roll_type": {
+          "name": "roll_type",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "rolls": {
+          "name": "rolls",
+          "type": "integer[]",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "sides": {
+          "name": "sides",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "server": {
+          "name": "server",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.talent": {
+      "name": "talent",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "url": {
+          "name": "url",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "name_en": {
+          "name": "name_en",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "kategorie": {
+          "name": "kategorie",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "probe": {
+          "name": "probe",
+          "type": "eigenschaft[]",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "probe_modifikator": {
+          "name": "probe_modifikator",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "probe_text": {
+          "name": "probe_text",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "anwendungsgebiete": {
+          "name": "anwendungsgebiete",
+          "type": "text[]",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "belastung": {
+          "name": "belastung",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "belastung_text": {
+          "name": "belastung_text",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "werkzeuge": {
+          "name": "werkzeuge",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "qualitaet": {
+          "name": "qualitaet",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "misslungene_probe": {
+          "name": "misslungene_probe",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "kritischer_erfolg": {
+          "name": "kritischer_erfolg",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "patzer": {
+          "name": "patzer",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "steigerungsfaktor": {
+          "name": "steigerungsfaktor",
+          "type": "steigerungsfaktor",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "talent_url_regelwiki_url_fk": {
+          "name": "talent_url_regelwiki_url_fk",
+          "tableFrom": "talent",
+          "tableTo": "regelwiki",
+          "columnsFrom": [
+            "url"
+          ],
+          "columnsTo": [
+            "url"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "talent_name_unique": {
+          "name": "talent_name_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "name"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.zauber": {
+      "name": "zauber",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "url": {
+          "name": "url",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "name_en": {
+          "name": "name_en",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "art": {
+          "name": "art",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "probe": {
+          "name": "probe",
+          "type": "eigenschaft[]",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "probe_modifikator": {
+          "name": "probe_modifikator",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "probe_text": {
+          "name": "probe_text",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "wirkung": {
+          "name": "wirkung",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "reichweite": {
+          "name": "reichweite",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "wirkungsdauer": {
+          "name": "wirkungsdauer",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "zielkategorie": {
+          "name": "zielkategorie",
+          "type": "text[]",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "verbreitung": {
+          "name": "verbreitung",
+          "type": "text[]",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "steigerungsfaktor": {
+          "name": "steigerungsfaktor",
+          "type": "steigerungsfaktor",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "anmerkung": {
+          "name": "anmerkung",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "zauberdauer": {
+          "name": "zauberdauer",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "asp_kosten_text": {
+          "name": "asp_kosten_text",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "asp_kosten": {
+          "name": "asp_kosten",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "asp_kosten_pro": {
+          "name": "asp_kosten_pro",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "asp_kosten_intervall": {
+          "name": "asp_kosten_intervall",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "asp_kosten_permanent": {
+          "name": "asp_kosten_permanent",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "kosten_modifizierbar": {
+          "name": "kosten_modifizierbar",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "merkmal": {
+          "name": "merkmal",
+          "type": "text[]",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "reversalis": {
+          "name": "reversalis",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "zauber_url_regelwiki_url_fk": {
+          "name": "zauber_url_regelwiki_url_fk",
+          "tableFrom": "zauber",
+          "tableTo": "regelwiki",
+          "columnsFrom": [
+            "url"
+          ],
+          "columnsTo": [
+            "url"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "zauber_art_name_unique": {
+          "name": "zauber_art_name_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "art",
+            "name"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.zaubererweiterung": {
+      "name": "zaubererweiterung",
+      "schema": "",
+      "columns": {
+        "zauber_id": {
+          "name": "zauber_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "nr": {
+          "name": "nr",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "fw": {
+          "name": "fw",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "ap": {
+          "name": "ap",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "text": {
+          "name": "text",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "zaubererweiterung_zauber_id_zauber_id_fk": {
+          "name": "zaubererweiterung_zauber_id_zauber_id_fk",
+          "tableFrom": "zaubererweiterung",
+          "tableTo": "zauber",
+          "columnsFrom": [
+            "zauber_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "zaubererweiterung_zauber_id_nr_pk": {
+          "name": "zaubererweiterung_zauber_id_nr_pk",
+          "columns": [
+            "zauber_id",
+            "nr"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    }
+  },
+  "enums": {
+    "public.eigenschaft": {
+      "name": "eigenschaft",
+      "schema": "public",
+      "values": [
+        "MU",
+        "KL",
+        "IN",
+        "CH",
+        "FF",
+        "GE",
+        "KO",
+        "KK"
+      ]
+    },
+    "public.steigerungsfaktor": {
+      "name": "steigerungsfaktor",
+      "schema": "public",
+      "values": [
+        "A",
+        "B",
+        "C",
+        "D",
+        "E"
+      ]
+    }
+  },
+  "schemas": {},
+  "sequences": {},
+  "roles": {},
+  "policies": {},
+  "views": {},
+  "_meta": {
+    "columns": {},
+    "schemas": {},
+    "tables": {}
+  }
+}
