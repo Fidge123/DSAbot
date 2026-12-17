@@ -620,9 +620,11 @@ It exits non-zero when the crawl itself fails, such as when the sitemap cannot b
 
 On the server, a monthly systemd timer runs the crawl from the bot's image as the service `regelwiki` of the dsabot stack, with the bot's env file and confinement (`Fidge123/nix`, `stacks/dsabot/compose.yaml` and `modules/services/dsabot.nix`).
 A full crawl takes over two hours and peaks at about 120 MiB; the stack gives it 256 MiB, as the bot.
-To run it by hand, there or anywhere else with the image:
+To run it by hand on the server, or anywhere else with the image:
 
 ```sh-session
-$ docker compose --project-name dsabot run --rm regelwiki
+$ sudo systemctl start dsabot-regelwiki.service
 $ docker run --rm --read-only --cap-drop ALL --tmpfs /tmp -e DATABASE_URL=... -e DISCORD_TOKEN=... -e REGELWIKI_REPORT_CHANNEL=... dsabot node dist/regelwiki.js
 ```
+
+The bot needs the permissions to view and send messages in the report's channel.
