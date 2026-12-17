@@ -1,36 +1,53 @@
-import { readFileSync } from "node:fs";
-import { describe, expect, test } from "vitest";
-import { categories, PageError, parsePage } from "../src/parse.ts";
+import { expect, test } from "vitest";
+import { DEFAULT_BASE, MAX_SECTION, parsePage } from "../src/parse.ts";
+import { INDEX, index, page, RULE, rule, SPELL, spell } from "./pages.ts";
 
-// expected.json is what the Python scraper made of these pages.
-const page = (name: string) => readFileSync(new URL(`pages/${name}.html`, import.meta.url), "utf8");
-const expected = JSON.parse(readFileSync(new URL("pages/expected.json", import.meta.url), "utf8"));
-
-describe("parses like the Python scraper", () => {
-  test.each(["spell", "tables", "auswahl"])("%s", (name) => {
-    const { url, ...want } = expected[name];
-    const { html: _html, ...got } = parsePage(page(name), url);
-    expect(got).toEqual(want);
-  });
-
-  test("fails where Python raised", () => {
-    expect(() => parsePage(page("broken"), expected.broken.url)).toThrow(PageError);
-  });
-
-  test("starts from the navigation", () => {
-    expect(categories(page("spell"))).toEqual(expected.categories);
-  });
+test("reads a static page", () => {
+  const parsed = parsePage(rule(), RULE);
+  expect(parsed).toMatchObject({ title: "Hammerschlag", parents: ["Sonderfertigkeiten"], links: [] });
+  expect(parsed.body).toBe(
+    [
+      "**Regel:** Die Attacke wird erschwert.\n- _Stufe I:_ leicht\n- _Stufe II:_ schwer",
+      "**Voraussetzungen**",
+      "Name: Hammer\nTP: 1W6+4",
+      "**Art | Wert | Kultur**\n**Gruppe**\nA | 1 | X",
+    ].join("\n\n"),
+  );
+  expect(parsed.html).toContain("<h1>Hammerschlag</h1>");
 });
 
-test("a stored page parses as the fetched one", () => {
-  const { url } = expected.spell;
-  const fetched = parsePage(page("spell"), url);
-  const { html: _html, ...again } = parsePage(fetched.html, url);
-  const { html: _fetchedHtml, ...first } = fetched;
-  expect(again).toEqual(first);
+test("reads a dynamic page", () => {
+  const parsed = parsePage(spell, SPELL);
+  expect(parsed).toMatchObject({ title: "Funkenflug", parents: ["Magie", "Zauber"] });
+  expect(parsed.body).toBe(
+    [
+      "**Probe:** MU/KL/IN",
+      "**Wirkung:** Funken fliegen.",
+      "Es brennt.",
+      "**Erweiterungen**",
+      "- _Heller Funke_ (FW 8, 1 AP):\nEs leuchtet.",
+    ].join("\n\n"),
+  );
 });
 
-test("the base comes before every link", () => {
-  const { children } = parsePage(page("tables"), expected.tables.url, "https://dsa.example/");
-  expect(children).toEqual(["https://dsa.example/Langschwert.html"]);
+test("collects the links to dynamic pages of the same wiki", () => {
+  expect(parsePage(index, INDEX).links).toEqual([SPELL]);
+});
+
+test("splits sections that Discord could not send at once", () => {
+  const rows = Array.from({ length: 200 }, (_, i) => `<tr><td>Zeile ${i}</td><td>${"Text ".repeat(5)}</td></tr>`);
+  const sections = parsePage(page(["T"], `<table>${rows.join("")}</table>`), `${DEFAULT_BASE}t.html`).body.split("\n\n");
+  expect(sections.length).toBeGreaterThan(1);
+  for (const section of sections) expect(section.length).toBeLessThanOrEqual(MAX_SECTION);
+});
+
+test("keeps the text of table cells and spell boxes apart and complete", () => {
+  const main = `<table><tr><td><p>eins</p><p>zwei</p></td><td>drei</td></tr></table>
+    <div class="grid"><div class="header">T</div><div class="body">
+      <div class="spalte1">Probe:</div><div class="body_einzeln">Kopf</div>
+      <div>Text</div>#Kraft: weniger<br># Ziel: besser
+    </div></div>`;
+  expect(parsePage(page(["T"], main), `${DEFAULT_BASE}t.html`).body).toBe(
+    ["eins zwei: drei", "**Probe:**", "**Kopf**\nText", "- Kraft: weniger", "- Ziel: besser"].join("\n\n"),
+  );
 });

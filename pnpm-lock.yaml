@@ -262,12 +262,6 @@ importers:
       '@dsabot/db':
         specifier: workspace:*
         version: link:../../packages/db
-      '@dsabot/rules':
-        specifier: workspace:*
-        version: link:../../packages/rules
-      '@minify-html/node':
-        specifier: ^0.18.1
-        version: 0.18.1
       cheerio:
         specifier: ^1.2.0
         version: 1.2.0
@@ -756,36 +750,6 @@ packages:
 
   '@kwsites/file-exists@1.1.1':
     resolution: {integrity: sha512-m9/5YGR18lIwxSFDwfE3oA7bWuq9kdau6ugN4H2rJeyhFQZcG9AgSHkQtSD15a8WvTgfz9aikZMrKPHvbpqFiw==}
-
-  '@minify-html/node-darwin-arm64@0.18.1':
-    resolution: {integrity: sha512-sc/VJHRcHtEk0IQP2hRA/TWkAQntaYH3RCw8n750NbfzliQqkyrDqNAGiKBOli7UlhFtG/H2aWqGjtOjIM/dZA==}
-    cpu: [arm64]
-    os: [darwin]
-
-  '@minify-html/node-darwin-x64@0.18.1':
-    resolution: {integrity: sha512-0bff2ng4Vgp3+kdC8zgjd5dMN04zkM4nGuYEVP4dLR7J5NCD/Ka4XD4CKNSDZ9goLYQ8BjtKD6AeDTfJ8KBjrA==}
-    cpu: [x64]
-    os: [darwin]
-
-  '@minify-html/node-linux-arm64@0.18.1':
-    resolution: {integrity: sha512-CVGu5XVmmDrGFuA9/b/695rJBFvfTZFwKJJYA1ZXAsBZrqlKVO4bfXPq9DVNmhQ76ky3LFtVZ/+UsU7xpyK5Qw==}
-    cpu: [arm64]
-    os: [linux]
-
-  '@minify-html/node-linux-x64@0.18.1':
-    resolution: {integrity: sha512-qmIv4kRyhZTKO3nXDXHlFrhnmwIKTM57ZRomlYRYdZTWiFW3CbJ4Ggg57qIgx7D/t4dgyS7/O8OTetrWvmEg9w==}
-    cpu: [x64]
-    os: [linux]
-
-  '@minify-html/node-win32-x64@0.18.1':
-    resolution: {integrity: sha512-SNRE/NvcKXvh4UwXTRrujNSWaCj/3E+FFN+FLOBaN4FY+dZG83h6nWxGHJ5+LAoJxVTU7Al1e8toi4JjHpzv2w==}
-    cpu: [x64]
-    os: [win32]
-
-  '@minify-html/node@0.18.1':
-    resolution: {integrity: sha512-pNOv6z9zUDrjTU1+VcPOnDzGeaaqd6m9kbyHU+sg9O35450uzfke8ahx8gKlFdp/kQFrRn2rFIGAoANUZ62nSw==}
-    engines: {node: '>= 8.6.0'}
-    hasBin: true
 
   '@oxc-project/types@0.161.0':
     resolution: {integrity: sha512-9vJdwWhmlmA/bqykS4fdREI7aDvCjoYucXAB8ARsIZWFLx/1NeNXhTPgQab6ZuDp99exJXBlY1mY/oJf7rXYqg==}
@@ -2694,29 +2658,6 @@ snapshots:
       debug: 4.4.3
     transitivePeerDependencies:
       - supports-color
-
-  '@minify-html/node-darwin-arm64@0.18.1':
-    optional: true
-
-  '@minify-html/node-darwin-x64@0.18.1':
-    optional: true
-
-  '@minify-html/node-linux-arm64@0.18.1':
-    optional: true
-
-  '@minify-html/node-linux-x64@0.18.1':
-    optional: true
-
-  '@minify-html/node-win32-x64@0.18.1':
-    optional: true
-
-  '@minify-html/node@0.18.1':
-    optionalDependencies:
-      '@minify-html/node-darwin-arm64': 0.18.1
-      '@minify-html/node-darwin-x64': 0.18.1
-      '@minify-html/node-linux-arm64': 0.18.1
-      '@minify-html/node-linux-x64': 0.18.1
-      '@minify-html/node-win32-x64': 0.18.1
 
   '@oxc-project/types@0.161.0': {}
 

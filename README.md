@@ -403,7 +403,7 @@ No specific rolls are implemented yet. You can use the generic roll as a workaro
 
 ## Regelwiki Integration
 
-You can get links (and content) from the local copy of https://ulisses-regelwiki.de by typing
+You can get links (and content) from the local copy of https://dsa.ulisses-regelwiki.de by typing
 
 > wiki [TITLE]
 
@@ -415,28 +415,23 @@ When the best match is above 80%, the bot also shows that article, in several me
 
 ```
 @User
-Wuchtschlag I-III (100%): <https://ulisses-regelwiki.de/…>
+Wuchtschlag I-III (100%): <https://dsa.ulisses-regelwiki.de/KSF_Wuchtschlag.html>
 ```
 
 ```
 **Wuchtschlag I-III**
 (Basismanöver)
-**Regel:**Die Attacke wird um 2 pro Stufe der Sonderfertigkeit erschwert. Bei Erfolg werden die Trefferpunkte um 2 pro Stufe der Sonderfertigkeit erhöht.
-**Erschwernis:**–2/–4/–6
-**Voraussetzungen:**Stufe I: KK 13; Stufe II: KK 15, Wuchtschlag I; Stufe III: KK 17, Wuchtschlag II
-**Kampftechniken:**Hiebwaffen, Kettenwaffen, Raufen, Schwerter, Stangenwaffen, Zweihandhiebwaffen, Zweihandschwerter
-**AP-Wert:**Stufe I/II/III: 15/20/25 Abenteuerpunkte
-**Publikationen:**
-Regelwerk, Seite 250
-Der Rote Schlächter, Seite 60
+**Regel:** Die Attacke wird um -2 pro Stufe der Sonderfertigkeit erschwert. …
+**Voraussetzungen:** Stufe I: KK 13; Stufe II: KK 15, Wuchtschlag I; Stufe III: KK 17, Wuchtschlag II
+…
 ```
 
 > wiki igni
 
 ```
 @User
-Ignifaxius (80%): <https://ulisses-regelwiki.de/…>
-Ignisphaero (80%): <https://ulisses-regelwiki.de/…>
+Ignifaxius (80%): <https://dsa.ulisses-regelwiki.de/zauber.html?zauber=Ignifaxius>
+Ignisphaero (80%): <https://dsa.ulisses-regelwiki.de/zauber.html?zauber=Ignisphaero>
 ```
 
 ## Numeric Notes
@@ -604,9 +599,10 @@ $ docker run --rm --read-only --tmpfs /tmp -e DISCORD_TOKEN=... -e DATABASE_URL=
 With `DATABASE_URL` in `mise.local.toml`, run
 
 ```sh-session
-$ mise run wiki             # pages the database already has are parsed from their stored copy
-$ mise run wiki --refetch   # fetches every page again
+$ mise run wiki
 ```
 
-The wiki has moved to `https://dsa.ulisses-regelwiki.de/` and changed its layout, so a crawl from the old address finds no pages (#92).
-`REGELWIKI_BASE` sets the address; the stored URLs keep the old one until then.
+The crawl reads the pages of the wiki's `sitemap.xml` and the dynamic pages they link to, such as `zauber.html?zauber=Ignifaxius`, and skips Wege der Vereinigungen (18+) and the demo pages of the site's template.
+`regelwiki` holds each page as the last crawl saw it; `regelwiki_version` keeps the main block of every text a page had.
+Pages a crawl no longer finds get `removed_at` and drop out of the bot's search, unless a stored page failed in that crawl after being seen in the last 40 days.
+Node's `fetch` ignores `HTTPS_PROXY` unless `NODE_USE_ENV_PROXY=1` is set.

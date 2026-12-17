@@ -2,10 +2,10 @@
 -- PostgreSQL database dump
 --
 
-\restrict kSvz3rhy7F7zfryzcl7p5la1bNjFPy2NcGEP9AFMb3zKdeT50tAuYgzWJUZeBQn
+\restrict ktPbX3yAdjcemoRaa77rzJx0cC2Sr20EhaRvWo6zCbNyrXk1EPt4nt1blJvHYN8
 
--- Dumped from database version 18.7
--- Dumped by pg_dump version 18.7
+-- Dumped from database version 18.7 (Debian 18.7-1.pgdg13+5)
+-- Dumped by pg_dump version 18.7 (Debian 18.7-1.pgdg13+5)
 
 SET statement_timeout = 0;
 SET lock_timeout = 0;
@@ -74,29 +74,28 @@ CREATE TABLE public.regelwiki (
     url text NOT NULL,
     title text NOT NULL,
     body text NOT NULL,
-    html text NOT NULL,
-    children text[] NOT NULL,
-    parents text[] NOT NULL
+    parents text[] NOT NULL,
+    last_seen timestamp without time zone NOT NULL,
+    removed_at timestamp without time zone
 );
 
 
 ALTER TABLE public.regelwiki OWNER TO dsabot;
 
 --
--- Name: regelwikibackup; Type: TABLE; Schema: public; Owner: dsabot
+-- Name: regelwiki_version; Type: TABLE; Schema: public; Owner: dsabot
 --
 
-CREATE TABLE public.regelwikibackup (
+CREATE TABLE public.regelwiki_version (
     url text NOT NULL,
-    title text NOT NULL,
-    body text NOT NULL,
-    html text NOT NULL,
-    children text[] NOT NULL,
-    parents text[] NOT NULL
+    seen_from timestamp without time zone NOT NULL,
+    changed_after timestamp without time zone,
+    text_hash text NOT NULL,
+    html text NOT NULL
 );
 
 
-ALTER TABLE public.regelwikibackup OWNER TO dsabot;
+ALTER TABLE public.regelwiki_version OWNER TO dsabot;
 
 --
 -- Name: statistic; Type: TABLE; Schema: public; Owner: dsabot
@@ -169,11 +168,11 @@ ALTER TABLE ONLY public.regelwiki
 
 
 --
--- Name: regelwikibackup regelwikibackup_pkey; Type: CONSTRAINT; Schema: public; Owner: dsabot
+-- Name: regelwiki_version regelwiki_version_url_seen_from_pk; Type: CONSTRAINT; Schema: public; Owner: dsabot
 --
 
-ALTER TABLE ONLY public.regelwikibackup
-    ADD CONSTRAINT regelwikibackup_pkey PRIMARY KEY (url);
+ALTER TABLE ONLY public.regelwiki_version
+    ADD CONSTRAINT regelwiki_version_url_seen_from_pk PRIMARY KEY (url, seen_from);
 
 
 --
@@ -185,8 +184,16 @@ ALTER TABLE ONLY public.statistic
 
 
 --
+-- Name: regelwiki_version regelwiki_version_url_regelwiki_url_fk; Type: FK CONSTRAINT; Schema: public; Owner: dsabot
+--
+
+ALTER TABLE ONLY public.regelwiki_version
+    ADD CONSTRAINT regelwiki_version_url_regelwiki_url_fk FOREIGN KEY (url) REFERENCES public.regelwiki(url);
+
+
+--
 -- PostgreSQL database dump complete
 --
 
-\unrestrict kSvz3rhy7F7zfryzcl7p5la1bNjFPy2NcGEP9AFMb3zKdeT50tAuYgzWJUZeBQn
+\unrestrict ktPbX3yAdjcemoRaa77rzJx0cC2Sr20EhaRvWo6zCbNyrXk1EPt4nt1blJvHYN8
 

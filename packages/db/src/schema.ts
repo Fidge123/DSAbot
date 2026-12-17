@@ -32,14 +32,25 @@ export const statistic = pgTable("statistic", {
   createdAt: utc("created_at"),
 });
 
-const regelwikiColumns = () => ({
+export const regelwiki = pgTable("regelwiki", {
   url: text().primaryKey(),
   title: text().notNull(),
   body: text().notNull(),
-  html: text().notNull(),
-  children: text().array().notNull(),
   parents: text().array().notNull(),
+  lastSeen: utc("last_seen"),
+  removedAt: timestamp("removed_at", { mode: "date" }),
 });
 
-export const regelwiki = pgTable("regelwiki", regelwikiColumns());
-export const regelwikiBackup = pgTable("regelwikibackup", regelwikiColumns());
+export const regelwikiVersion = pgTable(
+  "regelwiki_version",
+  {
+    url: text()
+      .notNull()
+      .references(() => regelwiki.url),
+    seenFrom: utc("seen_from"),
+    changedAfter: timestamp("changed_after", { mode: "date" }),
+    textHash: text("text_hash").notNull(),
+    html: text().notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.url, table.seenFrom] })],
+);

@@ -8,6 +8,13 @@
       "when": 1797272561709,
       "tag": "0000_baseline",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1797417833587,
+      "tag": "0001_regelwiki_versions",
+      "breakpoints": true
     }
   ]
 }
