@@ -33,7 +33,7 @@ export class Rest {
         headers: {
           authorization: `Bot ${this.token}`,
           "content-type": "application/json",
-          "user-agent": "DiscordBot (https://github.com/Fidge123/DSAbot, e2e)",
+          "user-agent": "DiscordBot (https://github.com/Fidge123/DSAbot, 1)",
         },
       };
       if (body !== undefined) init.body = JSON.stringify(body);
