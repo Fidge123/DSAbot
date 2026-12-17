@@ -185,3 +185,55 @@ export const kampftechnik = pgTable("kampftechnik", {
   besonderheiten: text(),
   steigerungsfaktor: steigerungsfaktor(),
 });
+
+const rezept = {
+  rezepttyp: text().array().notNull(),
+  beschreibung: text(),
+  ingredienzien: text(),
+  ingredienzienKosten: text("ingredienzien_kosten"),
+  labor: text(),
+  brauschwierigkeit: integer(),
+  brauvoraussetzungen: text(),
+  apWert: integer("ap_wert"),
+  apWertText: text("ap_wert_text"),
+  qualitaetsstufen: text().array(),
+  hyperpotenteWirkung: text("hyperpotente_wirkung"),
+};
+
+export const gift = pgTable("gift", {
+  ...gameData,
+  name: text().notNull().unique(),
+  kategorie: text(),
+  stufe: integer(),
+  stufeText: text("stufe_text"),
+  art: text(),
+  widerstand: text(),
+  wirkung: text(),
+  beginn: text(),
+  dauer: text(),
+  kosten: text(),
+  anmerkung: text(),
+  ...rezept,
+});
+
+export const krankheit = pgTable("krankheit", {
+  ...gameData,
+  name: text().notNull().unique(),
+  kategorie: text(),
+  stufe: integer(),
+  widerstand: text(),
+  verlauf: text(),
+  inkubationszeit: text(),
+  schaden: text(),
+  dauer: text(),
+  ursachen: text(),
+  behandlung: text(),
+  gegenmittel: text(),
+});
+
+export const elixier = pgTable("elixier", {
+  ...gameData,
+  name: text().notNull().unique(),
+  wirkung: text(),
+  ...rezept,
+});

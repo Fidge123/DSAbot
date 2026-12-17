@@ -14,6 +14,9 @@ const {
   liturgieerweiterung,
   talent,
   kampftechnik,
+  gift,
+  krankheit,
+  elixier,
 } = schema;
 
 type Transaction = Parameters<Parameters<Database["transaction"]>[0]>[0];
@@ -23,6 +26,10 @@ export type Fetch = (url: string) => Promise<string | null>;
 export interface Page {
   title: string;
   url: string;
+}
+
+interface StoredPage extends Page {
+  parents: string[];
 }
 
 export interface CrawlReport {
@@ -122,6 +129,26 @@ const REPORTED: Record<Entry["table"], Record<string, string>> = {
     leiteigenschaft: "Leiteigenschaft",
     steigerungsfaktor: "Steigerungsfaktor",
   },
+  gift: {
+    url: "URL",
+    kategorie: "Kategorie",
+    stufe: "Stufe",
+    rezepttyp: "Rezepttyp",
+    brauschwierigkeit: "Brauschwierigkeit",
+    apWert: "AP-Wert",
+  },
+  krankheit: {
+    url: "URL",
+    kategorie: "Kategorie",
+    stufe: "Stufe",
+  },
+  elixier: {
+    url: "URL",
+    rezepttyp: "Rezepttyp",
+    brauschwierigkeit: "Brauschwierigkeit",
+    apWert: "AP-Wert",
+    qualitaetsstufen: "Qualitätsstufen",
+  },
 };
 const HOLD_REMOVALS_FOR = 40 * 24 * 60 * 60 * 1000;
 const EXCLUDED = ["/", "/test_auswahl.html", "/test_detail.html", ...TEMPLATE_DEMOS.map((name) => `/${name}.html`)];
@@ -179,7 +206,7 @@ async function saveEntry(tx: Transaction, entry: Entry): Promise<Saved> {
     }
     return { before, others };
   }
-  const table = entry.table === "talent" ? talent : kampftechnik;
+  const table = { talent, kampftechnik, gift, krankheit, elixier }[entry.table];
   const [before] = await tx.select().from(table).where(eq(table.name, values.name));
   const others = await tx
     .select({ name: table.name })
@@ -189,8 +216,14 @@ async function saveEntry(tx: Transaction, entry: Entry): Promise<Saved> {
   return { before, others };
 }
 
-async function saveGameData(tx: Transaction, page: Page, html: string, report: CrawlReport, reportUnparsed: boolean) {
-  const { entry, publikationen, unparsed } = readGameData(page.url, page.title, html);
+async function saveGameData(
+  tx: Transaction,
+  { parents, ...page }: StoredPage,
+  html: string,
+  report: CrawlReport,
+  reportUnparsed: boolean,
+) {
+  const { entry, publikationen, unparsed } = readGameData(page.url, page.title, parents, html);
   await tx.delete(publikation).where(eq(publikation.url, page.url));
   if (publikationen.length > 0) {
     await tx
@@ -235,7 +268,7 @@ async function store(db: Database, url: string, page: ParsedPage, report: CrawlR
       const version = { url, seenFrom: now, changedAfter: stored?.lastSeen ?? null, textHash: page.textHash, html: page.html };
       await tx.insert(regelwikiVersion).values(version);
     }
-    await saveGameData(tx, { title: page.title, url }, page.html, report, changed);
+    await saveGameData(tx, { title: page.title, url, parents: page.parents }, page.html, report, changed);
     if (!stored || stored.removedAt) return "added";
     return changed ? "changed" : null;
   });
@@ -258,6 +291,7 @@ export async function reparse(db: Database): Promise<CrawlReport> {
     .selectDistinctOn([regelwikiVersion.url], {
       url: regelwikiVersion.url,
       title: regelwiki.title,
+      parents: regelwiki.parents,
       html: regelwikiVersion.html,
     })
     .from(regelwikiVersion)

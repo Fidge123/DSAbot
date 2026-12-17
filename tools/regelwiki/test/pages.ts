@@ -48,3 +48,19 @@ export const spell = (kosten = "8 AsP", probe = "MU/KL/IN") =>
       <div><a href="https://example.org/1">Grundbuch</a>, Seite 12<br><a href="https://example.org/2">Funkenbuch</a>, Seite 3<br></div>
     </div></div>`,
   );
+
+export const POISON = `${DEFAULT_BASE}gift_tier/funkenkaefergift.html`;
+
+export const poison = (stufe = "3") =>
+  page(
+    ["Gifte und Krankheiten", "Gifte", "Tierische Gifte", "Funkenkäfergift"],
+    `<div class="ce_text block"><h2>Funkenkäfergift</h2>
+    <p><strong>Stufe:</strong> ${stufe}<br><strong>Art</strong>: Waffengift, tierisch</p>
+    <p><strong>Widerstand:</strong> Zähigkeit</p>
+    <p><strong>Wirkung:</strong> 1W6 SP / 1W3 SP</p>
+    <ul><li><strong>Stufe 1–3:</strong> Es kribbelt.</li></ul>
+    <p><strong>Beginn:</strong> sofort</p>
+    <p><strong>Kosten:</strong> 50 Silbertaler</p>
+    <table><tr><td>➤ <strong>Weitere Informationen:</strong></td><td><a href="Gifte.html">Gifte</a></td></tr></table></div>
+    <div class="ce_text block"><p><strong>Publikation(en):</strong><br>Käferbuch, Seite 12</p></div>`,
+  );

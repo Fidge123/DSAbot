@@ -85,6 +85,111 @@ CREATE TABLE public.channel (
 ALTER TABLE public.channel OWNER TO dsabot;
 
 --
+-- Name: elixier; Type: TABLE; Schema: public; Owner: dsabot
+--
+
+CREATE TABLE public.elixier (
+    id integer NOT NULL,
+    url text NOT NULL,
+    name text NOT NULL,
+    name_en text,
+    wirkung text,
+    rezepttyp text[] NOT NULL,
+    beschreibung text,
+    ingredienzien text,
+    ingredienzien_kosten text,
+    labor text,
+    brauschwierigkeit integer,
+    brauvoraussetzungen text,
+    ap_wert integer,
+    ap_wert_text text,
+    qualitaetsstufen text[],
+    hyperpotente_wirkung text
+);
+
+
+ALTER TABLE public.elixier OWNER TO dsabot;
+
+--
+-- Name: elixier_id_seq; Type: SEQUENCE; Schema: public; Owner: dsabot
+--
+
+CREATE SEQUENCE public.elixier_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+ALTER SEQUENCE public.elixier_id_seq OWNER TO dsabot;
+
+--
+-- Name: elixier_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: dsabot
+--
+
+ALTER SEQUENCE public.elixier_id_seq OWNED BY public.elixier.id;
+
+
+--
+-- Name: gift; Type: TABLE; Schema: public; Owner: dsabot
+--
+
+CREATE TABLE public.gift (
+    id integer NOT NULL,
+    url text NOT NULL,
+    name text NOT NULL,
+    name_en text,
+    kategorie text,
+    stufe integer,
+    stufe_text text,
+    art text,
+    widerstand text,
+    wirkung text,
+    beginn text,
+    dauer text,
+    kosten text,
+    anmerkung text,
+    rezepttyp text[] NOT NULL,
+    beschreibung text,
+    ingredienzien text,
+    ingredienzien_kosten text,
+    labor text,
+    brauschwierigkeit integer,
+    brauvoraussetzungen text,
+    ap_wert integer,
+    ap_wert_text text,
+    qualitaetsstufen text[],
+    hyperpotente_wirkung text
+);
+
+
+ALTER TABLE public.gift OWNER TO dsabot;
+
+--
+-- Name: gift_id_seq; Type: SEQUENCE; Schema: public; Owner: dsabot
+--
+
+CREATE SEQUENCE public.gift_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+ALTER SEQUENCE public.gift_id_seq OWNER TO dsabot;
+
+--
+-- Name: gift_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: dsabot
+--
+
+ALTER SEQUENCE public.gift_id_seq OWNED BY public.gift.id;
+
+
+--
 -- Name: kampftechnik; Type: TABLE; Schema: public; Owner: dsabot
 --
 
@@ -122,6 +227,52 @@ ALTER SEQUENCE public.kampftechnik_id_seq OWNER TO dsabot;
 --
 
 ALTER SEQUENCE public.kampftechnik_id_seq OWNED BY public.kampftechnik.id;
+
+
+--
+-- Name: krankheit; Type: TABLE; Schema: public; Owner: dsabot
+--
+
+CREATE TABLE public.krankheit (
+    id integer NOT NULL,
+    url text NOT NULL,
+    name text NOT NULL,
+    name_en text,
+    kategorie text,
+    stufe integer,
+    widerstand text,
+    verlauf text,
+    inkubationszeit text,
+    schaden text,
+    dauer text,
+    ursachen text,
+    behandlung text,
+    gegenmittel text
+);
+
+
+ALTER TABLE public.krankheit OWNER TO dsabot;
+
+--
+-- Name: krankheit_id_seq; Type: SEQUENCE; Schema: public; Owner: dsabot
+--
+
+CREATE SEQUENCE public.krankheit_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+ALTER SEQUENCE public.krankheit_id_seq OWNER TO dsabot;
+
+--
+-- Name: krankheit_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: dsabot
+--
+
+ALTER SEQUENCE public.krankheit_id_seq OWNED BY public.krankheit.id;
 
 
 --
@@ -415,10 +566,31 @@ CREATE TABLE public.zaubererweiterung (
 ALTER TABLE public.zaubererweiterung OWNER TO dsabot;
 
 --
+-- Name: elixier id; Type: DEFAULT; Schema: public; Owner: dsabot
+--
+
+ALTER TABLE ONLY public.elixier ALTER COLUMN id SET DEFAULT nextval('public.elixier_id_seq'::regclass);
+
+
+--
+-- Name: gift id; Type: DEFAULT; Schema: public; Owner: dsabot
+--
+
+ALTER TABLE ONLY public.gift ALTER COLUMN id SET DEFAULT nextval('public.gift_id_seq'::regclass);
+
+
+--
 -- Name: kampftechnik id; Type: DEFAULT; Schema: public; Owner: dsabot
 --
 
 ALTER TABLE ONLY public.kampftechnik ALTER COLUMN id SET DEFAULT nextval('public.kampftechnik_id_seq'::regclass);
+
+
+--
+-- Name: krankheit id; Type: DEFAULT; Schema: public; Owner: dsabot
+--
+
+ALTER TABLE ONLY public.krankheit ALTER COLUMN id SET DEFAULT nextval('public.krankheit_id_seq'::regclass);
 
 
 --
@@ -458,6 +630,38 @@ ALTER TABLE ONLY public.channel
 
 
 --
+-- Name: elixier elixier_name_unique; Type: CONSTRAINT; Schema: public; Owner: dsabot
+--
+
+ALTER TABLE ONLY public.elixier
+    ADD CONSTRAINT elixier_name_unique UNIQUE (name);
+
+
+--
+-- Name: elixier elixier_pkey; Type: CONSTRAINT; Schema: public; Owner: dsabot
+--
+
+ALTER TABLE ONLY public.elixier
+    ADD CONSTRAINT elixier_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: gift gift_name_unique; Type: CONSTRAINT; Schema: public; Owner: dsabot
+--
+
+ALTER TABLE ONLY public.gift
+    ADD CONSTRAINT gift_name_unique UNIQUE (name);
+
+
+--
+-- Name: gift gift_pkey; Type: CONSTRAINT; Schema: public; Owner: dsabot
+--
+
+ALTER TABLE ONLY public.gift
+    ADD CONSTRAINT gift_pkey PRIMARY KEY (id);
+
+
+--
 -- Name: kampftechnik kampftechnik_name_unique; Type: CONSTRAINT; Schema: public; Owner: dsabot
 --
 
@@ -471,6 +675,22 @@ ALTER TABLE ONLY public.kampftechnik
 
 ALTER TABLE ONLY public.kampftechnik
     ADD CONSTRAINT kampftechnik_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: krankheit krankheit_name_unique; Type: CONSTRAINT; Schema: public; Owner: dsabot
+--
+
+ALTER TABLE ONLY public.krankheit
+    ADD CONSTRAINT krankheit_name_unique UNIQUE (name);
+
+
+--
+-- Name: krankheit krankheit_pkey; Type: CONSTRAINT; Schema: public; Owner: dsabot
+--
+
+ALTER TABLE ONLY public.krankheit
+    ADD CONSTRAINT krankheit_pkey PRIMARY KEY (id);
 
 
 --
@@ -578,11 +798,35 @@ ALTER TABLE ONLY public.zaubererweiterung
 
 
 --
+-- Name: elixier elixier_url_regelwiki_url_fk; Type: FK CONSTRAINT; Schema: public; Owner: dsabot
+--
+
+ALTER TABLE ONLY public.elixier
+    ADD CONSTRAINT elixier_url_regelwiki_url_fk FOREIGN KEY (url) REFERENCES public.regelwiki(url);
+
+
+--
+-- Name: gift gift_url_regelwiki_url_fk; Type: FK CONSTRAINT; Schema: public; Owner: dsabot
+--
+
+ALTER TABLE ONLY public.gift
+    ADD CONSTRAINT gift_url_regelwiki_url_fk FOREIGN KEY (url) REFERENCES public.regelwiki(url);
+
+
+--
 -- Name: kampftechnik kampftechnik_url_regelwiki_url_fk; Type: FK CONSTRAINT; Schema: public; Owner: dsabot
 --
 
 ALTER TABLE ONLY public.kampftechnik
     ADD CONSTRAINT kampftechnik_url_regelwiki_url_fk FOREIGN KEY (url) REFERENCES public.regelwiki(url);
+
+
+--
+-- Name: krankheit krankheit_url_regelwiki_url_fk; Type: FK CONSTRAINT; Schema: public; Owner: dsabot
+--
+
+ALTER TABLE ONLY public.krankheit
+    ADD CONSTRAINT krankheit_url_regelwiki_url_fk FOREIGN KEY (url) REFERENCES public.regelwiki(url);
 
 
 --

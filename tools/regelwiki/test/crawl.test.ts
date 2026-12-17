@@ -6,9 +6,9 @@ import { asc, eq, sql } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, expect, test } from "vitest";
 import { crawl, fetchPage, reparse } from "../src/crawl.ts";
 import { DEFAULT_BASE as BASE } from "../src/parse.ts";
-import { INDEX, index, page, RULE, rule, SPELL, sitemap, spell } from "./pages.ts";
+import { INDEX, index, POISON, page, poison, RULE, rule, SPELL, sitemap, spell } from "./pages.ts";
 
-const { regelwiki, regelwikiVersion, publikation, zauber, zaubererweiterung } = schema;
+const { regelwiki, regelwikiVersion, publikation, zauber, zaubererweiterung, gift } = schema;
 const WDV = `${BASE}wdv.html`;
 const SITEMAP = `${BASE}sitemap.xml`;
 const BROKEN = `${BASE}kaputt.html`;
@@ -83,9 +83,12 @@ test("reports the entry a renamed page leaves behind", async () => {
 });
 
 test("refills the game data from the stored versions as a crawl does", async () => {
+  site.set(SITEMAP, sitemap(RULE, INDEX, POISON));
+  site.set(POISON, poison());
   await run();
   const tables = async () => ({
     zauber: await database.db.select().from(zauber),
+    gift: await database.db.select().from(gift),
     erweiterungen: await database.db.select().from(zaubererweiterung),
     publikationen: await database.db.select().from(publikation).orderBy(asc(publikation.buch)),
   });
@@ -93,10 +96,13 @@ test("refills the game data from the stored versions as a crawl does", async () 
   await database.db.delete(zaubererweiterung);
   await database.db.delete(publikation);
   await database.db.delete(zauber);
+  await database.db.delete(gift);
   await database.db.execute(sql`ALTER SEQUENCE zauber_id_seq RESTART`);
+  await database.db.execute(sql`ALTER SEQUENCE gift_id_seq RESTART`);
   fetched = [];
-  expect(await reparse(database.db)).toMatchObject({ pages: 3, unparsed: [] });
+  expect(await reparse(database.db)).toMatchObject({ pages: 4, unparsed: [] });
   expect(fetched).toEqual([]);
+  expect(crawled.gift).toMatchObject([{ name: "Funkenkäfergift", stufe: 3 }]);
   expect(await tables()).toEqual(crawled);
 });
 

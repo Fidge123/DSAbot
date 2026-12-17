@@ -1,5 +1,5 @@
 import type { schema } from "@dsabot/db";
-import { readFields, readText } from "./parse.ts";
+import { readFields, readLabels, readText } from "./parse.ts";
 
 type Eigenschaft = (typeof schema.eigenschaft.enumValues)[number];
 type Steigerungsfaktor = (typeof schema.steigerungsfaktor.enumValues)[number];
@@ -20,7 +20,10 @@ export type Entry =
   | { table: "zauber"; values: typeof schema.zauber.$inferInsert; erweiterungen: Erweiterung[] }
   | { table: "liturgie"; values: typeof schema.liturgie.$inferInsert; erweiterungen: Erweiterung[] }
   | { table: "talent"; values: typeof schema.talent.$inferInsert }
-  | { table: "kampftechnik"; values: typeof schema.kampftechnik.$inferInsert };
+  | { table: "kampftechnik"; values: typeof schema.kampftechnik.$inferInsert }
+  | { table: "gift"; values: typeof schema.gift.$inferInsert }
+  | { table: "krankheit"; values: typeof schema.krankheit.$inferInsert }
+  | { table: "elixier"; values: typeof schema.elixier.$inferInsert };
 
 export interface GameData {
   publikationen: Omit<typeof schema.publikation.$inferInsert, "url">[];
@@ -47,6 +50,10 @@ const KOSTEN_PRO = /^(\d+) (?:AsP|KaP)(?: \(Aktivierung[^)]*\))?(?:,? \+ ?|, )(\
 const NUR_PRO = /^(\d+) (?:AsP|KaP) pro ([^,+]+)$/i;
 const KOSTEN_PERMANENT = /^(\d+) (?:AsP|KaP),? \(?davon (\d+)(?: (?:AsP|KaP))? permanent\)?$/i;
 const ERWEITERUNG = /^- _?(.+?)_? \(FW (\d+), (\d+) AP\):?$/;
+const STUFE = /^(\d+)(?: \([\d/]+\))?$/;
+const BRAUSCHWIERIGKEIT = /^(?:\+\/-)?([+-]?\d+)$/;
+const AP_WERT = /^(\d+) AP\b/;
+const QUALITAETSSTUFE = /^(?:- )?(?:QS )?([1-6])[.:] ?(.*)$/;
 const PUBLIKATION = /^(.+?)(?: \((\d+)\. (?:überarb\. )?Aufl(?:age|\.)\))?,? Seite (.+)$/;
 
 function list(value: string | undefined): string[] {
@@ -87,9 +94,30 @@ function publikationen(text: string | undefined, unparsed: Unparsed[]): GameData
   return result;
 }
 
-export function readGameData(url: string, name: string, html: string): GameData {
-  const fields = readFields(html);
+const number = (value: string | undefined) => (value === undefined ? null : Number(value));
+
+function qualitaetsstufen(fields: Map<string, string>, label: string): string[] | null {
+  const items: string[] = [];
+  for (const line of (fields.get(label) ?? "").split("\n").filter((line) => line !== "")) {
+    const [, nr, text] = QUALITAETSSTUFE.exec(line) ?? [];
+    if (Number(nr) === items.length + 1) items.push(text ?? "");
+    else if (items.length > 0) items[items.length - 1] += `\n${line}`;
+  }
+  if (items.length === 0) {
+    for (let nr = 1; nr <= 6; nr++) {
+      const item = fields.get(`${nr}`) ?? fields.get(`QS ${nr}`);
+      if (item !== undefined) items.push(item);
+    }
+  }
+  return items.length === 6 ? items : null;
+}
+
+export function readGameData(url: string, name: string, parents: string[], html: string): GameData {
+  const grid = readFields(html);
+  const fields = grid.size > 0 ? grid : readLabels(html);
   const unparsed: Unparsed[] = [];
+  const findLabel = (...prefixes: string[]) =>
+    [...fields.keys()].find((key) => prefixes.some((prefix) => key.startsWith(prefix))) ?? prefixes[0] ?? "";
   const text = (label: string) => fields.get(label) ?? null;
   const parse = <T>(label: string, parser: (value: string) => T | null): T | null => {
     const value = fields.get(label) ?? "";
@@ -139,6 +167,32 @@ export function readGameData(url: string, name: string, html: string): GameData 
   };
   const steigerungsfaktor = () =>
     parse("Steigerungsfaktor", (value) => (/^[A-E]$/.test(value) ? (value as Steigerungsfaktor) : null));
+  const rezept = (required: boolean) => {
+    const qs = findLabel("Qualitätsstufen");
+    const ap = findLabel("AP-Wert");
+    const stufen = qualitaetsstufen(fields, qs);
+    if (!stufen && required) unparsed.push({ field: qs, value: fields.get(qs) ?? "" });
+    return {
+      rezepttyp: list(fields.get("Rezepttyp")),
+      beschreibung: text("Rezeptbeschreibung"),
+      ingredienzien: text(findLabel("Typische Ingred")),
+      ingredienzienKosten: text(findLabel("Kosten der Ingred")),
+      labor: text("Labor"),
+      brauschwierigkeit:
+        fields.has("Brauschwierigkeit") || required
+          ? parse("Brauschwierigkeit", (value) =>
+              number(BRAUSCHWIERIGKEIT.exec(value.replace(/[–−]/g, "-").replace(/\s/g, ""))?.[1]),
+            )
+          : null,
+      brauvoraussetzungen: text("Voraussetzungen (Brauvorgang)"),
+      apWert: fields.has(ap) ? parse(ap, (value) => number(AP_WERT.exec(value)?.[1])) : null,
+      apWertText: text(ap),
+      qualitaetsstufen: stufen,
+      hyperpotenteWirkung: text("Hyperpotente Wirkung"),
+    };
+  };
+  const stufe = (label: string) =>
+    /\bQS\b/.test(fields.get(label) ?? "") ? null : parse(label, (value) => number(STUFE.exec(value)?.[1]));
   const spell = () => ({
     url,
     name,
@@ -215,6 +269,54 @@ export function readGameData(url: string, name: string, html: string): GameData 
         },
       };
     }
+    const [bereich, gruppe, kategorie] = parents;
+    if (bereich === "Gifte und Krankheiten" && gruppe === "Gifte" && kategorie && parents.length === 3) {
+      const stufeLabel = findLabel("Stufe", "Giftstufe");
+      return {
+        table: "gift",
+        values: {
+          url,
+          name,
+          kategorie,
+          stufe: stufe(stufeLabel),
+          stufeText: text(stufeLabel),
+          art: text("Art"),
+          widerstand: text("Widerstand"),
+          wirkung: text("Wirkung") ?? text("Typische Wirkung"),
+          beginn: text("Beginn"),
+          dauer: text("Dauer"),
+          kosten: text("Kosten") ?? text(findLabel("Kosten (Kauf", "Wert", "Preis")),
+          anmerkung: text("Anmerkung"),
+          ...rezept(false),
+        },
+      };
+    }
+    if (bereich === "Gifte und Krankheiten" && gruppe === "Krankheiten" && kategorie && parents.length === 3) {
+      return {
+        table: "krankheit",
+        values: {
+          url,
+          name,
+          kategorie,
+          stufe: stufe("Stufe"),
+          widerstand: text("Widerstand"),
+          verlauf: text("Verlauf"),
+          inkubationszeit: text("Inkubationszeit"),
+          schaden:
+            ["Schaden", "Gelungene Krankheitsprobe", "Misslungene Krankheitsprobe"]
+              .filter((label) => fields.get(label))
+              .map((label) => (label === "Schaden" ? fields.get(label) : `**${label}:** ${fields.get(label)}`))
+              .join("\n\n") || null,
+          dauer: text("Dauer"),
+          ursachen: text("Ursachen"),
+          behandlung: text("Behandlung"),
+          gegenmittel: text("Gegenmittel"),
+        },
+      };
+    }
+    if (parents.join(" > ") === "Herbarium > Rezepte > Alchimistische Rezepte > Elixiere") {
+      return { table: "elixier", values: { url, name, wirkung: text("Wirkung"), ...rezept(true) } };
+    }
     if (kind === "kampftechnik") {
       return {
         table: "kampftechnik",
@@ -237,7 +339,7 @@ export function readGameData(url: string, name: string, html: string): GameData 
   return {
     entry: entry(),
     publikationen: publikationen(
-      fields.get("Publikation(en)") ??
+      grid.get("Publikation(en)") ??
         readText(html)
           .replaceAll("**", "")
           .split(/Publikation(?:\(en\)|en)?:/)[1],
