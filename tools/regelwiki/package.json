@@ -3,7 +3,9 @@
   "private": true,
   "type": "module",
   "dependencies": {
+    "@dsabot/app": "workspace:*",
     "@dsabot/db": "workspace:*",
+    "@dsabot/e2e": "workspace:*",
     "cheerio": "^1.2.0",
     "domhandler": "^6.0.1",
     "drizzle-orm": "^0.45.4"

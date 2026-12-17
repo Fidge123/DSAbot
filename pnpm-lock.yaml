@@ -259,9 +259,15 @@ importers:
 
   tools/regelwiki:
     dependencies:
+      '@dsabot/app':
+        specifier: workspace:*
+        version: link:../../apps/dsabot
       '@dsabot/db':
         specifier: workspace:*
         version: link:../../packages/db
+      '@dsabot/e2e':
+        specifier: workspace:*
+        version: link:../e2e
       cheerio:
         specifier: ^1.2.0
         version: 1.2.0

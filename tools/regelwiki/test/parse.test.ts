@@ -42,6 +42,10 @@ test("collects the links to dynamic pages of the same wiki", () => {
   expect(parsePage(index, INDEX).links).toEqual([SPELL]);
 });
 
+test("resolves links against the base of the page", () => {
+  expect(parsePage(index, `${DEFAULT_BASE}magie/zauberauswahl.html`).links).toEqual([SPELL]);
+});
+
 test("splits sections that Discord could not send at once", () => {
   const rows = Array.from({ length: 200 }, (_, i) => `<tr><td>Zeile ${i}</td><td>${"Text ".repeat(5)}</td></tr>`);
   const sections = parsePage(page(["T"], `<table>${rows.join("")}</table>`), `${DEFAULT_BASE}t.html`).body.split("\n\n");

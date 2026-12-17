@@ -594,6 +594,8 @@ $ docker build -t dsabot .
 $ docker run --rm --read-only --tmpfs /tmp -e DISCORD_TOKEN=... -e DATABASE_URL=... dsabot
 ```
 
+The image also holds the regelwiki crawl as a second command, `node dist/regelwiki.js` (see below).
+
 ## Create local copy of regelwiki
 
 With `DATABASE_URL` in `mise.local.toml`, run
@@ -611,3 +613,18 @@ A value that does not parse, such as costs that depend on size (`8 AsP bzw. 16 A
 Entries are kept when their page is removed, and keep their `id` when their URL changes.
 `mise run wiki -- --reparse` refills these tables from the stored versions without fetching anything.
 Node's `fetch` ignores `HTTPS_PROXY` unless `NODE_USE_ENV_PROXY=1` is set.
+
+The crawl prints its report: new, changed, removed and failed pages and the changes of typed values.
+With `REGELWIKI_REPORT_CHANNEL` set to the ID of a channel, it also posts the report there with `DISCORD_TOKEN`, through Discord's REST API, without logging in like the bot, so a running bot is not disturbed.
+It exits non-zero when the crawl itself fails, such as when the sitemap cannot be read; failed pages alone do not fail it, they are in the report.
+
+On the server, a monthly systemd timer runs the crawl from the bot's image as the service `regelwiki` of the dsabot stack, with the bot's env file and confinement (`Fidge123/nix`, `stacks/dsabot/compose.yaml` and `modules/services/dsabot.nix`).
+A full crawl takes over two hours and peaks at about 120 MiB; the stack gives it 256 MiB, as the bot.
+To run it by hand on the server, or anywhere else with the image:
+
+```sh-session
+$ sudo systemctl start dsabot-regelwiki.service
+$ docker run --rm --read-only --cap-drop ALL --tmpfs /tmp -e DATABASE_URL=... -e DISCORD_TOKEN=... -e REGELWIKI_REPORT_CHANNEL=... dsabot node dist/regelwiki.js
+```
+
+The bot needs the permissions to view and send messages in the report's channel.
