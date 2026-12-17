@@ -1,7 +1,7 @@
 DROP TABLE "regelwikibackup" CASCADE;--> statement-breakpoint
 ALTER TABLE "regelwiki" DROP COLUMN "html";--> statement-breakpoint
 ALTER TABLE "regelwiki" DROP COLUMN "children";--> statement-breakpoint
-ALTER TABLE "regelwiki" ADD COLUMN "last_seen" timestamp DEFAULT now() NOT NULL;--> statement-breakpoint
+ALTER TABLE "regelwiki" ADD COLUMN "last_seen" timestamp DEFAULT (now() AT TIME ZONE 'UTC') NOT NULL;--> statement-breakpoint
 ALTER TABLE "regelwiki" ALTER COLUMN "last_seen" DROP DEFAULT;--> statement-breakpoint
 ALTER TABLE "regelwiki" ADD COLUMN "removed_at" timestamp;--> statement-breakpoint
 CREATE TABLE "regelwiki_version" (
