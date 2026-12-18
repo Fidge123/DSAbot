@@ -41,6 +41,8 @@ export const regelwiki = pgTable("regelwiki", {
   removedAt: timestamp("removed_at", { mode: "date" }),
 });
 
+export const versionSource = pgEnum("version_source", ["crawl", "wayback"]);
+
 export const regelwikiVersion = pgTable(
   "regelwiki_version",
   {
@@ -49,6 +51,8 @@ export const regelwikiVersion = pgTable(
       .references(() => regelwiki.url),
     seenFrom: utc("seen_from"),
     changedAfter: timestamp("changed_after", { mode: "date" }),
+    source: versionSource().notNull().default("crawl"),
+    originalUrl: text("original_url"),
     textHash: text("text_hash").notNull(),
     html: text().notNull(),
   },

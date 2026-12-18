@@ -127,10 +127,12 @@ const HOLD_REMOVALS_FOR = 40 * 24 * 60 * 60 * 1000;
 const PROGRESS_EVERY = 500;
 const EXCLUDED = ["/", "/test_auswahl.html", "/test_detail.html", ...TEMPLATE_DEMOS.map((name) => `/${name}.html`)];
 
+export const USER_AGENT = "DSAbot regelwiki crawler (+https://github.com/Fidge123/DSAbot)";
+
 export async function fetchPage(url: string): Promise<string | null> {
   await setTimeout(250);
   const response = await fetch(url, {
-    headers: { "user-agent": "DSAbot regelwiki crawler (+https://github.com/Fidge123/DSAbot)" },
+    headers: { "user-agent": USER_AGENT },
     signal: AbortSignal.timeout(30_000),
   });
   if (!response.ok) throw new Error(`GET ${url}: ${response.status}`);

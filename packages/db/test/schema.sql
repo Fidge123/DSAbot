@@ -66,6 +66,18 @@ CREATE TYPE public.steigerungsfaktor AS ENUM (
 
 ALTER TYPE public.steigerungsfaktor OWNER TO dsabot;
 
+--
+-- Name: version_source; Type: TYPE; Schema: public; Owner: dsabot
+--
+
+CREATE TYPE public.version_source AS ENUM (
+    'crawl',
+    'wayback'
+);
+
+
+ALTER TYPE public.version_source OWNER TO dsabot;
+
 SET default_tablespace = '';
 
 SET default_table_access_method = heap;
@@ -248,7 +260,9 @@ CREATE TABLE public.regelwiki_version (
     seen_from timestamp without time zone NOT NULL,
     changed_after timestamp without time zone,
     text_hash text NOT NULL,
-    html text NOT NULL
+    html text NOT NULL,
+    source public.version_source DEFAULT 'crawl'::public.version_source NOT NULL,
+    original_url text
 );
 
 

@@ -629,3 +629,17 @@ $ docker run --rm --read-only --cap-drop ALL --tmpfs /tmp -e DATABASE_URL=... -e
 ```
 
 The bot needs the permissions to view and send messages in the report's channel.
+
+### History from the Internet Archive
+
+After a crawl, `mise run wiki -- --wayback` adds the older versions of each page from the Internet Archive to `regelwiki_version`, with `source = 'wayback'` and the archived URL in `original_url`.
+It runs from a workstation; Claude's cloud sessions cannot reach `web.archive.org`.
+
+It lists the archive's captures of `ulisses-regelwiki.de/` (with the old `index.php/` pages) and `dsa.ulisses-regelwiki.de/` once and keeps them in `regelwiki-captures.json` in the current directory; delete the file to list them again.
+Each capture is matched to a page by its path and query (`zauber.html?zauber=Ignifaxius`), by where the live site redirects its old address, or, for an `index.php/ZS_Ignifaxius.html` page that became dynamic, by the name after the prefix.
+Per page it fetches the first and last capture before the first crawl and splits the range between captures of different text until each change lies between two neighbouring captures; a text that changed and changed back in between is missed.
+A version's `seen_from` is the first capture with its text, `changed_after` the last capture with the previous one.
+When the last archived text is the first crawled one, that crawled version moves back to the capture where the text first appeared and keeps its HTML.
+It makes one request a second and waits longer when the archive answers 429; a page it has imported is skipped when it runs again.
+
+Its report lists the archived URLs without a page, the changes at a switch between the site's addresses, which may come from the relaunch rather than the rules and need a check by hand, the captures it could not read, and per page the number of captures, the first one and the widest gap between two, followed by the pages without any capture.
