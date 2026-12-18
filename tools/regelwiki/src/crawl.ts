@@ -127,6 +127,15 @@ const HOLD_REMOVALS_FOR = 40 * 24 * 60 * 60 * 1000;
 const PROGRESS_EVERY = 500;
 const EXCLUDED = ["/", "/test_auswahl.html", "/test_detail.html", ...TEMPLATE_DEMOS.map((name) => `/${name}.html`)];
 
+/** The wiki finds a dynamic page whatever the case, accents or trailing spaces of its query, so these lead to one page. */
+function pageKey(url: string): string {
+  const { origin, pathname, searchParams } = new URL(url);
+  const query = [...searchParams].map(
+    ([name, value]) => `${name}=${value.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().trim()}`,
+  );
+  return `${origin}${pathname}?${query.join("&")}`;
+}
+
 export async function fetchPage(url: string): Promise<string | null> {
   await setTimeout(250);
   const response = await fetch(url, {
@@ -274,22 +283,24 @@ export async function reparse(db: Database): Promise<CrawlReport> {
 export async function crawl(db: Database, fetch: Fetch = fetchPage, base = DEFAULT_BASE): Promise<CrawlReport> {
   const report = emptyReport();
   const { origin } = new URL(base);
-  const queue = new Set(
-    sitemapUrls((await fetch(new URL("sitemap.xml", base).href)) ?? "").filter((url) => {
-      const { origin: other, pathname } = new URL(url);
-      return other === origin && !EXCLUDED.includes(pathname);
-    }),
-  );
+  const queue = new Map<string, string>();
+  const enqueue = (url: string) => {
+    if (!queue.has(pageKey(url))) queue.set(pageKey(url), url);
+  };
+  for (const url of sitemapUrls((await fetch(new URL("sitemap.xml", base).href)) ?? "")) {
+    const { origin: other, pathname } = new URL(url);
+    if (other === origin && !EXCLUDED.includes(pathname)) enqueue(url);
+  }
   if (queue.size === 0) throw new Error("the sitemap lists no pages");
 
   let visited = 0;
-  for (const url of queue) {
+  for (const url of queue.values()) {
     try {
       const html = await fetch(url);
       if (html === null) continue;
       const page = parsePage(html, url);
       if ([...page.parents, page.title][0] === WDV) continue;
-      for (const link of page.links) queue.add(link);
+      for (const link of page.links) enqueue(link);
       const change = await store(db, url, page, report);
       report.pages++;
       if (change) report[change].push({ title: page.title, url });

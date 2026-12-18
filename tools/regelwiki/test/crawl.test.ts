@@ -58,6 +58,15 @@ test("stores the pages of the sitemap and the dynamic pages they link to", async
   expect(await database.db.select({ url: publikation.url }).from(publikation)).toHaveLength(4);
 });
 
+test("visits a dynamic page once when its links differ in case, accents or trailing spaces", async () => {
+  const variant = `${BASE}zauber.html?zauber=kleiner+Funkenfl%C3%BCg+`;
+  site.set(RULE, rule().replace("</p>", `<a href="${variant}">Funkenflug</a></p>`));
+  site.set(variant, spell());
+  await run();
+  expect(fetched).toEqual([SITEMAP, RULE, INDEX, WDV, variant]);
+  expect(await database.db.select({ url: zauber.url }).from(zauber)).toEqual([{ url: variant }]);
+});
+
 test("reports changed values, and values it cannot read on new or changed pages", async () => {
   await run();
   const [before] = await database.db.select().from(zauber);
