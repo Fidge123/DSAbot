@@ -119,5 +119,9 @@ test("reads talents, combat techniques and the publications of static pages", ()
     publikationen: [{ buch: "Regelwerk", auflage: 3, seite: "216" }],
     unparsed: [],
   });
+  expect(other("Funkenbuch, Seiten 12–14, 30")).toMatchObject({
+    publikationen: [{ buch: "Funkenbuch", auflage: null, seite: "12–14, 30" }],
+    unparsed: [],
+  });
   expect(other("")).toMatchObject({ publikationen: [], unparsed: [{ field: "Publikation", value: "" }] });
 });
