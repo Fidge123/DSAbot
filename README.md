@@ -614,7 +614,8 @@ Entries are kept when their page is removed, and keep their `id` when their URL 
 `mise run wiki -- --reparse` refills these tables from the stored versions without fetching anything.
 Node's `fetch` ignores `HTTPS_PROXY` unless `NODE_USE_ENV_PROXY=1` is set.
 
-The crawl prints its report: new, changed, removed and failed pages and the changes of typed values.
+Every 500 pages the crawl prints how many pages it has visited and how many are new, changed or failed so far.
+At the end it prints its report: new, changed, removed and failed pages and the changes of typed values.
 With `REGELWIKI_REPORT_CHANNEL` set to the ID of a channel, it also posts the report there with `DISCORD_TOKEN`, through Discord's REST API, without logging in like the bot, so a running bot is not disturbed.
 It exits non-zero when the crawl itself fails, such as when the sitemap cannot be read; failed pages alone do not fail it, they are in the report.
 

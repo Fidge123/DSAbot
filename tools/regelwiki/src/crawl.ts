@@ -124,6 +124,7 @@ const REPORTED: Record<Entry["table"], Record<string, string>> = {
   },
 };
 const HOLD_REMOVALS_FOR = 40 * 24 * 60 * 60 * 1000;
+const PROGRESS_EVERY = 500;
 const EXCLUDED = ["/", "/test_auswahl.html", "/test_detail.html", ...TEMPLATE_DEMOS.map((name) => `/${name}.html`)];
 
 export async function fetchPage(url: string): Promise<string | null> {
@@ -281,6 +282,7 @@ export async function crawl(db: Database, fetch: Fetch = fetchPage, base = DEFAU
   );
   if (queue.size === 0) throw new Error("the sitemap lists no pages");
 
+  let visited = 0;
   for (const url of queue) {
     try {
       const html = await fetch(url);
@@ -293,6 +295,13 @@ export async function crawl(db: Database, fetch: Fetch = fetchPage, base = DEFAU
       if (change) report[change].push({ title: page.title, url });
     } catch (error) {
       report.failed.push({ url, error: error instanceof Error ? error.message : String(error) });
+    } finally {
+      if (++visited % PROGRESS_EVERY === 0) {
+        const { added, changed, failed } = report;
+        console.log(
+          `${visited} of ${queue.size} pages: ${added.length} new, ${changed.length} changed, ${failed.length} failed`,
+        );
+      }
     }
   }
 
