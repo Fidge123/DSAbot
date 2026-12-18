@@ -175,7 +175,7 @@ function era(url: URL): string {
   return url.pathname.startsWith("/index.php/") ? "ulisses-regelwiki.de/index.php" : url.hostname;
 }
 
-function pageFinder(urls: string[], archive: Archive): (original: string) => Promise<string | null> {
+function pageFinder(urls: string[], resolve: Archive["resolve"] | null): (original: string) => Promise<string | null> {
   const byPath = new Map<string, string>();
   const byName = new Map<string, string[]>();
   const known = new Map<string, string | null>();
@@ -189,7 +189,7 @@ function pageFinder(urls: string[], archive: Archive): (original: string) => Pro
   const lookUp = async (url: URL, key: string): Promise<string | null> => {
     const page = byPath.get(key);
     if (page || url.search !== "" || !url.pathname.endsWith(".html")) return page ?? null;
-    const target = await archive.resolve(`https://ulisses-regelwiki.de${url.pathname}`);
+    const target = resolve && (await resolve(`https://ulisses-regelwiki.de${url.pathname}`));
     const redirected = target && site(target);
     if (redirected) return byPath.get(pathKey(redirected)) ?? null;
     const [, slug] = /^\/index\.php\/[^/_]+_([^/]+)\.html$/.exec(url.pathname) ?? [];
@@ -226,7 +226,12 @@ function widestGap(captures: Capture[]): [Date, Date] | null {
   return gap;
 }
 
-export async function importHistory(db: Database, captures: Capture[], source = archive): Promise<WaybackReport> {
+export async function importHistory(
+  db: Database,
+  captures: Capture[],
+  source = archive,
+  title?: string,
+): Promise<WaybackReport> {
   const report: WaybackReport = {
     pages: 0,
     imported: 0,
@@ -238,9 +243,10 @@ export async function importHistory(db: Database, captures: Capture[], source = 
     coverage: [],
   };
   const pages = await db.select({ url: regelwiki.url, title: regelwiki.title }).from(regelwiki).orderBy(regelwiki.url);
+  // A trial with one title skips the live site's redirects, which the full import asks for thousands of URLs.
   const find = pageFinder(
     pages.map((page) => page.url),
-    source,
+    title ? null : source.resolve,
   );
 
   const timelines = new Map<string, Capture[]>();
@@ -251,7 +257,8 @@ export async function importHistory(db: Database, captures: Capture[], source = 
     else unmapped.set(capture.url, (unmapped.get(capture.url) ?? 0) + 1);
   }
   console.log(`${captures.length} captures of ${timelines.size} pages, ${unmapped.size} archived URLs without a page`);
-  report.unmapped = [...unmapped].map(([url, count]) => ({ url, captures: count })).sort((a, b) => (a.url < b.url ? -1 : 1));
+  if (!title)
+    report.unmapped = [...unmapped].map(([url, count]) => ({ url, captures: count })).sort((a, b) => (a.url < b.url ? -1 : 1));
 
   const firstVersions = new Map(
     (
@@ -263,6 +270,7 @@ export async function importHistory(db: Database, captures: Capture[], source = 
   );
 
   for (const page of pages) {
+    if (title && page.title.toLowerCase() !== title.toLowerCase()) continue;
     const timeline = (timelines.get(page.url) ?? []).sort(
       (a, b) => a.timestamp.localeCompare(b.timestamp) || a.url.localeCompare(b.url),
     );

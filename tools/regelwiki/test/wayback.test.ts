@@ -135,6 +135,18 @@ test("skips the pages it has imported when it runs again", async () => {
   expect(await database.db.select().from(regelwikiVersion)).toEqual(before);
 });
 
+test("imports only the pages with a given title, without asking the live site", async () => {
+  const report = await importHistory(
+    database.db,
+    CAPTURES.map(([c]) => c),
+    { ...archive, resolve: () => Promise.reject(new Error("asked the live site")) },
+    "funkenflug",
+  );
+  expect(report).toMatchObject({ pages: 1, versions: 3, unmapped: [] });
+  expect(report.coverage.map((page) => page.url)).toEqual([SPELL]);
+  expect(await versions(RULE)).toMatchObject([{ source: "crawl" }]);
+});
+
 test("lists the captures of a prefix page by page", async () => {
   const requests: string[] = [];
   const pages = [

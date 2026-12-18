@@ -643,4 +643,6 @@ When the last archived text is the first crawled one, that crawled version moves
 It makes one request a second and waits longer when the archive answers 429; a page it has imported is skipped when it runs again.
 It requests the archive through `node:https`, because the archive blocks Node's `fetch` as bot traffic.
 
+`mise run wiki -- --wayback Ignifaxius` imports only the pages with that title, as a quick trial; it skips the live site's redirects, so it misses the old addresses of a static page that moved.
+
 Its report lists the archived URLs without a page, the changes at a switch between the site's addresses, which may come from the relaunch rather than the rules and need a check by hand, the captures it could not read, and per page the number of captures, the first one and the widest gap between two, followed by the pages without any capture.

@@ -3,7 +3,7 @@ import { connect, runMigrations } from "@dsabot/db";
 import { Rest } from "@dsabot/e2e/rest";
 import { crawl, reparse } from "./crawl.ts";
 import { formatReport, formatWaybackReport } from "./report.ts";
-import { importHistory, loadCaptures } from "./wayback.ts";
+import { archive, importHistory, loadCaptures } from "./wayback.ts";
 
 function fail(message: string): never {
   console.error(message);
@@ -17,8 +17,10 @@ const rest = channel ? new Rest(process.env.DISCORD_TOKEN || fail("REGELWIKI_REP
 const { db, pool } = connect(url);
 try {
   await runMigrations(db);
-  if (process.argv.includes("--wayback")) {
-    console.log(formatWaybackReport(await importHistory(db, await loadCaptures("regelwiki-captures.json"))));
+  const wayback = process.argv.indexOf("--wayback");
+  if (wayback !== -1) {
+    const captures = await loadCaptures("regelwiki-captures.json");
+    console.log(formatWaybackReport(await importHistory(db, captures, archive, process.argv[wayback + 1])));
   } else {
     const report = formatReport(await (process.argv.includes("--reparse") ? reparse(db) : crawl(db)));
     console.log(report);
