@@ -1,3 +1,5 @@
+import { createServer } from "node:http";
+import type { AddressInfo } from "node:net";
 import { schema } from "@dsabot/db";
 import { startDatabase, type TestDatabase } from "@dsabot/db/testing";
 import { asc, eq } from "drizzle-orm";
@@ -5,7 +7,7 @@ import { afterAll, beforeAll, beforeEach, expect, test } from "vitest";
 import { crawl } from "../src/crawl.ts";
 import { DEFAULT_BASE as BASE } from "../src/parse.ts";
 import { formatWaybackReport } from "../src/report.ts";
-import { type Archive, type Capture, importHistory, listCaptures } from "../src/wayback.ts";
+import { type Archive, type Capture, get, importHistory, listCaptures } from "../src/wayback.ts";
 import { INDEX, index, page, RULE, rule, SPELL, sitemap, spell } from "./pages.ts";
 
 const { regelwikiVersion } = schema;
@@ -151,4 +153,20 @@ test("lists the captures of a prefix page by page", async () => {
     { url: SPELL, timestamp: "20240101000000", digest: "E" },
   ]);
   expect(new URL(requests[1] ?? "").searchParams.get("resumeKey")).toBe("key 1");
+});
+
+test("fetches from the archive without fetch, following redirects to the capture", async () => {
+  const server = createServer((request, response) => {
+    if (request.url === "/web/2025id_/page") response.writeHead(302, { location: "/web/20250210id_/page" }).end();
+    else if (request.url === "/web/20250210id_/page") response.end("<html>Seite</html>");
+    else response.writeHead(404).end();
+  });
+  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+  try {
+    expect(await get(`${base}/web/2025id_/page`)).toBe("<html>Seite</html>");
+    await expect(get(`${base}/web/missing`)).rejects.toThrow("404");
+  } finally {
+    server.close();
+  }
 });

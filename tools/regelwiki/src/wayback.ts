@@ -1,4 +1,6 @@
 import { readFile, writeFile } from "node:fs/promises";
+import http from "node:http";
+import https from "node:https";
 import { setTimeout } from "node:timers/promises";
 import { type Database, schema } from "@dsabot/db";
 import { and, asc, eq } from "drizzle-orm";
@@ -52,37 +54,66 @@ const ARCHIVE = "https://web.archive.org";
 const PAUSE = 1000;
 const BACKOFF = 60_000;
 const RETRIES = 5;
+const MAX_REDIRECTS = 5;
 const PROGRESS_EVERY = 100;
 
 const at = (timestamp: string) => new Date(timestamp.replace(/^(\d{4})(\d\d)(\d\d)(\d\d)(\d\d)(\d\d)$/, "$1-$2-$3T$4:$5:$6Z"));
 
 export const archiveUrl = ({ url, timestamp }: Capture) => `${ARCHIVE}/web/${timestamp}id_/${url}`;
 
-async function politeGet(url: string, init: RequestInit = {}): Promise<Response> {
-  for (let attempt = 0; ; attempt++) {
-    await setTimeout(PAUSE);
-    const response = await fetch(url, {
-      ...init,
-      headers: { "user-agent": USER_AGENT },
-      signal: AbortSignal.timeout(120_000),
-    }).catch(() => null);
-    if (response && response.status !== 429 && response.status < 500) return response;
-    if (attempt === RETRIES) throw new Error(`GET ${url}: ${response?.status ?? "no response"}`);
-    console.log(`GET ${url}: ${response?.status ?? "no response"}, waiting ${(BACKOFF * 2 ** attempt) / 1000} s`);
-    await setTimeout(BACKOFF * 2 ** attempt);
-  }
+interface Reply {
+  status: number;
+  location: string | undefined;
+  body: string;
 }
 
-async function get(url: string): Promise<string> {
-  const response = await politeGet(url);
-  if (!response.ok) throw new Error(`GET ${url}: ${response.status}`);
-  return response.text();
+// The archive blocks the requests of fetch as bot traffic, but not those of node:http.
+function request(url: string): Promise<Reply> {
+  return new Promise((resolve, reject) => {
+    const client = url.startsWith("https:") ? https : http;
+    const req = client.get(url, { headers: { "user-agent": USER_AGENT }, timeout: 120_000 }, (response) => {
+      const chunks: Buffer[] = [];
+      response
+        .on("data", (chunk: Buffer) => chunks.push(chunk))
+        .on("end", () =>
+          resolve({
+            status: response.statusCode ?? 0,
+            location: response.headers.location,
+            body: Buffer.concat(chunks).toString("utf8"),
+          }),
+        )
+        .on("error", reject);
+    });
+    req.on("timeout", () => req.destroy(new Error("timeout"))).on("error", reject);
+  });
+}
+
+export async function get(url: string): Promise<string> {
+  let target = url;
+  for (let attempt = 0, redirects = 0; ; ) {
+    await setTimeout(PAUSE);
+    const reply = await request(target).catch(() => null);
+    if (reply?.status === 200) return reply.body;
+    if (reply?.location && reply.status >= 300 && reply.status < 400 && redirects++ < MAX_REDIRECTS) {
+      target = new URL(reply.location, target).href;
+      continue;
+    }
+    if (reply && reply.status !== 429 && reply.status < 500) throw new Error(`GET ${target}: ${reply.status}`);
+    if (attempt === RETRIES) throw new Error(`GET ${target}: ${reply?.status ?? "no response"}`);
+    console.log(`GET ${target}: ${reply?.status ?? "no response"}, waiting ${(BACKOFF * 2 ** attempt) / 1000} s`);
+    await setTimeout(BACKOFF * 2 ** attempt++);
+  }
 }
 
 export const archive: Archive = {
   capture: (capture) => get(archiveUrl(capture)),
   async resolve(url) {
-    const response = await politeGet(url, { method: "HEAD" });
+    await setTimeout(PAUSE);
+    const response = await fetch(url, {
+      method: "HEAD",
+      headers: { "user-agent": USER_AGENT },
+      signal: AbortSignal.timeout(30_000),
+    });
     return response.ok ? response.url : null;
   },
 };

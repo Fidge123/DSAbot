@@ -641,5 +641,6 @@ Per page it fetches the first and last capture before the first crawl and splits
 A version's `seen_from` is the first capture with its text, `changed_after` the last capture with the previous one.
 When the last archived text is the first crawled one, that crawled version moves back to the capture where the text first appeared and keeps its HTML.
 It makes one request a second and waits longer when the archive answers 429; a page it has imported is skipped when it runs again.
+It requests the archive through `node:https`, because the archive blocks Node's `fetch` as bot traffic.
 
 Its report lists the archived URLs without a page, the changes at a switch between the site's addresses, which may come from the relaunch rather than the rules and need a check by hand, the captures it could not read, and per page the number of captures, the first one and the widest gap between two, followed by the pages without any capture.
