@@ -606,6 +606,7 @@ $ mise run wiki
 
 The crawl reads the pages of the wiki's `sitemap.xml` and the dynamic pages they link to, such as `zauber.html?zauber=Ignifaxius`, and skips Wege der Vereinigungen (18+) and the demo pages of the site's template.
 `regelwiki` holds each page as the last crawl saw it; `regelwiki_version` keeps the main block of every text a page had.
+A page's text is compared without whitespace, so markup and spacing alone record no new version; a version stored with the hash of an older crawler gets the current hash instead of a new version.
 Pages a crawl no longer finds get `removed_at` and drop out of the bot's search, unless a stored page failed in that crawl after being seen in the last 40 days.
 The crawl also fills typed tables with the game data of each page, read from its main block: `publikation` for every page, `zauber` (spells and rituals) and `liturgie` (liturgies and ceremonies) with their extensions, `talent` and `kampftechnik`.
 Costs are split into a base, a cost per interval (`8 AsP + 4 AsP pro 5 Minuten`) and a permanent part (`32 KaP, davon 8 permanent`).

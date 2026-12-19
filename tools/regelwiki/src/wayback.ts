@@ -5,7 +5,7 @@ import { setTimeout } from "node:timers/promises";
 import { type Database, schema } from "@dsabot/db";
 import { and, asc, eq } from "drizzle-orm";
 import { USER_AGENT } from "./crawl.ts";
-import { parsePage } from "./parse.ts";
+import { parsePage, textHash } from "./parse.ts";
 
 const { regelwiki, regelwikiVersion } = schema;
 
@@ -373,14 +373,17 @@ async function importPage(
 
   const newest = versions.at(-1) as (typeof versions)[number];
   const lastSeen = at((runs[last] as Run).last.timestamp);
-  const same = newest.textHash === crawled.textHash;
+  const crawledHash = textHash(page.title, crawled.html);
+  const same = newest.textHash === crawledHash;
   if (!same && eraOf((runs[last] as Run).last) !== "dsa.ulisses-regelwiki.de") {
     report.eraChanges.push({ ...page, changedAfter: lastSeen, seenFrom: crawled.seenFrom });
   }
   report.versions += versions.length;
   // The crawled version keeps its HTML, which the game data is read from.
   const { seenFrom, changedAfter, originalUrl } = newest;
-  const update = same ? { seenFrom, changedAfter, originalUrl, source: "wayback" as const } : { changedAfter: lastSeen };
+  const update = same
+    ? { seenFrom, changedAfter, originalUrl, source: "wayback" as const, textHash: crawledHash }
+    : { changedAfter: lastSeen, textHash: crawledHash };
   if (same) versions.pop();
   await db.transaction(async (tx) => {
     await tx

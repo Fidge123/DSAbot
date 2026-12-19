@@ -2,7 +2,7 @@ import { setTimeout } from "node:timers/promises";
 import { type Database, schema } from "@dsabot/db";
 import { and, desc, eq, gt, inArray, isNull, lt, ne } from "drizzle-orm";
 import { type Entry, readGameData, type Unparsed } from "./gamedata.ts";
-import { DEFAULT_BASE, type ParsedPage, parsePage, sitemapUrls } from "./parse.ts";
+import { DEFAULT_BASE, type ParsedPage, parsePage, sitemapUrls, textHash } from "./parse.ts";
 
 const {
   regelwiki,
@@ -222,7 +222,7 @@ async function store(db: Database, url: string, page: ParsedPage, report: CrawlR
     const now = new Date();
     const [stored] = await tx.select().from(regelwiki).where(eq(regelwiki.url, url));
     const [latest] = await tx
-      .select({ textHash: regelwikiVersion.textHash })
+      .select({ seenFrom: regelwikiVersion.seenFrom, textHash: regelwikiVersion.textHash, html: regelwikiVersion.html })
       .from(regelwikiVersion)
       .where(eq(regelwikiVersion.url, url))
       .orderBy(desc(regelwikiVersion.seenFrom))
@@ -233,7 +233,15 @@ async function store(db: Database, url: string, page: ParsedPage, report: CrawlR
       .values({ url, ...values })
       .onConflictDoUpdate({ target: regelwiki.url, set: values });
 
-    const changed = latest?.textHash !== page.textHash;
+    const outdated =
+      latest && latest.textHash !== page.textHash && textHash(stored?.title ?? "", latest.html) === page.textHash;
+    if (outdated) {
+      await tx
+        .update(regelwikiVersion)
+        .set({ textHash: page.textHash })
+        .where(and(eq(regelwikiVersion.url, url), eq(regelwikiVersion.seenFrom, latest.seenFrom)));
+    }
+    const changed = latest?.textHash !== page.textHash && !outdated;
     if (changed) {
       const version = { url, seenFrom: now, changedAfter: stored?.lastSeen ?? null, textHash: page.textHash, html: page.html };
       await tx.insert(regelwikiVersion).values(version);
