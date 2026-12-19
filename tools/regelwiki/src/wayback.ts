@@ -129,9 +129,10 @@ export const archive: Archive = {
         headers: { "user-agent": USER_AGENT },
         signal: AbortSignal.timeout(30_000),
       });
-      if (unavailable(response.status)) throw new Error(String(response.status));
+      if (response.status === 429) throw new Error(String(response.status));
       return response;
     });
+    // The live site answers 500 for some pages of its template, every time.
     return response.ok ? response.url : null;
   },
 };
