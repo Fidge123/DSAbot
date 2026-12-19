@@ -19,8 +19,10 @@ export function toIncoming(message: Message, selfId: string | undefined): Incomi
     // message.member comes from the member cache, which main.ts keeps empty.
     isMember: message.webhookId === null,
   };
+  const selfMention = new RegExp(`^<@!?${selfId}>\\s*`);
   return {
-    content: message.content,
+    content: message.content.replace(selfMention, ""),
+    addressed: selfMention.test(message.content),
     author,
     channelId: message.channelId,
     serverId: message.guildId,

@@ -37,6 +37,11 @@ test("toIncoming maps a guild message", () => {
     channelId: "4711",
     serverId: "1",
     fromSelf: true,
+    addressed: false,
+  });
+  expect(toIncoming({ ...message, content: "<@!42>  DIE" } as unknown as Message, "42")).toMatchObject({
+    content: "DIE",
+    addressed: true,
   });
   expect(toIncoming({ ...message, webhookId: "9", guildId: null } as unknown as Message, "7")).toMatchObject({
     author: { isMember: false },
@@ -89,7 +94,14 @@ describe("deliver", () => {
 
 describe("onMessage", () => {
   const author = { id: "42", tag: "alrik", mention: "<@42>", isMember: true };
-  const message = (content: string) => ({ content, author, channelId: "4711", serverId: "1", fromSelf: false });
+  const message = (content: string) => ({
+    content,
+    author,
+    channelId: "4711",
+    serverId: "1",
+    fromSelf: false,
+    addressed: true,
+  });
   const dispatcher = (isOwner: boolean) => {
     const store = new MemoryStore();
     void store.addChannel({ id: "4711", server: "1", addedAt: new Date(), addedBy: "alrik" });

@@ -30,12 +30,13 @@ export class Dispatcher {
     const { author, content } = message;
 
     if (!(await context.store.isPermitted(message.channelId))) return { send: await summon(message, server, context) };
-    if (content === "DIE" && (await context.isOwner(author))) return { send: ["I shall die."], die: true };
+    if (message.addressed && content === "DIE" && (await context.isOwner(author)))
+      return { send: ["I shall die."], die: true };
     if (content.toLowerCase() === "help") {
       return { send: [`${author.mention} Würfelhelfer: https://fidge123.github.io/DSAbot/`] };
     }
 
-    const request = { author, content, channelId: message.channelId, server, context };
+    const request = { author, content, addressed: message.addressed, channelId: message.channelId, server, context };
     for (const handler of this.handlers) {
       const answer = await handler(request);
       if (!answer) continue;
