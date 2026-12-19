@@ -3,7 +3,7 @@ import { connect, runMigrations } from "@dsabot/db";
 import { Rest } from "@dsabot/e2e/rest";
 import { crawl, reparse } from "./crawl.ts";
 import { formatReport, formatWaybackReport } from "./report.ts";
-import { archive, importHistory, loadCaptures } from "./wayback.ts";
+import { archive, importHistory, loadCaptures, rememberRedirects } from "./wayback.ts";
 
 function fail(message: string): never {
   console.error(message);
@@ -20,7 +20,8 @@ try {
   const wayback = process.argv.indexOf("--wayback");
   if (wayback !== -1) {
     const captures = await loadCaptures("regelwiki-captures.json");
-    console.log(formatWaybackReport(await importHistory(db, captures, archive, process.argv[wayback + 1])));
+    const source = await rememberRedirects("regelwiki-redirects.json", archive);
+    console.log(formatWaybackReport(await importHistory(db, captures, source, process.argv[wayback + 1])));
   } else {
     const report = formatReport(await (process.argv.includes("--reparse") ? reparse(db) : crawl(db)));
     console.log(report);

@@ -1,4 +1,4 @@
-import { readFile, writeFile } from "node:fs/promises";
+import { appendFile, readFile, writeFile } from "node:fs/promises";
 import http from "node:http";
 import https from "node:https";
 import { setTimeout } from "node:timers/promises";
@@ -148,6 +148,27 @@ export async function loadCaptures(file: string): Promise<Capture[]> {
   for (const prefix of PREFIXES) captures.push(...(await listCaptures(prefix)));
   await writeFile(file, JSON.stringify(captures));
   return captures;
+}
+
+export async function rememberRedirects(file: string, source: Archive): Promise<Archive> {
+  const saved = await readFile(file, "utf8").catch(() => "");
+  const known = new Map<string, string | null>(
+    saved
+      .split("\n")
+      .filter(Boolean)
+      .map((line) => JSON.parse(line)),
+  );
+  return {
+    ...source,
+    async resolve(url) {
+      if (known.has(url)) return known.get(url) ?? null;
+      const target = await source.resolve(url);
+      known.set(url, target);
+      await appendFile(file, `${JSON.stringify([url, target])}\n`);
+      if (known.size % PROGRESS_EVERY === 0) console.log(`${known.size} old addresses looked up on the live site`);
+      return target;
+    },
+  };
 }
 
 function site(url: string): URL | null {

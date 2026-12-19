@@ -1,5 +1,8 @@
+import { mkdtemp } from "node:fs/promises";
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { schema } from "@dsabot/db";
 import { startDatabase, type TestDatabase } from "@dsabot/db/testing";
 import { asc, eq } from "drizzle-orm";
@@ -7,7 +10,7 @@ import { afterAll, beforeAll, beforeEach, expect, test } from "vitest";
 import { crawl } from "../src/crawl.ts";
 import { DEFAULT_BASE as BASE } from "../src/parse.ts";
 import { formatWaybackReport } from "../src/report.ts";
-import { type Archive, type Capture, get, importHistory, listCaptures } from "../src/wayback.ts";
+import { type Archive, type Capture, get, importHistory, listCaptures, rememberRedirects } from "../src/wayback.ts";
 import { INDEX, index, page, RULE, rule, SPELL, sitemap, spell } from "./pages.ts";
 
 const { regelwikiVersion } = schema;
@@ -181,4 +184,21 @@ test("fetches from the archive without fetch, following redirects to the capture
   } finally {
     server.close();
   }
+});
+
+test("remembers where the live site redirected an old address, for the next run", async () => {
+  const file = join(await mkdtemp(join(tmpdir(), "redirects-")), "redirects.json");
+  const asked: string[] = [];
+  const live: Archive = {
+    ...archive,
+    async resolve(url) {
+      asked.push(url);
+      return url === OLD_RULE ? RULE : null;
+    },
+  };
+  for (const _ of [1, 2]) {
+    const source = await rememberRedirects(file, live);
+    expect([await source.resolve(OLD_RULE), await source.resolve(GONE)]).toEqual([RULE, null]);
+  }
+  expect(asked).toEqual([OLD_RULE, GONE]);
 });
