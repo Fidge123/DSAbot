@@ -1,0 +1,138 @@
+CREATE TABLE "elixier" (
+	"id" serial PRIMARY KEY NOT NULL,
+	"url" text NOT NULL,
+	"name" text NOT NULL,
+	"name_en" text,
+	"wirkung" text,
+	"rezepttyp" text[] NOT NULL,
+	"beschreibung" text,
+	"ingredienzien" text,
+	"ingredienzien_kosten" text,
+	"labor" text,
+	"brauschwierigkeit" integer,
+	"brauvoraussetzungen" text,
+	"ap_wert" integer,
+	"ap_wert_text" text,
+	"qualitaetsstufen" text[],
+	"hyperpotente_wirkung" text,
+	CONSTRAINT "elixier_name_unique" UNIQUE("name")
+);
+--> statement-breakpoint
+CREATE TABLE "gift" (
+	"id" serial PRIMARY KEY NOT NULL,
+	"url" text NOT NULL,
+	"name" text NOT NULL,
+	"name_en" text,
+	"kategorie" text,
+	"stufe" integer,
+	"stufe_text" text,
+	"art" text,
+	"widerstand" text,
+	"wirkung" text,
+	"beginn" text,
+	"dauer" text,
+	"kosten" text,
+	"anmerkung" text,
+	"rezepttyp" text[] NOT NULL,
+	"beschreibung" text,
+	"ingredienzien" text,
+	"ingredienzien_kosten" text,
+	"labor" text,
+	"brauschwierigkeit" integer,
+	"brauvoraussetzungen" text,
+	"ap_wert" integer,
+	"ap_wert_text" text,
+	"qualitaetsstufen" text[],
+	"hyperpotente_wirkung" text,
+	CONSTRAINT "gift_name_unique" UNIQUE("name")
+);
+--> statement-breakpoint
+CREATE TABLE "krankheit" (
+	"id" serial PRIMARY KEY NOT NULL,
+	"url" text NOT NULL,
+	"name" text NOT NULL,
+	"name_en" text,
+	"kategorie" text,
+	"stufe" integer,
+	"widerstand" text,
+	"verlauf" text,
+	"inkubationszeit" text,
+	"schaden" text,
+	"dauer" text,
+	"ursachen" text,
+	"behandlung" text,
+	"gegenmittel" text,
+	CONSTRAINT "krankheit_name_unique" UNIQUE("name")
+);
+--> statement-breakpoint
+CREATE TABLE "kreatur" (
+	"id" serial PRIMARY KEY NOT NULL,
+	"url" text NOT NULL,
+	"name" text NOT NULL,
+	"name_en" text,
+	"kategorie" text,
+	"groesse" text,
+	"gewicht" text,
+	"werte" text,
+	"mu" integer,
+	"kl" integer,
+	"in" integer,
+	"ch" integer,
+	"ff" integer,
+	"ge" integer,
+	"ko" integer,
+	"kk" integer,
+	"lep" integer,
+	"asp" integer,
+	"kap" integer,
+	"ini" integer,
+	"vw" integer,
+	"sk" integer,
+	"zk" integer,
+	"gs" integer,
+	"rs" integer,
+	"be" integer,
+	"aktionen" integer,
+	"vorteile_nachteile" text,
+	"sonderfertigkeiten" text,
+	"talente" text,
+	"anzahl" text,
+	"groessenkategorie" text,
+	"typus" text,
+	"beute" text,
+	"kampfverhalten" text,
+	"flucht" text,
+	"schmerz" text,
+	"sonderregeln" text,
+	CONSTRAINT "kreatur_url_unique" UNIQUE("url")
+);
+--> statement-breakpoint
+CREATE TABLE "kreaturangriff" (
+	"kreatur_id" integer NOT NULL,
+	"nr" integer NOT NULL,
+	"name" text NOT NULL,
+	"at" integer,
+	"pa" integer,
+	"fk" integer,
+	"lz" integer,
+	"tp" text,
+	"rw" text,
+	"text" text NOT NULL,
+	CONSTRAINT "kreaturangriff_kreatur_id_nr_pk" PRIMARY KEY("kreatur_id","nr")
+);
+--> statement-breakpoint
+CREATE TABLE "kreaturkunde" (
+	"kreatur_id" integer NOT NULL,
+	"nr" integer NOT NULL,
+	"talent" text NOT NULL,
+	"qs" integer NOT NULL,
+	"text" text NOT NULL,
+	CONSTRAINT "kreaturkunde_kreatur_id_nr_pk" PRIMARY KEY("kreatur_id","nr")
+);
+--> statement-breakpoint
+ALTER TABLE "elixier" ADD CONSTRAINT "elixier_url_regelwiki_url_fk" FOREIGN KEY ("url") REFERENCES "public"."regelwiki"("url") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "gift" ADD CONSTRAINT "gift_url_regelwiki_url_fk" FOREIGN KEY ("url") REFERENCES "public"."regelwiki"("url") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "krankheit" ADD CONSTRAINT "krankheit_url_regelwiki_url_fk" FOREIGN KEY ("url") REFERENCES "public"."regelwiki"("url") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "kreatur" ADD CONSTRAINT "kreatur_url_regelwiki_url_fk" FOREIGN KEY ("url") REFERENCES "public"."regelwiki"("url") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "kreaturangriff" ADD CONSTRAINT "kreaturangriff_kreatur_id_kreatur_id_fk" FOREIGN KEY ("kreatur_id") REFERENCES "public"."kreatur"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "kreaturkunde" ADD CONSTRAINT "kreaturkunde_kreatur_id_kreatur_id_fk" FOREIGN KEY ("kreatur_id") REFERENCES "public"."kreatur"("id") ON DELETE no action ON UPDATE no action;

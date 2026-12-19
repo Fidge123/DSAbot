@@ -2,7 +2,16 @@ import { connect, DEFAULT_MIGRATIONS, PgStore, PgWikiSearch, runMigrations } fro
 import { Client, Events, GatewayIntentBits, Options } from "discord.js";
 import { Dispatcher } from "./bot/dispatch.ts";
 import { cryptoRng } from "./bot/rng.ts";
-import { deliveryFor, isApplicationOwner, NO_MENTIONS, onMessage, toIncoming } from "./discord.ts";
+import {
+  clearButtons,
+  deliveryFor,
+  isApplicationOwner,
+  LastChecks,
+  NO_MENTIONS,
+  onInteraction,
+  onMessage,
+  toIncoming,
+} from "./discord.ts";
 import { Health } from "./health.ts";
 
 function fail(message: string): never {
@@ -45,6 +54,8 @@ const dispatcher = new Dispatcher({
   isOwner: (author) => isApplicationOwner(client, author.id),
 });
 
+const lastChecks = new LastChecks(clearButtons(client));
+
 let stopping = false;
 async function shutdown(code = 0): Promise<void> {
   if (stopping) return;
@@ -67,7 +78,11 @@ client.on(Events.ShardDisconnect, () => health.setConnected(false));
 client.on(Events.ShardReconnecting, () => health.setConnected(false));
 client.on(Events.MessageCreate, (message) => {
   if (stopping) return;
-  void onMessage(dispatcher, toIncoming(message, client.user?.id), deliveryFor(message), () => void shutdown());
+  void onMessage(dispatcher, toIncoming(message, client.user?.id), deliveryFor(message, lastChecks), () => void shutdown());
+});
+client.on(Events.InteractionCreate, (interaction) => {
+  if (stopping) return;
+  void onInteraction(dispatcher, lastChecks, interaction);
 });
 
 for (const signal of ["SIGTERM", "SIGINT"] as const) process.once(signal, () => void shutdown());

@@ -111,6 +111,8 @@ Probe nicht möglich
 
 Same applies to routine checks, but they can be forced by replying with **Force**
 
+The **Force** button under the result does the same.
+
 > 14 14 15 @ 17 -2
 
 ```
@@ -181,6 +183,10 @@ Bestanden mit QS 2
 
 You can also reply with **Schips** followed by three **Keep**/**k** or **Reroll**/**r**. This uses one of your Schips and re-rolls only the dice you marked with re-roll. This is not possible on critical successes or botches.
 Your Schips are kept in the note `schips_<your name>`, which starts at 3; when it reaches 0, the bot answers `Keine Schips übrig!`.
+
+A failed check has a **Schips** button, which opens a form with the dice above their EEW already selected.
+
+Only the person who rolled can use the buttons, and only under their last check.
 
 > 14 14 15 @ 10-1-2 Kraftakt
 
@@ -520,7 +526,7 @@ You need to select:
 Afterwards copy the URL from the **SCOPES** section (e.g. `https://discord.com/api/oauth2/authorize?client_id=YOUR-CLIENT-ID&permissions=206912&scope=bot`) and open it in a new tab.
 Now you can add the bot to your server if you have the correct server permissions.
 
-To interact with the bot, make sure it has permissions to read in the relevant channel, the script is running (see below) and you write `SUMMON`.
+To interact with the bot, make sure it has permissions to read in the relevant channel, the script is running (see below) and you write `@<bot name> SUMMON`, mentioning the bot. `BEGONE` and the owner's `DIE` need the mention too.
 If everything works, the bot will respond with `I'm listening for rolls here!`.
 The bot only works in server channels; direct messages are ignored.
 
@@ -594,6 +600,8 @@ $ docker build -t dsabot .
 $ docker run --rm --read-only --tmpfs /tmp -e DISCORD_TOKEN=... -e DATABASE_URL=... dsabot
 ```
 
+The image also holds the regelwiki crawl as a second command, `node dist/regelwiki.js` (see below).
+
 ## Create local copy of regelwiki
 
 With `DATABASE_URL` in `mise.local.toml`, run
@@ -603,7 +611,9 @@ $ mise run wiki
 ```
 
 The crawl reads the pages of the wiki's `sitemap.xml` and the dynamic pages they link to, such as `zauber.html?zauber=Ignifaxius`, and skips Wege der Vereinigungen (18+) and the demo pages of the site's template.
+The wiki finds a dynamic page whatever the case, accents or trailing spaces of its query, so links that differ only there count as one page, under the spelling the crawl finds first.
 `regelwiki` holds each page as the last crawl saw it; `regelwiki_version` keeps the main block of every text a page had.
+A page's text is compared without whitespace, so markup and spacing alone record no new version; a version stored with the hash of an older crawler gets the current hash instead of a new version.
 Pages a crawl no longer finds get `removed_at` and drop out of the bot's search, unless a stored page failed in that crawl after being seen in the last 40 days.
 The crawl also fills typed tables with the game data of each page, read from its main block: `publikation` for every page, `zauber` (spells and rituals) and `liturgie` (liturgies and ceremonies) with their extensions, `talent`, `kampftechnik`, `gift`, `krankheit`, `elixier` and `kreatur` (the Bestiarium, keyed by URL because several pages share a name) with its attacks (`kreaturangriff`) and what a knowledge check reveals per QS (`kreaturkunde`).
 Costs are split into a base, a cost per interval (`8 AsP + 4 AsP pro 5 Minuten`) and a permanent part (`32 KaP, davon 8 permanent`).
@@ -611,3 +621,37 @@ A value that does not parse, such as costs that depend on size (`8 AsP bzw. 16 A
 Entries are kept when their page is removed, and keep their `id` when their URL changes.
 `mise run wiki -- --reparse` refills these tables from the stored versions without fetching anything.
 Node's `fetch` ignores `HTTPS_PROXY` unless `NODE_USE_ENV_PROXY=1` is set.
+
+Every 500 pages the crawl prints how many pages it has visited and how many are new, changed or failed so far.
+At the end it prints its report: new, changed, removed and failed pages and the changes of typed values.
+With `REGELWIKI_REPORT_CHANNEL` set to the ID of a channel, it also posts the report there with `DISCORD_TOKEN`, through Discord's REST API, without logging in like the bot, so a running bot is not disturbed.
+It exits non-zero when the crawl itself fails, such as when the sitemap cannot be read; failed pages alone do not fail it, they are in the report.
+
+On the server, a monthly systemd timer runs the crawl from the bot's image as the service `regelwiki` of the dsabot stack, with the bot's env file and confinement (`Fidge123/nix`, `stacks/dsabot/compose.yaml` and `modules/services/dsabot.nix`).
+A full crawl takes over two hours and peaks at about 120 MiB; the stack gives it 256 MiB, as the bot.
+To run it by hand on the server, or anywhere else with the image:
+
+```sh-session
+$ sudo systemctl start dsabot-regelwiki.service
+$ docker run --rm --read-only --cap-drop ALL --tmpfs /tmp -e DATABASE_URL=... -e DISCORD_TOKEN=... -e REGELWIKI_REPORT_CHANNEL=... dsabot node dist/regelwiki.js
+```
+
+The bot needs the permissions to view and send messages in the report's channel.
+
+### History from the Internet Archive
+
+After a crawl, `mise run wiki -- --wayback` adds the older versions of each page from the Internet Archive to `regelwiki_version`, with `source = 'wayback'` and the archived URL in `original_url`.
+It runs from a workstation; Claude's cloud sessions cannot reach `web.archive.org`.
+
+It lists the archive's captures of `ulisses-regelwiki.de/` (with the old `index.php/` pages) and `dsa.ulisses-regelwiki.de/` once and keeps them in `regelwiki-captures.json` in the current directory; delete the file to list them again.
+The live site's redirects are kept in `regelwiki-redirects.json`, so a resumed import does not ask for them again.
+Each capture is matched to a page by its path and query (`zauber.html?zauber=Ignifaxius`), by where the live site redirects its old address, or, for an `index.php/ZS_Ignifaxius.html` page that became dynamic, by the name after the prefix.
+Per page it fetches the first and last capture before the first crawl and splits the range between captures of different text until each change lies between two neighbouring captures; a text that changed and changed back in between is missed.
+A version's `seen_from` is the first capture with its text, `changed_after` the last capture with the previous one.
+When the last archived text is the first crawled one, that crawled version moves back to the capture where the text first appeared and keeps its HTML.
+It makes one request a second and waits longer when the archive answers 429; a page it has imported is skipped when it runs again.
+It requests the archive through `node:https`, because the archive blocks Node's `fetch` as bot traffic.
+
+`mise run wiki -- --wayback Ignifaxius` imports only the pages with that title, as a quick trial; it skips the live site's redirects, so it misses the old addresses of a static page that moved.
+
+Its report lists the archived URLs without a page, the changes at a switch between the site's addresses, which may come from the relaunch rather than the rules and need a check by hand, the captures it could not read, and per page the number of captures, the first one and the widest gap between two, followed by the pages without any capture.

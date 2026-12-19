@@ -1,5 +1,5 @@
 {
-  "id": "923440a6-c86e-4a57-9da4-68de27c9d357",
+  "id": "8bd71825-8c7d-4a4d-93f8-469e5eec5513",
   "prevId": "dac6feaf-4057-44cf-9641-313e2b391449",
   "version": "7",
   "dialect": "postgresql",
@@ -37,322 +37,6 @@
       "foreignKeys": {},
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.elixier": {
-      "name": "elixier",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "serial",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "url": {
-          "name": "url",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "name": {
-          "name": "name",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "name_en": {
-          "name": "name_en",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "wirkung": {
-          "name": "wirkung",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "rezepttyp": {
-          "name": "rezepttyp",
-          "type": "text[]",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "beschreibung": {
-          "name": "beschreibung",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "ingredienzien": {
-          "name": "ingredienzien",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "ingredienzien_kosten": {
-          "name": "ingredienzien_kosten",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "labor": {
-          "name": "labor",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "brauschwierigkeit": {
-          "name": "brauschwierigkeit",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "brauvoraussetzungen": {
-          "name": "brauvoraussetzungen",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "ap_wert": {
-          "name": "ap_wert",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "ap_wert_text": {
-          "name": "ap_wert_text",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "qualitaetsstufen": {
-          "name": "qualitaetsstufen",
-          "type": "text[]",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "hyperpotente_wirkung": {
-          "name": "hyperpotente_wirkung",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "elixier_url_regelwiki_url_fk": {
-          "name": "elixier_url_regelwiki_url_fk",
-          "tableFrom": "elixier",
-          "tableTo": "regelwiki",
-          "columnsFrom": [
-            "url"
-          ],
-          "columnsTo": [
-            "url"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {
-        "elixier_name_unique": {
-          "name": "elixier_name_unique",
-          "nullsNotDistinct": false,
-          "columns": [
-            "name"
-          ]
-        }
-      },
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.gift": {
-      "name": "gift",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "serial",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "url": {
-          "name": "url",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "name": {
-          "name": "name",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "name_en": {
-          "name": "name_en",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "kategorie": {
-          "name": "kategorie",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "stufe": {
-          "name": "stufe",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "stufe_text": {
-          "name": "stufe_text",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "art": {
-          "name": "art",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "widerstand": {
-          "name": "widerstand",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "wirkung": {
-          "name": "wirkung",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "beginn": {
-          "name": "beginn",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "dauer": {
-          "name": "dauer",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "kosten": {
-          "name": "kosten",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "anmerkung": {
-          "name": "anmerkung",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "rezepttyp": {
-          "name": "rezepttyp",
-          "type": "text[]",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "beschreibung": {
-          "name": "beschreibung",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "ingredienzien": {
-          "name": "ingredienzien",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "ingredienzien_kosten": {
-          "name": "ingredienzien_kosten",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "labor": {
-          "name": "labor",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "brauschwierigkeit": {
-          "name": "brauschwierigkeit",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "brauvoraussetzungen": {
-          "name": "brauvoraussetzungen",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "ap_wert": {
-          "name": "ap_wert",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "ap_wert_text": {
-          "name": "ap_wert_text",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "qualitaetsstufen": {
-          "name": "qualitaetsstufen",
-          "type": "text[]",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "hyperpotente_wirkung": {
-          "name": "hyperpotente_wirkung",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "gift_url_regelwiki_url_fk": {
-          "name": "gift_url_regelwiki_url_fk",
-          "tableFrom": "gift",
-          "tableTo": "regelwiki",
-          "columnsFrom": [
-            "url"
-          ],
-          "columnsTo": [
-            "url"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {
-        "gift_name_unique": {
-          "name": "gift_name_unique",
-          "nullsNotDistinct": false,
-          "columns": [
-            "name"
-          ]
-        }
-      },
       "policies": {},
       "checkConstraints": {},
       "isRLSEnabled": false
@@ -432,125 +116,6 @@
       "uniqueConstraints": {
         "kampftechnik_name_unique": {
           "name": "kampftechnik_name_unique",
-          "nullsNotDistinct": false,
-          "columns": [
-            "name"
-          ]
-        }
-      },
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.krankheit": {
-      "name": "krankheit",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "serial",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "url": {
-          "name": "url",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "name": {
-          "name": "name",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "name_en": {
-          "name": "name_en",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "kategorie": {
-          "name": "kategorie",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "stufe": {
-          "name": "stufe",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "widerstand": {
-          "name": "widerstand",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "verlauf": {
-          "name": "verlauf",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "inkubationszeit": {
-          "name": "inkubationszeit",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "schaden": {
-          "name": "schaden",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "dauer": {
-          "name": "dauer",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "ursachen": {
-          "name": "ursachen",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "behandlung": {
-          "name": "behandlung",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "gegenmittel": {
-          "name": "gegenmittel",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "krankheit_url_regelwiki_url_fk": {
-          "name": "krankheit_url_regelwiki_url_fk",
-          "tableFrom": "krankheit",
-          "tableTo": "regelwiki",
-          "columnsFrom": [
-            "url"
-          ],
-          "columnsTo": [
-            "url"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {
-        "krankheit_name_unique": {
-          "name": "krankheit_name_unique",
           "nullsNotDistinct": false,
           "columns": [
             "name"
@@ -981,6 +546,20 @@
         "changed_after": {
           "name": "changed_after",
           "type": "timestamp",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "source": {
+          "name": "source",
+          "type": "version_source",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'crawl'"
+        },
+        "original_url": {
+          "name": "original_url",
+          "type": "text",
           "primaryKey": false,
           "notNull": false
         },
@@ -1499,6 +1078,14 @@
         "C",
         "D",
         "E"
+      ]
+    },
+    "public.version_source": {
+      "name": "version_source",
+      "schema": "public",
+      "values": [
+        "crawl",
+        "wayback"
       ]
     }
   },

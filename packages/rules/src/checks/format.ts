@@ -1,16 +1,14 @@
 import type { RollRecord } from "../records.ts";
 import { alignLeft, alignRight } from "../strings.ts";
-import type { CheckState, CumulativeRun, Round } from "./check.ts";
+import { type CheckState, type CumulativeRun, type Round, showsRoutine } from "./check.ts";
 import { formatColumns, formatDice } from "./dice.ts";
 import {
-  attributeVerdict,
   diffs,
   eav,
-  genericVerdict,
   isImpossible,
-  isRoutine,
   ql,
   routineSkillPoints,
+  singleVerdict,
   skillPoints,
   skillVerdict,
   type Verdict,
@@ -81,7 +79,7 @@ function renderCumulative(spec: CumulativeSpec, run: CumulativeRun): Rendered {
 export function renderCheck(state: CheckState): Rendered {
   if (state.run !== null) return renderCumulative(state.spec, state.run);
   const { spec, dice } = state;
-  if (spec.kind === "SkillCheck" && isRoutine(spec, state.modifier) && !state.forced && !spec.forcePrefix) {
+  if (spec.kind === "SkillCheck" && showsRoutine(state)) {
     const points = routineSkillPoints(spec.sr);
     return { text: block(spec.comment, `Routineprobe: ${points} FP = QS ${ql(points)}`), records: [] };
   }
@@ -100,7 +98,7 @@ export function renderCheck(state: CheckState): Rendered {
     ];
     return { text: block(spec.comment, lines.join("\n")), records };
   }
-  const verdict = spec.kind === "AttributeCheck" ? attributeVerdict(values, dice) : genericVerdict(values, dice);
+  const verdict = singleVerdict(spec, values, dice);
   return {
     text: block(spec.comment, `EEW:   ${formatColumns(values)}\nWürfel:${formatDice(dice)}\n${GENERIC_TEXT[verdict]}`),
     records,

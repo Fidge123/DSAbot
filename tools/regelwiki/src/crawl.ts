@@ -2,7 +2,7 @@ import { setTimeout } from "node:timers/promises";
 import { type Database, schema } from "@dsabot/db";
 import { and, desc, eq, gt, inArray, isNull, lt, ne } from "drizzle-orm";
 import { type Entry, readGameData, type Unparsed } from "./gamedata.ts";
-import { DEFAULT_BASE, type ParsedPage, parsePage, sitemapUrls } from "./parse.ts";
+import { DEFAULT_BASE, type ParsedPage, parsePage, sitemapUrls, textHash } from "./parse.ts";
 
 const {
   regelwiki,
@@ -176,12 +176,24 @@ const REPORTED: Record<Entry["table"], Record<string, string>> = {
   },
 };
 const HOLD_REMOVALS_FOR = 40 * 24 * 60 * 60 * 1000;
+const PROGRESS_EVERY = 500;
 const EXCLUDED = ["/", "/test_auswahl.html", "/test_detail.html", ...TEMPLATE_DEMOS.map((name) => `/${name}.html`)];
+
+export const USER_AGENT = "DSAbot regelwiki crawler (+https://github.com/Fidge123/DSAbot)";
+
+/** The wiki finds a dynamic page whatever the case, accents or trailing spaces of its query, so these lead to one page. */
+function pageKey(url: string): string {
+  const { origin, pathname, searchParams } = new URL(url);
+  const query = [...searchParams].map(
+    ([name, value]) => `${name}=${value.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().trim()}`,
+  );
+  return `${origin}${pathname}?${query.join("&")}`;
+}
 
 export async function fetchPage(url: string): Promise<string | null> {
   await setTimeout(250);
   const response = await fetch(url, {
-    headers: { "user-agent": "DSAbot regelwiki crawler (+https://github.com/Fidge123/DSAbot)" },
+    headers: { "user-agent": USER_AGENT },
     signal: AbortSignal.timeout(30_000),
   });
   if (!response.ok) throw new Error(`GET ${url}: ${response.status}`);
@@ -295,7 +307,7 @@ async function store(db: Database, url: string, page: ParsedPage, report: CrawlR
     const now = new Date();
     const [stored] = await tx.select().from(regelwiki).where(eq(regelwiki.url, url));
     const [latest] = await tx
-      .select({ textHash: regelwikiVersion.textHash })
+      .select({ seenFrom: regelwikiVersion.seenFrom, textHash: regelwikiVersion.textHash, html: regelwikiVersion.html })
       .from(regelwikiVersion)
       .where(eq(regelwikiVersion.url, url))
       .orderBy(desc(regelwikiVersion.seenFrom))
@@ -306,7 +318,15 @@ async function store(db: Database, url: string, page: ParsedPage, report: CrawlR
       .values({ url, ...values })
       .onConflictDoUpdate({ target: regelwiki.url, set: values });
 
-    const changed = latest?.textHash !== page.textHash;
+    const outdated =
+      latest && latest.textHash !== page.textHash && textHash(stored?.title ?? "", latest.html) === page.textHash;
+    if (outdated) {
+      await tx
+        .update(regelwikiVersion)
+        .set({ textHash: page.textHash })
+        .where(and(eq(regelwikiVersion.url, url), eq(regelwikiVersion.seenFrom, latest.seenFrom)));
+    }
+    const changed = latest?.textHash !== page.textHash && !outdated;
     if (changed) {
       const version = { url, seenFrom: now, changedAfter: stored?.lastSeen ?? null, textHash: page.textHash, html: page.html };
       await tx.insert(regelwikiVersion).values(version);
@@ -350,26 +370,36 @@ export async function reparse(db: Database): Promise<CrawlReport> {
 export async function crawl(db: Database, fetch: Fetch = fetchPage, base = DEFAULT_BASE): Promise<CrawlReport> {
   const report = emptyReport();
   const { origin } = new URL(base);
-  const queue = new Set(
-    sitemapUrls((await fetch(new URL("sitemap.xml", base).href)) ?? "").filter((url) => {
-      const { origin: other, pathname } = new URL(url);
-      return other === origin && !EXCLUDED.includes(pathname);
-    }),
-  );
+  const queue = new Map<string, string>();
+  const enqueue = (url: string) => {
+    if (!queue.has(pageKey(url))) queue.set(pageKey(url), url);
+  };
+  for (const url of sitemapUrls((await fetch(new URL("sitemap.xml", base).href)) ?? "")) {
+    const { origin: other, pathname } = new URL(url);
+    if (other === origin && !EXCLUDED.includes(pathname)) enqueue(url);
+  }
   if (queue.size === 0) throw new Error("the sitemap lists no pages");
 
-  for (const url of queue) {
+  let visited = 0;
+  for (const url of queue.values()) {
     try {
       const html = await fetch(url);
       if (html === null) continue;
       const page = parsePage(html, url);
       if ([...page.parents, page.title][0] === WDV) continue;
-      for (const link of page.links) queue.add(link);
+      for (const link of page.links) enqueue(link);
       const change = await store(db, url, page, report);
       report.pages++;
       if (change) report[change].push({ title: page.title, url });
     } catch (error) {
       report.failed.push({ url, error: error instanceof Error ? error.message : String(error) });
+    } finally {
+      if (++visited % PROGRESS_EVERY === 0) {
+        const { added, changed, failed } = report;
+        console.log(
+          `${visited} of ${queue.size} pages: ${added.length} new, ${changed.length} changed, ${failed.length} failed`,
+        );
+      }
     }
   }
 

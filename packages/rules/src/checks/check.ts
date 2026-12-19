@@ -1,6 +1,6 @@
 import type { Rng } from "../rng.ts";
 import { type Dice, rerollDie, rollDice } from "./dice.ts";
-import { eav, isImpossible, ql, skillPoints, skillVerdict, type Verdict } from "./evaluate.ts";
+import { eav, isImpossible, isRoutine, ql, singleVerdict, skillPoints, skillVerdict, type Verdict } from "./evaluate.ts";
 import { type CheckSpec, type CumulativeSpec, type GenericSpec, parseCheck, type Refusal, type SkillSpec } from "./parse.ts";
 
 export interface Round {
@@ -105,4 +105,18 @@ export function incompetentDie(state: CheckState): number {
     return curr.eav < prev.eav ? curr : prev;
   });
   return best.i;
+}
+
+/** A routine check shows its result without dice until it is forced. */
+export function showsRoutine(state: CheckState): boolean {
+  const { spec } = state;
+  return spec.kind === "SkillCheck" && isRoutine(spec, state.modifier) && !state.forced && !spec.forcePrefix;
+}
+
+/** The dice above their EEW, or null for a check that did not fail. */
+export function failedDice(state: CheckState): number[] | null {
+  if (state.run !== null || showsRoutine(state)) return null;
+  const values = eav(state.spec.attributes, state.modifier);
+  if (isImpossible(values) || singleVerdict(state.spec, values, state.dice) !== "failed") return null;
+  return state.dice.rolls.flatMap((roll, i) => (roll > (values[i] ?? roll) ? [i] : []));
 }

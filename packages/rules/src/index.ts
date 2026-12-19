@@ -1,4 +1,14 @@
-export { type CheckState, createCheck, force, incompetentDie, repeat, reroll, retry } from "./checks/check.ts";
+export {
+  type CheckState,
+  createCheck,
+  failedDice,
+  force,
+  incompetentDie,
+  repeat,
+  reroll,
+  retry,
+  showsRoutine,
+} from "./checks/check.ts";
 export { isBotch } from "./checks/dice.ts";
 export { renderCheck } from "./checks/format.ts";
 export { type DiceRollResult, diceRoll } from "./diceRoll.ts";

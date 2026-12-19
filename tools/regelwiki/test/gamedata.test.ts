@@ -119,6 +119,10 @@ test("reads talents, combat techniques and the publications of static pages", ()
     publikationen: [{ buch: "Regelwerk", auflage: 3, seite: "216" }],
     unparsed: [],
   });
+  expect(other("Funkenbuch, Seiten 12–14, 30")).toMatchObject({
+    publikationen: [{ buch: "Funkenbuch", auflage: null, seite: "12–14, 30" }],
+    unparsed: [],
+  });
   expect(other("")).toMatchObject({ publikationen: [], unparsed: [{ field: "Publikation", value: "" }] });
 });
 
@@ -207,7 +211,9 @@ test("reads the stat block of creatures", () => {
         name: "Funkenwolf",
         kategorie: "Tiere",
         gewicht: "40 Stein",
-        werte: expect.stringMatching(/^\*\*MU\*\* 14 .*\n.*\n\*\*LeP\*\* 30 \(60\) .*\n\*\*AW\*\* 7 .* \*\*GS\*\* 1\.200$/),
+        werte: expect.stringMatching(
+          /^\*\*MU\*\* 14 .*\n.*\n\*\*LeP\\\*\*\* 30 \(60\) .*\n\*\*AW\*\* 7 .* \*\*GS\*\* 1\.200$/,
+        ),
         mu: 14,
         kl: 10,
         lep: 30,

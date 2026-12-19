@@ -5,8 +5,10 @@ WORKDIR /src
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml tsconfig.json ./
 COPY packages ./packages
 COPY apps/dsabot ./apps/dsabot
+COPY tools/e2e ./tools/e2e
+COPY tools/regelwiki ./tools/regelwiki
 RUN --mount=type=cache,target=/root/.local/share/pnpm/store \
-    pnpm install --frozen-lockfile --filter @dsabot/app...
+    pnpm install --frozen-lockfile --filter @dsabot/app... --filter @dsabot/regelwiki...
 RUN cd apps/dsabot && pnpm exec tsdown
 
 FROM node:26-slim@sha256:d1bc497dd8ceb2b022365a924f667bca16d1cfe64079911ede70f426a8346818

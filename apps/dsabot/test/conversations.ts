@@ -124,10 +124,10 @@ export const conversations: Record<string, Conversation[]> = {
     [["trefferzone riesig mensch Angriff", [17]]],
   ],
   "only one to run some code: channel, help and wiki": [
-    [["SUMMON"]],
+    [["@Phex SUMMON"]],
     [["Help"]],
     [["WIKI ignifaxius"]],
-    [["1d6", [6]], ["BEGONE"], ["1d6"], ["SUMMON"], ["1d6", [4]]],
+    [["1d6", [6]], ["BEGONE"], ["@Phex BEGONE"], ["1d6"], ["SUMMON"], ["@Phex SUMMON"], ["1d6", [4]]],
   ],
   "only one with some reply: dice rolls and other text": [
     [["5d10", [1, 9, 2, 9, 4]]],

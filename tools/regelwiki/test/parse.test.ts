@@ -42,6 +42,10 @@ test("collects the links to dynamic pages of the same wiki", () => {
   expect(parsePage(index, INDEX).links).toEqual([SPELL]);
 });
 
+test("resolves links against the base of the page", () => {
+  expect(parsePage(index, `${DEFAULT_BASE}magie/zauberauswahl.html`).links).toEqual([SPELL]);
+});
+
 test("splits sections that Discord could not send at once", () => {
   const rows = Array.from({ length: 200 }, (_, i) => `<tr><td>Zeile ${i}</td><td>${"Text ".repeat(5)}</td></tr>`);
   const sections = parsePage(page(["T"], `<table>${rows.join("")}</table>`), `${DEFAULT_BASE}t.html`).body.split("\n\n");
@@ -57,5 +61,45 @@ test("keeps the text of table cells and spell boxes apart and complete", () => {
     </div></div>`;
   expect(parsePage(page(["T"], main), `${DEFAULT_BASE}t.html`).body).toBe(
     ["eins zwei: drei", "**Probe:**", "**Kopf**\nText", "- Kraft: weniger", "- Ziel: besser"].join("\n\n"),
+  );
+});
+
+test("keeps one-column tables, flex rows and literal asterisks as the wiki shows them", () => {
+  const main = `<table><tr><td><strong>Kasten</strong></td></tr><tr><td>Erste Zeile<br>Zweite Zeile</td></tr></table>
+    <div style="display: flex; gap: 12px;"><a>Zauberer</a><strong>25 AP</strong></div>
+    <h4 style="display: flex;">Körper<small>FW</small></h4>
+    <p>Wert 7** und *) Fußnote</p>`;
+  expect(parsePage(page(["T"], main), `${DEFAULT_BASE}t.html`).body).toBe(
+    ["**Kasten**", "Erste Zeile\nZweite Zeile", "Zauberer **25 AP**", "**Körper FW**", "Wert 7\\*\\* und \\*) Fußnote"].join(
+      "\n\n",
+    ),
+  );
+});
+
+test("reads navigation tables, selection lists and adjacent bold text as the wiki shows them", () => {
+  const main = `<table><tr><td>➤</td><td><strong>Übersicht</strong></td><td>&nbsp;</td><td>–</td><td>Schritt 3</td></tr>
+      <tr><td>–</td><td>Schritt 1</td><td>&nbsp;</td><td>–</td><td>Schritt 4</td></tr>
+      <tr><td>–</td><td>Schritt 2</td><td>&nbsp;</td><td></td><td></td></tr></table>
+    <table><tr><td><strong>➤ Thema:</strong></td><td><a href="a.html">Erstens</a><br><a href="b.html"><strong>Zweitens</strong></a><br></td></tr>
+      <tr><td>&nbsp;</td><td><a href="c.html">Drittens</a></td></tr></table>
+    <p><strong>Teil eins</strong><strong>Teil zwei</strong></p>
+    <table><tr><th></th><th>RS</th><th>BE</th></tr><tr><td>Hemd</td><td>4</td><td></td></tr></table>
+    <ol class="collection"><li><div class="attribute">Name</div><div class="attribute">Art</div></li>
+      <li><div class="attribute" data-name="Name"><a href="x.html">Stab</a></div><div class="attribute" data-name="Art">primär</div></li>
+      <li><div class="attribute" data-name="Name"><a href="y.html">Kugel</a></div><div class="attribute" data-name="Art">sekundär</div></li></ol>
+    <div class="grid"><div class="header">T</div><div class="body">
+      <div class="body_einzeln"><div class="headline"><h1>A</h1></div></div><a href="a.html">Apfel</a><a href="b.html">Ast</a>
+      <div class="body_einzeln"><div class="headline"><h1>B</h1></div></div><div class="body_einzeln"><a href="c.html">Birne</a></div>
+    </div></div>`;
+  expect(parsePage(page(["T"], main), `${DEFAULT_BASE}t.html`).body).toBe(
+    [
+      "➤ **Übersicht**\n– Schritt 1\n– Schritt 2\n– Schritt 3\n– Schritt 4",
+      "**➤ Thema:** Erstens, **Zweitens**\nDrittens",
+      "**Teil einsTeil zwei**",
+      "Hemd\nRS: 4",
+      "**Name: Art**\nStab: primär\nKugel: sekundär",
+      "**A**\nApfel\nAst",
+      "**B**\nBirne",
+    ].join("\n\n"),
   );
 });

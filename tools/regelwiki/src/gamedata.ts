@@ -67,7 +67,7 @@ const ANGRIFF_NAME = /^([^:]+):\s*(.*)$/;
 const KUNDE = /^([^:]*(?:kunde|Fischen & Angeln|Götter & Kulte)[^:]*?):?\s*((?:[^\p{L}\d]*QS.*)?)$/u;
 const KUNDE_FORTSETZUNG = /^(?![^.:]+:)[\p{L}\d]/u;
 const KUNDE_QS = /^[^\p{L}\d]*QS ?([1-6])\+?:?\s*(.+)$/u;
-const PUBLIKATION = /^(.+?)(?: \((\d+)\. (?:überarb\. )?Aufl(?:age|\.)\))?,? Seite (.+)$/;
+const PUBLIKATION = /^(.+?)(?: \((\d+)\. (?:überarb\. )?Aufl(?:age|\.)\))?,? Seiten? (.+)$/;
 
 const WERTE_ZEILE = new RegExp(`\\*\\*\\s*(?:${WERTE.join("|")}):?\\s*\\*\\*`);
 const wertPattern = (name: string) => new RegExp(`(?<!\\p{L})${name}:? (\\S+)`, "u");
@@ -410,8 +410,9 @@ export function readGameData(url: string, name: string, parents: string[], html:
       return { table: "elixier", values: { url, name, wirkung: text("Wirkung"), ...rezept(true) } };
     }
     const markdown = parents[0] === "Bestiarium" ? readText(html) : "";
-    if (/\*\*\s*LeP:?\s*\*\*/.test(markdown)) {
-      const plain = markdown.replaceAll("**", "");
+    const withoutFootnotes = markdown.replaceAll("\\*", "");
+    if (/\*\*\s*LeP:?\s*\*\*/.test(withoutFootnotes)) {
+      const plain = withoutFootnotes.replaceAll("**", "");
       const wert = (name: string) => wertPattern(name).exec(plain)?.[1]?.replace(/[–−]/g, "-") ?? "";
       const rsBe = wert("RS/BE");
       const [, rs, be] = RS_BE.exec(rsBe) ?? [];
@@ -427,7 +428,7 @@ export function readGameData(url: string, name: string, parents: string[], html:
           werte:
             markdown
               .split("\n")
-              .filter((line) => WERTE_ZEILE.test(line))
+              .filter((line) => WERTE_ZEILE.test(line.replaceAll("\\*", "")))
               .join("\n") || null,
           ...Object.fromEntries(WERTE.map((name) => [name.toLowerCase(), zahl(name, wert(name), unparsed)])),
           vw: zahl("VW", wert("(?:VW|AW)"), unparsed),

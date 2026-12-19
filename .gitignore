@@ -5,3 +5,5 @@ mise.local.toml
 node_modules/
 dist/
 coverage/
+regelwiki-captures.json
+regelwiki-redirects.json

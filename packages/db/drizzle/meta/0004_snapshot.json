@@ -1,6 +1,6 @@
 {
-  "id": "4a26d01b-c78a-4e4b-9f7e-e94fd42bd6c2",
-  "prevId": "923440a6-c86e-4a57-9da4-68de27c9d357",
+  "id": "bf57a160-c1dd-47b4-8048-9409f9d27382",
+  "prevId": "8bd71825-8c7d-4a4d-93f8-469e5eec5513",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -1407,6 +1407,20 @@
           "primaryKey": false,
           "notNull": false
         },
+        "source": {
+          "name": "source",
+          "type": "version_source",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'crawl'"
+        },
+        "original_url": {
+          "name": "original_url",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
         "text_hash": {
           "name": "text_hash",
           "type": "text",
@@ -1922,6 +1936,14 @@
         "C",
         "D",
         "E"
+      ]
+    },
+    "public.version_source": {
+      "name": "version_source",
+      "schema": "public",
+      "values": [
+        "crawl",
+        "wayback"
       ]
     }
   },

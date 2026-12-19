@@ -2,6 +2,9 @@
   "name": "@dsabot/e2e",
   "private": true,
   "type": "module",
+  "exports": {
+    "./rest": "./src/rest.ts"
+  },
   "scripts": {
     "e2e": "node src/main.ts"
   },

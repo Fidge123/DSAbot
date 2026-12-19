@@ -12,7 +12,8 @@ function required(name: string): string {
 }
 
 const rest = new Rest(required("E2E_DRIVER_TOKEN"));
-const runner = new Runner(rest, { channelId: required("E2E_CHANNEL_ID"), sleep });
+const { id: botId } = await new Rest(required("E2E_BOT_TOKEN")).me();
+const runner = new Runner(rest, { channelId: required("E2E_CHANNEL_ID"), botId, sleep });
 try {
   await runner.run(CASES);
   console.log("All cases passed.");

@@ -5,8 +5,11 @@
 !tsconfig.json
 !packages/
 !apps/dsabot/
+!tools/e2e/
+!tools/regelwiki/
 **/node_modules
 **/dist
 **/coverage
 packages/*/test
 apps/*/test
+tools/*/test

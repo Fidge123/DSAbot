@@ -1,7 +1,7 @@
 import { defineConfig } from "tsdown";
 
 export default defineConfig({
-  entry: ["src/main.ts", "src/healthcheck.ts"],
+  entry: { main: "src/main.ts", healthcheck: "src/healthcheck.ts", regelwiki: "../../tools/regelwiki/src/main.ts" },
   format: "esm",
   platform: "node",
   target: "node26",

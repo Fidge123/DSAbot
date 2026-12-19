@@ -39,8 +39,10 @@ class FakeChannel {
   async send(_channel: string, content: string) {
     const sent = this.post(DRIVER, content);
     if (this.answer) {
+      const addressed = content.startsWith(`<@${BOT}> `);
       const reply = await this.dispatcher.handle({
-        content,
+        content: addressed ? content.slice(`<@${BOT}> `.length) : content,
+        addressed,
         author: { id: DRIVER, tag: "Phex Testing Runner#3592", mention: `<@${DRIVER}>`, isMember: true },
         channelId: "4711",
         serverId: "1",
@@ -60,6 +62,7 @@ function runner(channel: FakeChannel, log: string[] = []) {
   let clock = 0;
   return new Runner(channel, {
     channelId: "4711",
+    botId: BOT,
     now: () => clock,
     sleep: async (ms) => {
       clock += ms;
@@ -80,14 +83,15 @@ describe("the cases", () => {
       "silent in a channel that was not summoned",
       '  ✓ "d20" → 0 replies',
       "SUMMON adds the channel",
-      '  ✓ "SUMMON" → 1 reply',
-      '  ✓ "SUMMON" → 1 reply',
+      '  ✓ "SUMMON" → 0 replies',
+      '  ✓ "{bot} SUMMON" → 1 reply',
+      '  ✓ "{bot} SUMMON" → 1 reply',
     ]);
   });
 });
 
 describe("the runner fails", () => {
-  const summon: Case = { name: "summon", steps: [{ send: "SUMMON", expect: ["I'm listening for rolls here!"] }] };
+  const summon: Case = { name: "summon", steps: [{ send: "{bot} SUMMON", expect: ["I'm listening for rolls here!"] }] };
 
   test("when the bot stays silent", async () => {
     const channel = new FakeChannel();
@@ -96,12 +100,12 @@ describe("the runner fails", () => {
   });
 
   test("when a reply does not match", async () => {
-    const wrong: Case = { name: "wrong", steps: [{ send: "SUMMON", expect: ["Hello"] }] };
+    const wrong: Case = { name: "wrong", steps: [{ send: "{bot} SUMMON", expect: ["Hello"] }] };
     await expect(runner(new FakeChannel()).run([wrong])).rejects.toThrow(Mismatch);
   });
 
   test("when the bot answers where it should not", async () => {
-    const silent: Case = { name: "silent", steps: [{ send: "SUMMON", expect: [] }] };
+    const silent: Case = { name: "silent", steps: [{ send: "{bot} SUMMON", expect: [] }] };
     await expect(runner(new FakeChannel()).run([silent])).rejects.toThrow(/expected 0 replies, got 1/);
   });
 });
@@ -117,6 +121,7 @@ test("the runner spaces messages to stay under the rate limit", async () => {
   };
   const timed = new Runner(channel, {
     channelId: "4711",
+    botId: BOT,
     now: () => clock,
     sleep: async (ms) => {
       clock += ms;

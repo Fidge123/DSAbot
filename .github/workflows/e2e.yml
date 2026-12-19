@@ -97,6 +97,7 @@ jobs:
         if: steps.setup.outputs.ready == 'true'
         env:
           E2E_DRIVER_TOKEN: ${{ secrets.E2E_DRIVER_TOKEN }}
+          E2E_BOT_TOKEN: ${{ secrets.E2E_BOT_TOKEN }}
           E2E_CHANNEL_ID: ${{ vars.E2E_CHANNEL_ID }}
         run: node tools/e2e/src/main.ts
       - name: Bot log

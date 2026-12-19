@@ -59,6 +59,15 @@ test("stores the pages of the sitemap and the dynamic pages they link to", async
   expect(await database.db.select({ url: publikation.url }).from(publikation)).toHaveLength(4);
 });
 
+test("visits a dynamic page once when its links differ in case, accents or trailing spaces", async () => {
+  const variant = `${BASE}zauber.html?zauber=kleiner+Funkenfl%C3%BCg+`;
+  site.set(RULE, rule().replace("</p>", `<a href="${variant}">Funkenflug</a></p>`));
+  site.set(variant, spell());
+  await run();
+  expect(fetched).toEqual([SITEMAP, RULE, INDEX, WDV, variant]);
+  expect(await database.db.select({ url: zauber.url }).from(zauber)).toEqual([{ url: variant }]);
+});
+
 test("reports changed values, and values it cannot read on new or changed pages", async () => {
   await run();
   const [before] = await database.db.select().from(zauber);
@@ -125,7 +134,7 @@ test("refills the game data from the stored versions as a crawl does", async () 
 
 test("records a new version only when the text changed", async () => {
   await run();
-  site.set(RULE, rule().replace("<h1>", '<h1 class="neu">'));
+  site.set(RULE, rule().replace("<h1>", '<h1 class="neu">').replace("Seite 250<br>", "Seite 250<br>\n"));
   expect(await run()).toMatchObject({ added: [], changed: [], removed: [] });
 
   const before = (await pages()).find((p) => p.url === RULE);
@@ -135,6 +144,14 @@ test("records a new version only when the text changed", async () => {
   expect(first?.changedAfter).toBeNull();
   expect(second?.changedAfter).toEqual(before?.lastSeen);
   expect(second?.html).toContain("stark erschwert");
+});
+
+test("records no new version for a text stored with a hash of an older crawler, and updates the hash", async () => {
+  await run();
+  const [crawled] = await versions(RULE);
+  await database.db.update(regelwikiVersion).set({ textHash: "older" }).where(eq(regelwikiVersion.url, RULE));
+  expect((await run()).changed).toEqual([]);
+  expect(await versions(RULE)).toEqual([crawled]);
 });
 
 test("marks a page that is gone as removed, and as added when it is back", async () => {
