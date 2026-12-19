@@ -3,7 +3,7 @@ import http from "node:http";
 import https from "node:https";
 import { setTimeout } from "node:timers/promises";
 import { type Database, schema } from "@dsabot/db";
-import { and, asc, eq } from "drizzle-orm";
+import { and, asc, eq, sql } from "drizzle-orm";
 import { USER_AGENT } from "./crawl.ts";
 import { parsePage, textHash } from "./parse.ts";
 
@@ -282,7 +282,10 @@ export async function importHistory(
     failed: [],
     coverage: [],
   };
-  const pages = await db.select({ url: regelwiki.url, title: regelwiki.title }).from(regelwiki).orderBy(regelwiki.url);
+  const pages = await db
+    .select({ url: regelwiki.url, title: regelwiki.title })
+    .from(regelwiki)
+    .orderBy(sql`${regelwiki.url} collate "C"`);
   // A trial with one title skips the live site's redirects, which the full import asks for thousands of URLs.
   const find = pageFinder(
     pages.map((page) => page.url),
