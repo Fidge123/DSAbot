@@ -189,3 +189,130 @@ export const kampftechnik = pgTable("kampftechnik", {
   besonderheiten: text(),
   steigerungsfaktor: steigerungsfaktor(),
 });
+
+const rezept = {
+  rezepttyp: text().array().notNull(),
+  beschreibung: text(),
+  ingredienzien: text(),
+  ingredienzienKosten: text("ingredienzien_kosten"),
+  labor: text(),
+  brauschwierigkeit: integer(),
+  brauvoraussetzungen: text(),
+  apWert: integer("ap_wert"),
+  apWertText: text("ap_wert_text"),
+  qualitaetsstufen: text().array(),
+  hyperpotenteWirkung: text("hyperpotente_wirkung"),
+};
+
+export const gift = pgTable("gift", {
+  ...gameData,
+  name: text().notNull().unique(),
+  kategorie: text(),
+  stufe: integer(),
+  stufeText: text("stufe_text"),
+  art: text(),
+  widerstand: text(),
+  wirkung: text(),
+  beginn: text(),
+  dauer: text(),
+  kosten: text(),
+  anmerkung: text(),
+  ...rezept,
+});
+
+export const krankheit = pgTable("krankheit", {
+  ...gameData,
+  name: text().notNull().unique(),
+  kategorie: text(),
+  stufe: integer(),
+  widerstand: text(),
+  verlauf: text(),
+  inkubationszeit: text(),
+  schaden: text(),
+  dauer: text(),
+  ursachen: text(),
+  behandlung: text(),
+  gegenmittel: text(),
+});
+
+export const elixier = pgTable("elixier", {
+  ...gameData,
+  name: text().notNull().unique(),
+  wirkung: text(),
+  ...rezept,
+});
+
+export const kreatur = pgTable("kreatur", {
+  ...gameData,
+  url: text()
+    .notNull()
+    .unique()
+    .references(() => regelwiki.url),
+  kategorie: text(),
+  groesse: text(),
+  gewicht: text(),
+  werte: text(),
+  mu: integer(),
+  kl: integer(),
+  in: integer(),
+  ch: integer(),
+  ff: integer(),
+  ge: integer(),
+  ko: integer(),
+  kk: integer(),
+  lep: integer(),
+  asp: integer(),
+  kap: integer(),
+  ini: integer(),
+  vw: integer(),
+  sk: integer(),
+  zk: integer(),
+  gs: integer(),
+  rs: integer(),
+  be: integer(),
+  aktionen: integer(),
+  vorteileNachteile: text("vorteile_nachteile"),
+  sonderfertigkeiten: text(),
+  talente: text(),
+  anzahl: text(),
+  groessenkategorie: text(),
+  typus: text(),
+  beute: text(),
+  kampfverhalten: text(),
+  flucht: text(),
+  schmerz: text(),
+  sonderregeln: text(),
+});
+
+export const kreaturangriff = pgTable(
+  "kreaturangriff",
+  {
+    kreaturId: integer("kreatur_id")
+      .notNull()
+      .references(() => kreatur.id),
+    nr: integer().notNull(),
+    name: text().notNull(),
+    at: integer(),
+    pa: integer(),
+    fk: integer(),
+    lz: integer(),
+    tp: text(),
+    rw: text(),
+    text: text().notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.kreaturId, table.nr] })],
+);
+
+export const kreaturkunde = pgTable(
+  "kreaturkunde",
+  {
+    kreaturId: integer("kreatur_id")
+      .notNull()
+      .references(() => kreatur.id),
+    nr: integer().notNull(),
+    talent: text().notNull(),
+    qs: integer().notNull(),
+    text: text().notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.kreaturId, table.nr] })],
+);

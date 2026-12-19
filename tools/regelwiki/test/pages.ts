@@ -48,3 +48,41 @@ export const spell = (kosten = "8 AsP", probe = "MU/KL/IN") =>
       <div><a href="https://example.org/1">Grundbuch</a>, Seite 12<br><a href="https://example.org/2">Funkenbuch</a>, Seite 3<br></div>
     </div></div>`,
   );
+
+export const POISON = `${DEFAULT_BASE}gift_tier/funkenkaefergift.html`;
+
+export const poison = (stufe = "3") =>
+  page(
+    ["Gifte und Krankheiten", "Gifte", "Tierische Gifte", "Funkenkäfergift"],
+    `<div class="ce_text block"><h2>Funkenkäfergift</h2>
+    <p><strong>Stufe:</strong> ${stufe}<br><strong>Art</strong>: Waffengift, tierisch</p>
+    <p><strong>Widerstand:</strong> Zähigkeit</p>
+    <p><strong>Wirkung:</strong> 1W6 SP / 1W3 SP</p>
+    <ul><li><strong>Stufe 1–3:</strong> Es kribbelt.</li></ul>
+    <p><strong>Beginn:</strong> sofort</p>
+    <p><strong>Kosten:</strong> 50 Silbertaler</p>
+    <table><tr><td>➤ <strong>Weitere Informationen:</strong></td><td><a href="Gifte.html">Gifte</a></td></tr></table></div>
+    <div class="ce_text block"><p><strong>Publikation(en):</strong><br>Käferbuch, Seite 12</p></div>`,
+  );
+
+export const CREATURE = `${DEFAULT_BASE}Best_Funkenwolf.html`;
+
+export const creature = (lep = "30 (60)") =>
+  page(
+    ["Bestiarium", "Tiere", "Funkenwolf"],
+    `<div class="ce_text block"><h1>Funkenwolf</h1>
+    <p><strong>Gewicht:</strong> 40 Stein</p>
+    <p><strong>MU</strong> 14 <strong>KL</strong> 10(t) <strong>IN</strong> 13 <strong>CH</strong> 12</p>
+    <p><strong>FF</strong> 11 <strong>GE</strong> 14 <strong>KO</strong> 13 <strong>KK</strong> 12</p>
+    <p><strong>LeP*</strong> ${lep} <strong>AsP</strong> – <strong>KaP</strong> – <strong>INI</strong> 14+1W6</p>
+    <p><strong>AW</strong> 7<strong> SK</strong> –1 <strong>ZK</strong> 0 <strong>GS</strong> 1.200</p>
+    <p><strong>Biss: AT</strong> 13 <strong>TP</strong> 1W6+3 <strong>RW</strong> kurz <strong>RS/BE 1/0</strong></p>
+    <p><strong>Waffenlos:</strong> AT 10 PA 5 TP 1W6 RW kurz <strong>Funkenhauch:</strong> <strong>FK</strong> 12, <strong>LZ</strong> 1 <strong>SP</strong> 2W6 <strong>RW</strong> 5/10/15</p>
+    <p><strong>Aktionen:</strong> 1</p>
+    <p><strong>Typus:</strong> Tier, nicht humanoid</p>
+    <p><strong>Tierkunde (Ungeheuer)</strong></p>
+    <p>\uE000 <strong>QS 1:</strong> Er glüht.<br>• QS 2: Er glüht im<br>Dunkeln.<br>• QS 3+: Er glüht nie.</p>
+    <p><strong>Sonderregeln:</strong></p>
+    <p>Funkenflug: Der Wolf sprüht Funken.</p>
+    <p><strong>Publikation(en):</strong><br>Wolfsbuch, Seite 7</p></div>`,
+  );

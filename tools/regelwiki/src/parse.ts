@@ -290,6 +290,58 @@ export function readText(html: string): string {
   return tidy(load(html).root().contents().toArray().map(inline).join(""));
 }
 
+function labelled($: CheerioAPI, line: AnyNode[]): { label: string | null; value: string } | null {
+  const start = line.findIndex((node) => !isText(node) || /[^\s➤]/.test(node.data));
+  const first = line[start];
+  if (!first || !isTag(first) || (first.name !== "strong" && first.name !== "b")) return null;
+  const rest = line.slice(start + 1);
+  const label = tidy($(first).text());
+  const value = paragraph(rest);
+  const colon = /^(\([^)]*\))?\s*(?:\*\*)?:(?:\*\*)?\s*/.exec(value);
+  if (!label.endsWith(":") && !colon && value !== "") return { label: null, value: "" };
+  return {
+    label: [label.replace(/:$/, "").trim(), colon?.[1]].filter(Boolean).join(" "),
+    value: colon ? value.slice(colon[0].length) : value,
+  };
+}
+
+function lines(element: Element): AnyNode[][] {
+  const result: AnyNode[][] = [[]];
+  for (const node of element.children) {
+    if (isTag(node) && node.name === "br") result.push([]);
+    else result.at(-1)?.push(node);
+  }
+  return result;
+}
+
+export function readLabels(html: string): Map<string, string> {
+  const $ = load(html);
+  const fields = new Map<string, string>();
+  let label: string | null = null;
+  const add = (value: string, separator: string) => {
+    if (label !== null && value !== "") fields.set(label, [fields.get(label), value].filter(Boolean).join(separator));
+  };
+  for (const element of $("p, ul, ol, table, h1, h2, h3, h4, h5, h6").toArray()) {
+    if ($(element).parents("p, ul, ol, table").length > 0) continue;
+    if (/^(h\d|table)$/.test(element.name)) {
+      label = null;
+      continue;
+    }
+    if (element.name !== "p") {
+      add(blocks($, [element]).join("\n\n"), "\n\n");
+      continue;
+    }
+    let separator = "\n\n";
+    for (const line of lines(element)) {
+      const field = labelled($, line);
+      if (field) label = field.label;
+      add(field ? field.value : paragraph(line), separator);
+      separator = "\n";
+    }
+  }
+  return fields;
+}
+
 export function readFields(html: string): Map<string, string> {
   const $ = load(html);
   const fields = new Map<string, string>();

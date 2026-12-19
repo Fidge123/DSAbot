@@ -14,6 +14,12 @@ const {
   liturgieerweiterung,
   talent,
   kampftechnik,
+  gift,
+  krankheit,
+  elixier,
+  kreatur,
+  kreaturangriff,
+  kreaturkunde,
 } = schema;
 
 type Transaction = Parameters<Parameters<Database["transaction"]>[0]>[0];
@@ -23,6 +29,10 @@ export type Fetch = (url: string) => Promise<string | null>;
 export interface Page {
   title: string;
   url: string;
+}
+
+interface StoredPage extends Page {
+  parents: string[];
 }
 
 export interface CrawlReport {
@@ -122,6 +132,48 @@ const REPORTED: Record<Entry["table"], Record<string, string>> = {
     leiteigenschaft: "Leiteigenschaft",
     steigerungsfaktor: "Steigerungsfaktor",
   },
+  gift: {
+    url: "URL",
+    kategorie: "Kategorie",
+    stufe: "Stufe",
+    rezepttyp: "Rezepttyp",
+    brauschwierigkeit: "Brauschwierigkeit",
+    apWert: "AP-Wert",
+  },
+  krankheit: {
+    url: "URL",
+    kategorie: "Kategorie",
+    stufe: "Stufe",
+  },
+  elixier: {
+    url: "URL",
+    rezepttyp: "Rezepttyp",
+    brauschwierigkeit: "Brauschwierigkeit",
+    apWert: "AP-Wert",
+    qualitaetsstufen: "Qualitätsstufen",
+  },
+  kreatur: {
+    kategorie: "Kategorie",
+    mu: "MU",
+    kl: "KL",
+    in: "IN",
+    ch: "CH",
+    ff: "FF",
+    ge: "GE",
+    ko: "KO",
+    kk: "KK",
+    lep: "LeP",
+    asp: "AsP",
+    kap: "KaP",
+    ini: "INI",
+    vw: "VW",
+    sk: "SK",
+    zk: "ZK",
+    gs: "GS",
+    rs: "RS",
+    be: "BE",
+    aktionen: "Aktionen",
+  },
 };
 const HOLD_REMOVALS_FOR = 40 * 24 * 60 * 60 * 1000;
 const PROGRESS_EVERY = 500;
@@ -191,7 +243,25 @@ async function saveEntry(tx: Transaction, entry: Entry): Promise<Saved> {
     }
     return { before, others };
   }
-  const table = entry.table === "talent" ? talent : kampftechnik;
+  if (entry.table === "kreatur") {
+    const [before] = await tx.select().from(kreatur).where(eq(kreatur.url, values.url));
+    const [row] = await tx
+      .insert(kreatur)
+      .values(entry.values)
+      .onConflictDoUpdate({ target: kreatur.url, set: entry.values })
+      .returning({ id: kreatur.id });
+    if (!row) throw new Error(`${values.name} was not stored`);
+    await tx.delete(kreaturangriff).where(eq(kreaturangriff.kreaturId, row.id));
+    await tx.delete(kreaturkunde).where(eq(kreaturkunde.kreaturId, row.id));
+    if (entry.angriffe.length > 0) {
+      await tx.insert(kreaturangriff).values(entry.angriffe.map((a, i) => ({ ...a, nr: i + 1, kreaturId: row.id })));
+    }
+    if (entry.kunde.length > 0) {
+      await tx.insert(kreaturkunde).values(entry.kunde.map((k, i) => ({ ...k, nr: i + 1, kreaturId: row.id })));
+    }
+    return { before, others: [] };
+  }
+  const table = { talent, kampftechnik, gift, krankheit, elixier }[entry.table];
   const [before] = await tx.select().from(table).where(eq(table.name, values.name));
   const others = await tx
     .select({ name: table.name })
@@ -201,8 +271,14 @@ async function saveEntry(tx: Transaction, entry: Entry): Promise<Saved> {
   return { before, others };
 }
 
-async function saveGameData(tx: Transaction, page: Page, html: string, report: CrawlReport, reportUnparsed: boolean) {
-  const { entry, publikationen, unparsed } = readGameData(page.url, page.title, html);
+async function saveGameData(
+  tx: Transaction,
+  { parents, ...page }: StoredPage,
+  html: string,
+  report: CrawlReport,
+  reportUnparsed: boolean,
+) {
+  const { entry, publikationen, unparsed } = readGameData(page.url, page.title, parents, html);
   await tx.delete(publikation).where(eq(publikation.url, page.url));
   if (publikationen.length > 0) {
     await tx
@@ -255,7 +331,7 @@ async function store(db: Database, url: string, page: ParsedPage, report: CrawlR
       const version = { url, seenFrom: now, changedAfter: stored?.lastSeen ?? null, textHash: page.textHash, html: page.html };
       await tx.insert(regelwikiVersion).values(version);
     }
-    await saveGameData(tx, { title: page.title, url }, page.html, report, changed);
+    await saveGameData(tx, { title: page.title, url, parents: page.parents }, page.html, report, changed);
     if (!stored || stored.removedAt) return "added";
     return changed ? "changed" : null;
   });
@@ -278,6 +354,7 @@ export async function reparse(db: Database): Promise<CrawlReport> {
     .selectDistinctOn([regelwikiVersion.url], {
       url: regelwikiVersion.url,
       title: regelwiki.title,
+      parents: regelwiki.parents,
       html: regelwikiVersion.html,
     })
     .from(regelwikiVersion)

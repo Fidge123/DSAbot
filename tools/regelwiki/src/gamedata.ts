@@ -1,5 +1,5 @@
 import type { schema } from "@dsabot/db";
-import { readFields, readText } from "./parse.ts";
+import { readFields, readLabels, readText } from "./parse.ts";
 
 type Eigenschaft = (typeof schema.eigenschaft.enumValues)[number];
 type Steigerungsfaktor = (typeof schema.steigerungsfaktor.enumValues)[number];
@@ -16,11 +16,18 @@ export interface Erweiterung {
   text: string;
 }
 
+export type Angriff = Omit<typeof schema.kreaturangriff.$inferInsert, "kreaturId" | "nr">;
+export type Kunde = Omit<typeof schema.kreaturkunde.$inferInsert, "kreaturId" | "nr">;
+
 export type Entry =
   | { table: "zauber"; values: typeof schema.zauber.$inferInsert; erweiterungen: Erweiterung[] }
   | { table: "liturgie"; values: typeof schema.liturgie.$inferInsert; erweiterungen: Erweiterung[] }
   | { table: "talent"; values: typeof schema.talent.$inferInsert }
-  | { table: "kampftechnik"; values: typeof schema.kampftechnik.$inferInsert };
+  | { table: "kampftechnik"; values: typeof schema.kampftechnik.$inferInsert }
+  | { table: "gift"; values: typeof schema.gift.$inferInsert }
+  | { table: "krankheit"; values: typeof schema.krankheit.$inferInsert }
+  | { table: "elixier"; values: typeof schema.elixier.$inferInsert }
+  | { table: "kreatur"; values: typeof schema.kreatur.$inferInsert; angriffe: Angriff[]; kunde: Kunde[] };
 
 export interface GameData {
   publikationen: Omit<typeof schema.publikation.$inferInsert, "url">[];
@@ -47,7 +54,23 @@ const KOSTEN_PRO = /^(\d+) (?:AsP|KaP)(?: \(Aktivierung[^)]*\))?(?:,? \+ ?|, )(\
 const NUR_PRO = /^(\d+) (?:AsP|KaP) pro ([^,+]+)$/i;
 const KOSTEN_PERMANENT = /^(\d+) (?:AsP|KaP),? \(?davon (\d+)(?: (?:AsP|KaP))? permanent\)?$/i;
 const ERWEITERUNG = /^- _?(.+?)_? \(FW (\d+), (\d+) AP\):?$/;
+const STUFE = /^(\d+)(?: \([\d/]+\))?$/;
+const BRAUSCHWIERIGKEIT = /^(?:\+\/-)?([+-]?\d+)$/;
+const AP_WERT = /^(\d+) AP\b/;
+const QUALITAETSSTUFE = /^(?:- )?(?:QS )?([1-6])[.:] ?(.*)$/;
+const WERTE = ["MU", "KL", "IN", "CH", "FF", "GE", "KO", "KK", "LeP", "AsP", "KaP", "INI", "SK", "ZK", "GS"];
+const WERT = /^([+-]?\d{1,3}(?:\.\d{3})+|[+-]?\d+)(?![\dW]|,\d)/i;
+const RS_BE = /^(\d+)\/(\d+)/;
+const ANGRIFF_WERT = /^(AT|PA|FK|LZ|TP|SP|RW|AW|RS\/BE)(?!\p{L}):?\s*(.*)$/u;
+const ANGRIFF_TRENNER = /(?<=\s)(?=(?:AT|PA|FK|LZ|TP|SP|RW|AW|RS\/BE)(?!\p{L}))/gu;
+const ANGRIFF_NAME = /^([^:]+):\s*(.*)$/;
+const KUNDE = /^([^:]*(?:kunde|Fischen & Angeln|Götter & Kulte)[^:]*?):?\s*((?:[^\p{L}\d]*QS.*)?)$/u;
+const KUNDE_FORTSETZUNG = /^(?![^.:]+:)[\p{L}\d]/u;
+const KUNDE_QS = /^[^\p{L}\d]*QS ?([1-6])\+?:?\s*(.+)$/u;
 const PUBLIKATION = /^(.+?)(?: \((\d+)\. (?:überarb\. )?Aufl(?:age|\.)\))?,? Seiten? (.+)$/;
+
+const WERTE_ZEILE = new RegExp(`\\*\\*\\s*(?:${WERTE.join("|")}):?\\s*\\*\\*`);
+const wertPattern = (name: string) => new RegExp(`(?<!\\p{L})${name}:? (\\S+)`, "u");
 
 function list(value: string | undefined): string[] {
   return (value ?? "")
@@ -65,6 +88,82 @@ function erweiterungen(value: string | undefined): Erweiterung[] {
     const last = result.at(-1);
     if (name && fw && ap) result.push({ name, fw: Number(fw), ap: Number(ap), text: rest.join("\n") });
     else if (last) last.text = [last.text, section].filter(Boolean).join("\n\n");
+  }
+  return result;
+}
+
+function zahl(field: string, value: string, unparsed: Unparsed[]): number | null {
+  const [, number] = WERT.exec(value) ?? [];
+  if (number === undefined && /^[+-]?\d/.test(value)) unparsed.push({ field, value });
+  return number === undefined ? null : Number(number.replaceAll(".", ""));
+}
+
+function angriffe(markdown: string, unparsed: Unparsed[]): Angriff[] {
+  const found: { name: string; values: Record<string, string> }[] = [];
+  for (const line of markdown.split("\n")) {
+    const tokens = line
+      .split("**")
+      .map((part, i) => (i % 2 ? `§${part}` : part))
+      .join("")
+      .replace(ANGRIFF_TRENNER, "§")
+      .split("§")
+      .map((token) => token.trim())
+      .filter(Boolean);
+    let name: string | null = null;
+    let current: Record<string, string> | null = null;
+    let last = "";
+    for (const token of tokens) {
+      const named = ANGRIFF_WERT.test(token) ? null : ANGRIFF_NAME.exec(token);
+      const pair = ANGRIFF_WERT.exec(named ? (named[2] ?? "") : token);
+      if (named && (named[2] === "" || pair)) {
+        name = named[1]?.trim() ?? null;
+        current = null;
+      } else if (!pair) {
+        if (current) current[last] += ` ${token}`;
+        else name = null;
+        continue;
+      }
+      if (!pair) continue;
+      const [, key = "", value = ""] = pair;
+      if (key === "RS/BE") name = current = null;
+      if (!current && name && (key === "AT" || key === "FK")) {
+        current = {};
+        found.push({ name, values: current });
+      }
+      if (!current) continue;
+      current[key] = value.replace(/[–−]/g, "-").trim();
+      last = key;
+    }
+  }
+  return found.map(({ name, values }) => {
+    const wert = (key: string) => zahl(`${name}: ${key}`, values[key] ?? "", unparsed);
+    return {
+      name,
+      at: wert("AT"),
+      pa: wert("PA"),
+      fk: wert("FK"),
+      lz: wert("LZ"),
+      tp: values.TP ?? values.SP ?? null,
+      rw: values.RW ?? null,
+      text: `${name}: ${Object.entries(values)
+        .map(([key, value]) => `${key} ${value}`)
+        .join(" ")}`,
+    };
+  });
+}
+
+function kunde(markdown: string): Kunde[] {
+  const result: Kunde[] = [];
+  let talent: string | null = null;
+  for (const line of markdown.split("\n")) {
+    const plain = line.replaceAll("**", "");
+    const named = KUNDE.exec(plain.replaceAll("_", ""));
+    const [, qs, text] = KUNDE_QS.exec(named ? (named[2] ?? "") : plain) ?? [];
+    const last = result.at(-1);
+    if (named) talent = named[1]?.trim() ?? null;
+    else if (!qs && talent && last && KUNDE_FORTSETZUNG.test(plain.trim())) last.text += `\n${plain.trim()}`;
+    else if (!qs) talent = null;
+    if (talent && qs && text) result.push({ talent, qs: Number(qs), text: text.trim() });
   }
   return result;
 }
@@ -87,9 +186,30 @@ function publikationen(text: string | undefined, unparsed: Unparsed[]): GameData
   return result;
 }
 
-export function readGameData(url: string, name: string, html: string): GameData {
-  const fields = readFields(html);
+const number = (value: string | undefined) => (value === undefined ? null : Number(value));
+
+function qualitaetsstufen(fields: Map<string, string>, label: string): string[] | null {
+  const items: string[] = [];
+  for (const line of (fields.get(label) ?? "").split("\n").filter((line) => line !== "")) {
+    const [, nr, text] = QUALITAETSSTUFE.exec(line) ?? [];
+    if (Number(nr) === items.length + 1) items.push(text ?? "");
+    else if (items.length > 0) items[items.length - 1] += `\n${line}`;
+  }
+  if (items.length === 0) {
+    for (let nr = 1; nr <= 6; nr++) {
+      const item = fields.get(`${nr}`) ?? fields.get(`QS ${nr}`);
+      if (item !== undefined) items.push(item);
+    }
+  }
+  return items.length === 6 ? items : null;
+}
+
+export function readGameData(url: string, name: string, parents: string[], html: string): GameData {
+  const grid = readFields(html);
+  const fields = grid.size > 0 ? grid : readLabels(html);
   const unparsed: Unparsed[] = [];
+  const findLabel = (...prefixes: string[]) =>
+    [...fields.keys()].find((key) => prefixes.some((prefix) => key.startsWith(prefix))) ?? prefixes[0] ?? "";
   const text = (label: string) => fields.get(label) ?? null;
   const parse = <T>(label: string, parser: (value: string) => T | null): T | null => {
     const value = fields.get(label) ?? "";
@@ -139,6 +259,32 @@ export function readGameData(url: string, name: string, html: string): GameData 
   };
   const steigerungsfaktor = () =>
     parse("Steigerungsfaktor", (value) => (/^[A-E]$/.test(value) ? (value as Steigerungsfaktor) : null));
+  const rezept = (required: boolean) => {
+    const qs = findLabel("Qualitätsstufen");
+    const ap = findLabel("AP-Wert");
+    const stufen = qualitaetsstufen(fields, qs);
+    if (!stufen && required) unparsed.push({ field: qs, value: fields.get(qs) ?? "" });
+    return {
+      rezepttyp: list(fields.get("Rezepttyp")),
+      beschreibung: text("Rezeptbeschreibung"),
+      ingredienzien: text(findLabel("Typische Ingred")),
+      ingredienzienKosten: text(findLabel("Kosten der Ingred")),
+      labor: text("Labor"),
+      brauschwierigkeit:
+        fields.has("Brauschwierigkeit") || required
+          ? parse("Brauschwierigkeit", (value) =>
+              number(BRAUSCHWIERIGKEIT.exec(value.replace(/[–−]/g, "-").replace(/\s/g, ""))?.[1]),
+            )
+          : null,
+      brauvoraussetzungen: text("Voraussetzungen (Brauvorgang)"),
+      apWert: fields.has(ap) ? parse(ap, (value) => number(AP_WERT.exec(value)?.[1])) : null,
+      apWertText: text(ap),
+      qualitaetsstufen: stufen,
+      hyperpotenteWirkung: text("Hyperpotente Wirkung"),
+    };
+  };
+  const stufe = (label: string) =>
+    /\bQS\b/.test(fields.get(label) ?? "") ? null : parse(label, (value) => number(STUFE.exec(value)?.[1]));
   const spell = () => ({
     url,
     name,
@@ -215,6 +361,96 @@ export function readGameData(url: string, name: string, html: string): GameData 
         },
       };
     }
+    const [bereich, gruppe, kategorie] = parents;
+    if (bereich === "Gifte und Krankheiten" && gruppe === "Gifte" && parents.length === 3) {
+      const stufeLabel = findLabel("Stufe", "Giftstufe");
+      return {
+        table: "gift",
+        values: {
+          url,
+          name,
+          kategorie,
+          stufe: stufe(stufeLabel),
+          stufeText: text(stufeLabel),
+          art: text("Art"),
+          widerstand: text("Widerstand"),
+          wirkung: text("Wirkung") ?? text("Typische Wirkung"),
+          beginn: text("Beginn"),
+          dauer: text("Dauer"),
+          kosten: text("Kosten") ?? text(findLabel("Kosten (Kauf", "Wert", "Preis")),
+          anmerkung: text("Anmerkung"),
+          ...rezept(false),
+        },
+      };
+    }
+    if (bereich === "Gifte und Krankheiten" && gruppe === "Krankheiten" && parents.length === 3) {
+      return {
+        table: "krankheit",
+        values: {
+          url,
+          name,
+          kategorie,
+          stufe: stufe("Stufe"),
+          widerstand: text("Widerstand"),
+          verlauf: text("Verlauf"),
+          inkubationszeit: text("Inkubationszeit"),
+          schaden:
+            ["Schaden", "Gelungene Krankheitsprobe", "Misslungene Krankheitsprobe"]
+              .filter((label) => fields.get(label))
+              .map((label) => (label === "Schaden" ? fields.get(label) : `**${label}:** ${fields.get(label)}`))
+              .join("\n\n") || null,
+          dauer: text("Dauer"),
+          ursachen: text("Ursachen"),
+          behandlung: text("Behandlung"),
+          gegenmittel: text("Gegenmittel"),
+        },
+      };
+    }
+    if (parents.join(" > ") === "Herbarium > Rezepte > Alchimistische Rezepte > Elixiere") {
+      return { table: "elixier", values: { url, name, wirkung: text("Wirkung"), ...rezept(true) } };
+    }
+    const markdown = parents[0] === "Bestiarium" ? readText(html) : "";
+    const withoutFootnotes = markdown.replaceAll("\\*", "");
+    if (/\*\*\s*LeP:?\s*\*\*/.test(withoutFootnotes)) {
+      const plain = withoutFootnotes.replaceAll("**", "");
+      const wert = (name: string) => wertPattern(name).exec(plain)?.[1]?.replace(/[–−]/g, "-") ?? "";
+      const rsBe = wert("RS/BE");
+      const [, rs, be] = RS_BE.exec(rsBe) ?? [];
+      if (!rs && /^\d/.test(rsBe)) unparsed.push({ field: "RS/BE", value: rsBe });
+      return {
+        table: "kreatur",
+        values: {
+          url,
+          name,
+          kategorie: parents[1] ?? null,
+          groesse: text("Größe"),
+          gewicht: text("Gewicht"),
+          werte:
+            markdown
+              .split("\n")
+              .filter((line) => WERTE_ZEILE.test(line.replaceAll("\\*", "")))
+              .join("\n") || null,
+          ...Object.fromEntries(WERTE.map((name) => [name.toLowerCase(), zahl(name, wert(name), unparsed)])),
+          vw: zahl("VW", wert("(?:VW|AW)"), unparsed),
+          rs: number(rs),
+          be: number(be),
+          aktionen: zahl("Aktionen", wert("Aktionen"), unparsed),
+          vorteileNachteile: text("Vorteile/Nachteile"),
+          sonderfertigkeiten: text("Sonderfertigkeiten"),
+          talente: text("Talente"),
+          anzahl: text("Anzahl"),
+          groessenkategorie: text("Größenkategorie"),
+          typus: text("Typus"),
+          beute: text("Beute"),
+          kampfverhalten: text("Kampfverhalten"),
+          flucht: text("Flucht"),
+          schmerz: text("Schmerz +1 bei"),
+          sonderregeln: text("Sonderregeln") ?? text("Sonderregel"),
+        },
+        angriffe: angriffe(markdown, unparsed),
+        kunde: kunde(markdown),
+      };
+    }
     if (kind === "kampftechnik") {
       return {
         table: "kampftechnik",
@@ -237,7 +473,7 @@ export function readGameData(url: string, name: string, html: string): GameData 
   return {
     entry: entry(),
     publikationen: publikationen(
-      fields.get("Publikation(en)") ??
+      grid.get("Publikation(en)") ??
         readText(html)
           .replaceAll("**", "")
           .split(/Publikation(?:\(en\)|en)?:/)[1],

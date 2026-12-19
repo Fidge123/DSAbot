@@ -1,11 +1,11 @@
 import { expect, test } from "vitest";
 import { readGameData } from "../src/gamedata.ts";
 import { DEFAULT_BASE, parsePage } from "../src/parse.ts";
-import { page, RULE, rule, SPELL, spell } from "./pages.ts";
+import { CREATURE, creature, POISON, page, poison, RULE, rule, SPELL, spell } from "./pages.ts";
 
 const read = (url: string, html: string) => {
   const parsed = parsePage(html, url);
-  return readGameData(url, parsed.title, parsed.html);
+  return readGameData(url, parsed.title, parsed.parents, parsed.html);
 };
 
 const grid = (title: string, fields: Record<string, string>) =>
@@ -124,4 +124,143 @@ test("reads talents, combat techniques and the publications of static pages", ()
     unparsed: [],
   });
   expect(other("")).toMatchObject({ publikationen: [], unparsed: [{ field: "Publikation", value: "" }] });
+});
+
+test("reads poisons, diseases and elixirs from the labelled paragraphs of static pages", () => {
+  expect(read(POISON, poison())).toEqual({
+    entry: {
+      table: "gift",
+      values: expect.objectContaining({
+        name: "Funkenkäfergift",
+        kategorie: "Tierische Gifte",
+        stufe: 3,
+        art: "Waffengift, tierisch",
+        widerstand: "Zähigkeit",
+        wirkung: "1W6 SP / 1W3 SP\n\n- **Stufe 1–3:** Es kribbelt.",
+        beginn: "sofort",
+        dauer: null,
+        kosten: "50 Silbertaler",
+        rezepttyp: [],
+        brauschwierigkeit: null,
+        qualitaetsstufen: null,
+      }),
+    },
+    publikationen: [{ buch: "Käferbuch", auflage: null, seite: "12" }],
+    unparsed: [],
+  });
+  expect(read(POISON, poison("QS")).entry?.values).toMatchObject({ stufe: null, stufeText: "QS" });
+  expect(read(POISON, poison("viele")).unparsed).toEqual([{ field: "Stufe", value: "viele" }]);
+
+  const disease = page(
+    ["Gifte und Krankheiten", "Krankheiten", "Profane Krankheiten", "Funkenfieber"],
+    `<p><strong>Stufe:</strong> 2</p><p><strong>Inkubationszeit:</strong> 1 Tag</p><p><strong>Schaden:</strong></p>
+    <p><strong>Gelungene Krankheitsprobe:</strong> 1 SP</p><p><strong>Misslungene Krankheitsprobe:</strong> keiner</p>`,
+  );
+  expect(read(`${DEFAULT_BASE}funkenfieber.html`, disease).entry).toMatchObject({
+    table: "krankheit",
+    values: {
+      kategorie: "Profane Krankheiten",
+      stufe: 2,
+      inkubationszeit: "1 Tag",
+      schaden: "**Gelungene Krankheitsprobe:** 1 SP\n\n**Misslungene Krankheitsprobe:** keiner",
+      dauer: null,
+    },
+  });
+
+  const elixir = (stufen: string) =>
+    page(
+      ["Herbarium", "Rezepte", "Alchimistische Rezepte", "Elixiere", "Funkentrank"],
+      `<p><strong>Rezepttyp:</strong> Nützlich, Heilung</p>
+      <p><strong>Typische Ingredenzien:</strong> Asche</p>
+      <p><strong>Brauschwierigkeit:</strong> +/–0</p>
+      <p><strong>AP-Wert </strong><a href="sf.html">(Berufsgeheimnis)</a><strong>: </strong>4 AP (Voraussetzung: Alchimie 6)</p>
+      ${stufen}`,
+    );
+  const funken = ["eins", "zwei", "drei", "vier", "fünf", "sechs"];
+  const read6 = (stufen: string) => read(`${DEFAULT_BASE}funkentrank.html`, elixir(stufen));
+  expect(read6(`<p><strong>Qualitätsstufen</strong></p><ol>${funken.map((f) => `<li>${f}</li>`).join("")}</ol>`)).toEqual({
+    entry: {
+      table: "elixier",
+      values: expect.objectContaining({
+        rezepttyp: ["Nützlich", "Heilung"],
+        ingredienzien: "Asche",
+        brauschwierigkeit: 0,
+        apWert: 4,
+        apWertText: "4 AP (Voraussetzung: Alchimie 6)",
+        qualitaetsstufen: funken,
+      }),
+    },
+    publikationen: [],
+    unparsed: [],
+  });
+  const labelled = funken.map((f, i) => `<p><strong>QS ${i + 1}:</strong> ${f}</p>`).join("");
+  expect(read6(`<p><strong>Qualitätsstufen:</strong></p>${labelled}`).entry?.values).toMatchObject({
+    qualitaetsstufen: funken,
+  });
+  expect(read6("<p><strong>Qualitätsstufen:</strong> je nach Laune</p>").unparsed).toContainEqual({
+    field: "Qualitätsstufen",
+    value: "je nach Laune",
+  });
+});
+
+test("reads the stat block of creatures", () => {
+  expect(read(CREATURE, creature())).toEqual({
+    entry: {
+      table: "kreatur",
+      values: expect.objectContaining({
+        name: "Funkenwolf",
+        kategorie: "Tiere",
+        gewicht: "40 Stein",
+        werte: expect.stringMatching(
+          /^\*\*MU\*\* 14 .*\n.*\n\*\*LeP\\\*\*\* 30 \(60\) .*\n\*\*AW\*\* 7 .* \*\*GS\*\* 1\.200$/,
+        ),
+        mu: 14,
+        kl: 10,
+        lep: 30,
+        asp: null,
+        ini: 14,
+        vw: 7,
+        sk: -1,
+        zk: 0,
+        gs: 1200,
+        rs: 1,
+        be: 0,
+        aktionen: 1,
+        typus: "Tier, nicht humanoid",
+        sonderregeln: "Funkenflug: Der Wolf sprüht Funken.",
+      }),
+      angriffe: [
+        { name: "Biss", at: 13, pa: null, fk: null, lz: null, tp: "1W6+3", rw: "kurz", text: "Biss: AT 13 TP 1W6+3 RW kurz" },
+        {
+          name: "Waffenlos",
+          at: 10,
+          pa: 5,
+          fk: null,
+          lz: null,
+          tp: "1W6",
+          rw: "kurz",
+          text: "Waffenlos: AT 10 PA 5 TP 1W6 RW kurz",
+        },
+        {
+          name: "Funkenhauch",
+          at: null,
+          pa: null,
+          fk: 12,
+          lz: 1,
+          tp: "2W6",
+          rw: "5/10/15",
+          text: "Funkenhauch: FK 12, LZ 1 SP 2W6 RW 5/10/15",
+        },
+      ],
+      kunde: [
+        { talent: "Tierkunde (Ungeheuer)", qs: 1, text: "Er glüht." },
+        { talent: "Tierkunde (Ungeheuer)", qs: 2, text: "Er glüht im\nDunkeln." },
+        { talent: "Tierkunde (Ungeheuer)", qs: 3, text: "Er glüht nie." },
+      ],
+    },
+    publikationen: [{ buch: "Wolfsbuch", auflage: null, seite: "7" }],
+    unparsed: [],
+  });
+  expect(read(CREATURE, creature("wie Geweihte"))).toMatchObject({ entry: { values: { lep: null } }, unparsed: [] });
+  expect(read(CREATURE, creature("1W6+30")).unparsed).toEqual([{ field: "LeP", value: "1W6+30" }]);
 });
