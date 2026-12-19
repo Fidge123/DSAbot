@@ -35,7 +35,7 @@ export const CASES: Case[] = [
   },
   {
     name: "help",
-    steps: [{ send: "help", expect: [String.raw`{m} Würfelhelfer: https://fidge123\.github\.io/DSAbot/`] }],
+    steps: [{ send: "help", expect: [String.raw`{m} Würfelhelfer: https://dsa\.flori-richter\.de/`] }],
   },
   {
     name: "dice rolls",

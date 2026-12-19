@@ -23,12 +23,22 @@ run = "pnpm exec biome check --write ."
 
 [tasks.typecheck]
 description = "Type-check the workspace"
-run = "pnpm exec tsc"
+run = ["pnpm exec tsc", "cd apps/web && pnpm exec svelte-kit sync && pnpm exec svelte-check"]
 
 [tasks.build]
 description = "Bundle the bot into apps/dsabot/dist"
 dir = "apps/dsabot"
 run = "pnpm exec tsdown"
+
+[tasks."web:dev"]
+description = "Run the helper website with hot reload"
+dir = "apps/web"
+run = "pnpm exec vite dev"
+
+[tasks."web:build"]
+description = "Build the helper website into apps/web/build"
+dir = "apps/web"
+run = "pnpm exec vite build"
 
 [tasks.wiki]
 description = "Update the local copy of the regelwiki (needs DATABASE_URL)"
