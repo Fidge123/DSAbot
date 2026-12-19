@@ -225,6 +225,12 @@ function fit(section: string): string[] {
   return parts;
 }
 
+// Whitespace is left out, since captures of one text differ in the whitespace between tags.
+export function textHash(title: string, html: string): string {
+  const text = tidy(load(html).root().text()).replace(/\s+/g, "");
+  return createHash("sha256").update(`${title}\n${text}`).digest("hex");
+}
+
 export function parsePage(input: string, url: string): ParsedPage {
   const $ = load(input);
   const main = $("div#main").first();
@@ -247,7 +253,6 @@ export function parsePage(input: string, url: string): ParsedPage {
   if (title === "") throw new Error("no title");
 
   const html = $.html(main);
-  const text = tidy(main.text()).replace(/\s+/g, " ");
   const heading = main.find("h1, h2, h3, h4, h5, h6").first();
   if (tidy(heading.text()) === title) heading.remove();
   main.find('[style*="display: flex"]').children().before(" ").after(" ");
@@ -269,7 +274,7 @@ export function parsePage(input: string, url: string): ParsedPage {
     parents: crumbs.at(-1) === title ? crumbs.slice(0, -1) : crumbs,
     body: blocks($, main.toArray()).flatMap(fit).join("\n\n"),
     html,
-    textHash: createHash("sha256").update(`${title}\n${text}`).digest("hex"),
+    textHash: textHash(title, html),
     links: [...links],
   };
 }

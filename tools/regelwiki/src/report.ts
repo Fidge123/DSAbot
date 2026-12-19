@@ -1,4 +1,5 @@
 import type { CrawlReport, Page } from "./crawl.ts";
+import type { WaybackReport } from "./wayback.ts";
 
 const LISTED = 25;
 
@@ -30,5 +31,43 @@ export function formatReport({ date, pages, added, changed, removed, failed, fie
       "Nicht erkannt",
       unparsed.map(({ title, url, field, value }) => `- ${title}, ${field}: ${value} <${url}>`),
     ),
+  ].join("\n");
+}
+
+const day = (date: Date) => date.toISOString().slice(0, 10);
+
+function fullSection(name: string, lines: string[]): string[] {
+  return lines.length === 0 ? [] : ["", `**${name} (${lines.length})**`, ...lines];
+}
+
+export function formatWaybackReport(report: WaybackReport): string {
+  const { pages, imported, versions, requests, unmapped, eraChanges, failed, coverage } = report;
+  const archived = coverage.filter((page) => page.captures > 0);
+  return [
+    `**Regelwiki-Archiv:** ${pages} Seiten mit Archivkopien vor dem ersten Crawl, ${imported} importiert, ` +
+      `${versions} Versionen, ${requests} Archivkopien abgerufen`,
+    ...fullSection(
+      "Nicht zugeordnet",
+      unmapped.map(({ url, captures }) => `- <${url}>: ${captures} Kopien`),
+    ),
+    ...fullSection(
+      "Änderung beim Wechsel der Website, bitte prüfen",
+      eraChanges.map(
+        ({ title, url, changedAfter, seenFrom }) => `- ${title}: ${day(changedAfter)} – ${day(seenFrom)} <${url}>`,
+      ),
+    ),
+    ...fullSection(
+      "Fehlgeschlagen",
+      failed.map(({ url, error }) => `- <${url}>: ${error}`),
+    ),
+    ...fullSection(
+      "Abdeckung",
+      archived.map(
+        ({ title, url, captures, first, gap }) =>
+          `- ${title}: ${captures} Kopien ab ${first ? day(first) : "–"}, größte Lücke ` +
+          `${gap ? `${day(gap[0])} – ${day(gap[1])}` : "–"} <${url}>`,
+      ),
+    ),
+    ...fullSection("Ohne Archivkopie", coverage.filter((page) => page.captures === 0).map(link)),
   ].join("\n");
 }

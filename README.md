@@ -613,6 +613,7 @@ $ mise run wiki
 The crawl reads the pages of the wiki's `sitemap.xml` and the dynamic pages they link to, such as `zauber.html?zauber=Ignifaxius`, and skips Wege der Vereinigungen (18+) and the demo pages of the site's template.
 The wiki finds a dynamic page whatever the case, accents or trailing spaces of its query, so links that differ only there count as one page, under the spelling the crawl finds first.
 `regelwiki` holds each page as the last crawl saw it; `regelwiki_version` keeps the main block of every text a page had.
+A page's text is compared without whitespace, so markup and spacing alone record no new version; a version stored with the hash of an older crawler gets the current hash instead of a new version.
 Pages a crawl no longer finds get `removed_at` and drop out of the bot's search, unless a stored page failed in that crawl after being seen in the last 40 days.
 The crawl also fills typed tables with the game data of each page, read from its main block: `publikation` for every page, `zauber` (spells and rituals) and `liturgie` (liturgies and ceremonies) with their extensions, `talent` and `kampftechnik`.
 Costs are split into a base, a cost per interval (`8 AsP + 4 AsP pro 5 Minuten`) and a permanent part (`32 KaP, davon 8 permanent`).
@@ -636,3 +637,21 @@ $ docker run --rm --read-only --cap-drop ALL --tmpfs /tmp -e DATABASE_URL=... -e
 ```
 
 The bot needs the permissions to view and send messages in the report's channel.
+
+### History from the Internet Archive
+
+After a crawl, `mise run wiki -- --wayback` adds the older versions of each page from the Internet Archive to `regelwiki_version`, with `source = 'wayback'` and the archived URL in `original_url`.
+It runs from a workstation; Claude's cloud sessions cannot reach `web.archive.org`.
+
+It lists the archive's captures of `ulisses-regelwiki.de/` (with the old `index.php/` pages) and `dsa.ulisses-regelwiki.de/` once and keeps them in `regelwiki-captures.json` in the current directory; delete the file to list them again.
+The live site's redirects are kept in `regelwiki-redirects.json`, so a resumed import does not ask for them again.
+Each capture is matched to a page by its path and query (`zauber.html?zauber=Ignifaxius`), by where the live site redirects its old address, or, for an `index.php/ZS_Ignifaxius.html` page that became dynamic, by the name after the prefix.
+Per page it fetches the first and last capture before the first crawl and splits the range between captures of different text until each change lies between two neighbouring captures; a text that changed and changed back in between is missed.
+A version's `seen_from` is the first capture with its text, `changed_after` the last capture with the previous one.
+When the last archived text is the first crawled one, that crawled version moves back to the capture where the text first appeared and keeps its HTML.
+It makes one request a second and waits longer when the archive answers 429; a page it has imported is skipped when it runs again.
+It requests the archive through `node:https`, because the archive blocks Node's `fetch` as bot traffic.
+
+`mise run wiki -- --wayback Ignifaxius` imports only the pages with that title, as a quick trial; it skips the live site's redirects, so it misses the old addresses of a static page that moved.
+
+Its report lists the archived URLs without a page, the changes at a switch between the site's addresses, which may come from the relaunch rather than the rules and need a check by hand, the captures it could not read, and per page the number of captures, the first one and the widest gap between two, followed by the pages without any capture.
