@@ -111,6 +111,8 @@ Probe nicht möglich
 
 Same applies to routine checks, but they can be forced by replying with **Force**
 
+The **Force** button under the result does the same.
+
 > 14 14 15 @ 17 -2
 
 ```
@@ -181,6 +183,10 @@ Bestanden mit QS 2
 
 You can also reply with **Schips** followed by three **Keep**/**k** or **Reroll**/**r**. This uses one of your Schips and re-rolls only the dice you marked with re-roll. This is not possible on critical successes or botches.
 Your Schips are kept in the note `schips_<your name>`, which starts at 3; when it reaches 0, the bot answers `Keine Schips übrig!`.
+
+A failed check has a **Schips** button, which opens a form with the dice above their EEW already selected.
+
+Only the person who rolled can use the buttons, and only under their last check.
 
 > 14 14 15 @ 10-1-2 Kraftakt
 

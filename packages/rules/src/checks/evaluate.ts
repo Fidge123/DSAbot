@@ -1,5 +1,5 @@
 import { type Dice, isBotch, isCriticalSuccess } from "./dice.ts";
-import type { SkillSpec } from "./parse.ts";
+import type { GenericSpec, SkillSpec } from "./parse.ts";
 
 export type Verdict = "critical" | "botch" | "passed" | "failed";
 export type AttributeVerdict = Verdict | "unconfirmedCritical" | "unconfirmedBotch";
@@ -43,6 +43,11 @@ export function skillVerdict(skillPoints: number, dice: Dice): Verdict {
   if (isCriticalSuccess(dice)) return "critical";
   if (isBotch(dice)) return "botch";
   return skillPoints < 0 ? "failed" : "passed";
+}
+
+export function singleVerdict(spec: GenericSpec | SkillSpec, eav: readonly number[], dice: Dice): AttributeVerdict {
+  if (spec.kind === "SkillCheck") return skillVerdict(skillPoints(spec, eav, dice), dice);
+  return spec.kind === "AttributeCheck" ? attributeVerdict(eav, dice) : genericVerdict(eav, dice);
 }
 
 /** Quality level, from 1 to 6. */

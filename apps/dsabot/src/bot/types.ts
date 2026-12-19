@@ -18,9 +18,14 @@ export interface IncomingMessage {
   addressed: boolean;
 }
 
+/** A button under a check result; Schips offers the dice and preselects the failed ones. */
+export type Action = { kind: "force" } | { kind: "schips"; rolls: number[]; failed: number[] };
+
 export interface Reply {
   send: string[];
   die?: boolean;
+  /** Set for a new check, which takes the buttons from the author's previous check. */
+  actions?: Action[];
 }
 
 export interface DispatchContext {
@@ -44,6 +49,7 @@ export interface Request {
 export interface Answer {
   send: string[];
   rolls?: RollRecord[];
+  actions?: Action[];
 }
 
 export type Handler = (request: Request) => Promise<Answer | null>;

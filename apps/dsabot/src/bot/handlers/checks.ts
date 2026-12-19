@@ -1,6 +1,7 @@
 import {
   type CheckState,
   createCheck,
+  failedDice,
   force,
   incompetentDie,
   isBotch,
@@ -8,9 +9,10 @@ import {
   repeat,
   reroll,
   retry,
+  showsRoutine,
 } from "@dsabot/rules";
 import { changeNote, NOTE_RANGE, NoteRangeError } from "../notes.ts";
-import type { Handler, Request } from "../types.ts";
+import type { Action, Handler, Request } from "../types.ts";
 
 const FATE = /^(s?chips?|fate) (?<reroll>((r|reroll ?)|(k|keep ?))+)(?=\n?$)/iu;
 const APTITUDE = /^(begabung|aptitude) (?<reroll>[1-3])(?=\n?$)/iu;
@@ -70,6 +72,12 @@ async function followUp(request: Request, check: CheckState): Promise<CheckState
   return null;
 }
 
+function actions(state: CheckState): Action[] {
+  if (showsRoutine(state)) return [{ kind: "force" }];
+  const failed = failedDice(state);
+  return failed ? [{ kind: "schips", rolls: [...state.dice.rolls], failed }] : [];
+}
+
 export function checks(): Handler {
   const lastCheck = new Map<string, CheckState>();
   return async (request) => {
@@ -86,6 +94,6 @@ export function checks(): Handler {
     }
     lastCheck.set(author.id, state);
     const { text, records } = renderCheck(state);
-    return { send: [author.mention + text], rolls: records };
+    return { send: [author.mention + text], rolls: records, actions: actions(state) };
   };
 }

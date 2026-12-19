@@ -43,7 +43,7 @@ export class Dispatcher {
       for (const { rollType, rolls, sides } of answer.rolls ?? []) {
         await context.store.saveStatistic({ user: author.tag, rollType, rolls, sides, server, createdAt: context.now() });
       }
-      return { send: answer.send };
+      return answer.actions ? { send: answer.send, actions: answer.actions } : { send: answer.send };
     }
     return { send: [] };
   }
