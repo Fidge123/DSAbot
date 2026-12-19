@@ -23,10 +23,10 @@ async function bot(values: number[] = []) {
     now: () => new Date("2026-01-01T12:00:00Z"),
     isOwner: async () => false,
   });
-  const say = async (content: string) =>
-    (await dispatcher.handle({ content, author: alrik, channelId: "4711", serverId: "1", fromSelf: false, addressed: false }))
-      .send;
-  return { store, say, drawn };
+  const reply = (content: string) =>
+    dispatcher.handle({ content, author: alrik, channelId: "4711", serverId: "1", fromSelf: false, addressed: false });
+  const say = async (content: string) => (await reply(content)).send;
+  return { store, say, reply, drawn };
 }
 
 test.each([
@@ -43,6 +43,33 @@ test.each([
   );
   expect(replies[0]).toEqual(replies[1]);
   expect(replies[0]?.[0]).toContain("Würfel:");
+});
+
+describe("buttons under a check", () => {
+  test.each([
+    [
+      "a failed check offers Schips for the dice above their EEW",
+      "14 14 15 @ 10-1-2",
+      [20, 1, 18],
+      [{ kind: "schips", rolls: [20, 1, 18], failed: [0, 2] }],
+    ],
+    ["a failed attribute check offers Schips", "12,12 - 1", [15, 8], [{ kind: "schips", rolls: [15, 8], failed: [0] }]],
+    ["a passed check has none", "14 14 15 @ 10-1-2", [8, 12, 13], []],
+    ["a botch has none", "14 14 15 @ 10-1-2", [20, 20, 1], []],
+    ["an impossible check has none", "4 5 15 @ 12 -4", [19, 2, 14], []],
+    ["a cumulative check has none", "S1x1h 12,12,12@2", [20, 20, 1, 5, 5, 5], []],
+    ["a routine check offers Force", "14 14 15 @ 17 -2", [5, 18, 16], [{ kind: "force" }]],
+  ])("%s", async (_name, content, dice, actions) => {
+    const { reply } = await bot(dice);
+    expect((await reply(content)).actions).toEqual(actions);
+  });
+
+  test("a refused follow-up leaves the buttons of the last check", async () => {
+    const { reply } = await bot([20, 1, 18]);
+    await reply("note schips_alrik = 0");
+    await reply("14 14 15 @ 10-1-2");
+    expect(await reply("Schips rkr")).toEqual({ send: ["<@1> Keine Schips übrig!"] });
+  });
 });
 
 describe("note without a value", () => {
