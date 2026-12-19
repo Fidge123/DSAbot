@@ -24,7 +24,8 @@ async function bot(values: number[] = []) {
     isOwner: async () => false,
   });
   const say = async (content: string) =>
-    (await dispatcher.handle({ content, author: alrik, channelId: "4711", serverId: "1", fromSelf: false })).send;
+    (await dispatcher.handle({ content, author: alrik, channelId: "4711", serverId: "1", fromSelf: false, addressed: false }))
+      .send;
   return { store, say, drawn };
 }
 
@@ -195,9 +196,18 @@ test("webhooks may only use the commands for everyone", async () => {
   });
   const webhook = { ...alrik, isMember: false };
   const say = async (content: string) =>
-    (await dispatcher.handle({ content, author: webhook, channelId: "4711", serverId: "1", fromSelf: false })).send;
+    (
+      await dispatcher.handle({
+        content,
+        author: webhook,
+        channelId: "4711",
+        serverId: "1",
+        fromSelf: false,
+        addressed: false,
+      })
+    ).send;
   for (const content of ["d20", "13 14 15 @ 5", "note LeP", "stats", "Treffer Mensch"]) expect(await say(content)).toEqual([]);
   expect(await say("help")).toHaveLength(1);
-  expect(await say("SUMMON")).toEqual(["I am already listening"]);
+  expect(await say("SUMMON")).toEqual([]);
   expect(drawn).toEqual([]);
 });

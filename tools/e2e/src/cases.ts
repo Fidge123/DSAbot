@@ -28,8 +28,9 @@ export const CASES: Case[] = [
   {
     name: "SUMMON adds the channel",
     steps: [
-      { send: "SUMMON", expect: ["I'm listening for rolls here!"] },
-      { send: "SUMMON", expect: ["I am already listening"] },
+      { send: "SUMMON", expect: [] },
+      { send: "{bot} SUMMON", expect: ["I'm listening for rolls here!"] },
+      { send: "{bot} SUMMON", expect: ["I am already listening"] },
     ],
   },
   {
@@ -115,7 +116,7 @@ export const CASES: Case[] = [
   {
     name: "BEGONE removes the channel",
     steps: [
-      { send: "BEGONE", expect: ["I have left"] },
+      { send: "{bot} BEGONE", expect: ["I have left"] },
       { send: "d20", expect: [] },
     ],
   },

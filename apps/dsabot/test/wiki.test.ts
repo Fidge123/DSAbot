@@ -12,7 +12,9 @@ async function ask(content: string, wiki: WikiSearch | null) {
   const store = new MemoryStore();
   await store.addChannel({ id: "4711", server: "1", addedAt: new Date(), addedBy: "alrik" });
   const dispatcher = new Dispatcher({ store, wiki, rng: { int: () => 1 }, now: () => new Date(), isOwner: async () => false });
-  return (await dispatcher.handle({ content, author: alrik, channelId: "4711", serverId: "1", fromSelf: false })).send;
+  return (
+    await dispatcher.handle({ content, author: alrik, channelId: "4711", serverId: "1", fromSelf: false, addressed: false })
+  ).send;
 }
 
 describe("wiki", () => {

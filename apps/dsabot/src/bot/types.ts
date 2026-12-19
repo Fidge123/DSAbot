@@ -15,6 +15,7 @@ export interface IncomingMessage {
   channelId: string;
   serverId: string | null;
   fromSelf: boolean;
+  addressed: boolean;
 }
 
 export interface Reply {
@@ -33,6 +34,7 @@ export interface DispatchContext {
 export interface Request {
   author: Author;
   content: string;
+  addressed: boolean;
   channelId: string;
   server: string;
   context: DispatchContext;

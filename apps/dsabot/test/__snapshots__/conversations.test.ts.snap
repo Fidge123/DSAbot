@@ -360,17 +360,26 @@ exports[`examples from the README > force 14 14 15 @ 17 -2 1`] = `
   \`\`\`"
 `;
 
-exports[`only one to run some code: channel, help and wiki > 1d6 | BEGONE | 1d6 | SUMMON | 1d6 1`] = `
+exports[`only one to run some code: channel, help and wiki > @Phex SUMMON 1`] = `
+"> @Phex SUMMON
+< I am already listening"
+`;
+
+exports[`only one to run some code: channel, help and wiki > 1d6 | BEGONE | @Phex BEGONE | 1d6 | SUMMON | @Phex SUMMON | 1d6 1`] = `
 "> 1d6
   dice d6=6
 < @Alrik 
   1d6: [6]
   Ergebnis: **6**
 > BEGONE
+  (no answer)
+> @Phex BEGONE
 < I have left
 > 1d6
   (no answer)
 > SUMMON
+  (no answer)
+> @Phex SUMMON
 < I'm listening for rolls here!
 > 1d6
   dice d6=4
@@ -382,11 +391,6 @@ exports[`only one to run some code: channel, help and wiki > 1d6 | BEGONE | 1d6 
 exports[`only one to run some code: channel, help and wiki > Help 1`] = `
 "> Help
 < @Alrik Würfelhelfer: https://fidge123.github.io/DSAbot/"
-`;
-
-exports[`only one to run some code: channel, help and wiki > SUMMON 1`] = `
-"> SUMMON
-< I am already listening"
 `;
 
 exports[`only one to run some code: channel, help and wiki > WIKI ignifaxius 1`] = `
