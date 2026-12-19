@@ -88,31 +88,49 @@ function request(url: string): Promise<Reply> {
   });
 }
 
+async function retrying<T>(url: string, attempt: () => Promise<T>): Promise<T> {
+  for (let n = 0; ; n++) {
+    await setTimeout(PAUSE);
+    try {
+      return await attempt();
+    } catch (error) {
+      const reason = error instanceof Error ? `${error.message}${error.cause ? ` (${error.cause})` : ""}` : String(error);
+      if (n === RETRIES) throw new Error(`GET ${url}: ${reason}`);
+      console.log(`GET ${url}: ${reason}, waiting ${(BACKOFF * 2 ** n) / 1000} s`);
+      await setTimeout(BACKOFF * 2 ** n);
+    }
+  }
+}
+
+const unavailable = (status: number) => status === 429 || status >= 500;
+
 export async function get(url: string): Promise<string> {
   let target = url;
-  for (let attempt = 0, redirects = 0; ; ) {
-    await setTimeout(PAUSE);
-    const reply = await request(target).catch(() => null);
-    if (reply?.status === 200) return reply.body;
-    if (reply?.location && reply.status >= 300 && reply.status < 400 && redirects++ < MAX_REDIRECTS) {
-      target = new URL(reply.location, target).href;
-      continue;
+  for (let redirects = 0; ; redirects++) {
+    const reply = await retrying(target, async () => {
+      const reply = await request(target);
+      if (unavailable(reply.status)) throw new Error(String(reply.status));
+      return reply;
+    });
+    if (reply.status === 200) return reply.body;
+    if (!reply.location || reply.status < 300 || reply.status >= 400 || redirects === MAX_REDIRECTS) {
+      throw new Error(`GET ${target}: ${reply.status}`);
     }
-    if (reply && reply.status !== 429 && reply.status < 500) throw new Error(`GET ${target}: ${reply.status}`);
-    if (attempt === RETRIES) throw new Error(`GET ${target}: ${reply?.status ?? "no response"}`);
-    console.log(`GET ${target}: ${reply?.status ?? "no response"}, waiting ${(BACKOFF * 2 ** attempt) / 1000} s`);
-    await setTimeout(BACKOFF * 2 ** attempt++);
+    target = new URL(reply.location, target).href;
   }
 }
 
 export const archive: Archive = {
   capture: (capture) => get(archiveUrl(capture)),
   async resolve(url) {
-    await setTimeout(PAUSE);
-    const response = await fetch(url, {
-      method: "HEAD",
-      headers: { "user-agent": USER_AGENT },
-      signal: AbortSignal.timeout(30_000),
+    const response = await retrying(url, async () => {
+      const response = await fetch(url, {
+        method: "HEAD",
+        headers: { "user-agent": USER_AGENT },
+        signal: AbortSignal.timeout(30_000),
+      });
+      if (unavailable(response.status)) throw new Error(String(response.status));
+      return response;
     });
     return response.ok ? response.url : null;
   },
