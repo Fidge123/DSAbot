@@ -390,7 +390,7 @@ exports[`only one to run some code: channel, help and wiki > 1d6 | BEGONE | @Phe
 
 exports[`only one to run some code: channel, help and wiki > Help 1`] = `
 "> Help
-< @Alrik Würfelhelfer: https://dsa.flori-richter.de/"
+< @Alrik Würfelhelfer: https://fidge123.github.io/DSAbot/"
 `;
 
 exports[`only one to run some code: channel, help and wiki > WIKI ignifaxius 1`] = `

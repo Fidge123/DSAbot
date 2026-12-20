@@ -6,7 +6,7 @@
     "useIgnoreFile": true
   },
   "files": {
-    "includes": ["**", "!**/dist", "!**/coverage", "!packages/db/drizzle/meta", "!docs", "!tools/regelwiki/test/pages"]
+    "includes": ["**", "!**/dist", "!**/coverage", "!packages/db/drizzle/meta", "!tools/regelwiki/test/pages"]
   },
   "formatter": {
     "indentStyle": "space",

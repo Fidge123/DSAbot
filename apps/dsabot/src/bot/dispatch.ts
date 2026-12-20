@@ -33,7 +33,7 @@ export class Dispatcher {
     if (message.addressed && content === "DIE" && (await context.isOwner(author)))
       return { send: ["I shall die."], die: true };
     if (content.toLowerCase() === "help") {
-      return { send: [`${author.mention} Würfelhelfer: https://dsa.flori-richter.de/`] };
+      return { send: [`${author.mention} Würfelhelfer: https://fidge123.github.io/DSAbot/`] };
     }
 
     const request = { author, content, addressed: message.addressed, channelId: message.channelId, server, context };
