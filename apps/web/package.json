@@ -5,10 +5,10 @@
   "devDependencies": {
     "@sveltejs/adapter-node": "^6.0.7",
     "@sveltejs/kit": "^3.5.3",
+    "@sveltejs/ts-content-mapper": "^0.2.1",
     "@sveltejs/vite-plugin-svelte": "^7.3.3",
     "svelte": "^5.61.1",
     "svelte-check": "^4.8.1",
-    "typescript": "^6.0.3",
-    "vite": "^8.4.2"
+    "vite": "^8.4.4"
   }
 }

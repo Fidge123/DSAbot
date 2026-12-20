@@ -3,7 +3,7 @@ packages:
   - apps/*
   - tools/*
 
-minimumReleaseAge: 4320
+minimumReleaseAge: 1440
 
 # esbuild and the Testcontainers SSH modules work without their install scripts.
 allowBuilds:
