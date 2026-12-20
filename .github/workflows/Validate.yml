@@ -63,5 +63,16 @@ jobs:
           code=$?
           echo "$output"
           [ "$code" -eq 1 ] && [ "$output" = "DATABASE_URL needs to be defined to connect to a PostgreSQL" ]
+      - name: Serve the helper website read-only
+        shell: bash
+        run: |
+          docker run --detach --name web --read-only --cap-drop ALL --tmpfs /tmp --memory 256m --pids-limit 64 \
+            --security-opt no-new-privileges --publish 3000:3000 dsabot node web/index.js
+          for _ in $(seq 30); do
+            curl --silent --fail http://localhost:3000/ | grep --quiet '<h1>Würfelhelfer</h1>' && exit 0
+            sleep 1
+          done
+          docker logs web
+          exit 1
       - name: Run as uid 10001
         run: test "$(docker run --rm dsabot id -u)" = 10001

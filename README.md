@@ -550,6 +550,7 @@ The workspace has these packages:
 - `packages/rules`: dice, checks, hit zones and the texts of their results, without Discord or a database
 - `packages/db`: the PostgreSQL schema, its migrations in `packages/db/drizzle`, the `Store` interface with its PostgreSQL and in-memory implementations, and `@dsabot/db/testing` to start a test database
 - `apps/dsabot`: the Discord bot
+- `apps/web`: the helper website, a SvelteKit app that writes the commands for the bot
 - `tools/regelwiki`: the scraper for the local copy of the regelwiki
 - `tools/e2e`: the driver of the end-to-end test in Discord (`.github/workflows/e2e.yml`)
 
@@ -562,8 +563,14 @@ $ mise run start      # run the bot
 $ mise run test       # Vitest with coverage; the database tests need Docker
 $ mise run lint       # Biome lint and format check (as in CI)
 $ mise run fix        # apply Biome fixes and formatting
-$ mise run typecheck  # tsc
+$ mise run typecheck  # tsc and svelte-check
+$ mise run web:dev    # the helper website with hot reload
+$ mise run web:build  # the helper website into apps/web/build
 ```
+
+Until the server serves it at https://dsa.flori-richter.de, the helper website is on https://fidge123.github.io/DSAbot/.
+`.github/workflows/pages.yml` publishes it there on every push to `main` that changes it,
+built with `STATIC_SITE=1` into plain files, as the page needs no server yet.
 
 ## Change the database schema
 
@@ -600,7 +607,13 @@ $ docker build -t dsabot .
 $ docker run --rm --read-only --tmpfs /tmp -e DISCORD_TOKEN=... -e DATABASE_URL=... dsabot
 ```
 
-The image also holds the regelwiki crawl as a second command, `node dist/regelwiki.js` (see below).
+The image also holds the regelwiki crawl as a second command, `node dist/regelwiki.js` (see below),
+and the helper website as a third, `node web/index.js`, which listens on port 3000 (`PORT` changes it).
+The image's health check is the bot's, so the website's service needs its own.
+
+```sh-session
+$ docker run --rm --read-only --tmpfs /tmp -p 3000:3000 dsabot node web/index.js
+```
 
 ## Create local copy of regelwiki
 

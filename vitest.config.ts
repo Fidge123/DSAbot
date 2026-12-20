@@ -8,7 +8,7 @@ export default defineConfig({
     coverage: {
       provider: "v8",
       include: ["{packages,apps,tools}/*/src/**"],
-      exclude: ["{apps,tools}/*/src/main.ts", "apps/dsabot/src/healthcheck.ts"],
+      exclude: ["{apps,tools}/*/src/main.ts", "apps/dsabot/src/healthcheck.ts", "apps/web/src/{routes,**/*.svelte,app.html}"],
       thresholds: { lines: 80, "packages/rules/src/**": { lines: 90 } },
     },
   },
