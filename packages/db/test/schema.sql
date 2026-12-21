@@ -478,6 +478,56 @@ CREATE TABLE public.note (
 ALTER TABLE public.note OWNER TO dsabot;
 
 --
+-- Name: pflanze; Type: TABLE; Schema: public; Owner: dsabot
+--
+
+CREATE TABLE public.pflanze (
+    id integer NOT NULL,
+    url text NOT NULL,
+    name text NOT NULL,
+    name_en text,
+    pflanzentyp text[] NOT NULL,
+    alternative_namen text,
+    verbreitung text,
+    suchschwierigkeit integer,
+    bestimmungsschwierigkeit integer,
+    anwendungen integer[],
+    wirkung text,
+    verarbeitet text,
+    preis text,
+    rezepte text,
+    alltagsarzneien text,
+    haltbarkeit text,
+    wissen text,
+    anmerkung text
+);
+
+
+ALTER TABLE public.pflanze OWNER TO dsabot;
+
+--
+-- Name: pflanze_id_seq; Type: SEQUENCE; Schema: public; Owner: dsabot
+--
+
+CREATE SEQUENCE public.pflanze_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+ALTER SEQUENCE public.pflanze_id_seq OWNER TO dsabot;
+
+--
+-- Name: pflanze_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: dsabot
+--
+
+ALTER SEQUENCE public.pflanze_id_seq OWNED BY public.pflanze.id;
+
+
+--
 -- Name: publikation; Type: TABLE; Schema: public; Owner: dsabot
 --
 
@@ -781,6 +831,13 @@ ALTER TABLE ONLY public.liturgie ALTER COLUMN id SET DEFAULT nextval('public.lit
 
 
 --
+-- Name: pflanze id; Type: DEFAULT; Schema: public; Owner: dsabot
+--
+
+ALTER TABLE ONLY public.pflanze ALTER COLUMN id SET DEFAULT nextval('public.pflanze_id_seq'::regclass);
+
+
+--
 -- Name: statistic id; Type: DEFAULT; Schema: public; Owner: dsabot
 --
 
@@ -942,6 +999,22 @@ ALTER TABLE ONLY public.liturgieerweiterung
 
 ALTER TABLE ONLY public.note
     ADD CONSTRAINT note_pkey PRIMARY KEY (key, server);
+
+
+--
+-- Name: pflanze pflanze_name_unique; Type: CONSTRAINT; Schema: public; Owner: dsabot
+--
+
+ALTER TABLE ONLY public.pflanze
+    ADD CONSTRAINT pflanze_name_unique UNIQUE (name);
+
+
+--
+-- Name: pflanze pflanze_pkey; Type: CONSTRAINT; Schema: public; Owner: dsabot
+--
+
+ALTER TABLE ONLY public.pflanze
+    ADD CONSTRAINT pflanze_pkey PRIMARY KEY (id);
 
 
 --
@@ -1110,6 +1183,14 @@ ALTER TABLE ONLY public.liturgie
 
 ALTER TABLE ONLY public.liturgieerweiterung
     ADD CONSTRAINT liturgieerweiterung_liturgie_id_liturgie_id_fk FOREIGN KEY (liturgie_id) REFERENCES public.liturgie(id);
+
+
+--
+-- Name: pflanze pflanze_url_regelwiki_url_fk; Type: FK CONSTRAINT; Schema: public; Owner: dsabot
+--
+
+ALTER TABLE ONLY public.pflanze
+    ADD CONSTRAINT pflanze_url_regelwiki_url_fk FOREIGN KEY (url) REFERENCES public.regelwiki(url);
 
 
 --

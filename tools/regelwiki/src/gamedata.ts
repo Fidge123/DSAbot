@@ -28,6 +28,7 @@ export type Entry =
   | { table: "gift"; values: typeof schema.gift.$inferInsert }
   | { table: "krankheit"; values: typeof schema.krankheit.$inferInsert }
   | { table: "elixier"; values: typeof schema.elixier.$inferInsert }
+  | { table: "pflanze"; values: typeof schema.pflanze.$inferInsert }
   | { table: "kreatur"; values: typeof schema.kreatur.$inferInsert; angriffe: Angriff[]; kunde: Kunde[] }
   | { table: "wurftabelle"; values: typeof schema.wurftabelle.$inferInsert; ergebnisse: Wurfergebnis[] };
 
@@ -57,7 +58,9 @@ const NUR_PRO = /^(\d+) (?:AsP|KaP) pro ([^,+]+)$/i;
 const KOSTEN_PERMANENT = /^(\d+) (?:AsP|KaP),? \(?davon (\d+)(?: (?:AsP|KaP))? permanent\)?$/i;
 const ERWEITERUNG = /^- _?(.+?)_? \(FW (\d+), (\d+) AP\):?$/;
 const STUFE = /^(\d+)(?: \([\d/]+\))?$/;
-const BRAUSCHWIERIGKEIT = /^(?:\+\/-)?([+-]?\d+)$/;
+const SCHWIERIGKEIT = /^(?:\+\/-)?([+-]?\d+)(?![\d/])/;
+const SUCHSCHWIERIGKEIT = /Suchschwierigkeit:_? (\S+)/;
+const ANWENDUNGEN = /^\d+(?:\/\d+){5}$/;
 const AP_WERT = /^(\d+) AP\b/;
 const QUALITAETSSTUFE = /^(?:- )?(?:QS )?([1-6])[.:] ?(.*)$/;
 const WERTE = ["MU", "KL", "IN", "CH", "FF", "GE", "KO", "KK", "LeP", "AsP", "KaP", "INI", "SK", "ZK", "GS"];
@@ -217,6 +220,9 @@ function publikationen(text: string | undefined, unparsed: Unparsed[]): GameData
 }
 
 const number = (value: string | undefined) => (value === undefined ? null : Number(value));
+const schwierigkeit = (value: string) =>
+  number(SCHWIERIGKEIT.exec(firstLine(value).replace(/[–−]/g, "-").replace(/\s/g, ""))?.[1]);
+const firstLine = (value: string) => value.split("\n")[0] ?? "";
 
 function qualitaetsstufen(fields: Map<string, string>, label: string): string[] | null {
   const items: string[] = [];
@@ -300,12 +306,7 @@ export function readGameData(url: string, name: string, parents: string[], html:
       ingredienzien: text(findLabel("Typische Ingred")),
       ingredienzienKosten: text(findLabel("Kosten der Ingred")),
       labor: text("Labor"),
-      brauschwierigkeit:
-        fields.has("Brauschwierigkeit") || required
-          ? parse("Brauschwierigkeit", (value) =>
-              number(BRAUSCHWIERIGKEIT.exec(value.replace(/[–−]/g, "-").replace(/\s/g, ""))?.[1]),
-            )
-          : null,
+      brauschwierigkeit: fields.has("Brauschwierigkeit") || required ? parse("Brauschwierigkeit", schwierigkeit) : null,
       brauvoraussetzungen: text("Voraussetzungen (Brauvorgang)"),
       apWert: fields.has(ap) ? parse(ap, (value) => number(AP_WERT.exec(value)?.[1])) : null,
       apWertText: text(ap),
@@ -433,6 +434,44 @@ export function readGameData(url: string, name: string, parents: string[], html:
           ursachen: text("Ursachen"),
           behandlung: text("Behandlung"),
           gegenmittel: text("Gegenmittel"),
+        },
+      };
+    }
+    if (parents.join(" > ") === "Herbarium > Pflanzen") {
+      const suche = findLabel("Suchschwierigkeit");
+      return {
+        table: "pflanze",
+        values: {
+          url,
+          name,
+          pflanzentyp: list(fields.get("Pflanzentyp")),
+          alternativeNamen: text(findLabel("Alternative Namen", "Alternativer Name")),
+          verbreitung: text("Verbreitung"),
+          suchschwierigkeit: fields.has(suche)
+            ? parse(suche, schwierigkeit)
+            : schwierigkeit(SUCHSCHWIERIGKEIT.exec(fields.get("Verbreitung") ?? "")?.[1] ?? ""),
+          bestimmungsschwierigkeit: fields.has("Bestimmungsschwierigkeit")
+            ? parse("Bestimmungsschwierigkeit", schwierigkeit)
+            : null,
+          anwendungen: fields.has("Anwendungen")
+            ? parse("Anwendungen", (value) =>
+                ANWENDUNGEN.test(firstLine(value)) ? firstLine(value).split("/").map(Number) : null,
+              )
+            : null,
+          wirkung: text("Wirkung"),
+          verarbeitet: text("Verarbeitet"),
+          preis: text("Preis"),
+          rezepte: text("Rezepte"),
+          alltagsarzneien: text("Alltagsarzneien und Volksbrauchtum"),
+          haltbarkeit: text("Haltbarkeit"),
+          wissen:
+            text(findLabel("Was weiß")) ??
+            (["QS 1", "QS 2", "QS 3+"]
+              .filter((label) => fields.get(label))
+              .map((label) => `**${label}:** ${fields.get(label)}`)
+              .join("\n\n") ||
+              null),
+          anmerkung: text("Anmerkung"),
         },
       };
     }

@@ -33,8 +33,8 @@
     {
       "idx": 4,
       "version": "7",
-      "when": 1797859223936,
-      "tag": "0004_regelwiki_gift_krankheit_elixier_kreatur_wurftabelle",
+      "when": 1797860574963,
+      "tag": "0004_regelwiki_typed_tables",
       "breakpoints": true
     }
   ]

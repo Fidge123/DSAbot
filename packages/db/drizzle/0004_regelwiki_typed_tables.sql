@@ -130,6 +130,28 @@ CREATE TABLE "kreaturkunde" (
 	CONSTRAINT "kreaturkunde_kreatur_id_nr_pk" PRIMARY KEY("kreatur_id","nr")
 );
 --> statement-breakpoint
+CREATE TABLE "pflanze" (
+	"id" serial PRIMARY KEY NOT NULL,
+	"url" text NOT NULL,
+	"name" text NOT NULL,
+	"name_en" text,
+	"pflanzentyp" text[] NOT NULL,
+	"alternative_namen" text,
+	"verbreitung" text,
+	"suchschwierigkeit" integer,
+	"bestimmungsschwierigkeit" integer,
+	"anwendungen" integer[],
+	"wirkung" text,
+	"verarbeitet" text,
+	"preis" text,
+	"rezepte" text,
+	"alltagsarzneien" text,
+	"haltbarkeit" text,
+	"wissen" text,
+	"anmerkung" text,
+	CONSTRAINT "pflanze_name_unique" UNIQUE("name")
+);
+--> statement-breakpoint
 CREATE TABLE "wurfergebnis" (
 	"wurftabelle_id" integer NOT NULL,
 	"nr" integer NOT NULL,
@@ -156,5 +178,6 @@ ALTER TABLE "krankheit" ADD CONSTRAINT "krankheit_url_regelwiki_url_fk" FOREIGN 
 ALTER TABLE "kreatur" ADD CONSTRAINT "kreatur_url_regelwiki_url_fk" FOREIGN KEY ("url") REFERENCES "public"."regelwiki"("url") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "kreaturangriff" ADD CONSTRAINT "kreaturangriff_kreatur_id_kreatur_id_fk" FOREIGN KEY ("kreatur_id") REFERENCES "public"."kreatur"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "kreaturkunde" ADD CONSTRAINT "kreaturkunde_kreatur_id_kreatur_id_fk" FOREIGN KEY ("kreatur_id") REFERENCES "public"."kreatur"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "pflanze" ADD CONSTRAINT "pflanze_url_regelwiki_url_fk" FOREIGN KEY ("url") REFERENCES "public"."regelwiki"("url") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "wurfergebnis" ADD CONSTRAINT "wurfergebnis_wurftabelle_id_wurftabelle_id_fk" FOREIGN KEY ("wurftabelle_id") REFERENCES "public"."wurftabelle"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "wurftabelle" ADD CONSTRAINT "wurftabelle_url_regelwiki_url_fk" FOREIGN KEY ("url") REFERENCES "public"."regelwiki"("url") ON DELETE no action ON UPDATE no action;

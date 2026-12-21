@@ -17,6 +17,7 @@ const {
   gift,
   krankheit,
   elixier,
+  pflanze,
   kreatur,
   kreaturangriff,
   kreaturkunde,
@@ -154,6 +155,13 @@ const REPORTED: Record<Entry["table"], Record<string, string>> = {
     apWert: "AP-Wert",
     qualitaetsstufen: "Qualitätsstufen",
   },
+  pflanze: {
+    url: "URL",
+    pflanzentyp: "Pflanzentyp",
+    suchschwierigkeit: "Suchschwierigkeit",
+    bestimmungsschwierigkeit: "Bestimmungsschwierigkeit",
+    anwendungen: "Anwendungen",
+  },
   kreatur: {
     kategorie: "Kategorie",
     mu: "MU",
@@ -278,7 +286,7 @@ async function saveEntry(tx: Transaction, entry: Entry): Promise<Saved> {
     }
     return { before, others: [] };
   }
-  const table = { talent, kampftechnik, gift, krankheit, elixier }[entry.table];
+  const table = { talent, kampftechnik, gift, krankheit, elixier, pflanze }[entry.table];
   const [before] = await tx.select().from(table).where(eq(table.name, values.name));
   const others = await tx
     .select({ name: table.name })

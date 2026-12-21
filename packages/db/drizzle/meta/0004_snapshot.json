@@ -1,5 +1,5 @@
 {
-  "id": "f3c3f083-dccb-4f39-8080-97ff18c915ff",
+  "id": "c789ee98-4335-42ed-8b4f-a47f26402a1f",
   "prevId": "8bd71825-8c7d-4a4d-93f8-469e5eec5513",
   "version": "7",
   "dialect": "postgresql",
@@ -1272,6 +1272,149 @@
         }
       },
       "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.pflanze": {
+      "name": "pflanze",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "url": {
+          "name": "url",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "name_en": {
+          "name": "name_en",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "pflanzentyp": {
+          "name": "pflanzentyp",
+          "type": "text[]",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "alternative_namen": {
+          "name": "alternative_namen",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "verbreitung": {
+          "name": "verbreitung",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "suchschwierigkeit": {
+          "name": "suchschwierigkeit",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "bestimmungsschwierigkeit": {
+          "name": "bestimmungsschwierigkeit",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "anwendungen": {
+          "name": "anwendungen",
+          "type": "integer[]",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "wirkung": {
+          "name": "wirkung",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "verarbeitet": {
+          "name": "verarbeitet",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "preis": {
+          "name": "preis",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "rezepte": {
+          "name": "rezepte",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "alltagsarzneien": {
+          "name": "alltagsarzneien",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "haltbarkeit": {
+          "name": "haltbarkeit",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "wissen": {
+          "name": "wissen",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "anmerkung": {
+          "name": "anmerkung",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "pflanze_url_regelwiki_url_fk": {
+          "name": "pflanze_url_regelwiki_url_fk",
+          "tableFrom": "pflanze",
+          "tableTo": "regelwiki",
+          "columnsFrom": [
+            "url"
+          ],
+          "columnsTo": [
+            "url"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "pflanze_name_unique": {
+          "name": "pflanze_name_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "name"
+          ]
+        }
+      },
       "policies": {},
       "checkConstraints": {},
       "isRLSEnabled": false

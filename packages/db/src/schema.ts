@@ -242,6 +242,25 @@ export const elixier = pgTable("elixier", {
   ...rezept,
 });
 
+export const pflanze = pgTable("pflanze", {
+  ...gameData,
+  name: text().notNull().unique(),
+  pflanzentyp: text().array().notNull(),
+  alternativeNamen: text("alternative_namen"),
+  verbreitung: text(),
+  suchschwierigkeit: integer(),
+  bestimmungsschwierigkeit: integer(),
+  anwendungen: integer().array(),
+  wirkung: text(),
+  verarbeitet: text(),
+  preis: text(),
+  rezepte: text(),
+  alltagsarzneien: text(),
+  haltbarkeit: text(),
+  wissen: text(),
+  anmerkung: text(),
+});
+
 export const kreatur = pgTable("kreatur", {
   ...gameData,
   url: text()

@@ -203,6 +203,30 @@ test("reads poisons, diseases and elixirs from the labelled paragraphs of static
   });
 });
 
+test("reads plants with their difficulties and uses per QS", () => {
+  const plant = (anwendungen: string) =>
+    page(
+      ["Herbarium", "Pflanzen", "Funkenkraut"],
+      `<p><strong>Pflanzentyp:</strong> Heilpflanzen, Nutzpflanzen</p>
+      <p><strong>Verbreitung:</strong> <em>Landschaftstyp:</em> Wald<br><em>Suchschwierigkeit:</em> –2</p>
+      <p><strong>Bestimmungsschwierigkeit:</strong> –5 (nur im Dunkeln)</p>
+      <p><strong>Anwendungen:</strong> ${anwendungen}</p>
+      <p><strong>QS 1:</strong> Es glimmt.</p><p><strong>QS 2:</strong> Es glüht.</p>`,
+    );
+  expect(read(`${DEFAULT_BASE}funkenkraut.html`, plant("1/1/2/2/3/3")).entry).toMatchObject({
+    table: "pflanze",
+    values: {
+      name: "Funkenkraut",
+      pflanzentyp: ["Heilpflanzen", "Nutzpflanzen"],
+      suchschwierigkeit: -2,
+      bestimmungsschwierigkeit: -5,
+      anwendungen: [1, 1, 2, 2, 3, 3],
+      wissen: "**QS 1:** Es glimmt.\n\n**QS 2:** Es glüht.",
+    },
+  });
+  expect(read(`${DEFAULT_BASE}funkenkraut.html`, plant("keine")).unparsed).toEqual([{ field: "Anwendungen", value: "keine" }]);
+});
+
 test("reads the stat block of creatures", () => {
   expect(read(CREATURE, creature())).toEqual({
     entry: {
