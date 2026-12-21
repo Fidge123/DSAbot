@@ -1,3 +1,4 @@
+import type { WebCommand } from "@dsabot/db";
 import {
   ActionRowBuilder,
   ButtonBuilder,
@@ -10,6 +11,7 @@ import {
   MessageFlags,
   type MessageMentionOptions,
   ModalBuilder,
+  PermissionFlagsBits,
   RESTJSONErrorCodes,
   StringSelectMenuBuilder,
   Team,
@@ -203,5 +205,34 @@ export async function onInteraction(dispatcher: Dispatcher, lastChecks: LastChec
     await deliver(reply, { react: async () => undefined, send });
   } catch (error) {
     console.error(`Ignoring exception for interaction ${interaction.customId}:`, error);
+  }
+}
+
+/** Runs a command from the helper website if its user may write in the channel, and quotes it above the answer. */
+export async function onWebCommand(
+  dispatcher: Dispatcher,
+  lastChecks: LastChecks,
+  client: Client,
+  { userId, channelId, content }: WebCommand,
+): Promise<void> {
+  try {
+    const channel = await client.channels.fetch(channelId);
+    if (!channel?.isTextBased() || channel.isDMBased()) return;
+    const member = await channel.guild.members.fetch(userId);
+    if (!channel.permissionsFor(member).has([PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages])) return;
+    const reply = await dispatcher.handle({
+      content,
+      author: authorOf(member.user),
+      channelId,
+      serverId: channel.guildId,
+      fromSelf: false,
+      addressed: false,
+    });
+    const [first, ...rest] = reply.send;
+    if (first === undefined) return;
+    const send = sender(channel, channelId, userId, lastChecks);
+    await deliver({ ...reply, send: [`> ${content}\n${first}`, ...rest] }, { react: async () => undefined, send });
+  } catch (error) {
+    console.error(`Ignoring exception for web command ${JSON.stringify(content)}:`, error);
   }
 }

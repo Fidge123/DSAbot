@@ -1,4 +1,16 @@
-import { bigint, boolean, integer, pgEnum, pgTable, primaryKey, serial, text, timestamp, unique } from "drizzle-orm/pg-core";
+import {
+  bigint,
+  boolean,
+  integer,
+  jsonb,
+  pgEnum,
+  pgTable,
+  primaryKey,
+  serial,
+  text,
+  timestamp,
+  unique,
+} from "drizzle-orm/pg-core";
 
 // Timestamps are UTC without a time zone.
 const utc = (name: string) => timestamp(name, { mode: "date" }).notNull();
@@ -30,6 +42,15 @@ export const statistic = pgTable("statistic", {
   sides: integer().notNull(),
   server: text().notNull(),
   createdAt: utc("created_at"),
+});
+
+export const session = pgTable("session", {
+  id: text().primaryKey(),
+  userId: text("user_id").notNull(),
+  name: text().notNull(),
+  avatar: text(),
+  servers: jsonb().$type<{ id: string; name: string }[]>().notNull(),
+  expiresAt: utc("expires_at"),
 });
 
 export const regelwiki = pgTable("regelwiki", {

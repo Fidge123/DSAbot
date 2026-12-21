@@ -269,6 +269,22 @@ CREATE TABLE public.regelwiki_version (
 ALTER TABLE public.regelwiki_version OWNER TO dsabot;
 
 --
+-- Name: session; Type: TABLE; Schema: public; Owner: dsabot
+--
+
+CREATE TABLE public.session (
+    id text NOT NULL,
+    user_id text NOT NULL,
+    name text NOT NULL,
+    avatar text,
+    servers jsonb NOT NULL,
+    expires_at timestamp without time zone NOT NULL
+);
+
+
+ALTER TABLE public.session OWNER TO dsabot;
+
+--
 -- Name: statistic; Type: TABLE; Schema: public; Owner: dsabot
 --
 
@@ -541,6 +557,14 @@ ALTER TABLE ONLY public.regelwiki
 
 ALTER TABLE ONLY public.regelwiki_version
     ADD CONSTRAINT regelwiki_version_url_seen_from_pk PRIMARY KEY (url, seen_from);
+
+
+--
+-- Name: session session_pkey; Type: CONSTRAINT; Schema: public; Owner: dsabot
+--
+
+ALTER TABLE ONLY public.session
+    ADD CONSTRAINT session_pkey PRIMARY KEY (id);
 
 
 --

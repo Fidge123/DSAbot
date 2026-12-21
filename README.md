@@ -395,6 +395,13 @@ Würfel:   5
 Bestanden
 ```
 
+## Helper Website
+
+https://dsa.flori-richter.de writes the commands for the bot.
+After logging in with Discord, you can pick a channel where the bot listens, on a server you are a member of, and send a command there with **Senden** instead of copying it.
+The bot runs it as if you had typed it, if you may write in that channel, and quotes the command above its answer.
+A server you join after logging in shows up when you log in again.
+
 ## Attribute Check
 
 No specific rolls are implemented yet. You can use the generic roll as a workaround.
@@ -509,6 +516,15 @@ The bot needs PostgreSQL; it creates its tables and the `pg_trgm` extension on s
 
 mise exports it whenever it is active in the project (see below); a `.env` file is not read.
 
+The helper website also needs `DATABASE_URL` and `DISCORD_TOKEN`, for the names of the channels, and for the login with Discord:
+
+- `DISCORD_CLIENT_ID` and `DISCORD_CLIENT_SECRET` from the **OAuth2** section of the app
+- the redirect `<website>/auth/callback` added under _Redirects_ in the same section, e.g. `http://localhost:5173/auth/callback` for `mise run web:dev`
+- `ORIGIN`, the website's address, e.g. `https://dsa.flori-richter.de`, when it runs behind a reverse proxy
+
+It keeps the sessions in PostgreSQL, in the table the bot's migrations create, and only the session's ID in a cookie.
+Commands sent from the website reach the bot through PostgreSQL's `NOTIFY`, so both need the same database.
+
 ## How to add the bot to your discord server
 
 Select your [application](https://discord.com/developers/applications) and go to the **OAuth2** in the list on the left.
@@ -608,8 +624,11 @@ and the helper website as a third, `node web/index.js`, which listens on port 30
 The image's health check is the bot's, so the website's service needs its own.
 
 ```sh-session
-$ docker run --rm --read-only --tmpfs /tmp -p 3000:3000 dsabot node web/index.js
+$ docker run --rm --read-only --tmpfs /tmp -p 3000:3000 -e DATABASE_URL=... -e DISCORD_TOKEN=... \
+    -e DISCORD_CLIENT_ID=... -e DISCORD_CLIENT_SECRET=... -e ORIGIN=... dsabot node web/index.js
 ```
+
+Without them, the website still writes commands, but logging in fails.
 
 ## Create local copy of regelwiki
 

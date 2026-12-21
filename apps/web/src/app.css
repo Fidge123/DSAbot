@@ -103,3 +103,19 @@ input[type="radio"]:first-child {
   row-gap: 2rem;
   grid: auto-flow / repeat(auto-fill, minmax(25rem, 1fr));
 }
+
+.account {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 0.5rem;
+  padding-top: 1rem;
+}
+
+.account img {
+  border-radius: 50%;
+}
+
+.input-group.output button {
+  margin-right: 0.5rem;
+}
