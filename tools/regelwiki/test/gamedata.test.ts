@@ -227,6 +227,50 @@ test("reads plants with their difficulties and uses per QS", () => {
   expect(read(`${DEFAULT_BASE}funkenkraut.html`, plant("keine")).unparsed).toEqual([{ field: "Anwendungen", value: "keine" }]);
 });
 
+test("reads the stats of weapons and armour from their tables", () => {
+  const table = (rows: string[][]) =>
+    `<table>${rows.map((row, i) => `<tr>${row.map((cell) => (i === 0 ? `<th>${cell}</th>` : `<td>${cell}</td>`)).join("")}</tr>`).join("")}</table>`;
+  const weapon = page(
+    ["Rüstkammer", "Waffen", "Hiebwaffen", "Reguläre Hiebwaffen", "Funkenstab"],
+    `${table([
+      [
+        "<strong>Name</strong>",
+        "<strong>TP</strong>",
+        "<strong>L+S</strong>",
+        "<strong>AT/PA-Mod</strong>",
+        "<strong>RW</strong>",
+      ],
+      ["Funkenstab", "1W6+2", "GE/KK 15", "–1/+2", "mittel"],
+      ["Funkenstab mit Kugel", "1W6+3", "KK 13", "–1/+1", "mittel"],
+    ])}<p><strong>Waffenvorteil:</strong> Er sprüht.</p>`,
+  );
+  expect(read(`${DEFAULT_BASE}funkenstab.html`, weapon).entry).toMatchObject({
+    table: "waffe",
+    values: {
+      kampftechnik: "Hiebwaffen",
+      tp: "1W6+2",
+      leiteigenschaft: ["GE", "KK"],
+      schadensschwelle: 15,
+      attackeMod: -1,
+      paradeMod: 2,
+      reichweite: "mittel",
+      vorteil: "Er sprüht.",
+    },
+  });
+
+  const armour = page(
+    ["Rüstkammer", "Rüstung", "Funkenrüstung", "Funkenpanzer"],
+    table([
+      ["Rüstungsschutz", "Belastung (Stufe)", "zusätzliche Abzüge"],
+      ["4", "2", "–1 GS"],
+    ]),
+  );
+  expect(read(`${DEFAULT_BASE}funkenpanzer.html`, armour).entry).toMatchObject({
+    table: "ruestung",
+    values: { kategorie: "Funkenrüstung", rs: 4, be: 2, abzuege: "–1 GS" },
+  });
+});
+
 test("reads the stat block of creatures", () => {
   expect(read(CREATURE, creature())).toEqual({
     entry: {

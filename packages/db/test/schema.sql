@@ -575,6 +575,52 @@ CREATE TABLE public.regelwiki_version (
 ALTER TABLE public.regelwiki_version OWNER TO dsabot;
 
 --
+-- Name: ruestung; Type: TABLE; Schema: public; Owner: dsabot
+--
+
+CREATE TABLE public.ruestung (
+    id integer NOT NULL,
+    url text NOT NULL,
+    name text NOT NULL,
+    name_en text,
+    kategorie text,
+    rs integer,
+    be integer,
+    abzuege text,
+    gewicht text,
+    preis text,
+    komplexitaet text,
+    vorteil text,
+    nachteil text,
+    anmerkung text
+);
+
+
+ALTER TABLE public.ruestung OWNER TO dsabot;
+
+--
+-- Name: ruestung_id_seq; Type: SEQUENCE; Schema: public; Owner: dsabot
+--
+
+CREATE SEQUENCE public.ruestung_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+ALTER SEQUENCE public.ruestung_id_seq OWNER TO dsabot;
+
+--
+-- Name: ruestung_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: dsabot
+--
+
+ALTER SEQUENCE public.ruestung_id_seq OWNED BY public.ruestung.id;
+
+
+--
 -- Name: statistic; Type: TABLE; Schema: public; Owner: dsabot
 --
 
@@ -660,6 +706,58 @@ ALTER SEQUENCE public.talent_id_seq OWNER TO dsabot;
 --
 
 ALTER SEQUENCE public.talent_id_seq OWNED BY public.talent.id;
+
+
+--
+-- Name: waffe; Type: TABLE; Schema: public; Owner: dsabot
+--
+
+CREATE TABLE public.waffe (
+    id integer NOT NULL,
+    url text NOT NULL,
+    name text NOT NULL,
+    name_en text,
+    kampftechnik text,
+    tp text,
+    leiteigenschaft public.eigenschaft[],
+    schadensschwelle integer,
+    attacke_mod integer,
+    parade_mod integer,
+    reichweite text,
+    ladezeit integer,
+    munition text,
+    gewicht text,
+    laenge text,
+    preis text,
+    komplexitaet text,
+    vorteil text,
+    nachteil text,
+    anmerkung text
+);
+
+
+ALTER TABLE public.waffe OWNER TO dsabot;
+
+--
+-- Name: waffe_id_seq; Type: SEQUENCE; Schema: public; Owner: dsabot
+--
+
+CREATE SEQUENCE public.waffe_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+ALTER SEQUENCE public.waffe_id_seq OWNER TO dsabot;
+
+--
+-- Name: waffe_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: dsabot
+--
+
+ALTER SEQUENCE public.waffe_id_seq OWNED BY public.waffe.id;
 
 
 --
@@ -838,6 +936,13 @@ ALTER TABLE ONLY public.pflanze ALTER COLUMN id SET DEFAULT nextval('public.pfla
 
 
 --
+-- Name: ruestung id; Type: DEFAULT; Schema: public; Owner: dsabot
+--
+
+ALTER TABLE ONLY public.ruestung ALTER COLUMN id SET DEFAULT nextval('public.ruestung_id_seq'::regclass);
+
+
+--
 -- Name: statistic id; Type: DEFAULT; Schema: public; Owner: dsabot
 --
 
@@ -849,6 +954,13 @@ ALTER TABLE ONLY public.statistic ALTER COLUMN id SET DEFAULT nextval('public.st
 --
 
 ALTER TABLE ONLY public.talent ALTER COLUMN id SET DEFAULT nextval('public.talent_id_seq'::regclass);
+
+
+--
+-- Name: waffe id; Type: DEFAULT; Schema: public; Owner: dsabot
+--
+
+ALTER TABLE ONLY public.waffe ALTER COLUMN id SET DEFAULT nextval('public.waffe_id_seq'::regclass);
 
 
 --
@@ -1042,6 +1154,22 @@ ALTER TABLE ONLY public.regelwiki_version
 
 
 --
+-- Name: ruestung ruestung_pkey; Type: CONSTRAINT; Schema: public; Owner: dsabot
+--
+
+ALTER TABLE ONLY public.ruestung
+    ADD CONSTRAINT ruestung_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: ruestung ruestung_url_unique; Type: CONSTRAINT; Schema: public; Owner: dsabot
+--
+
+ALTER TABLE ONLY public.ruestung
+    ADD CONSTRAINT ruestung_url_unique UNIQUE (url);
+
+
+--
 -- Name: statistic statistic_pkey; Type: CONSTRAINT; Schema: public; Owner: dsabot
 --
 
@@ -1063,6 +1191,22 @@ ALTER TABLE ONLY public.talent
 
 ALTER TABLE ONLY public.talent
     ADD CONSTRAINT talent_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: waffe waffe_pkey; Type: CONSTRAINT; Schema: public; Owner: dsabot
+--
+
+ALTER TABLE ONLY public.waffe
+    ADD CONSTRAINT waffe_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: waffe waffe_url_unique; Type: CONSTRAINT; Schema: public; Owner: dsabot
+--
+
+ALTER TABLE ONLY public.waffe
+    ADD CONSTRAINT waffe_url_unique UNIQUE (url);
 
 
 --
@@ -1210,11 +1354,27 @@ ALTER TABLE ONLY public.regelwiki_version
 
 
 --
+-- Name: ruestung ruestung_url_regelwiki_url_fk; Type: FK CONSTRAINT; Schema: public; Owner: dsabot
+--
+
+ALTER TABLE ONLY public.ruestung
+    ADD CONSTRAINT ruestung_url_regelwiki_url_fk FOREIGN KEY (url) REFERENCES public.regelwiki(url);
+
+
+--
 -- Name: talent talent_url_regelwiki_url_fk; Type: FK CONSTRAINT; Schema: public; Owner: dsabot
 --
 
 ALTER TABLE ONLY public.talent
     ADD CONSTRAINT talent_url_regelwiki_url_fk FOREIGN KEY (url) REFERENCES public.regelwiki(url);
+
+
+--
+-- Name: waffe waffe_url_regelwiki_url_fk; Type: FK CONSTRAINT; Schema: public; Owner: dsabot
+--
+
+ALTER TABLE ONLY public.waffe
+    ADD CONSTRAINT waffe_url_regelwiki_url_fk FOREIGN KEY (url) REFERENCES public.regelwiki(url);
 
 
 --

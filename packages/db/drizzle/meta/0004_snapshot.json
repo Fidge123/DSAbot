@@ -1,5 +1,5 @@
 {
-  "id": "c789ee98-4335-42ed-8b4f-a47f26402a1f",
+  "id": "f012536f-3240-4a76-abaf-adf65ed5a6e0",
   "prevId": "8bd71825-8c7d-4a4d-93f8-469e5eec5513",
   "version": "7",
   "dialect": "postgresql",
@@ -1607,6 +1607,125 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
+    "public.ruestung": {
+      "name": "ruestung",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "url": {
+          "name": "url",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "name_en": {
+          "name": "name_en",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "kategorie": {
+          "name": "kategorie",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "rs": {
+          "name": "rs",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "be": {
+          "name": "be",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "abzuege": {
+          "name": "abzuege",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "gewicht": {
+          "name": "gewicht",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "preis": {
+          "name": "preis",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "komplexitaet": {
+          "name": "komplexitaet",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "vorteil": {
+          "name": "vorteil",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "nachteil": {
+          "name": "nachteil",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "anmerkung": {
+          "name": "anmerkung",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "ruestung_url_regelwiki_url_fk": {
+          "name": "ruestung_url_regelwiki_url_fk",
+          "tableFrom": "ruestung",
+          "tableTo": "regelwiki",
+          "columnsFrom": [
+            "url"
+          ],
+          "columnsTo": [
+            "url"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "ruestung_url_unique": {
+          "name": "ruestung_url_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "url"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
     "public.statistic": {
       "name": "statistic",
       "schema": "",
@@ -1794,6 +1913,162 @@
           "nullsNotDistinct": false,
           "columns": [
             "name"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.waffe": {
+      "name": "waffe",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "url": {
+          "name": "url",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "name_en": {
+          "name": "name_en",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "kampftechnik": {
+          "name": "kampftechnik",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "tp": {
+          "name": "tp",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "leiteigenschaft": {
+          "name": "leiteigenschaft",
+          "type": "eigenschaft[]",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "schadensschwelle": {
+          "name": "schadensschwelle",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "attacke_mod": {
+          "name": "attacke_mod",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "parade_mod": {
+          "name": "parade_mod",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "reichweite": {
+          "name": "reichweite",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "ladezeit": {
+          "name": "ladezeit",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "munition": {
+          "name": "munition",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "gewicht": {
+          "name": "gewicht",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "laenge": {
+          "name": "laenge",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "preis": {
+          "name": "preis",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "komplexitaet": {
+          "name": "komplexitaet",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "vorteil": {
+          "name": "vorteil",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "nachteil": {
+          "name": "nachteil",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "anmerkung": {
+          "name": "anmerkung",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "waffe_url_regelwiki_url_fk": {
+          "name": "waffe_url_regelwiki_url_fk",
+          "tableFrom": "waffe",
+          "tableTo": "regelwiki",
+          "columnsFrom": [
+            "url"
+          ],
+          "columnsTo": [
+            "url"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "waffe_url_unique": {
+          "name": "waffe_url_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "url"
           ]
         }
       },

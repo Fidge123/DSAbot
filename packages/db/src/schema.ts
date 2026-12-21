@@ -261,6 +261,48 @@ export const pflanze = pgTable("pflanze", {
   anmerkung: text(),
 });
 
+export const waffe = pgTable("waffe", {
+  ...gameData,
+  url: text()
+    .notNull()
+    .unique()
+    .references(() => regelwiki.url),
+  kampftechnik: text(),
+  tp: text(),
+  leiteigenschaft: eigenschaft().array(),
+  schadensschwelle: integer(),
+  attackeMod: integer("attacke_mod"),
+  paradeMod: integer("parade_mod"),
+  reichweite: text(),
+  ladezeit: integer(),
+  munition: text(),
+  gewicht: text(),
+  laenge: text(),
+  preis: text(),
+  komplexitaet: text(),
+  vorteil: text(),
+  nachteil: text(),
+  anmerkung: text(),
+});
+
+export const ruestung = pgTable("ruestung", {
+  ...gameData,
+  url: text()
+    .notNull()
+    .unique()
+    .references(() => regelwiki.url),
+  kategorie: text(),
+  rs: integer(),
+  be: integer(),
+  abzuege: text(),
+  gewicht: text(),
+  preis: text(),
+  komplexitaet: text(),
+  vorteil: text(),
+  nachteil: text(),
+  anmerkung: text(),
+});
+
 export const kreatur = pgTable("kreatur", {
   ...gameData,
   url: text()

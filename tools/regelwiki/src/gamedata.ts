@@ -29,6 +29,8 @@ export type Entry =
   | { table: "krankheit"; values: typeof schema.krankheit.$inferInsert }
   | { table: "elixier"; values: typeof schema.elixier.$inferInsert }
   | { table: "pflanze"; values: typeof schema.pflanze.$inferInsert }
+  | { table: "waffe"; values: typeof schema.waffe.$inferInsert }
+  | { table: "ruestung"; values: typeof schema.ruestung.$inferInsert }
   | { table: "kreatur"; values: typeof schema.kreatur.$inferInsert; angriffe: Angriff[]; kunde: Kunde[] }
   | { table: "wurftabelle"; values: typeof schema.wurftabelle.$inferInsert; ergebnisse: Wurfergebnis[] };
 
@@ -76,6 +78,8 @@ const WURF_TABELLE = /^\**Ergebnis \(2W6\)/i;
 const WURF_KATEGORIE = /^\*\*(.+?) \(1W20\)\*\*$/;
 const WURF_ERGEBNIS = /^(?<von>\d+)(?: (?<name>[^:]+))?: (?<text>.+)$/;
 const WURF_BEREICH = /^(?<von>\d+)-(?<bis>\d+)\):? ?(?<text>.+)$/;
+const STAT = /^([^:|]+): (.+)$/;
+const LEIT_SCHWELLE = new RegExp(`^(${ATTRIBUTE}(?:/${ATTRIBUTE})?) (\\d+)$`);
 const PUBLIKATION = /^(.+?)(?: \((\d+)\. (?:überarb\. )?Aufl(?:age|\.)\))?,? Seiten? (.+)$/;
 
 const WERTE_ZEILE = new RegExp(`\\*\\*\\s*(?:${WERTE.join("|")}):?\\s*\\*\\*`);
@@ -198,6 +202,25 @@ function wurfergebnisse(markdown: string): Wurfergebnis[] {
     else if (last) last.text += ` ${line}`;
     else kategorie = undefined;
   }
+  return result;
+}
+
+function stats(markdown: string): Map<string, string> {
+  const result = new Map<string, string>();
+  const add = (key: string | undefined, value: string | undefined) => {
+    if (key && value && !result.has(key)) result.set(key, value);
+  };
+  const lines = markdown.split("\n").map((line) => line.replaceAll("**", "").trim());
+  lines.forEach((line, i) => {
+    const keys = line.split("|").map((cell) => cell.trim());
+    if (keys.length > 2) {
+      const values = lines[i + 1]?.split("|").map((cell) => cell.trim()) ?? [];
+      for (const [j, key] of keys.entries()) add(key, values[j]);
+    } else {
+      const [, key, value] = STAT.exec(line) ?? [];
+      add(key, value);
+    }
+  });
   return result;
 }
 
@@ -483,6 +506,56 @@ export function readGameData(url: string, name: string, parents: string[], html:
       const ergebnisse = wurfergebnisse(readBlocks(html));
       if (ergebnisse.length === 0) unparsed.push({ field: "Ergebnis (2W6)", value: "" });
       return { table: "wurftabelle", values: { url, name, art }, ergebnisse };
+    }
+    const werte = bereich === "Rüstkammer" ? stats(readBlocks(html)) : new Map<string, string>();
+    const wert = (key: string) => werte.get(key)?.replace(/[–−]/g, "-") ?? "";
+    if (gruppe === "Waffen" && werte.has("RW")) {
+      const ls = wert("L+S");
+      const [, leiteigenschaft, , , schwelle] = LEIT_SCHWELLE.exec(ls) ?? [];
+      if (!leiteigenschaft && !["", "-", "keine"].includes(ls)) unparsed.push({ field: "L+S", value: ls });
+      const [at = wert("AT-Mod"), pa = wert("PA-Mod")] = werte.has("AT/PA-Mod") ? wert("AT/PA-Mod").split("/") : [];
+      return {
+        table: "waffe",
+        values: {
+          url,
+          name,
+          kampftechnik: werte.get("Kampftechnik") ?? kategorie ?? null,
+          tp: werte.get("TP") ?? null,
+          leiteigenschaft: leiteigenschaft ? (leiteigenschaft.split("/") as Eigenschaft[]) : null,
+          schadensschwelle: number(schwelle),
+          attackeMod: zahl("AT-Mod", at.trim(), unparsed),
+          paradeMod: zahl("PA-Mod", pa.trim(), unparsed),
+          reichweite: werte.get("RW") ?? null,
+          ladezeit: zahl("LZ", wert("LZ"), unparsed),
+          munition: werte.get("Munition") ?? null,
+          gewicht: werte.get("Gewicht") ?? null,
+          laenge: werte.get("Länge") ?? null,
+          preis: werte.get("Preis") ?? null,
+          komplexitaet: werte.get("Komplexität") ?? null,
+          vorteil: text("Waffenvorteil"),
+          nachteil: text("Waffennachteil"),
+          anmerkung: text("Anmerkung"),
+        },
+      };
+    }
+    if (gruppe === "Rüstung" && werte.has("Rüstungsschutz")) {
+      return {
+        table: "ruestung",
+        values: {
+          url,
+          name,
+          kategorie: kategorie ?? null,
+          rs: zahl("Rüstungsschutz", wert("Rüstungsschutz"), unparsed),
+          be: zahl("Belastungsstufe", wert(werte.has("Belastungsstufe") ? "Belastungsstufe" : "Belastung (Stufe)"), unparsed),
+          abzuege: werte.get("zusätzliche Abzüge") ?? null,
+          gewicht: werte.get("Gewicht") ?? null,
+          preis: werte.get("Preis") ?? null,
+          komplexitaet: werte.get("Komplexität") ?? null,
+          vorteil: text("Rüstungsvorteil"),
+          nachteil: text("Rüstungsnachteil"),
+          anmerkung: text("Anmerkung"),
+        },
+      };
     }
     const markdown = parents[0] === "Bestiarium" ? readText(html) : "";
     const withoutFootnotes = markdown.replaceAll("\\*", "");

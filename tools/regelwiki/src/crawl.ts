@@ -18,6 +18,8 @@ const {
   krankheit,
   elixier,
   pflanze,
+  waffe,
+  ruestung,
   kreatur,
   kreaturangriff,
   kreaturkunde,
@@ -162,6 +164,19 @@ const REPORTED: Record<Entry["table"], Record<string, string>> = {
     bestimmungsschwierigkeit: "Bestimmungsschwierigkeit",
     anwendungen: "Anwendungen",
   },
+  waffe: {
+    kampftechnik: "Kampftechnik",
+    leiteigenschaft: "Leiteigenschaft",
+    schadensschwelle: "Schadensschwelle",
+    attackeMod: "AT-Mod",
+    paradeMod: "PA-Mod",
+    ladezeit: "Ladezeit",
+  },
+  ruestung: {
+    kategorie: "Kategorie",
+    rs: "RS",
+    be: "BE",
+  },
   kreatur: {
     kategorie: "Kategorie",
     mu: "MU",
@@ -270,6 +285,12 @@ async function saveEntry(tx: Transaction, entry: Entry): Promise<Saved> {
     if (entry.kunde.length > 0) {
       await tx.insert(kreaturkunde).values(entry.kunde.map((k, i) => ({ ...k, nr: i + 1, kreaturId: row.id })));
     }
+    return { before, others: [] };
+  }
+  if (entry.table === "waffe" || entry.table === "ruestung") {
+    const table = entry.table === "waffe" ? waffe : ruestung;
+    const [before] = await tx.select().from(table).where(eq(table.url, values.url));
+    await tx.insert(table).values(values).onConflictDoUpdate({ target: table.url, set: values });
     return { before, others: [] };
   }
   if (entry.table === "wurftabelle") {
