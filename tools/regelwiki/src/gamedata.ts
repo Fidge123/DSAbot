@@ -549,7 +549,7 @@ export function readGameData(url: string, name: string, parents: string[], html:
         values: {
           url,
           name,
-          art: parents.join(" ").includes("Nachteil") ? "nachteil" : "vorteil",
+          art: parents.slice(1).some((parent) => parent.startsWith("Nachteil")) ? "nachteil" : "vorteil",
           tier: gruppe === "Tiervor- und -nachteile",
           voraussetzungen: text(findLabel("Voraussetzung")),
           regel: text("Regel"),

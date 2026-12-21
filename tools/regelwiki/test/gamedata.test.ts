@@ -246,13 +246,15 @@ test("reads special abilities and advantages with their AP value", () => {
       apWert: 15,
     },
   });
-  const disadvantage = page(
-    ["Vor- und Nachteile", "Nachteile", "Funkenangst"],
-    `<p><strong>Regel:</strong> Funken erschrecken.</p><p><strong>AP-Wert:</strong> –10 Abenteuerpunkte</p>`,
-  );
-  expect(read(`${DEFAULT_BASE}funkenangst.html`, disadvantage).entry).toMatchObject({
+  const advantage = (group: string, ap: string) =>
+    page(["Vor- und Nachteile", group, "Funkenblick"], `<p><strong>Regel:</strong> Funken.</p><p><strong>AP-Wert:</strong> ${ap}</p>`);
+  expect(read(`${DEFAULT_BASE}funkenblick.html`, advantage("Vorteil", "5 Abenteuerpunkte")).entry).toMatchObject({
     table: "vorteil",
-    values: { art: "nachteil", tier: false, apWert: -10, apWertText: "–10 Abenteuerpunkte" },
+    values: { art: "vorteil", tier: false, apWert: 5 },
+  });
+  expect(read(`${DEFAULT_BASE}funkenblick.html`, advantage("Nachteile", "–10")).entry).toMatchObject({
+    table: "vorteil",
+    values: { art: "nachteil", apWert: -10, apWertText: "–10" },
   });
 });
 
