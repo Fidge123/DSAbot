@@ -157,7 +157,9 @@ function angriffe(markdown: string, unparsed: Unparsed[]): Angriff[] {
       last = key;
     }
   }
-  return found.map(({ name, values }) => {
+  const names = found.map(({ name }) => name.replace("\\*", ""));
+  const variant = names.findIndex((name, i) => names.indexOf(name) < i);
+  return found.slice(0, variant < 0 ? undefined : variant).map(({ name, values }) => {
     const wert = (key: string) => zahl(`${name}: ${key}`, values[key] ?? "", unparsed);
     return {
       name,
@@ -522,7 +524,8 @@ export function readGameData(url: string, name: string, parents: string[], html:
       apWertText: text(apLabel),
     });
     const sonderfertigkeit = SONDERFERTIGKEIT_ART[gruppe ?? ""];
-    if (bereich === "Sonderfertigkeiten" && sonderfertigkeit && fields.has(apLabel)) {
+    const voraussetzungen = text(findLabel("Voraussetzung"));
+    if (bereich === "Sonderfertigkeiten" && sonderfertigkeit && (voraussetzungen || fields.has(apLabel))) {
       return {
         table: "sonderfertigkeit",
         values: {
@@ -530,7 +533,7 @@ export function readGameData(url: string, name: string, parents: string[], html:
           name,
           art: sonderfertigkeit,
           kategorie: kategorie ?? null,
-          voraussetzungen: text(findLabel("Voraussetzung")),
+          voraussetzungen,
           regel: text(findLabel("Regel")) ?? text("Wirkung"),
           kampftechniken: list(fields.get(findLabel("Kampftechnik"))),
           erschwernis: text("Erschwernis"),
@@ -551,7 +554,7 @@ export function readGameData(url: string, name: string, parents: string[], html:
           name,
           art: parents.slice(1).some((parent) => parent.startsWith("Nachteil")) ? "nachteil" : "vorteil",
           tier: gruppe === "Tiervor- und -nachteile",
-          voraussetzungen: text(findLabel("Voraussetzung")),
+          voraussetzungen,
           regel: text("Regel"),
           ...abenteuerpunkte(),
           anmerkung: text("Anmerkung"),
@@ -643,7 +646,7 @@ export function readGameData(url: string, name: string, parents: string[], html:
           beute: text("Beute"),
           kampfverhalten: text("Kampfverhalten"),
           flucht: text("Flucht"),
-          schmerz: text("Schmerz +1 bei"),
+          schmerz: text("Schmerz +1 bei")?.split("\n\n")[0] ?? null,
           sonderregeln: text("Sonderregeln") ?? text("Sonderregel"),
         },
         angriffe: angriffe(markdown, unparsed),

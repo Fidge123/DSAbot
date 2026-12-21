@@ -295,52 +295,31 @@ export function readText(html: string): string {
   return tidy(load(html).root().contents().toArray().map(inline).join(""));
 }
 
-function labelled($: CheerioAPI, line: AnyNode[]): { label: string | null; value: string } | null {
-  const start = line.findIndex((node) => !isText(node) || /[^\s➤]/.test(node.data));
-  const first = line[start];
-  if (!first || !isTag(first) || (first.name !== "strong" && first.name !== "b")) return null;
-  const rest = line.slice(start + 1);
-  const label = tidy($(first).text());
-  const value = paragraph(rest);
-  const colon = /^(\([^)]*\))?\s*(?:\*\*)?:(?:\*\*)?\s*/.exec(value);
-  if (!label.endsWith(":") && !colon && value !== "") return { label: null, value: "" };
-  return {
-    label: [label.replace(/:$/, "").trim(), colon?.[1]].filter(Boolean).join(" "),
-    value: colon ? value.slice(colon[0].length) : value,
-  };
-}
+// The wiki does not always print these labels in bold.
+const LABEL =
+  "AP-Wert|Anmerkung|Art|AsP-Kosten|Beginn|Behandlung|Dauer|Gegenmittel|Inkubationszeit|Kampftechniken|Kosten|Merkmal|Preis|Publikation|Regel|Schaden|Stufe|Typische Ingredienzien|Ursachen|Verlauf|Volumen|Voraussetzungen|Waffennachteil|Waffenvorteil|Widerstand|Wirkung";
+const KNOWN_LABEL = new RegExp(`^(${LABEL})( \\([^)]*\\))?: ?(.*)$`);
+const BOLD_LABEL = /^\*\*([^*:]+?) ?(?::(.*?)\*\*|\*\*( ?\([^)]*\))? ?(?:\*\*)?:(?:\*\*)?|\*\*$)(.*)$/;
 
-function lines(element: Element): AnyNode[][] {
-  const result: AnyNode[][] = [[]];
-  for (const node of element.children) {
-    if (isTag(node) && node.name === "br") result.push([]);
-    else result.at(-1)?.push(node);
-  }
-  return result;
+function labelled(line: string): { label: string | null; value: string } | null {
+  const text = line.replace(/^[\s➤]+/, "");
+  const [, bold, inside = "", note = "", rest = ""] = BOLD_LABEL.exec(text) ?? [];
+  if (bold) return { label: `${bold}${note}`.replaceAll("_", ""), value: `${inside}${rest}`.replace(/^[:\s]+/, "") };
+  const [, label, suffix = "", value = ""] = KNOWN_LABEL.exec(text.replace(/\*\*|_/g, "")) ?? [];
+  if (label) return { label: `${label}${suffix}`, value };
+  return /^(\*\*|➤)/.test(line) ? { label: null, value: "" } : null;
 }
 
 export function readLabels(html: string): Map<string, string> {
-  const $ = load(html);
   const fields = new Map<string, string>();
   let label: string | null = null;
-  const add = (value: string, separator: string) => {
-    if (label !== null && value !== "") fields.set(label, [fields.get(label), value].filter(Boolean).join(separator));
-  };
-  for (const element of $("p, ul, ol, table, h1, h2, h3, h4, h5, h6").toArray()) {
-    if ($(element).parents("p, ul, ol, table").length > 0) continue;
-    if (/^(h\d|table)$/.test(element.name)) {
-      label = null;
-      continue;
-    }
-    if (element.name !== "p") {
-      add(blocks($, [element]).join("\n\n"), "\n\n");
-      continue;
-    }
+  for (const block of readBlocks(html).split("\n\n")) {
     let separator = "\n\n";
-    for (const line of lines(element)) {
-      const field = labelled($, line);
+    for (const line of block.split("\n")) {
+      const field = labelled(line);
       if (field) label = field.label;
-      add(field ? field.value : paragraph(line), separator);
+      const value = field ? field.value : line;
+      if (label !== null && value !== "") fields.set(label, [fields.get(label), value].filter(Boolean).join(separator));
       separator = "\n";
     }
   }

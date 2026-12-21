@@ -118,6 +118,15 @@ test("reports the entry a renamed page leaves behind", async () => {
   ]);
 });
 
+test("reports the new name of an entry keyed by its page", async () => {
+  site.set(SITEMAP, sitemap(BASE, CREATURE)).set(CREATURE, creature());
+  await run();
+  site.set(CREATURE, creature().replaceAll("Funkenwolf", "Funkenhund"));
+  expect((await run()).fieldChanges).toEqual([
+    { title: "Funkenhund", url: CREATURE, field: "Name", before: "Funkenwolf", after: "Funkenhund" },
+  ]);
+});
+
 test("refills the game data from the stored versions as a crawl does", async () => {
   const otherCreature = `${BASE}funkenwolf.html`;
   site.set(SITEMAP, sitemap(RULE, INDEX, POISON, CREATURE, otherCreature, BOTCH));

@@ -167,6 +167,7 @@ const REPORTED: Record<Entry["table"], Record<string, string>> = {
     anwendungen: "Anwendungen",
   },
   waffe: {
+    name: "Name",
     kampftechnik: "Kampftechnik",
     leiteigenschaft: "Leiteigenschaft",
     schadensschwelle: "Schadensschwelle",
@@ -175,11 +176,13 @@ const REPORTED: Record<Entry["table"], Record<string, string>> = {
     ladezeit: "Ladezeit",
   },
   ruestung: {
+    name: "Name",
     kategorie: "Kategorie",
     rs: "RS",
     be: "BE",
   },
   sonderfertigkeit: {
+    name: "Name",
     art: "Art",
     kategorie: "Kategorie",
     kampftechniken: "Kampftechniken",
@@ -187,11 +190,13 @@ const REPORTED: Record<Entry["table"], Record<string, string>> = {
     apWert: "AP-Wert",
   },
   vorteil: {
+    name: "Name",
     art: "Art",
     tier: "Tier",
     apWert: "AP-Wert",
   },
   kreatur: {
+    name: "Name",
     kategorie: "Kategorie",
     mu: "MU",
     kl: "KL",
@@ -213,7 +218,7 @@ const REPORTED: Record<Entry["table"], Record<string, string>> = {
     be: "BE",
     aktionen: "Aktionen",
   },
-  wurftabelle: { art: "Art" },
+  wurftabelle: { name: "Name", art: "Art" },
 };
 const HOLD_REMOVALS_FOR = 40 * 24 * 60 * 60 * 1000;
 const PROGRESS_EVERY = 500;

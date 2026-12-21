@@ -261,6 +261,32 @@ test("reads special abilities and advantages with their AP value", () => {
   });
 });
 
+test("reads labels however the wiki marks them", () => {
+  const html = page(
+    ["Sonderfertigkeiten", "Tierische Sonderfertigkeiten", "Funkensprung"],
+    `<p>(Manöver)<strong><br><br>Regel:</strong> Es funkt:</p><p><strong>#</strong> hell</p>
+    <p><strong>Erschwernis: -</strong>2</p>
+    <div><strong><br>Voraussetzungen:</strong>: keine</div>
+    <p><span><span><strong>AsP-Kosten:</strong></span></span> <span>4 AsP</span></p>
+    <p>K<strong>ampftechniken:</strong> alle</p>
+    <p>Merkmal: Feuer</p>
+    <p>➤ Links: Funken</p>`,
+  );
+  expect(read(`${DEFAULT_BASE}funkensprung.html`, html).entry).toMatchObject({
+    table: "sonderfertigkeit",
+    values: {
+      art: "tierisch",
+      regel: "Es funkt:\n\n- hell",
+      erschwernis: "-2",
+      voraussetzungen: "keine",
+      aspKosten: "4 AsP",
+      kampftechniken: ["alle"],
+      merkmal: "Feuer",
+      apWert: null,
+    },
+  });
+});
+
 test("reads the stats of weapons and armour from their tables", () => {
   const table = (rows: string[][]) =>
     `<table>${rows.map((row, i) => `<tr>${row.map((cell) => (i === 0 ? `<th>${cell}</th>` : `<td>${cell}</td>`)).join("")}</tr>`).join("")}</table>`;
@@ -303,6 +329,15 @@ test("reads the stats of weapons and armour from their tables", () => {
     table: "ruestung",
     values: { kategorie: "Funkenrüstung", rs: 4, be: 2, abzuege: "–1 GS" },
   });
+});
+
+test("leaves out the attacks of a creature's variants", () => {
+  const variant = "<p><strong>Erfahren:</strong></p><p><strong>Biss:</strong> <strong>AT</strong> 15</p>";
+  const names = (html: string) => {
+    const { entry } = read(CREATURE, html);
+    return entry?.table === "kreatur" ? entry.angriffe.map(({ name, at, fk }) => [name, at ?? fk]) : null;
+  };
+  expect(names(creature().replace("<p><strong>Publikation", `${variant}<p><strong>Publikation`))).toEqual(names(creature()));
 });
 
 test("reads the stat block of creatures", () => {
