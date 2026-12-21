@@ -621,6 +621,55 @@ ALTER SEQUENCE public.ruestung_id_seq OWNED BY public.ruestung.id;
 
 
 --
+-- Name: sonderfertigkeit; Type: TABLE; Schema: public; Owner: dsabot
+--
+
+CREATE TABLE public.sonderfertigkeit (
+    id integer NOT NULL,
+    url text NOT NULL,
+    name text NOT NULL,
+    name_en text,
+    art text NOT NULL,
+    kategorie text,
+    voraussetzungen text,
+    regel text,
+    kampftechniken text[] NOT NULL,
+    erschwernis text,
+    asp_kosten text,
+    merkmal text,
+    volumen integer,
+    aspekt text,
+    ap_wert integer,
+    ap_wert_text text,
+    anmerkung text
+);
+
+
+ALTER TABLE public.sonderfertigkeit OWNER TO dsabot;
+
+--
+-- Name: sonderfertigkeit_id_seq; Type: SEQUENCE; Schema: public; Owner: dsabot
+--
+
+CREATE SEQUENCE public.sonderfertigkeit_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+ALTER SEQUENCE public.sonderfertigkeit_id_seq OWNER TO dsabot;
+
+--
+-- Name: sonderfertigkeit_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: dsabot
+--
+
+ALTER SEQUENCE public.sonderfertigkeit_id_seq OWNED BY public.sonderfertigkeit.id;
+
+
+--
 -- Name: statistic; Type: TABLE; Schema: public; Owner: dsabot
 --
 
@@ -706,6 +755,49 @@ ALTER SEQUENCE public.talent_id_seq OWNER TO dsabot;
 --
 
 ALTER SEQUENCE public.talent_id_seq OWNED BY public.talent.id;
+
+
+--
+-- Name: vorteil; Type: TABLE; Schema: public; Owner: dsabot
+--
+
+CREATE TABLE public.vorteil (
+    id integer NOT NULL,
+    url text NOT NULL,
+    name text NOT NULL,
+    name_en text,
+    art text NOT NULL,
+    tier boolean NOT NULL,
+    voraussetzungen text,
+    regel text,
+    ap_wert integer,
+    ap_wert_text text,
+    anmerkung text
+);
+
+
+ALTER TABLE public.vorteil OWNER TO dsabot;
+
+--
+-- Name: vorteil_id_seq; Type: SEQUENCE; Schema: public; Owner: dsabot
+--
+
+CREATE SEQUENCE public.vorteil_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+ALTER SEQUENCE public.vorteil_id_seq OWNER TO dsabot;
+
+--
+-- Name: vorteil_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: dsabot
+--
+
+ALTER SEQUENCE public.vorteil_id_seq OWNED BY public.vorteil.id;
 
 
 --
@@ -943,6 +1035,13 @@ ALTER TABLE ONLY public.ruestung ALTER COLUMN id SET DEFAULT nextval('public.rue
 
 
 --
+-- Name: sonderfertigkeit id; Type: DEFAULT; Schema: public; Owner: dsabot
+--
+
+ALTER TABLE ONLY public.sonderfertigkeit ALTER COLUMN id SET DEFAULT nextval('public.sonderfertigkeit_id_seq'::regclass);
+
+
+--
 -- Name: statistic id; Type: DEFAULT; Schema: public; Owner: dsabot
 --
 
@@ -954,6 +1053,13 @@ ALTER TABLE ONLY public.statistic ALTER COLUMN id SET DEFAULT nextval('public.st
 --
 
 ALTER TABLE ONLY public.talent ALTER COLUMN id SET DEFAULT nextval('public.talent_id_seq'::regclass);
+
+
+--
+-- Name: vorteil id; Type: DEFAULT; Schema: public; Owner: dsabot
+--
+
+ALTER TABLE ONLY public.vorteil ALTER COLUMN id SET DEFAULT nextval('public.vorteil_id_seq'::regclass);
 
 
 --
@@ -1170,6 +1276,22 @@ ALTER TABLE ONLY public.ruestung
 
 
 --
+-- Name: sonderfertigkeit sonderfertigkeit_pkey; Type: CONSTRAINT; Schema: public; Owner: dsabot
+--
+
+ALTER TABLE ONLY public.sonderfertigkeit
+    ADD CONSTRAINT sonderfertigkeit_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: sonderfertigkeit sonderfertigkeit_url_unique; Type: CONSTRAINT; Schema: public; Owner: dsabot
+--
+
+ALTER TABLE ONLY public.sonderfertigkeit
+    ADD CONSTRAINT sonderfertigkeit_url_unique UNIQUE (url);
+
+
+--
 -- Name: statistic statistic_pkey; Type: CONSTRAINT; Schema: public; Owner: dsabot
 --
 
@@ -1191,6 +1313,22 @@ ALTER TABLE ONLY public.talent
 
 ALTER TABLE ONLY public.talent
     ADD CONSTRAINT talent_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: vorteil vorteil_pkey; Type: CONSTRAINT; Schema: public; Owner: dsabot
+--
+
+ALTER TABLE ONLY public.vorteil
+    ADD CONSTRAINT vorteil_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: vorteil vorteil_url_unique; Type: CONSTRAINT; Schema: public; Owner: dsabot
+--
+
+ALTER TABLE ONLY public.vorteil
+    ADD CONSTRAINT vorteil_url_unique UNIQUE (url);
 
 
 --
@@ -1362,11 +1500,27 @@ ALTER TABLE ONLY public.ruestung
 
 
 --
+-- Name: sonderfertigkeit sonderfertigkeit_url_regelwiki_url_fk; Type: FK CONSTRAINT; Schema: public; Owner: dsabot
+--
+
+ALTER TABLE ONLY public.sonderfertigkeit
+    ADD CONSTRAINT sonderfertigkeit_url_regelwiki_url_fk FOREIGN KEY (url) REFERENCES public.regelwiki(url);
+
+
+--
 -- Name: talent talent_url_regelwiki_url_fk; Type: FK CONSTRAINT; Schema: public; Owner: dsabot
 --
 
 ALTER TABLE ONLY public.talent
     ADD CONSTRAINT talent_url_regelwiki_url_fk FOREIGN KEY (url) REFERENCES public.regelwiki(url);
+
+
+--
+-- Name: vorteil vorteil_url_regelwiki_url_fk; Type: FK CONSTRAINT; Schema: public; Owner: dsabot
+--
+
+ALTER TABLE ONLY public.vorteil
+    ADD CONSTRAINT vorteil_url_regelwiki_url_fk FOREIGN KEY (url) REFERENCES public.regelwiki(url);
 
 
 --

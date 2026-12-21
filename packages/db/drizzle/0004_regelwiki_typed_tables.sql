@@ -170,6 +170,42 @@ CREATE TABLE "ruestung" (
 	CONSTRAINT "ruestung_url_unique" UNIQUE("url")
 );
 --> statement-breakpoint
+CREATE TABLE "sonderfertigkeit" (
+	"id" serial PRIMARY KEY NOT NULL,
+	"url" text NOT NULL,
+	"name" text NOT NULL,
+	"name_en" text,
+	"art" text NOT NULL,
+	"kategorie" text,
+	"voraussetzungen" text,
+	"regel" text,
+	"kampftechniken" text[] NOT NULL,
+	"erschwernis" text,
+	"asp_kosten" text,
+	"merkmal" text,
+	"volumen" integer,
+	"aspekt" text,
+	"ap_wert" integer,
+	"ap_wert_text" text,
+	"anmerkung" text,
+	CONSTRAINT "sonderfertigkeit_url_unique" UNIQUE("url")
+);
+--> statement-breakpoint
+CREATE TABLE "vorteil" (
+	"id" serial PRIMARY KEY NOT NULL,
+	"url" text NOT NULL,
+	"name" text NOT NULL,
+	"name_en" text,
+	"art" text NOT NULL,
+	"tier" boolean NOT NULL,
+	"voraussetzungen" text,
+	"regel" text,
+	"ap_wert" integer,
+	"ap_wert_text" text,
+	"anmerkung" text,
+	CONSTRAINT "vorteil_url_unique" UNIQUE("url")
+);
+--> statement-breakpoint
 CREATE TABLE "waffe" (
 	"id" serial PRIMARY KEY NOT NULL,
 	"url" text NOT NULL,
@@ -222,6 +258,8 @@ ALTER TABLE "kreaturangriff" ADD CONSTRAINT "kreaturangriff_kreatur_id_kreatur_i
 ALTER TABLE "kreaturkunde" ADD CONSTRAINT "kreaturkunde_kreatur_id_kreatur_id_fk" FOREIGN KEY ("kreatur_id") REFERENCES "public"."kreatur"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "pflanze" ADD CONSTRAINT "pflanze_url_regelwiki_url_fk" FOREIGN KEY ("url") REFERENCES "public"."regelwiki"("url") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "ruestung" ADD CONSTRAINT "ruestung_url_regelwiki_url_fk" FOREIGN KEY ("url") REFERENCES "public"."regelwiki"("url") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "sonderfertigkeit" ADD CONSTRAINT "sonderfertigkeit_url_regelwiki_url_fk" FOREIGN KEY ("url") REFERENCES "public"."regelwiki"("url") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "vorteil" ADD CONSTRAINT "vorteil_url_regelwiki_url_fk" FOREIGN KEY ("url") REFERENCES "public"."regelwiki"("url") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "waffe" ADD CONSTRAINT "waffe_url_regelwiki_url_fk" FOREIGN KEY ("url") REFERENCES "public"."regelwiki"("url") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "wurfergebnis" ADD CONSTRAINT "wurfergebnis_wurftabelle_id_wurftabelle_id_fk" FOREIGN KEY ("wurftabelle_id") REFERENCES "public"."wurftabelle"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "wurftabelle" ADD CONSTRAINT "wurftabelle_url_regelwiki_url_fk" FOREIGN KEY ("url") REFERENCES "public"."regelwiki"("url") ON DELETE no action ON UPDATE no action;

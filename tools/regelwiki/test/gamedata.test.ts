@@ -227,6 +227,35 @@ test("reads plants with their difficulties and uses per QS", () => {
   expect(read(`${DEFAULT_BASE}funkenkraut.html`, plant("keine")).unparsed).toEqual([{ field: "Anwendungen", value: "keine" }]);
 });
 
+test("reads special abilities and advantages with their AP value", () => {
+  const ability = page(
+    ["Sonderfertigkeiten", "Profane Sonderfertigkeiten", "Kampfsonderfertigkeiten", "Funkenhieb"],
+    `<p><strong>Regel:</strong> Der Hieb sprüht.</p>
+    <p><strong>Voraussetzungen:</strong> MU 13</p>
+    <p><strong>Kampftechniken:</strong> Hiebwaffen, Schwerter</p>
+    <p><strong>AP-Wert:</strong> 15 Abenteuerpunkte</p>`,
+  );
+  expect(read(`${DEFAULT_BASE}funkenhieb.html`, ability).entry).toMatchObject({
+    table: "sonderfertigkeit",
+    values: {
+      art: "profan",
+      kategorie: "Kampfsonderfertigkeiten",
+      regel: "Der Hieb sprüht.",
+      voraussetzungen: "MU 13",
+      kampftechniken: ["Hiebwaffen", "Schwerter"],
+      apWert: 15,
+    },
+  });
+  const disadvantage = page(
+    ["Vor- und Nachteile", "Nachteile", "Funkenangst"],
+    `<p><strong>Regel:</strong> Funken erschrecken.</p><p><strong>AP-Wert:</strong> –10 Abenteuerpunkte</p>`,
+  );
+  expect(read(`${DEFAULT_BASE}funkenangst.html`, disadvantage).entry).toMatchObject({
+    table: "vorteil",
+    values: { art: "nachteil", tier: false, apWert: -10, apWertText: "–10 Abenteuerpunkte" },
+  });
+});
+
 test("reads the stats of weapons and armour from their tables", () => {
   const table = (rows: string[][]) =>
     `<table>${rows.map((row, i) => `<tr>${row.map((cell) => (i === 0 ? `<th>${cell}</th>` : `<td>${cell}</td>`)).join("")}</tr>`).join("")}</table>`;

@@ -30,6 +30,8 @@ export type Entry =
   | { table: "elixier"; values: typeof schema.elixier.$inferInsert }
   | { table: "pflanze"; values: typeof schema.pflanze.$inferInsert }
   | { table: "waffe"; values: typeof schema.waffe.$inferInsert }
+  | { table: "sonderfertigkeit"; values: typeof schema.sonderfertigkeit.$inferInsert }
+  | { table: "vorteil"; values: typeof schema.vorteil.$inferInsert }
   | { table: "ruestung"; values: typeof schema.ruestung.$inferInsert }
   | { table: "kreatur"; values: typeof schema.kreatur.$inferInsert; angriffe: Angriff[]; kunde: Kunde[] }
   | { table: "wurftabelle"; values: typeof schema.wurftabelle.$inferInsert; ergebnisse: Wurfergebnis[] };
@@ -79,6 +81,13 @@ const WURF_KATEGORIE = /^\*\*(.+?) \(1W20\)\*\*$/;
 const WURF_ERGEBNIS = /^(?<von>\d+)(?: (?<name>[^:]+))?: (?<text>.+)$/;
 const WURF_BEREICH = /^(?<von>\d+)-(?<bis>\d+)\):? ?(?<text>.+)$/;
 const STAT = /^([^:|]+): (.+)$/;
+const ABENTEUERPUNKTE = /^([+-]?\d+)(?: (?:Abenteuerpunk|AP\b)|$)/;
+const SONDERFERTIGKEIT_ART: Record<string, typeof schema.sonderfertigkeit.$inferInsert.art> = {
+  "Profane Sonderfertigkeiten": "profan",
+  "Magische Sonderfertigkeiten": "magisch",
+  "Karmale Sonderfertigkeiten": "karmal",
+  "Tierische Sonderfertigkeiten": "tierisch",
+};
 const LEIT_SCHWELLE = new RegExp(`^(${ATTRIBUTE}(?:/${ATTRIBUTE})?) (\\d+)$`);
 const PUBLIKATION = /^(.+?)(?: \((\d+)\. (?:überarb\. )?Aufl(?:age|\.)\))?,? Seiten? (.+)$/;
 
@@ -506,6 +515,48 @@ export function readGameData(url: string, name: string, parents: string[], html:
       const ergebnisse = wurfergebnisse(readBlocks(html));
       if (ergebnisse.length === 0) unparsed.push({ field: "Ergebnis (2W6)", value: "" });
       return { table: "wurftabelle", values: { url, name, art }, ergebnisse };
+    }
+    const apLabel = findLabel("AP-Wert");
+    const abenteuerpunkte = () => ({
+      apWert: number(ABENTEUERPUNKTE.exec((fields.get(apLabel) ?? "").replace(/[–−]/g, "-"))?.[1]),
+      apWertText: text(apLabel),
+    });
+    const sonderfertigkeit = SONDERFERTIGKEIT_ART[gruppe ?? ""];
+    if (bereich === "Sonderfertigkeiten" && sonderfertigkeit && fields.has(apLabel)) {
+      return {
+        table: "sonderfertigkeit",
+        values: {
+          url,
+          name,
+          art: sonderfertigkeit,
+          kategorie: kategorie ?? null,
+          voraussetzungen: text(findLabel("Voraussetzung")),
+          regel: text(findLabel("Regel")) ?? text("Wirkung"),
+          kampftechniken: list(fields.get(findLabel("Kampftechnik"))),
+          erschwernis: text("Erschwernis"),
+          aspKosten: text("AsP-Kosten"),
+          merkmal: text("Merkmal"),
+          volumen: zahl("Volumen", fields.get("Volumen") ?? "", unparsed),
+          aspekt: text("Aspekt"),
+          ...abenteuerpunkte(),
+          anmerkung: text("Anmerkung"),
+        },
+      };
+    }
+    if (bereich === "Vor- und Nachteile" && fields.has(apLabel)) {
+      return {
+        table: "vorteil",
+        values: {
+          url,
+          name,
+          art: parents.join(" ").includes("Nachteil") ? "nachteil" : "vorteil",
+          tier: gruppe === "Tiervor- und -nachteile",
+          voraussetzungen: text(findLabel("Voraussetzung")),
+          regel: text("Regel"),
+          ...abenteuerpunkte(),
+          anmerkung: text("Anmerkung"),
+        },
+      };
     }
     const werte = bereich === "Rüstkammer" ? stats(readBlocks(html)) : new Map<string, string>();
     const wert = (key: string) => werte.get(key)?.replace(/[–−]/g, "-") ?? "";

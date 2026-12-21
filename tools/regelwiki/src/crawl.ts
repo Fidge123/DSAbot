@@ -20,6 +20,8 @@ const {
   pflanze,
   waffe,
   ruestung,
+  sonderfertigkeit,
+  vorteil,
   kreatur,
   kreaturangriff,
   kreaturkunde,
@@ -177,6 +179,18 @@ const REPORTED: Record<Entry["table"], Record<string, string>> = {
     rs: "RS",
     be: "BE",
   },
+  sonderfertigkeit: {
+    art: "Art",
+    kategorie: "Kategorie",
+    kampftechniken: "Kampftechniken",
+    volumen: "Volumen",
+    apWert: "AP-Wert",
+  },
+  vorteil: {
+    art: "Art",
+    tier: "Tier",
+    apWert: "AP-Wert",
+  },
   kreatur: {
     kategorie: "Kategorie",
     mu: "MU",
@@ -287,8 +301,13 @@ async function saveEntry(tx: Transaction, entry: Entry): Promise<Saved> {
     }
     return { before, others: [] };
   }
-  if (entry.table === "waffe" || entry.table === "ruestung") {
-    const table = entry.table === "waffe" ? waffe : ruestung;
+  if (
+    entry.table === "waffe" ||
+    entry.table === "ruestung" ||
+    entry.table === "sonderfertigkeit" ||
+    entry.table === "vorteil"
+  ) {
+    const table = { waffe, ruestung, sonderfertigkeit, vorteil }[entry.table];
     const [before] = await tx.select().from(table).where(eq(table.url, values.url));
     await tx.insert(table).values(values).onConflictDoUpdate({ target: table.url, set: values });
     return { before, others: [] };

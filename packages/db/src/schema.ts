@@ -261,6 +261,45 @@ export const pflanze = pgTable("pflanze", {
   anmerkung: text(),
 });
 
+const abenteuerpunkte = {
+  apWert: integer("ap_wert"),
+  apWertText: text("ap_wert_text"),
+};
+
+export const sonderfertigkeit = pgTable("sonderfertigkeit", {
+  ...gameData,
+  url: text()
+    .notNull()
+    .unique()
+    .references(() => regelwiki.url),
+  art: text({ enum: ["profan", "magisch", "karmal", "tierisch"] }).notNull(),
+  kategorie: text(),
+  voraussetzungen: text(),
+  regel: text(),
+  kampftechniken: text().array().notNull(),
+  erschwernis: text(),
+  aspKosten: text("asp_kosten"),
+  merkmal: text(),
+  volumen: integer(),
+  aspekt: text(),
+  ...abenteuerpunkte,
+  anmerkung: text(),
+});
+
+export const vorteil = pgTable("vorteil", {
+  ...gameData,
+  url: text()
+    .notNull()
+    .unique()
+    .references(() => regelwiki.url),
+  art: text({ enum: ["vorteil", "nachteil"] }).notNull(),
+  tier: boolean().notNull(),
+  voraussetzungen: text(),
+  regel: text(),
+  ...abenteuerpunkte,
+  anmerkung: text(),
+});
+
 export const waffe = pgTable("waffe", {
   ...gameData,
   url: text()

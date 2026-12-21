@@ -1,5 +1,5 @@
 {
-  "id": "f012536f-3240-4a76-abaf-adf65ed5a6e0",
+  "id": "b6577b0e-e472-42ea-a06e-58b463365a16",
   "prevId": "8bd71825-8c7d-4a4d-93f8-469e5eec5513",
   "version": "7",
   "dialect": "postgresql",
@@ -1726,6 +1726,143 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
+    "public.sonderfertigkeit": {
+      "name": "sonderfertigkeit",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "url": {
+          "name": "url",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "name_en": {
+          "name": "name_en",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "art": {
+          "name": "art",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "kategorie": {
+          "name": "kategorie",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "voraussetzungen": {
+          "name": "voraussetzungen",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "regel": {
+          "name": "regel",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "kampftechniken": {
+          "name": "kampftechniken",
+          "type": "text[]",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "erschwernis": {
+          "name": "erschwernis",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "asp_kosten": {
+          "name": "asp_kosten",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "merkmal": {
+          "name": "merkmal",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "volumen": {
+          "name": "volumen",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "aspekt": {
+          "name": "aspekt",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "ap_wert": {
+          "name": "ap_wert",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "ap_wert_text": {
+          "name": "ap_wert_text",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "anmerkung": {
+          "name": "anmerkung",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "sonderfertigkeit_url_regelwiki_url_fk": {
+          "name": "sonderfertigkeit_url_regelwiki_url_fk",
+          "tableFrom": "sonderfertigkeit",
+          "tableTo": "regelwiki",
+          "columnsFrom": [
+            "url"
+          ],
+          "columnsTo": [
+            "url"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "sonderfertigkeit_url_unique": {
+          "name": "sonderfertigkeit_url_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "url"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
     "public.statistic": {
       "name": "statistic",
       "schema": "",
@@ -1913,6 +2050,107 @@
           "nullsNotDistinct": false,
           "columns": [
             "name"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.vorteil": {
+      "name": "vorteil",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "url": {
+          "name": "url",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "name_en": {
+          "name": "name_en",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "art": {
+          "name": "art",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "tier": {
+          "name": "tier",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "voraussetzungen": {
+          "name": "voraussetzungen",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "regel": {
+          "name": "regel",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "ap_wert": {
+          "name": "ap_wert",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "ap_wert_text": {
+          "name": "ap_wert_text",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "anmerkung": {
+          "name": "anmerkung",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "vorteil_url_regelwiki_url_fk": {
+          "name": "vorteil_url_regelwiki_url_fk",
+          "tableFrom": "vorteil",
+          "tableTo": "regelwiki",
+          "columnsFrom": [
+            "url"
+          ],
+          "columnsTo": [
+            "url"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "vorteil_url_unique": {
+          "name": "vorteil_url_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "url"
           ]
         }
       },
