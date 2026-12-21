@@ -316,3 +316,28 @@ export const kreaturkunde = pgTable(
   },
   (table) => [primaryKey({ columns: [table.kreaturId, table.nr] })],
 );
+
+export const wurftabelle = pgTable("wurftabelle", {
+  ...gameData,
+  url: text()
+    .notNull()
+    .unique()
+    .references(() => regelwiki.url),
+  art: text({ enum: ["patzer", "kritisch"] }).notNull(),
+});
+
+export const wurfergebnis = pgTable(
+  "wurfergebnis",
+  {
+    wurftabelleId: integer("wurftabelle_id")
+      .notNull()
+      .references(() => wurftabelle.id),
+    nr: integer().notNull(),
+    kategorie: text(),
+    von: integer().notNull(),
+    bis: integer().notNull(),
+    name: text(),
+    text: text().notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.wurftabelleId, table.nr] })],
+);

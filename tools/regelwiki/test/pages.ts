@@ -86,3 +86,20 @@ export const creature = (lep = "30 (60)") =>
     <p>Funkenflug: Der Wolf sprüht Funken.</p>
     <p><strong>Publikation(en):</strong><br>Wolfsbuch, Seite 7</p></div>`,
   );
+
+export const BOTCH = `${DEFAULT_BASE}Opt_Funken-Patzertabelle.html`;
+
+export const botch = (path = ["Regeln", "Optionale Regeln", "Funken-Patzertabelle"]) =>
+  page(
+    path,
+    `<div class="ce_text block"><p>Statt 1W6 SP kann diese Tabelle benutzt werden.</p></div>
+    <div class="ce_table block"><table><thead><tr><th>Ergebnis (2W6)</th><th>Auswirkung</th></tr></thead><tbody>
+    <tr><th scope="row">2 Funken verloren</th><td>Die Funken erlöschen.<br>Sie glimmen nicht mehr.</td></tr>
+    <tr><th scope="row">3 Funkenregen</th><td>Es regnet Funken.</td></tr>
+    <tr><th scope="row">4</th><td>Nichts passiert.</td></tr>
+    </tbody></table></div>
+    <div class="ce_text block"><p>Durch diese Regel wird das Spiel komplexer.</p>
+    <p><strong>Funken verloren (1W20)</strong><br>1-10) Die Funken sind weg.<br>11-20): Die Funken glimmen<br>noch.</p>
+    <p><strong>Funkenregen (1W20)</strong></p><p>1-20) nochmal würfeln</p>
+    <p><strong>Publikation(en):</strong><br>Funkenbuch, Seite 3</p></div>`,
+  );

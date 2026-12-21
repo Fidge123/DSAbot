@@ -1,5 +1,5 @@
 import type { schema } from "@dsabot/db";
-import { readFields, readLabels, readText } from "./parse.ts";
+import { readBlocks, readFields, readLabels, readText } from "./parse.ts";
 
 type Eigenschaft = (typeof schema.eigenschaft.enumValues)[number];
 type Steigerungsfaktor = (typeof schema.steigerungsfaktor.enumValues)[number];
@@ -18,6 +18,7 @@ export interface Erweiterung {
 
 export type Angriff = Omit<typeof schema.kreaturangriff.$inferInsert, "kreaturId" | "nr">;
 export type Kunde = Omit<typeof schema.kreaturkunde.$inferInsert, "kreaturId" | "nr">;
+export type Wurfergebnis = Omit<typeof schema.wurfergebnis.$inferInsert, "wurftabelleId" | "nr">;
 
 export type Entry =
   | { table: "zauber"; values: typeof schema.zauber.$inferInsert; erweiterungen: Erweiterung[] }
@@ -27,7 +28,8 @@ export type Entry =
   | { table: "gift"; values: typeof schema.gift.$inferInsert }
   | { table: "krankheit"; values: typeof schema.krankheit.$inferInsert }
   | { table: "elixier"; values: typeof schema.elixier.$inferInsert }
-  | { table: "kreatur"; values: typeof schema.kreatur.$inferInsert; angriffe: Angriff[]; kunde: Kunde[] };
+  | { table: "kreatur"; values: typeof schema.kreatur.$inferInsert; angriffe: Angriff[]; kunde: Kunde[] }
+  | { table: "wurftabelle"; values: typeof schema.wurftabelle.$inferInsert; ergebnisse: Wurfergebnis[] };
 
 export interface GameData {
   publikationen: Omit<typeof schema.publikation.$inferInsert, "url">[];
@@ -67,6 +69,10 @@ const ANGRIFF_NAME = /^([^:]+):\s*(.*)$/;
 const KUNDE = /^([^:]*(?:kunde|Fischen & Angeln|Götter & Kulte)[^:]*?):?\s*((?:[^\p{L}\d]*QS.*)?)$/u;
 const KUNDE_FORTSETZUNG = /^(?![^.:]+:)[\p{L}\d]/u;
 const KUNDE_QS = /^[^\p{L}\d]*QS ?([1-6])\+?:?\s*(.+)$/u;
+const WURF_TABELLE = /^\**Ergebnis \(2W6\)/i;
+const WURF_KATEGORIE = /^\*\*(.+?) \(1W20\)\*\*$/;
+const WURF_ERGEBNIS = /^(?<von>\d+)(?: (?<name>[^:]+))?: (?<text>.+)$/;
+const WURF_BEREICH = /^(?<von>\d+)-(?<bis>\d+)\):? ?(?<text>.+)$/;
 const PUBLIKATION = /^(.+?)(?: \((\d+)\. (?:überarb\. )?Aufl(?:age|\.)\))?,? Seiten? (.+)$/;
 
 const WERTE_ZEILE = new RegExp(`\\*\\*\\s*(?:${WERTE.join("|")}):?\\s*\\*\\*`);
@@ -164,6 +170,30 @@ function kunde(markdown: string): Kunde[] {
     else if (!qs && talent && last && KUNDE_FORTSETZUNG.test(plain.trim())) last.text += `\n${plain.trim()}`;
     else if (!qs) talent = null;
     if (talent && qs && text) result.push({ talent, qs: Number(qs), text: text.trim() });
+  }
+  return result;
+}
+
+function wurfergebnisse(markdown: string): Wurfergebnis[] {
+  const result: Wurfergebnis[] = [];
+  let kategorie: string | null | undefined;
+  let last: Wurfergebnis | undefined;
+  for (const line of markdown.split("\n").map((line) => line.trim())) {
+    const header = WURF_KATEGORIE.exec(line);
+    if (header || WURF_TABELLE.test(line)) {
+      kategorie = header?.[1] ?? null;
+      last = undefined;
+      continue;
+    }
+    if (kategorie === undefined) continue;
+    const row = (kategorie === null ? WURF_ERGEBNIS : WURF_BEREICH).exec(line)?.groups;
+    if (row?.von && row.text) {
+      const { von, bis = von, name = null, text } = row;
+      last = { kategorie, von: Number(von), bis: Number(bis), name, text };
+      result.push(last);
+    } else if (line === "") last = undefined;
+    else if (last) last.text += ` ${line}`;
+    else kategorie = undefined;
   }
   return result;
 }
@@ -408,6 +438,12 @@ export function readGameData(url: string, name: string, parents: string[], html:
     }
     if (parents.join(" > ") === "Herbarium > Rezepte > Alchimistische Rezepte > Elixiere") {
       return { table: "elixier", values: { url, name, wirkung: text("Wirkung"), ...rezept(true) } };
+    }
+    const art = /Patzertabelle\b/.test(name) ? "patzer" : parents.at(-1) === "Kritische Erfolge" ? "kritisch" : null;
+    if (art) {
+      const ergebnisse = wurfergebnisse(readBlocks(html));
+      if (ergebnisse.length === 0) unparsed.push({ field: "Ergebnis (2W6)", value: "" });
+      return { table: "wurftabelle", values: { url, name, art }, ergebnisse };
     }
     const markdown = parents[0] === "Bestiarium" ? readText(html) : "";
     const withoutFootnotes = markdown.replaceAll("\\*", "");

@@ -1,5 +1,5 @@
 {
-  "id": "bf57a160-c1dd-47b4-8048-9409f9d27382",
+  "id": "f3c3f083-dccb-4f39-8080-97ff18c915ff",
   "prevId": "8bd71825-8c7d-4a4d-93f8-469e5eec5513",
   "version": "7",
   "dialect": "postgresql",
@@ -1651,6 +1651,148 @@
           "nullsNotDistinct": false,
           "columns": [
             "name"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.wurfergebnis": {
+      "name": "wurfergebnis",
+      "schema": "",
+      "columns": {
+        "wurftabelle_id": {
+          "name": "wurftabelle_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "nr": {
+          "name": "nr",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "kategorie": {
+          "name": "kategorie",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "von": {
+          "name": "von",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "bis": {
+          "name": "bis",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "text": {
+          "name": "text",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "wurfergebnis_wurftabelle_id_wurftabelle_id_fk": {
+          "name": "wurfergebnis_wurftabelle_id_wurftabelle_id_fk",
+          "tableFrom": "wurfergebnis",
+          "tableTo": "wurftabelle",
+          "columnsFrom": [
+            "wurftabelle_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "wurfergebnis_wurftabelle_id_nr_pk": {
+          "name": "wurfergebnis_wurftabelle_id_nr_pk",
+          "columns": [
+            "wurftabelle_id",
+            "nr"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.wurftabelle": {
+      "name": "wurftabelle",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "url": {
+          "name": "url",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "name_en": {
+          "name": "name_en",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "art": {
+          "name": "art",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "wurftabelle_url_regelwiki_url_fk": {
+          "name": "wurftabelle_url_regelwiki_url_fk",
+          "tableFrom": "wurftabelle",
+          "tableTo": "regelwiki",
+          "columnsFrom": [
+            "url"
+          ],
+          "columnsTo": [
+            "url"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "wurftabelle_url_unique": {
+          "name": "wurftabelle_url_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "url"
           ]
         }
       },

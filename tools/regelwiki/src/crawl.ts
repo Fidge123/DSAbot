@@ -20,6 +20,8 @@ const {
   kreatur,
   kreaturangriff,
   kreaturkunde,
+  wurftabelle,
+  wurfergebnis,
 } = schema;
 
 type Transaction = Parameters<Parameters<Database["transaction"]>[0]>[0];
@@ -174,6 +176,7 @@ const REPORTED: Record<Entry["table"], Record<string, string>> = {
     be: "BE",
     aktionen: "Aktionen",
   },
+  wurftabelle: { art: "Art" },
 };
 const HOLD_REMOVALS_FOR = 40 * 24 * 60 * 60 * 1000;
 const PROGRESS_EVERY = 500;
@@ -258,6 +261,20 @@ async function saveEntry(tx: Transaction, entry: Entry): Promise<Saved> {
     }
     if (entry.kunde.length > 0) {
       await tx.insert(kreaturkunde).values(entry.kunde.map((k, i) => ({ ...k, nr: i + 1, kreaturId: row.id })));
+    }
+    return { before, others: [] };
+  }
+  if (entry.table === "wurftabelle") {
+    const [before] = await tx.select().from(wurftabelle).where(eq(wurftabelle.url, values.url));
+    const [row] = await tx
+      .insert(wurftabelle)
+      .values(entry.values)
+      .onConflictDoUpdate({ target: wurftabelle.url, set: entry.values })
+      .returning({ id: wurftabelle.id });
+    if (!row) throw new Error(`${values.name} was not stored`);
+    await tx.delete(wurfergebnis).where(eq(wurfergebnis.wurftabelleId, row.id));
+    if (entry.ergebnisse.length > 0) {
+      await tx.insert(wurfergebnis).values(entry.ergebnisse.map((e, i) => ({ ...e, nr: i + 1, wurftabelleId: row.id })));
     }
     return { before, others: [] };
   }

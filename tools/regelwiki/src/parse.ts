@@ -286,6 +286,11 @@ export function sitemapUrls(xml: string): string[] {
     .map((loc) => $(loc).text().trim());
 }
 
+export function readBlocks(html: string): string {
+  const $ = load(html, null, false);
+  return blocks($, $.root().contents().toArray()).join("\n\n");
+}
+
 export function readText(html: string): string {
   return tidy(load(html).root().contents().toArray().map(inline).join(""));
 }

@@ -613,6 +613,60 @@ ALTER SEQUENCE public.talent_id_seq OWNED BY public.talent.id;
 
 
 --
+-- Name: wurfergebnis; Type: TABLE; Schema: public; Owner: dsabot
+--
+
+CREATE TABLE public.wurfergebnis (
+    wurftabelle_id integer NOT NULL,
+    nr integer NOT NULL,
+    kategorie text,
+    von integer NOT NULL,
+    bis integer NOT NULL,
+    name text,
+    text text NOT NULL
+);
+
+
+ALTER TABLE public.wurfergebnis OWNER TO dsabot;
+
+--
+-- Name: wurftabelle; Type: TABLE; Schema: public; Owner: dsabot
+--
+
+CREATE TABLE public.wurftabelle (
+    id integer NOT NULL,
+    url text NOT NULL,
+    name text NOT NULL,
+    name_en text,
+    art text NOT NULL
+);
+
+
+ALTER TABLE public.wurftabelle OWNER TO dsabot;
+
+--
+-- Name: wurftabelle_id_seq; Type: SEQUENCE; Schema: public; Owner: dsabot
+--
+
+CREATE SEQUENCE public.wurftabelle_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+ALTER SEQUENCE public.wurftabelle_id_seq OWNER TO dsabot;
+
+--
+-- Name: wurftabelle_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: dsabot
+--
+
+ALTER SEQUENCE public.wurftabelle_id_seq OWNED BY public.wurftabelle.id;
+
+
+--
 -- Name: zauber; Type: TABLE; Schema: public; Owner: dsabot
 --
 
@@ -738,6 +792,13 @@ ALTER TABLE ONLY public.statistic ALTER COLUMN id SET DEFAULT nextval('public.st
 --
 
 ALTER TABLE ONLY public.talent ALTER COLUMN id SET DEFAULT nextval('public.talent_id_seq'::regclass);
+
+
+--
+-- Name: wurftabelle id; Type: DEFAULT; Schema: public; Owner: dsabot
+--
+
+ALTER TABLE ONLY public.wurftabelle ALTER COLUMN id SET DEFAULT nextval('public.wurftabelle_id_seq'::regclass);
 
 
 --
@@ -932,6 +993,30 @@ ALTER TABLE ONLY public.talent
 
 
 --
+-- Name: wurfergebnis wurfergebnis_wurftabelle_id_nr_pk; Type: CONSTRAINT; Schema: public; Owner: dsabot
+--
+
+ALTER TABLE ONLY public.wurfergebnis
+    ADD CONSTRAINT wurfergebnis_wurftabelle_id_nr_pk PRIMARY KEY (wurftabelle_id, nr);
+
+
+--
+-- Name: wurftabelle wurftabelle_pkey; Type: CONSTRAINT; Schema: public; Owner: dsabot
+--
+
+ALTER TABLE ONLY public.wurftabelle
+    ADD CONSTRAINT wurftabelle_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: wurftabelle wurftabelle_url_unique; Type: CONSTRAINT; Schema: public; Owner: dsabot
+--
+
+ALTER TABLE ONLY public.wurftabelle
+    ADD CONSTRAINT wurftabelle_url_unique UNIQUE (url);
+
+
+--
 -- Name: zauber zauber_art_name_unique; Type: CONSTRAINT; Schema: public; Owner: dsabot
 --
 
@@ -1049,6 +1134,22 @@ ALTER TABLE ONLY public.regelwiki_version
 
 ALTER TABLE ONLY public.talent
     ADD CONSTRAINT talent_url_regelwiki_url_fk FOREIGN KEY (url) REFERENCES public.regelwiki(url);
+
+
+--
+-- Name: wurfergebnis wurfergebnis_wurftabelle_id_wurftabelle_id_fk; Type: FK CONSTRAINT; Schema: public; Owner: dsabot
+--
+
+ALTER TABLE ONLY public.wurfergebnis
+    ADD CONSTRAINT wurfergebnis_wurftabelle_id_wurftabelle_id_fk FOREIGN KEY (wurftabelle_id) REFERENCES public.wurftabelle(id);
+
+
+--
+-- Name: wurftabelle wurftabelle_url_regelwiki_url_fk; Type: FK CONSTRAINT; Schema: public; Owner: dsabot
+--
+
+ALTER TABLE ONLY public.wurftabelle
+    ADD CONSTRAINT wurftabelle_url_regelwiki_url_fk FOREIGN KEY (url) REFERENCES public.regelwiki(url);
 
 
 --

@@ -1,7 +1,7 @@
 import { expect, test } from "vitest";
 import { readGameData } from "../src/gamedata.ts";
 import { DEFAULT_BASE, parsePage } from "../src/parse.ts";
-import { CREATURE, creature, POISON, page, poison, RULE, rule, SPELL, spell } from "./pages.ts";
+import { BOTCH, botch, CREATURE, creature, POISON, page, poison, RULE, rule, SPELL, spell } from "./pages.ts";
 
 const read = (url: string, html: string) => {
   const parsed = parsePage(html, url);
@@ -263,4 +263,25 @@ test("reads the stat block of creatures", () => {
   });
   expect(read(CREATURE, creature("wie Geweihte"))).toMatchObject({ entry: { values: { lep: null } }, unparsed: [] });
   expect(read(CREATURE, creature("1W6+30")).unparsed).toEqual([{ field: "LeP", value: "1W6+30" }]);
+});
+
+test("reads botch and critical tables with the detail tables of their results", () => {
+  expect(read(BOTCH, botch())).toEqual({
+    entry: {
+      table: "wurftabelle",
+      values: { url: BOTCH, name: "Funken-Patzertabelle", art: "patzer" },
+      ergebnisse: [
+        { kategorie: null, von: 2, bis: 2, name: "Funken verloren", text: "Die Funken erlöschen. Sie glimmen nicht mehr." },
+        { kategorie: null, von: 3, bis: 3, name: "Funkenregen", text: "Es regnet Funken." },
+        { kategorie: null, von: 4, bis: 4, name: null, text: "Nichts passiert." },
+        { kategorie: "Funken verloren", von: 1, bis: 10, name: null, text: "Die Funken sind weg." },
+        { kategorie: "Funken verloren", von: 11, bis: 20, name: null, text: "Die Funken glimmen noch." },
+        { kategorie: "Funkenregen", von: 1, bis: 20, name: null, text: "nochmal würfeln" },
+      ],
+    },
+    publikationen: [{ buch: "Funkenbuch", auflage: null, seite: "3" }],
+    unparsed: [],
+  });
+  const critical = botch(["Regeln", "Optionale Regeln", "Kritische Erfolge", "Funkentreffer"]);
+  expect(read(BOTCH, critical).entry?.values).toMatchObject({ name: "Funkentreffer", art: "kritisch" });
 });
