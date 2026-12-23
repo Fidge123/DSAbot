@@ -169,6 +169,7 @@ function angriffe(markdown: string, unparsed: Unparsed[]): Angriff[] {
   const names = found.map(({ name }) => name.replace("\\*", ""));
   const variant = names.findIndex((name, i) => names.indexOf(name) < i);
   return found.slice(0, variant < 0 ? undefined : variant).map(({ name, values }) => {
+    const { TP, SP } = values;
     const wert = (key: string) => zahl(`${name}: ${key}`, values[key] ?? "", unparsed);
     return {
       name,
@@ -176,7 +177,7 @@ function angriffe(markdown: string, unparsed: Unparsed[]): Angriff[] {
       pa: wert("PA"),
       fk: wert("FK"),
       lz: wert("LZ"),
-      tp: values.TP ?? values.SP ?? null,
+      tp: SP === undefined ? (TP ?? null) : `${TP ?? SP} SP ${TP ? SP : ""}`.trim(),
       rw: values.RW ?? null,
       text: `${name}: ${Object.entries(values)
         .map(([key, value]) => `${key} ${value}`)

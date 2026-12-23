@@ -381,7 +381,7 @@ test("reads creatures and attacks however the wiki marks them", () => {
     ["Bestiarium", "Untote", "Funkenskelett"],
     `<p>Gewicht: 9 Stein</p>
     <p>MU 20 KL8 KK 14+LA<br><strong>LeP 11</strong> <strong>AsP</strong> - <strong>KaP</strong> - <strong>INI 9</strong>+1W6</p>
-    <p><strong>Biss</strong> <strong>AT</strong> 12 <strong>TP</strong> 1W6 <strong>Hieb:[ AT</strong> 10 <strong>TP</strong> 1W6+2</p>
+    <p><strong>Biss</strong> <strong>AT</strong> 12 <strong>TP</strong> 1W6 SP <strong>Hieb:[ AT</strong> 10 <strong>TP</strong> 1W6+2</p>
     <p><strong>Zerre</strong>n<strong>: AT</strong> 8 TP 1W3 <strong>RW</strong> kurz oder Waffe, AT, TP: je nach Waffe</p>
     <p><strong>Stab, lang</strong> <strong>(2H):</strong> <strong>AT</strong> 9 <strong>PA</strong> 5<br><strong>TP</strong> 1W6+4(+Glut bei SP)*<strong>RW</strong> lang</p>
     <p><strong>RS</strong> 2 <strong>Aktionen</strong>:1</p>
@@ -389,7 +389,7 @@ test("reads creatures and attacks however the wiki marks them", () => {
     <p><strong>Talente</strong> Klettern 4 Anzahl: 1</p>
     <p><strong>Schmerz:</strong> 5 LeP</p>
     <p><strong>Sonderregeln:</strong></p><p><strong>Glut:</strong> Es glüht.</p><p><strong>Asche:</strong> Es zerfällt.</p>
-    <p><strong>Stufe 3</strong><br><strong>Wirkung:</strong> 1 SP<br><em>Kosten: 5 S</em></p><p><em>Ruß:</em> Es färbt ab.</p>
+    <p><strong>Stufe 3</strong><br><strong>Wirkung:</strong> 1 SP<br><em>Kosten: 5 S</em></p><p><strong>Anmerkung:</strong> Es brennt.<br><em>Ruß:</em> Es färbt ab.</p>
     <p>Publikationen: Funkenbuch S. 5</p>`,
   );
   expect(read(CREATURE, html).entry).toMatchObject({
@@ -409,10 +409,10 @@ test("reads creatures and attacks however the wiki marks them", () => {
       anzahl: "1",
       schmerz: "5 LeP",
       sonderregeln:
-        "**Glut:** Es glüht.\n\n**Asche:** Es zerfällt.\n\n**Stufe 3**\n**Wirkung:** 1 SP\n_Kosten: 5 S_\n\n_Ruß:_ Es färbt ab.",
+        "**Glut:** Es glüht.\n\n**Asche:** Es zerfällt.\n\n**Stufe 3**\n**Wirkung:** 1 SP\n_Kosten: 5 S_\n\n**Anmerkung:** Es brennt.\n_Ruß:_ Es färbt ab.",
     },
     angriffe: [
-      { name: "Biss", at: 12, tp: "1W6" },
+      { name: "Biss", at: 12, tp: "1W6 SP" },
       { name: "Hieb", at: 10, tp: "1W6+2" },
       { name: "Zerren", at: 8, tp: "1W3" },
       { name: "Stab, lang (2H)", at: 9, pa: 5, tp: "1W6+4(+Glut bei SP)\\*", rw: "lang" },
@@ -464,7 +464,7 @@ test("reads the stat block of creatures", () => {
           pa: null,
           fk: 12,
           lz: 1,
-          tp: "2W6",
+          tp: "2W6 SP",
           rw: "5/10/15",
           text: "Funkenhauch: FK 12, LZ 1 SP 2W6 RW 5/10/15",
         },

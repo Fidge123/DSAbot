@@ -308,7 +308,7 @@ const LABEL = [
 const KNOWN_LABEL = new RegExp(`^(${LABEL})( \\([^)]*\\))? ?: ?(.*)$`);
 const KNOWN_BOLD_LABEL = new RegExp(`^\\*\\*(${LABEL})\\*\\*( \\([^)]*\\))? (.*)$`);
 const RULE_HEADING = new RegExp(`^\\*\\*(?!(${LABEL}):?\\*\\*).+\\*\\*.*[^*]$`);
-const POISON_LABEL = /^[*_]*(Stufe|Art|Widerstand|Wirkung|Beginn|Dauer|Kosten)\b/;
+const LABEL_WITHIN_RULES = /^[*_]*(Stufe|Art|Widerstand|Wirkung|Beginn|Dauer|Kosten|Anmerkung(en)?)\b/;
 const BOLD_LABEL = /^\*\*([^*:]+?) ?(?::(.*?)\*\*|\*\*( ?\([^)]*\))? ?(?:\*\*)?:(?:\*\*)?|\*\*$)(.*)$/;
 
 function labelled(line: string): { label: string | null; value: string } | null {
@@ -330,7 +330,7 @@ export function readLabels(html: string): Map<string, string> {
     for (const line of lines) {
       let field = labelled(line);
       if (label === "Sonderregeln" && RULE_HEADING.test(line) && (fields.get(label) ?? line).startsWith("**")) field = null;
-      if (label === "Sonderregeln" && POISON_LABEL.test(line)) field = null;
+      if (label === "Sonderregeln" && LABEL_WITHIN_RULES.test(line)) field = null;
       if (field) label = field.label;
       const value = field ? field.value : line;
       if (label !== null && value !== "") fields.set(label, [fields.get(label), value].filter(Boolean).join(separator));
