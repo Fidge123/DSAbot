@@ -80,9 +80,10 @@ export const creature = (lep = "30 (60)") =>
     <p><strong>Biss: AT</strong> 13 <strong>TP</strong> 1W6+3 <strong>RW</strong> kurz <strong>RS/BE 1/0</strong></p>
     <p><strong>Waffenlos:</strong> AT 10 PA 5 TP 1W6 RW kurz <strong>Funkenhauch:</strong> <strong>FK</strong> 12, <strong>LZ</strong> 1 <strong>SP</strong> 2W6 <strong>RW</strong> 5/10/15</p>
     <p><strong>Aktionen:</strong> 1</p>
-    <p><strong>Zauber:</strong> Funkenflug 12</p>
+    <p><strong>Zauber*:</strong> Funkenflug 12</p>
     <p><strong>Liturgien:</strong> Glutsegen 4</p>
     <p><strong>Typus:</strong> Tier, nicht humanoid</p>
+    <p>Jagd: –2</p>
     <p><strong>Tierkunde (Ungeheuer)</strong></p>
     <p>\uE000 <strong>QS 1:</strong> Er glüht.<br>• QS 2: Er glüht im<br>Dunkeln.<br>• QS 3+: Er glüht nie.</p>
     <p><strong>Sonderregeln:</strong></p>

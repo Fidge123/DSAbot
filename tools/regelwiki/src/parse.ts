@@ -303,6 +303,7 @@ const LABEL = [
   "AP-Wert|Anmerkung|Art|AsP-Kosten|Beginn|Behandlung|Dauer|Gegenmittel|Inkubationszeit|Kampftechniken|Kosten|Merkmal|Preis|Rezepte",
   "Publikation(?:en)?(?:\\(en\\))?|Regel|Schaden|Stufe|Typische Ingredienzien|Ursachen|Verlauf|Volumen|Voraussetzung(?:en)?",
   "Waffennachteil|Waffenvorteil|Widerstand|Wirkung",
+  "Anrufungsschwierigkeit|Jagd|Sphärenkunde|Tierkunde",
   CREATURE_LABEL,
 ].join("|");
 const KNOWN_LABEL = new RegExp(`^(${LABEL})( \\([^)]*\\))? ?: ?(.*)$`);
@@ -312,7 +313,7 @@ const LABEL_WITHIN_RULES = /^[*_]*(Stufe|Art|Widerstand|Wirkung|Beginn|Dauer|Kos
 const BOLD_LABEL = /^\*\*([^*:]+?) ?(?::(.*?)\*\*|\*\*( ?\([^)]*\))? ?(?:\*\*)?:(?:\*\*)?|\*\*$)(.*)$/;
 
 function labelled(line: string): { label: string | null; value: string } | null {
-  const text = line.replace(/^[\s➤]+/, "");
+  const text = line.replace(/^[\s➤]+/, "").replace(/^(\*\*[^*:\\]+)(\\\*)+/, "$1");
   const [, bold, inside = "", note = "", rest = ""] = BOLD_LABEL.exec(text) ?? [];
   if (bold) return { label: `${bold}${note}`.replaceAll("_", ""), value: `${inside}${rest}`.replace(/^[:\s]+/, "") };
   const [, label, suffix = "", value = ""] =
