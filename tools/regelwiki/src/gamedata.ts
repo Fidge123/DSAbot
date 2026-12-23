@@ -52,7 +52,7 @@ function readEntry(page: GamePage): Entry | null {
     case "/kampftechnik.html":
       return readKampftechnik(page);
   }
-  switch (page.parents.slice(0, 2).join(" > ")) {
+  switch (page.fields.size > 0 && page.parents.slice(0, 2).join(" > ")) {
     case "Gifte und Krankheiten > Gifte":
       return page.parents.length === 3 ? readGift(page) : null;
     case "Gifte und Krankheiten > Krankheiten":
@@ -79,7 +79,7 @@ export function readGameData(url: string, name: string, parents: string[], html:
   const page = gamePage(url, name, parents, html);
   const text = readText(html);
   return {
-    entry: text === "" ? null : readEntry(page),
+    entry: readEntry(page),
     publikationen: publikationen(
       page.grid.get("Publikation(en)") ?? text.replaceAll("**", "").split(/Publikation(?:\(en\)|en)?:/)[1],
       page.unparsed,

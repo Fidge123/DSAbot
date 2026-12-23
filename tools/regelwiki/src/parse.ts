@@ -308,8 +308,8 @@ const LABEL = [
 ].join("|");
 const KNOWN_LABEL = new RegExp(`^(${LABEL})( \\([^)]*\\))? ?: ?(.*)$`);
 const KNOWN_BOLD_LABEL = new RegExp(`^\\*\\*(${LABEL})\\*\\*( \\([^)]*\\))? (.*)$`);
-const RULE_HEADING = new RegExp(`^\\*\\*(?!(${LABEL}):?\\*\\*).+\\*\\*.*[^*]$`);
-const LABEL_WITHIN_RULES = /^[*_]*(Stufe|Art|Widerstand|Wirkung|Beginn|Dauer|Kosten|Anmerkung(en)?)\b/;
+const RULE_HEADING = new RegExp(`^\\*\\*(?!(${LABEL}):?\\*\\*)`);
+const LABEL_WITHIN_RULES = /^[*_]*(\d|Stufe|Art|Widerstand|Wirkung|Beginn|Dauer|Kosten|Anmerkung|Hinweis|\p{L}+-Regeln)/u;
 const BOLD_LABEL = /^\*\*([^*:]+?) ?(?::(.*?)\*\*|\*\*( ?\([^)]*\))? ?(?:\*\*)?:(?:\*\*)?|\*\*$)(.*)$/;
 
 function labelled(line: string): { label: string | null; value: string } | null {
@@ -341,7 +341,7 @@ export function readLabels(html: string): Map<string, string> {
   return fields;
 }
 
-export function readFields(html: string): Map<string, string> {
+export function readGrid(html: string): Map<string, string> {
   const $ = load(html);
   const fields = new Map<string, string>();
   let label: string | null = null;

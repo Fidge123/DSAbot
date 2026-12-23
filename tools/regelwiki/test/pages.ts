@@ -82,7 +82,9 @@ export const creature = (lep = "30 (60)") =>
     <p><strong>Aktionen:</strong> 1</p>
     <p><strong>Zauber*:</strong> Funkenflug 12</p>
     <p><strong>Liturgien:</strong> Glutsegen 4</p>
-    <p><strong>Typus:</strong> Tier, nicht humanoid</p>
+    <p><strong>Vorteile/Nachteile:</strong> Glutsinn</p><p><strong>Sonderfertigkeiten:</strong> Funkenhieb</p>
+    <p><strong>Zusätzliche Vorteile:</strong> kann glühen</p>
+    <p><strong>Typus:</strong> Tier, nicht humanoid</p><p><strong>Kampfverhalten:</strong> glüht</p><p><strong>Flucht:</strong> bei Regen</p>
     <p>Jagd: –2</p>
     <p><strong>Tierkunde (Ungeheuer)</strong></p>
     <p>\uE000 <strong>QS 1:</strong> Er glüht.<br>• QS 2: Er glüht im<br>Dunkeln.<br>• QS 3+: Er glüht nie.</p>

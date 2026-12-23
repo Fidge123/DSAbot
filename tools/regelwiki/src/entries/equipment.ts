@@ -34,7 +34,7 @@ export function readAusruestung(page: GamePage): EntryOf<"waffe" | "ruestung"> |
 const normalized = (stats: Map<string, string>) => (key: string) => stats.get(key)?.replace(/[–−]/g, "-") ?? "";
 
 function waffe(page: GamePage, stats: Map<string, string>): EntryOf<"waffe"> {
-  const { url, name, parents, unparsed, text, findLabel, parseNumber, parseSingleNumber } = page;
+  const { url, name, parents, unparsed, text, findLabel, numberFrom, singleNumberFrom } = page;
   const stat = normalized(stats);
   const ls = stat("L+S");
   const [, leiteigenschaft, , , schwelle] = LEIT_SCHWELLE.exec(ls) ?? [];
@@ -47,14 +47,14 @@ function waffe(page: GamePage, stats: Map<string, string>): EntryOf<"waffe"> {
     values: {
       url,
       name,
-      kampftechnik: stats.get("Kampftechnik") ?? parents[2] ?? null,
+      kampftechnik: parents[2] ?? null,
       tp: stats.get("TP") ?? null,
       leiteigenschaft: leiteigenschaft ? (leiteigenschaft.split("/") as Eigenschaft[]) : null,
       schadensschwelle: toNumber(schwelle),
-      attackeMod: parseNumber("AT-Mod", at.trim()),
-      paradeMod: parseNumber("PA-Mod", pa.trim()),
+      attackeMod: numberFrom("AT-Mod", at.trim()),
+      paradeMod: numberFrom("PA-Mod", pa.trim()),
       reichweite: stats.get("RW") ?? null,
-      ladezeit: parseSingleNumber("LZ", stat("LZ")),
+      ladezeit: singleNumberFrom("LZ", stat("LZ")),
       munition: stats.get("Munition") ?? null,
       gewicht: stats.get("Gewicht") ?? null,
       laenge: stats.get("Länge") ?? null,
@@ -68,16 +68,16 @@ function waffe(page: GamePage, stats: Map<string, string>): EntryOf<"waffe"> {
 }
 
 function ruestung(page: GamePage, stats: Map<string, string>): EntryOf<"ruestung"> {
-  const { url, name, parents, text, findLabel, parseNumber } = page;
+  const { url, name, parents, text, findLabel, numberFrom } = page;
   const stat = normalized(stats);
   return {
     table: "ruestung",
     values: {
       url,
       name,
-      kategorie: parents[2] ?? null,
-      rs: parseNumber("Rüstungsschutz", stat("Rüstungsschutz")),
-      be: parseNumber("Belastungsstufe", stat(stats.has("Belastungsstufe") ? "Belastungsstufe" : "Belastung (Stufe)")),
+      kategorie: parents[2] ?? name,
+      rs: numberFrom("Rüstungsschutz", stat("Rüstungsschutz")),
+      be: numberFrom("Belastungsstufe", stat(stats.has("Belastungsstufe") ? "Belastungsstufe" : "Belastung (Stufe)")),
       abzuege: stats.get("zusätzliche Abzüge") ?? null,
       gewicht: stats.get("Gewicht") ?? null,
       preis: stats.get("Preis") ?? null,

@@ -1,5 +1,5 @@
 {
-  "id": "1b38392a-f9e1-493b-afd7-0bffd6beef6a",
+  "id": "5c6a157a-9ed5-40e8-8345-8a0450dd16b9",
   "prevId": "8bd71825-8c7d-4a4d-93f8-469e5eec5513",
   "version": "7",
   "dialect": "postgresql",
@@ -63,14 +63,14 @@
           "primaryKey": false,
           "notNull": true
         },
-        "name_en": {
-          "name": "name_en",
+        "wirkung": {
+          "name": "wirkung",
           "type": "text",
           "primaryKey": false,
           "notNull": false
         },
-        "wirkung": {
-          "name": "wirkung",
+        "kosten": {
+          "name": "kosten",
           "type": "text",
           "primaryKey": false,
           "notNull": false
@@ -80,6 +80,12 @@
           "type": "text[]",
           "primaryKey": false,
           "notNull": true
+        },
+        "alternative_namen": {
+          "name": "alternative_namen",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
         },
         "beschreibung": {
           "name": "beschreibung",
@@ -194,12 +200,6 @@
           "primaryKey": false,
           "notNull": true
         },
-        "name_en": {
-          "name": "name_en",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
         "kategorie": {
           "name": "kategorie",
           "type": "text",
@@ -265,6 +265,12 @@
           "type": "text[]",
           "primaryKey": false,
           "notNull": true
+        },
+        "alternative_namen": {
+          "name": "alternative_namen",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
         },
         "beschreibung": {
           "name": "beschreibung",
@@ -458,12 +464,6 @@
           "primaryKey": false,
           "notNull": true
         },
-        "name_en": {
-          "name": "name_en",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
         "kategorie": {
           "name": "kategorie",
           "type": "text",
@@ -520,6 +520,18 @@
         },
         "gegenmittel": {
           "name": "gegenmittel",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "alternative_namen": {
+          "name": "alternative_namen",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "beschreibung": {
+          "name": "beschreibung",
           "type": "text",
           "primaryKey": false,
           "notNull": false
@@ -595,14 +607,14 @@
           "primaryKey": false,
           "notNull": true
         },
-        "name_en": {
-          "name": "name_en",
+        "kategorie": {
+          "name": "kategorie",
           "type": "text",
           "primaryKey": false,
           "notNull": false
         },
-        "kategorie": {
-          "name": "kategorie",
+        "alternative_namen": {
+          "name": "alternative_namen",
           "type": "text",
           "primaryKey": false,
           "notNull": false
@@ -816,6 +828,12 @@
           "type": "text",
           "primaryKey": false,
           "notNull": false
+        },
+        "anmerkung": {
+          "name": "anmerkung",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
         }
       },
       "indexes": {},
@@ -925,7 +943,7 @@
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
+          "onDelete": "cascade",
           "onUpdate": "no action"
         }
       },
@@ -990,7 +1008,7 @@
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
+          "onDelete": "cascade",
           "onUpdate": "no action"
         }
       },
@@ -1231,7 +1249,7 @@
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
+          "onDelete": "cascade",
           "onUpdate": "no action"
         }
       },
@@ -1322,12 +1340,6 @@
           "primaryKey": false,
           "notNull": true
         },
-        "name_en": {
-          "name": "name_en",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
         "pflanzentyp": {
           "name": "pflanzentyp",
           "type": "text[]",
@@ -1340,8 +1352,20 @@
           "primaryKey": false,
           "notNull": false
         },
+        "beschreibung": {
+          "name": "beschreibung",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
         "verbreitung": {
           "name": "verbreitung",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "haeufigkeit": {
+          "name": "haeufigkeit",
           "type": "text",
           "primaryKey": false,
           "notNull": false
@@ -1653,12 +1677,6 @@
           "primaryKey": false,
           "notNull": true
         },
-        "name_en": {
-          "name": "name_en",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
         "kategorie": {
           "name": "kategorie",
           "type": "text",
@@ -1772,12 +1790,6 @@
           "primaryKey": false,
           "notNull": true
         },
-        "name_en": {
-          "name": "name_en",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
         "art": {
           "name": "art",
           "type": "text",
@@ -1786,6 +1798,12 @@
         },
         "kategorie": {
           "name": "kategorie",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "typ": {
+          "name": "typ",
           "type": "text",
           "primaryKey": false,
           "notNull": false
@@ -1801,6 +1819,12 @@
           "type": "text",
           "primaryKey": false,
           "notNull": false
+        },
+        "erweiterte_sonderfertigkeiten": {
+          "name": "erweiterte_sonderfertigkeiten",
+          "type": "text[]",
+          "primaryKey": false,
+          "notNull": true
         },
         "kampftechniken": {
           "name": "kampftechniken",
@@ -1829,6 +1853,12 @@
         "volumen": {
           "name": "volumen",
           "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "volumen_text": {
+          "name": "volumen_text",
+          "type": "text",
           "primaryKey": false,
           "notNull": false
         },
@@ -2103,12 +2133,6 @@
           "primaryKey": false,
           "notNull": true
         },
-        "name_en": {
-          "name": "name_en",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
         "art": {
           "name": "art",
           "type": "text",
@@ -2203,12 +2227,6 @@
           "type": "text",
           "primaryKey": false,
           "notNull": true
-        },
-        "name_en": {
-          "name": "name_en",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
         },
         "kampftechnik": {
           "name": "kampftechnik",
@@ -2397,7 +2415,7 @@
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
+          "onDelete": "cascade",
           "onUpdate": "no action"
         }
       },
@@ -2436,12 +2454,6 @@
           "type": "text",
           "primaryKey": false,
           "notNull": true
-        },
-        "name_en": {
-          "name": "name_en",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
         },
         "art": {
           "name": "art",
@@ -2715,7 +2727,7 @@
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
+          "onDelete": "cascade",
           "onUpdate": "no action"
         }
       },

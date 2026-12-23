@@ -81,7 +81,24 @@ const gameData = {
     .notNull()
     .references(() => regelwiki.url),
   name: text().notNull(),
-  nameEn: text("name_en"),
+};
+
+const gameDataByUrl = () => ({
+  ...gameData,
+  url: text()
+    .notNull()
+    .unique()
+    .references(() => regelwiki.url),
+});
+
+const herkunft = {
+  alternativeNamen: text("alternative_namen"),
+  beschreibung: text(),
+};
+
+const abenteuerpunkte = {
+  apWert: integer("ap_wert"),
+  apWertText: text("ap_wert_text"),
 };
 
 const probe = {
@@ -92,6 +109,7 @@ const probe = {
 
 const spell = {
   ...gameData,
+  nameEn: text("name_en"),
   art: text().notNull(),
   ...probe,
   wirkung: text(),
@@ -133,7 +151,7 @@ export const zaubererweiterung = pgTable(
   {
     zauberId: integer("zauber_id")
       .notNull()
-      .references(() => zauber.id),
+      .references(() => zauber.id, { onDelete: "cascade" }),
     ...extension,
   },
   (table) => [primaryKey({ columns: [table.zauberId, table.nr] })],
@@ -159,7 +177,7 @@ export const liturgieerweiterung = pgTable(
   {
     liturgieId: integer("liturgie_id")
       .notNull()
-      .references(() => liturgie.id),
+      .references(() => liturgie.id, { onDelete: "cascade" }),
     ...extension,
   },
   (table) => [primaryKey({ columns: [table.liturgieId, table.nr] })],
@@ -167,6 +185,7 @@ export const liturgieerweiterung = pgTable(
 
 export const talent = pgTable("talent", {
   ...gameData,
+  nameEn: text("name_en"),
   name: text().notNull().unique(),
   kategorie: text(),
   ...probe,
@@ -183,6 +202,7 @@ export const talent = pgTable("talent", {
 
 export const kampftechnik = pgTable("kampftechnik", {
   ...gameData,
+  nameEn: text("name_en"),
   name: text().notNull().unique(),
   kategorie: text(),
   leiteigenschaft: eigenschaft().array(),
@@ -192,14 +212,13 @@ export const kampftechnik = pgTable("kampftechnik", {
 
 const rezept = {
   rezepttyp: text().array().notNull(),
-  beschreibung: text(),
+  ...herkunft,
   ingredienzien: text(),
   ingredienzienKosten: text("ingredienzien_kosten"),
   labor: text(),
   brauschwierigkeit: integer(),
   brauvoraussetzungen: text(),
-  apWert: integer("ap_wert"),
-  apWertText: text("ap_wert_text"),
+  ...abenteuerpunkte,
   hyperpotenteWirkung: text("hyperpotente_wirkung"),
 };
 
@@ -232,15 +251,16 @@ export const krankheit = pgTable("krankheit", {
   ursachen: text(),
   behandlung: text(),
   gegenmittel: text(),
+  ...herkunft,
   anmerkung: text(),
-  apWert: integer("ap_wert"),
-  apWertText: text("ap_wert_text"),
+  ...abenteuerpunkte,
 });
 
 export const elixier = pgTable("elixier", {
   ...gameData,
   name: text().notNull().unique(),
   wirkung: text(),
+  kosten: text(),
   ...rezept,
   qualitaetsstufen: text().array(),
 });
@@ -249,8 +269,9 @@ export const pflanze = pgTable("pflanze", {
   ...gameData,
   name: text().notNull().unique(),
   pflanzentyp: text().array().notNull(),
-  alternativeNamen: text("alternative_namen"),
+  ...herkunft,
   verbreitung: text(),
+  haeufigkeit: text(),
   suchschwierigkeit: integer(),
   bestimmungsschwierigkeit: integer(),
   anwendungen: integer().array(),
@@ -264,37 +285,27 @@ export const pflanze = pgTable("pflanze", {
   anmerkung: text(),
 });
 
-const abenteuerpunkte = {
-  apWert: integer("ap_wert"),
-  apWertText: text("ap_wert_text"),
-};
-
 export const sonderfertigkeit = pgTable("sonderfertigkeit", {
-  ...gameData,
-  url: text()
-    .notNull()
-    .unique()
-    .references(() => regelwiki.url),
+  ...gameDataByUrl(),
   art: text({ enum: ["profan", "magisch", "karmal", "tierisch"] }).notNull(),
   kategorie: text(),
+  typ: text(),
   voraussetzungen: text(),
   regel: text(),
+  erweiterteSonderfertigkeiten: text("erweiterte_sonderfertigkeiten").array().notNull(),
   kampftechniken: text().array().notNull(),
   erschwernis: text(),
   aspKosten: text("asp_kosten"),
   merkmal: text(),
   volumen: integer(),
+  volumenText: text("volumen_text"),
   aspekt: text(),
   ...abenteuerpunkte,
   anmerkung: text(),
 });
 
 export const vorteil = pgTable("vorteil", {
-  ...gameData,
-  url: text()
-    .notNull()
-    .unique()
-    .references(() => regelwiki.url),
+  ...gameDataByUrl(),
   art: text({ enum: ["vorteil", "nachteil"] }).notNull(),
   tier: boolean().notNull(),
   voraussetzungen: text(),
@@ -304,11 +315,7 @@ export const vorteil = pgTable("vorteil", {
 });
 
 export const waffe = pgTable("waffe", {
-  ...gameData,
-  url: text()
-    .notNull()
-    .unique()
-    .references(() => regelwiki.url),
+  ...gameDataByUrl(),
   kampftechnik: text(),
   tp: text(),
   leiteigenschaft: eigenschaft().array(),
@@ -328,11 +335,7 @@ export const waffe = pgTable("waffe", {
 });
 
 export const ruestung = pgTable("ruestung", {
-  ...gameData,
-  url: text()
-    .notNull()
-    .unique()
-    .references(() => regelwiki.url),
+  ...gameDataByUrl(),
   kategorie: text(),
   rs: integer(),
   be: integer(),
@@ -346,12 +349,9 @@ export const ruestung = pgTable("ruestung", {
 });
 
 export const kreatur = pgTable("kreatur", {
-  ...gameData,
-  url: text()
-    .notNull()
-    .unique()
-    .references(() => regelwiki.url),
+  ...gameDataByUrl(),
   kategorie: text(),
+  alternativeNamen: text("alternative_namen"),
   groesse: text(),
   gewicht: text(),
   werte: text(),
@@ -387,6 +387,7 @@ export const kreatur = pgTable("kreatur", {
   flucht: text(),
   schmerz: text(),
   sonderregeln: text(),
+  anmerkung: text(),
 });
 
 export const kreaturangriff = pgTable(
@@ -394,7 +395,7 @@ export const kreaturangriff = pgTable(
   {
     kreaturId: integer("kreatur_id")
       .notNull()
-      .references(() => kreatur.id),
+      .references(() => kreatur.id, { onDelete: "cascade" }),
     nr: integer().notNull(),
     name: text().notNull(),
     at: integer(),
@@ -413,7 +414,7 @@ export const kreaturkunde = pgTable(
   {
     kreaturId: integer("kreatur_id")
       .notNull()
-      .references(() => kreatur.id),
+      .references(() => kreatur.id, { onDelete: "cascade" }),
     nr: integer().notNull(),
     talent: text().notNull(),
     qs: integer().notNull(),
@@ -423,11 +424,7 @@ export const kreaturkunde = pgTable(
 );
 
 export const wurftabelle = pgTable("wurftabelle", {
-  ...gameData,
-  url: text()
-    .notNull()
-    .unique()
-    .references(() => regelwiki.url),
+  ...gameDataByUrl(),
   art: text({ enum: ["patzer", "kritisch"] }).notNull(),
 });
 
@@ -436,7 +433,7 @@ export const wurfergebnis = pgTable(
   {
     wurftabelleId: integer("wurftabelle_id")
       .notNull()
-      .references(() => wurftabelle.id),
+      .references(() => wurftabelle.id, { onDelete: "cascade" }),
     nr: integer().notNull(),
     kategorie: text(),
     von: integer().notNull(),

@@ -104,9 +104,10 @@ CREATE TABLE public.elixier (
     id integer NOT NULL,
     url text NOT NULL,
     name text NOT NULL,
-    name_en text,
     wirkung text,
+    kosten text,
     rezepttyp text[] NOT NULL,
+    alternative_namen text,
     beschreibung text,
     ingredienzien text,
     ingredienzien_kosten text,
@@ -152,7 +153,6 @@ CREATE TABLE public.gift (
     id integer NOT NULL,
     url text NOT NULL,
     name text NOT NULL,
-    name_en text,
     kategorie text,
     stufe integer,
     stufe_text text,
@@ -164,6 +164,7 @@ CREATE TABLE public.gift (
     kosten text,
     anmerkung text,
     rezepttyp text[] NOT NULL,
+    alternative_namen text,
     beschreibung text,
     ingredienzien text,
     ingredienzien_kosten text,
@@ -248,7 +249,6 @@ CREATE TABLE public.krankheit (
     id integer NOT NULL,
     url text NOT NULL,
     name text NOT NULL,
-    name_en text,
     kategorie text,
     stufe integer,
     widerstand text,
@@ -259,6 +259,8 @@ CREATE TABLE public.krankheit (
     ursachen text,
     behandlung text,
     gegenmittel text,
+    alternative_namen text,
+    beschreibung text,
     anmerkung text,
     ap_wert integer,
     ap_wert_text text
@@ -297,8 +299,8 @@ CREATE TABLE public.kreatur (
     id integer NOT NULL,
     url text NOT NULL,
     name text NOT NULL,
-    name_en text,
     kategorie text,
+    alternative_namen text,
     groesse text,
     gewicht text,
     werte text,
@@ -333,7 +335,8 @@ CREATE TABLE public.kreatur (
     kampfverhalten text,
     flucht text,
     schmerz text,
-    sonderregeln text
+    sonderregeln text,
+    anmerkung text
 );
 
 
@@ -489,10 +492,11 @@ CREATE TABLE public.pflanze (
     id integer NOT NULL,
     url text NOT NULL,
     name text NOT NULL,
-    name_en text,
     pflanzentyp text[] NOT NULL,
     alternative_namen text,
+    beschreibung text,
     verbreitung text,
+    haeufigkeit text,
     suchschwierigkeit integer,
     bestimmungsschwierigkeit integer,
     anwendungen integer[],
@@ -586,7 +590,6 @@ CREATE TABLE public.ruestung (
     id integer NOT NULL,
     url text NOT NULL,
     name text NOT NULL,
-    name_en text,
     kategorie text,
     rs integer,
     be integer,
@@ -632,16 +635,18 @@ CREATE TABLE public.sonderfertigkeit (
     id integer NOT NULL,
     url text NOT NULL,
     name text NOT NULL,
-    name_en text,
     art text NOT NULL,
     kategorie text,
+    typ text,
     voraussetzungen text,
     regel text,
+    erweiterte_sonderfertigkeiten text[] NOT NULL,
     kampftechniken text[] NOT NULL,
     erschwernis text,
     asp_kosten text,
     merkmal text,
     volumen integer,
+    volumen_text text,
     aspekt text,
     ap_wert integer,
     ap_wert_text text,
@@ -769,7 +774,6 @@ CREATE TABLE public.vorteil (
     id integer NOT NULL,
     url text NOT NULL,
     name text NOT NULL,
-    name_en text,
     art text NOT NULL,
     tier boolean NOT NULL,
     voraussetzungen text,
@@ -812,7 +816,6 @@ CREATE TABLE public.waffe (
     id integer NOT NULL,
     url text NOT NULL,
     name text NOT NULL,
-    name_en text,
     kampftechnik text,
     tp text,
     leiteigenschaft public.eigenschaft[],
@@ -881,7 +884,6 @@ CREATE TABLE public.wurftabelle (
     id integer NOT NULL,
     url text NOT NULL,
     name text NOT NULL,
-    name_en text,
     art text NOT NULL
 );
 
@@ -1444,7 +1446,7 @@ ALTER TABLE ONLY public.kreatur
 --
 
 ALTER TABLE ONLY public.kreaturangriff
-    ADD CONSTRAINT kreaturangriff_kreatur_id_kreatur_id_fk FOREIGN KEY (kreatur_id) REFERENCES public.kreatur(id);
+    ADD CONSTRAINT kreaturangriff_kreatur_id_kreatur_id_fk FOREIGN KEY (kreatur_id) REFERENCES public.kreatur(id) ON DELETE CASCADE;
 
 
 --
@@ -1452,7 +1454,7 @@ ALTER TABLE ONLY public.kreaturangriff
 --
 
 ALTER TABLE ONLY public.kreaturkunde
-    ADD CONSTRAINT kreaturkunde_kreatur_id_kreatur_id_fk FOREIGN KEY (kreatur_id) REFERENCES public.kreatur(id);
+    ADD CONSTRAINT kreaturkunde_kreatur_id_kreatur_id_fk FOREIGN KEY (kreatur_id) REFERENCES public.kreatur(id) ON DELETE CASCADE;
 
 
 --
@@ -1468,7 +1470,7 @@ ALTER TABLE ONLY public.liturgie
 --
 
 ALTER TABLE ONLY public.liturgieerweiterung
-    ADD CONSTRAINT liturgieerweiterung_liturgie_id_liturgie_id_fk FOREIGN KEY (liturgie_id) REFERENCES public.liturgie(id);
+    ADD CONSTRAINT liturgieerweiterung_liturgie_id_liturgie_id_fk FOREIGN KEY (liturgie_id) REFERENCES public.liturgie(id) ON DELETE CASCADE;
 
 
 --
@@ -1540,7 +1542,7 @@ ALTER TABLE ONLY public.waffe
 --
 
 ALTER TABLE ONLY public.wurfergebnis
-    ADD CONSTRAINT wurfergebnis_wurftabelle_id_wurftabelle_id_fk FOREIGN KEY (wurftabelle_id) REFERENCES public.wurftabelle(id);
+    ADD CONSTRAINT wurfergebnis_wurftabelle_id_wurftabelle_id_fk FOREIGN KEY (wurftabelle_id) REFERENCES public.wurftabelle(id) ON DELETE CASCADE;
 
 
 --
@@ -1564,7 +1566,7 @@ ALTER TABLE ONLY public.zauber
 --
 
 ALTER TABLE ONLY public.zaubererweiterung
-    ADD CONSTRAINT zaubererweiterung_zauber_id_zauber_id_fk FOREIGN KEY (zauber_id) REFERENCES public.zauber(id);
+    ADD CONSTRAINT zaubererweiterung_zauber_id_zauber_id_fk FOREIGN KEY (zauber_id) REFERENCES public.zauber(id) ON DELETE CASCADE;
 
 
 --

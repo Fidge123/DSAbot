@@ -1,16 +1,15 @@
 import type { EntryOf } from "./entry.ts";
-import { type GamePage, list, toNumber } from "./page.ts";
+import { type GamePage, herkunft, joined, list, toNumber } from "./page.ts";
 
-const STUFE = /^(\d+)(?: \([\d/]+\))?$/;
-const SCHWIERIGKEIT = /^(?:\+\/-)?([+-]?\d+)(?![\d/])/;
+const STUFE = /^(\d{1,6})(?: \([\d/]+\))?$/;
+const SCHWIERIGKEIT = /^(?:\+\/-)?([+-]?\d{1,6})(?![\d/])/;
 const SUCHSCHWIERIGKEIT = /Suchschwierigkeit:_? (\S+)/;
 const ANWENDUNGEN = /^\d+(?:\/\d+){5}$/;
-const AP_WERT = /^(\d+) AP\b/;
+const AP_WERT = /^(\d{1,6}) AP\b/;
 const QUALITAETSSTUFE = /^(?:- )?([1-6])[.:] ?(.*)$/;
 
 const firstLine = (value: string) => value.split("\n")[0] ?? "";
-const schwierigkeit = (value: string) =>
-  toNumber(SCHWIERIGKEIT.exec(firstLine(value).replace(/[–−]/g, "-").replace(/\s/g, ""))?.[1]);
+const schwierigkeit = (value: string) => toNumber(SCHWIERIGKEIT.exec(firstLine(value).replace(/[–−]/g, "-"))?.[1]);
 
 const stufe = ({ parse, text }: GamePage, label: string) =>
   /\bQS\b/.test(text(label) ?? "") ? null : parse(label, (value) => toNumber(STUFE.exec(value)?.[1]));
@@ -37,10 +36,12 @@ function berufsgeheimnis({ findLabel, parseOptional, text }: GamePage) {
 }
 
 function rezept(page: GamePage) {
-  const { name, fields, text, findLabel } = page;
+  const { fields, text, findLabel } = page;
+  const { alternativeNamen, beschreibung } = herkunft(page);
   return {
     rezepttyp: list(fields.get("Rezepttyp")),
-    beschreibung: text("Rezeptbeschreibung") ?? text(name),
+    alternativeNamen,
+    beschreibung: text("Rezeptbeschreibung") ?? beschreibung,
     ingredienzien: text(findLabel("Typische Ingred")),
     ingredienzienKosten: text(findLabel("Kosten der Ingred")),
     labor: text("Labor"),
@@ -86,13 +87,12 @@ export function readKrankheit(page: GamePage): EntryOf<"krankheit"> {
       widerstand: text("Widerstand"),
       verlauf: text("Verlauf"),
       inkubationszeit: text("Inkubationszeit"),
-      schaden:
-        [text("Schaden"), sections("Gelungene Krankheitsprobe", "Misslungene Krankheitsprobe")].filter(Boolean).join("\n\n") ||
-        null,
+      schaden: joined(text("Schaden"), sections("Gelungene Krankheitsprobe", "Misslungene Krankheitsprobe")),
       dauer: text("Dauer"),
       ursachen: text("Ursachen"),
       behandlung: text("Behandlung"),
       gegenmittel: text("Gegenmittel"),
+      ...herkunft(page),
       anmerkung: text(findLabel("Anmerkung")),
       ...berufsgeheimnis(page),
     },
@@ -110,6 +110,7 @@ export function readElixier(page: GamePage): EntryOf<"elixier"> {
       url,
       name,
       wirkung: text("Wirkung"),
+      kosten: text(findLabel("Kaufpreis", "Einkaufspreis")),
       ...rezept(page),
       brauschwierigkeit: parse("Brauschwierigkeit", schwierigkeit),
       qualitaetsstufen: stufen,
@@ -117,16 +118,8 @@ export function readElixier(page: GamePage): EntryOf<"elixier"> {
   };
 }
 
-export function readPflanze({
-  url,
-  name,
-  fields,
-  text,
-  findLabel,
-  sections,
-  parse,
-  parseOptional,
-}: GamePage): EntryOf<"pflanze"> {
+export function readPflanze(page: GamePage): EntryOf<"pflanze"> {
+  const { url, name, fields, text, findLabel, sections, parse, parseOptional } = page;
   const suche = findLabel("Suchschwierigkeit");
   return {
     table: "pflanze",
@@ -134,8 +127,9 @@ export function readPflanze({
       url,
       name,
       pflanzentyp: list(fields.get("Pflanzentyp")),
-      alternativeNamen: text(findLabel("Alternative Namen", "Alternativer Name")),
+      ...herkunft(page),
       verbreitung: text("Verbreitung"),
+      haeufigkeit: text("Verbreitung der Pflanze"),
       suchschwierigkeit: fields.has(suche)
         ? parse(suche, schwierigkeit)
         : schwierigkeit(SUCHSCHWIERIGKEIT.exec(fields.get("Verbreitung") ?? "")?.[1] ?? ""),

@@ -1,8 +1,9 @@
 import { setTimeout } from "node:timers/promises";
 import { type Database, schema } from "@dsabot/db";
-import { and, desc, eq, gt, inArray, isNull, lt, ne, sql } from "drizzle-orm";
+import { and, desc, eq, gt, inArray, isNull, lt, type SQL, sql } from "drizzle-orm";
+import type { PgColumn, PgInsertValue, PgTable } from "drizzle-orm/pg-core";
 import { type Entry, readGameData, type Unparsed } from "./gamedata.ts";
-import { DEFAULT_BASE, type ParsedPage, parsePage, sitemapUrls, textHash } from "./parse.ts";
+import { DEFAULT_BASE, type ParsedPage, parsePage, readText, sitemapUrls, textHash } from "./parse.ts";
 
 const {
   regelwiki,
@@ -40,6 +41,7 @@ export interface Page {
 
 interface StoredPage extends Page {
   parents: string[];
+  removedAt: Date | null;
 }
 
 export interface CrawlReport {
@@ -188,6 +190,7 @@ const REPORTED: Reported = {
   waffe: {
     name: "Name",
     kampftechnik: "Kampftechnik",
+    tp: "TP",
     leiteigenschaft: "Leiteigenschaft",
     schadensschwelle: "Schadensschwelle",
     attackeMod: "AT-Mod",
@@ -204,6 +207,7 @@ const REPORTED: Reported = {
     name: "Name",
     art: "Art",
     kategorie: "Kategorie",
+    typ: "Typ",
     kampftechniken: "Kampftechniken",
     volumen: "Volumen",
     apWert: "AP-Wert",
@@ -267,130 +271,137 @@ export async function fetchPage(url: string): Promise<string | null> {
   throw new Error(`GET ${url}: redirected to ${response.url}`);
 }
 
+function errorMessage(error: unknown): string {
+  if (!(error instanceof Error)) return String(error);
+  return error.cause instanceof Error ? error.cause.message : error.message;
+}
+
 function format(value: unknown): string {
-  if (Array.isArray(value)) return value.join(", ");
+  if (Array.isArray(value)) return value.join(", ") || "–";
   if (typeof value === "boolean") return value ? "ja" : "nein";
   return value === null || value === undefined ? "–" : String(value);
 }
 
-interface Saved {
-  before: Record<string, unknown> | undefined;
-  others: { name: string }[];
-}
-
-async function saveEntry(tx: Transaction, entry: Entry): Promise<Saved> {
-  const { values } = entry;
-  if (entry.table === "zauber" || entry.table === "liturgie") {
-    const [table, extensions, parent] =
-      entry.table === "zauber"
-        ? ([zauber, zaubererweiterung, zaubererweiterung.zauberId] as const)
-        : ([liturgie, liturgieerweiterung, liturgieerweiterung.liturgieId] as const);
-    const [before] = await tx
+async function findEntry(tx: Transaction, { table: name, values }: Entry) {
+  if (name === "zauber" || name === "liturgie") {
+    const table = TABLES[name];
+    const [found] = await tx
       .select()
       .from(table)
-      .where(and(eq(table.art, entry.values.art), eq(table.name, values.name)));
-    const others = await tx
-      .select({ name: table.name })
-      .from(table)
-      .where(and(eq(table.url, values.url), ne(table.name, values.name)));
-    const [row] = await tx
-      .insert(table)
-      .values(entry.values)
-      .onConflictDoUpdate({ target: [table.art, table.name], set: entry.values })
-      .returning({ id: table.id });
-    if (!row) throw new Error(`${values.name} was not stored`);
-    await tx.delete(extensions).where(eq(parent, row.id));
-    if (entry.erweiterungen.length > 0) {
-      await (entry.table === "zauber"
-        ? tx.insert(zaubererweiterung).values(entry.erweiterungen.map((e, i) => ({ ...e, nr: i + 1, zauberId: row.id })))
-        : tx.insert(liturgieerweiterung).values(entry.erweiterungen.map((e, i) => ({ ...e, nr: i + 1, liturgieId: row.id }))));
-    }
-    return { before, others };
+      .where(and(eq(table.art, values.art), eq(table.name, values.name)));
+    return found;
   }
-  if (
-    entry.table === "waffe" ||
-    entry.table === "ruestung" ||
-    entry.table === "sonderfertigkeit" ||
-    entry.table === "vorteil" ||
-    entry.table === "kreatur" ||
-    entry.table === "wurftabelle"
-  ) {
-    const table = TABLES[entry.table];
-    const [before] = await tx.select().from(table).where(eq(table.url, values.url));
-    const [row] = await tx
-      .insert(table)
-      .values(values)
-      .onConflictDoUpdate({ target: table.url, set: values })
-      .returning({ id: table.id });
-    if (!row) throw new Error(`${values.name} was not stored`);
-    if (entry.table === "kreatur") {
-      const kreaturId = row.id;
-      const angriffe = entry.angriffe.map((angriff, i) => ({ ...angriff, nr: i + 1, kreaturId }));
-      const kunde = entry.kunde.map((fakt, i) => ({ ...fakt, nr: i + 1, kreaturId }));
-      await tx.delete(kreaturangriff).where(eq(kreaturangriff.kreaturId, kreaturId));
-      await tx.delete(kreaturkunde).where(eq(kreaturkunde.kreaturId, kreaturId));
-      if (angriffe.length > 0) await tx.insert(kreaturangriff).values(angriffe);
-      if (kunde.length > 0) await tx.insert(kreaturkunde).values(kunde);
-    }
-    if (entry.table === "wurftabelle") {
-      const wurftabelleId = row.id;
-      const ergebnisse = entry.ergebnisse.map((ergebnis, i) => ({ ...ergebnis, nr: i + 1, wurftabelleId }));
-      await tx.delete(wurfergebnis).where(eq(wurfergebnis.wurftabelleId, wurftabelleId));
-      if (ergebnisse.length > 0) await tx.insert(wurfergebnis).values(ergebnisse);
-    }
-    return { before, others: [] };
-  }
-  const table = TABLES[entry.table];
-  const [before] = await tx.select().from(table).where(eq(table.name, values.name));
-  const others = await tx
-    .select({ name: table.name })
-    .from(table)
-    .where(and(eq(table.url, values.url), ne(table.name, values.name)));
-  await tx.insert(table).values(values).onConflictDoUpdate({ target: table.name, set: values });
-  return { before, others };
+  const table = TABLES[name];
+  const key = table.url.isUnique ? "url" : "name";
+  const [found] = await tx.select().from(table).where(eq(table[key], values[key]));
+  return found;
 }
 
-async function saveGameData(
+async function upsertEntry(tx: Transaction, { table: name, values }: Entry): Promise<number> {
+  let target: PgColumn[];
+  if (name === "zauber" || name === "liturgie") target = [TABLES[name].art, TABLES[name].name];
+  else target = [TABLES[name].url.isUnique ? TABLES[name].url : TABLES[name].name];
+  const [row] = await tx
+    .insert(TABLES[name])
+    .values(values)
+    .onConflictDoUpdate({ target, set: values })
+    .returning({ id: TABLES[name].id });
+  if (!row) throw new Error(`${values.name} was not stored`);
+  return row.id;
+}
+
+type Counts = [before: number, after: number];
+
+async function replaceRows<Table extends PgTable>(
   tx: Transaction,
-  { parents, ...page }: StoredPage,
-  html: string,
-  report: CrawlReport,
-  reportUnparsed: boolean,
-) {
-  const { entry, publikationen, unparsed } = readGameData(page.url, page.title, parents, html);
-  await tx.delete(publikation).where(eq(publikation.url, page.url));
+  table: Table,
+  isPart: SQL,
+  rows: PgInsertValue<Table>[],
+): Promise<Counts> {
+  const { rowCount } = await tx.delete(table).where(isPart);
+  if (rows.length > 0) await tx.insert(table).values(rows);
+  return [rowCount ?? 0, rows.length];
+}
+
+const numbered = <Row, Parent>(rows: Row[], parent: Parent) => rows.map((row, i) => ({ ...row, ...parent, nr: i + 1 }));
+
+async function saveParts(tx: Transaction, entry: Entry, id: number): Promise<Record<string, Counts>> {
+  switch (entry.table) {
+    case "zauber": {
+      const rows = numbered(entry.erweiterungen, { zauberId: id });
+      return { Erweiterungen: await replaceRows(tx, zaubererweiterung, eq(zaubererweiterung.zauberId, id), rows) };
+    }
+    case "liturgie": {
+      const rows = numbered(entry.erweiterungen, { liturgieId: id });
+      return { Erweiterungen: await replaceRows(tx, liturgieerweiterung, eq(liturgieerweiterung.liturgieId, id), rows) };
+    }
+    case "kreatur": {
+      const angriffe = numbered(entry.angriffe, { kreaturId: id });
+      const kunde = numbered(entry.kunde, { kreaturId: id });
+      return {
+        Angriffe: await replaceRows(tx, kreaturangriff, eq(kreaturangriff.kreaturId, id), angriffe),
+        Kunde: await replaceRows(tx, kreaturkunde, eq(kreaturkunde.kreaturId, id), kunde),
+      };
+    }
+    case "wurftabelle": {
+      const rows = numbered(entry.ergebnisse, { wurftabelleId: id });
+      return { Ergebnisse: await replaceRows(tx, wurfergebnis, eq(wurfergebnis.wurftabelleId, id), rows) };
+    }
+    default:
+      return {};
+  }
+}
+
+async function deleteOtherEntries(tx: Transaction, url: string, saved?: { table: string; id: number }) {
+  const { rows } = await tx.execute<{ table: Entry["table"]; id: number; name: string }>(
+    sql.join(
+      Object.entries(TABLES).map(
+        ([name, table]) =>
+          sql`SELECT ${name}::text AS "table", ${table.id}, ${table.name} FROM ${table} WHERE ${table.url} = ${url}`,
+      ),
+      sql` UNION ALL `,
+    ),
+  );
+  const others = rows.filter(({ table, id }) => table !== saved?.table || id !== saved.id);
+  for (const { table, id } of others) await tx.delete(TABLES[table]).where(eq(TABLES[table].id, id));
+  return others;
+}
+
+async function saveGameData(tx: Transaction, page: StoredPage, html: string, report: CrawlReport, reportUnparsed: boolean) {
+  if (readText(html) === "") return;
+  const { title, url, parents, removedAt } = page;
+  const { entry, publikationen, unparsed } = readGameData(url, title, parents, html);
+  await tx.delete(publikation).where(eq(publikation.url, url));
   if (publikationen.length > 0) {
     await tx
       .insert(publikation)
-      .values(publikationen.map((p) => ({ ...p, url: page.url })))
+      .values(publikationen.map((p) => ({ ...p, url })))
       .onConflictDoNothing();
   }
-  if (reportUnparsed) report.unparsed.push(...unparsed.map((u) => ({ ...page, ...u })));
-  const { before, others } = entry ? await saveEntry(tx, entry) : { before: undefined, others: [] };
-  if (reportUnparsed && !before) {
-    const outdated = await tx.execute<{ name: string }>(
-      sql.join(
-        Object.entries(TABLES)
-          .filter(([name]) => name !== entry?.table)
-          .map(([name, table]) => sql`SELECT ${name}::text AS name FROM ${table} WHERE ${table.url} = ${page.url}`),
-        sql` UNION `,
-      ),
-    );
-    for (const { name } of outdated.rows)
-      report.fieldChanges.push({ ...page, field: "Tabelle", before: name, after: format(entry?.table) });
-  }
-  if (!entry) return;
-  if (!before) {
-    for (const { name } of others)
-      report.fieldChanges.push({ ...page, field: "Name", before: name, after: entry.values.name });
+  if (reportUnparsed) report.unparsed.push(...unparsed.map((u) => ({ title, url, ...u })));
+  const reportChange = (field: string, before: unknown, after: unknown) => {
+    if (format(before) !== format(after))
+      report.fieldChanges.push({ title, url, field, before: format(before), after: format(after) });
+  };
+
+  if (!entry) {
+    for (const { table } of await deleteOtherEntries(tx, url)) reportChange("Tabelle", table, null);
     return;
   }
-  const after: Record<string, unknown> = entry.values;
-  for (const [key, field] of Object.entries(REPORTED[entry.table])) {
-    if (format(before[key]) !== format(after[key])) {
-      report.fieldChanges.push({ ...page, field, before: format(before[key]), after: format(after[key]) });
-    }
+  const before: Record<string, unknown> | undefined = await findEntry(tx, entry);
+  if (removedAt && before && before.url !== url) return;
+  const id = await upsertEntry(tx, entry);
+  const parts = await saveParts(tx, entry, id);
+  for (const { table, name } of await deleteOtherEntries(tx, url, { table: entry.table, id })) {
+    if (table === entry.table) reportChange("Name", name, entry.values.name);
+    else reportChange("Tabelle", table, entry.table);
   }
+  if (!before) return;
+  const labels: Record<string, string> = REPORTED[entry.table];
+  for (const [key, value] of Object.entries(entry.values)) {
+    if (labels[key] || format(value) === "–") reportChange(labels[key] ?? key, before[key], value);
+  }
+  for (const [label, counts] of Object.entries(parts)) reportChange(label, ...counts);
 }
 
 async function store(db: Database, url: string, page: ParsedPage, report: CrawlReport): Promise<"added" | "changed" | null> {
@@ -423,7 +434,13 @@ async function store(db: Database, url: string, page: ParsedPage, report: CrawlR
       await tx.insert(regelwikiVersion).values(version);
     }
     const moved = stored !== undefined && stored.parents.join() !== page.parents.join();
-    await saveGameData(tx, { title: page.title, url, parents: page.parents }, page.html, report, changed || moved);
+    await saveGameData(
+      tx,
+      { title: page.title, url, parents: page.parents, removedAt: null },
+      page.html,
+      report,
+      changed || moved,
+    );
     if (!stored || stored.removedAt) return "added";
     return changed ? "changed" : null;
   });
@@ -449,14 +466,21 @@ export async function reparse(db: Database): Promise<CrawlReport> {
       parents: regelwiki.parents,
       html: regelwikiVersion.html,
       lastSeen: regelwiki.lastSeen,
+      removedAt: regelwiki.removedAt,
     })
     .from(regelwikiVersion)
     .innerJoin(regelwiki, eq(regelwiki.url, regelwikiVersion.url))
     .orderBy(regelwikiVersion.url, desc(regelwikiVersion.seenFrom));
-  pages.sort((a, b) => a.lastSeen.getTime() - b.lastSeen.getTime());
-  for (const { html, lastSeen: _, ...page } of pages) {
-    await db.transaction((tx) => saveGameData(tx, page, html, report, true));
-    report.pages++;
+  pages.sort(
+    (a, b) => Number(a.removedAt !== null) - Number(b.removedAt !== null) || a.lastSeen.getTime() - b.lastSeen.getTime(),
+  );
+  for (const page of pages) {
+    try {
+      await db.transaction((tx) => saveGameData(tx, page, page.html, report, true));
+      report.pages++;
+    } catch (error) {
+      report.failed.push({ url: page.url, error: errorMessage(error) });
+    }
   }
   return report;
 }
@@ -486,7 +510,7 @@ export async function crawl(db: Database, fetch: Fetch = fetchPage, base = DEFAU
       report.pages++;
       if (change) report[change].push({ title: page.title, url });
     } catch (error) {
-      report.failed.push({ url, error: error instanceof Error ? error.message : String(error) });
+      report.failed.push({ url, error: errorMessage(error) });
     } finally {
       if (++visited % PROGRESS_EVERY === 0) {
         const { added, changed, failed } = report;

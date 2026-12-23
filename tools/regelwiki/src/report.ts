@@ -9,6 +9,11 @@ function section(name: string, lines: string[]): string[] {
   return ["", `**${name} (${lines.length})**`, ...lines.slice(0, LISTED), ...more];
 }
 
+const short = (value: string) => {
+  const line = value.replace(/\s+/g, " ");
+  return line.length > 80 ? `${line.slice(0, 80)}…` : line;
+};
+
 const link = ({ title, url }: Page) => `- ${title}: <${url}>`;
 
 export function formatReport({ date, pages, added, changed, removed, failed, fieldChanges, unparsed }: CrawlReport): string {
@@ -25,7 +30,7 @@ export function formatReport({ date, pages, added, changed, removed, failed, fie
     ),
     ...section(
       "Geänderte Werte",
-      fieldChanges.map(({ title, field, before, after }) => `- ${title}: ${field} ${before} → ${after}`),
+      fieldChanges.map(({ title, field, before, after }) => `- ${title}: ${field} ${short(before)} → ${short(after)}`),
     ),
     ...section(
       "Nicht erkannt",

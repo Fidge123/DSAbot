@@ -110,11 +110,27 @@ test("reports changed values, and values it cannot read on new or changed pages"
   expect(await reparse(database.db)).toMatchObject({ fieldChanges: [], unparsed });
 });
 
-test("reports the entry a renamed page leaves behind", async () => {
+test("replaces the entry of a renamed page", async () => {
   await run();
   site.set(SPELL, spell().replace('class="header">Funkenflug', 'class="header">Funkenfeuer'));
   expect((await run()).fieldChanges).toEqual([
     { title: "Funkenfeuer", url: SPELL, field: "Name", before: "Funkenflug", after: "Funkenfeuer" },
+  ]);
+  expect(await database.db.select({ name: zauber.name }).from(zauber)).toEqual([{ name: "Funkenfeuer" }]);
+});
+
+test("reports every value and row an entry loses", async () => {
+  site.set(SITEMAP, sitemap(BASE, CREATURE)).set(CREATURE, creature());
+  await run();
+  site.set(
+    CREATURE,
+    creature()
+      .replace(/<strong>Flucht:.*/, "")
+      .replace(/<p><strong>Waffenlos:.*/, ""),
+  );
+  expect((await run()).fieldChanges).toEqual([
+    { title: "Funkenwolf", url: CREATURE, field: "flucht", before: "bei Regen", after: "–" },
+    { title: "Funkenwolf", url: CREATURE, field: "Angriffe", before: "3", after: "1" },
   ]);
 });
 
@@ -134,20 +150,22 @@ test("keeps the values of an entry when its page turns blank or is refilled afte
   site.set(SITEMAP, sitemap(BASE, POISON)).set(POISON, poison("5"));
   site.delete(oldPage);
   await run();
-  await reparse(database.db);
+  expect(await reparse(database.db)).toMatchObject({ fieldChanges: [] });
   expect(await database.db.select().from(gift)).toMatchObject([{ url: POISON, stufe: 5 }]);
   site.set(POISON, page(["Gifte und Krankheiten", "Gifte", "Tierische Gifte", "Funkenkäfergift"], ""));
   await run();
   expect(await database.db.select().from(gift)).toMatchObject([{ url: POISON, stufe: 5 }]);
+  expect(await database.db.select().from(publikation).where(eq(publikation.url, POISON))).toHaveLength(1);
 });
 
-test("reports the entry of a page that moved to a category without a table", async () => {
+test("deletes and reports the entry of a page that moved to a category without a table", async () => {
   site.set(SITEMAP, sitemap(BASE, CREATURE)).set(CREATURE, creature());
   await run();
   site.set(CREATURE, creature().replace("<li>Bestiarium</li>", "<li>Legenden</li>"));
   expect((await run()).fieldChanges).toEqual([
     { title: "Funkenwolf", url: CREATURE, field: "Tabelle", before: "kreatur", after: "–" },
   ]);
+  expect(await database.db.select().from(kreatur)).toEqual([]);
 });
 
 test("refills the game data from the stored versions as a crawl does", async () => {
@@ -170,19 +188,9 @@ test("refills the game data from the stored versions as a crawl does", async () 
     publikationen: await database.db.select().from(publikation).orderBy(asc(publikation.buch), asc(publikation.url)),
   });
   const crawled = await tables();
-  await database.db.delete(zaubererweiterung);
-  await database.db.delete(publikation);
-  await database.db.delete(zauber);
-  await database.db.delete(gift);
-  await database.db.delete(kreaturangriff);
-  await database.db.delete(kreaturkunde);
-  await database.db.delete(kreatur);
-  await database.db.delete(wurfergebnis);
-  await database.db.delete(wurftabelle);
-  await database.db.execute(sql`ALTER SEQUENCE zauber_id_seq RESTART`);
-  await database.db.execute(sql`ALTER SEQUENCE gift_id_seq RESTART`);
-  await database.db.execute(sql`ALTER SEQUENCE kreatur_id_seq RESTART`);
-  await database.db.execute(sql`ALTER SEQUENCE wurftabelle_id_seq RESTART`);
+  await database.db.execute(
+    sql`TRUNCATE publikation, ${zauber}, ${gift}, ${kreatur}, ${wurftabelle} RESTART IDENTITY CASCADE`,
+  );
   fetched = [];
   expect(await reparse(database.db)).toMatchObject({ pages: 7, unparsed: [] });
   expect(fetched).toEqual([]);

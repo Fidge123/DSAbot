@@ -615,12 +615,24 @@ The wiki finds a dynamic page whatever the case, accents or trailing spaces of i
 `regelwiki` holds each page as the last crawl saw it; `regelwiki_version` keeps the main block of every text a page had.
 A page's text is compared without whitespace, so markup and spacing alone record no new version; a version stored with the hash of an older crawler gets the current hash instead of a new version.
 Pages a crawl no longer finds get `removed_at` and drop out of the bot's search, unless a stored page failed in that crawl after being seen in the last 40 days.
-The crawl also fills typed tables with the game data of each page, read from its main block: `publikation` for every page, `zauber` (spells and rituals) and `liturgie` (liturgies and ceremonies) with their extensions, `talent`, `kampftechnik`, `gift`, `krankheit`, `elixier`, `pflanze` (Herbarium plants), `waffe` and `ruestung` (keyed by URL; a page with several variants gives the first), `sonderfertigkeit` (profane, magical, karmal and animal special abilities) and `vorteil` (advantages and disadvantages, keyed by URL with their AP value), `kreatur` (the Bestiarium, keyed by URL because several pages share a name) with its attacks (`kreaturangriff`) and what a knowledge check reveals per QS (`kreaturkunde`), and `wurftabelle` for the botch and critical success tables with their results (`wurfergebnis`): the 2W6 table and the 1W20 tables that detail a result.
+The crawl also fills typed tables with the game data of each page, read from its main block:
+
+- `publikation`: the books of every page
+- `zauber` (spells and rituals) and `liturgie` (liturgies and ceremonies), keyed by `art` and name, with their extensions in `zaubererweiterung` and `liturgieerweiterung`
+- `talent` and `kampftechnik`, keyed by name
+- `gift`, `krankheit`, `elixier` and `pflanze` (Herbarium plants), keyed by name
+- `waffe` and `ruestung`, keyed by URL; a page with several variants gives the first
+- `sonderfertigkeit` (profane, magical, karmal and animal special abilities), keyed by URL. Over 300 names have several pages, usually one of them without `kategorie`, so prefer the row that has one
+- `vorteil` (advantages and disadvantages), keyed by URL
+- `kreatur` (the Bestiarium), keyed by URL because several pages share a name, with its attacks (`kreaturangriff`) and what a knowledge check reveals per QS (`kreaturkunde`)
+- `wurftabelle` (botch and critical success tables), keyed by URL, with their results (`wurfergebnis`): the 2W6 table and the 1W20 tables that detail a result
+
 Costs are split into a base, a cost per interval (`8 AsP + 4 AsP pro 5 Minuten`) and a permanent part (`32 KaP, davon 8 permanent`).
-A value that does not parse, such as costs that depend on size (`8 AsP bzw. 16 AsP`), is stored as `null` next to its original text and listed in the report when its page is new or changed; changes of typed values are listed as well.
-Entries are kept when their page is removed.
+A value that does not parse, such as costs that depend on size (`8 AsP bzw. 16 AsP`), is stored as `null` and listed in the report with its text when its page is new or changed; most such columns have a text column beside them that keeps the original.
+The report also lists changes of typed values, every column that becomes empty, and a changed number of extensions, attacks, knowledge entries or results.
+Entries are kept when their page is removed or turns blank.
+A page has at most one entry: when it is renamed, moves to another table or is no longer recognised, its old entry is deleted, and the report lists that as a change of "Name" or "Tabelle".
 Entries keyed by name keep their `id` when their URL changes; for those keyed by URL a moved page adds a new entry, and the report lists the page as removed and new.
-An entry also stays, with its old values, when its page is no longer recognised as one; the report lists that as a change of "Tabelle".
 `mise run wiki -- --reparse` refills these tables from the stored versions without fetching anything.
 Node's `fetch` ignores `HTTPS_PROXY` unless `NODE_USE_ENV_PROXY=1` is set.
 

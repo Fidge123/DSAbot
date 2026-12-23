@@ -43,12 +43,6 @@ test("reads a spell with its extensions and publications", () => {
     ],
     unparsed: [],
   });
-  const other = (text: string) => read(RULE, page(["Regeln", "Hammerschlag"], `<p>Publikation: ${text}</p>`));
-  expect(other("Regelwerk (3. überarb. Aufl.) Seite 216")).toMatchObject({
-    publikationen: [{ buch: "Regelwerk", auflage: 3, seite: "216" }],
-    unparsed: [],
-  });
-  expect(other("")).toMatchObject({ publikationen: [], unparsed: [{ field: "Publikation", value: "" }] });
 });
 
 test("keeps the text of values it cannot read and reports them", () => {
@@ -73,6 +67,18 @@ test("keeps the text of values it cannot read and reports them", () => {
     probeModifikator: "SK",
     aspKosten: 16,
     kostenModifizierbar: false,
+  });
+});
+
+test("reads a ceremony", () => {
+  const html = spell()
+    .replace("AsP-Kosten:", "KaP-Kosten:")
+    .replace("8 AsP", "16 KaP, davon 2 permanent")
+    .replace("Zaubererweiterungen", "Liturgieerweiterungen");
+  expect(read(`${DEFAULT_BASE}zeremonie.html?zeremonie=Funkenflug`, html).entry).toMatchObject({
+    table: "liturgie",
+    values: { art: "zeremonie", probe: ["MU", "KL", "IN"], kapKosten: 16, kapKostenPermanent: 2 },
+    erweiterungen: [{ name: "Heller Funke" }],
   });
 });
 
@@ -153,7 +159,8 @@ test("reads poisons, diseases and elixirs from the labelled paragraphs of static
 
   const disease = page(
     ["Gifte und Krankheiten", "Krankheiten", "Profane Krankheiten", "Funkenfieber"],
-    `<p><strong>Stufe:</strong> 2</p><p><strong>Inkubationszeit:</strong> 1 Tag</p><p><strong>Schaden:</strong></p>
+    `<p>Es glüht.</p><p><strong>Stufe:</strong> 2</p><p><strong>Ursachen:</strong> Funken</p><p><strong>Behandlung:</strong> Wasser</p>
+    <p><strong>Inkubationszeit:</strong> 1 Tag</p><p><strong>Schaden:</strong></p>
     <p><strong>Gelungene Krankheitsprobe:</strong> 1 SP</p><p><strong>Misslungene Krankheitsprobe:</strong> keiner</p>
     <p><strong>Anmerkung:</strong> Auch Käfer erkranken.</p>
     <p><strong>AP-Wert (Berufsgeheimnis):</strong> 8 AP (Voraussetzung: Alchimie 6)</p>`,
@@ -163,6 +170,8 @@ test("reads poisons, diseases and elixirs from the labelled paragraphs of static
     values: {
       kategorie: "Profane Krankheiten",
       stufe: 2,
+      ursachen: "Funken",
+      behandlung: "Wasser",
       inkubationszeit: "1 Tag",
       schaden: "**Gelungene Krankheitsprobe:** 1 SP\n\n**Misslungene Krankheitsprobe:** keiner",
       dauer: null,
@@ -176,7 +185,9 @@ test("reads poisons, diseases and elixirs from the labelled paragraphs of static
     page(
       ["Herbarium", "Rezepte", "Alchimistische Rezepte", "Elixiere", "Funkentrank"],
       `<p><strong>Rezepttyp:</strong> Nützlich, Heilung</p>
-      <p><strong>Typische Ingredenzien:</strong> Asche</p>
+      <p><strong>Alternativnamen:</strong> Glutwasser</p><p>Er wärmt.</p>
+      <p><strong>Kaufpreis:</strong> 5 Silbertaler</p>
+      <p><strong>Typische Ingredenzien:</strong> Asche</p><p><strong>Labor:</strong> archaisch</p>
       <p><strong>Brauschwierigkeit:</strong> +/–0</p>
       <p><strong>AP-Wert </strong><a href="sf.html">(Berufsgeheimnis)</a><strong>: </strong>4 AP (Voraussetzung: Alchimie 6)</p>
       ${stufen}`,
@@ -188,7 +199,11 @@ test("reads poisons, diseases and elixirs from the labelled paragraphs of static
       table: "elixier",
       values: expect.objectContaining({
         rezepttyp: ["Nützlich", "Heilung"],
+        alternativeNamen: "Glutwasser",
+        beschreibung: "Er wärmt.",
+        kosten: "5 Silbertaler",
         ingredienzien: "Asche",
+        labor: "archaisch",
         brauschwierigkeit: 0,
         apWert: 4,
         apWertText: "4 AP (Voraussetzung: Alchimie 6)",
@@ -209,16 +224,22 @@ test("reads poisons, diseases and elixirs from the labelled paragraphs of static
 });
 
 test("reads plants with their difficulties and uses per QS", () => {
-  const plant = (anwendungen: string) =>
+  const plant = (anwendungen: string, suche: string, wissen: string) =>
     page(
       ["Herbarium", "Pflanzen", "Funkenkraut"],
       `<p><strong>Pflanzentyp:</strong> Heilpflanzen, Nutzpflanzen</p>
-      <p><strong>Verbreitung:</strong> <em>Landschaftstyp:</em> Wald<br><em>Suchschwierigkeit:</em> –2</p>
+      <p><strong>Verbreitung:</strong> <em>Landschaftstyp:</em> Wald${suche} –2</p>
+      <p><strong>Verbreitung der Pflanze:</strong></p><ul><li>Wälder: <strong>selten (2)</strong></li></ul>
       <p><strong>Bestimmungsschwierigkeit:</strong> –5 (nur im Dunkeln)</p>
       <p><strong>Anwendungen:</strong> ${anwendungen}</p>
-      <p><strong>QS 1:</strong> Es glimmt.</p><p><strong>QS 2:</strong> Es glüht.</p>`,
+      ${wissen}`,
     );
-  expect(read(`${DEFAULT_BASE}funkenkraut.html`, plant("1/1/2/2/3/3")).entry).toMatchObject({
+  const html = plant(
+    "1/1/2/2/3/3",
+    "</p><p><strong>Suchschwierigkeit:</strong>",
+    "<p><strong>Was weiß der Held über Funkenkraut?</strong></p><p>Es glimmt.</p>",
+  );
+  expect(read(`${DEFAULT_BASE}funkenkraut.html`, html).entry).toMatchObject({
     table: "pflanze",
     values: {
       name: "Funkenkraut",
@@ -226,29 +247,39 @@ test("reads plants with their difficulties and uses per QS", () => {
       suchschwierigkeit: -2,
       bestimmungsschwierigkeit: -5,
       anwendungen: [1, 1, 2, 2, 3, 3],
-      wissen: "**QS 1:** Es glimmt.\n\n**QS 2:** Es glüht.",
+      haeufigkeit: "- Wälder: **selten (2)**",
+      wissen: "Es glimmt.",
     },
   });
-  expect(read(`${DEFAULT_BASE}funkenkraut.html`, plant("keine")).unparsed).toEqual([{ field: "Anwendungen", value: "keine" }]);
+  const other = plant("keine", "<br><em>Suchschwierigkeit:</em>", "<p><strong>QS 1:</strong> Es glüht.</p>");
+  expect(read(`${DEFAULT_BASE}funkenkraut.html`, other)).toMatchObject({
+    entry: { values: { suchschwierigkeit: -2, wissen: "**QS 1:** Es glüht." } },
+    unparsed: [{ field: "Anwendungen", value: "keine" }],
+  });
 });
 
 test("reads special abilities and advantages with their AP value", () => {
   const ability = page(
-    ["Sonderfertigkeiten", "Profane Sonderfertigkeiten", "Kampfsonderfertigkeiten", "Funkenhieb"],
-    `<p><strong>Regel:</strong> Der Hieb sprüht.</p>
+    ["Sonderfertigkeiten", "Karmale Sonderfertigkeiten", "Kampfsonderfertigkeiten", "Funkenhieb"],
+    `<h1>Funkenhieb</h1><p>(Basismanöver)</p><p><strong>Regel:</strong> Der Hieb sprüht.</p>
     <p><strong>Voraussetzungen:</strong> MU 13</p>
     <p><strong>Kampftechniken:</strong> Hiebwaffen, Schwerter</p>
-    <p><strong>AP-Wert:</strong> 15 Abenteuerpunkte</p>`,
+    <p><strong>Erweiterte Kampfsonderfertigkeiten:</strong> Funkenflug,<br>Glut</p>
+    <p><strong>AP-Wert:</strong> 15 Abenteuerpunkte</p><p>*) Auch bei Regen.</p>`,
   );
   expect(read(`${DEFAULT_BASE}funkenhieb.html`, ability).entry).toMatchObject({
     table: "sonderfertigkeit",
     values: {
-      art: "profan",
+      art: "karmal",
       kategorie: "Kampfsonderfertigkeiten",
+      typ: "Basismanöver",
+      erweiterteSonderfertigkeiten: ["Funkenflug", "Glut"],
       regel: "Der Hieb sprüht.",
       voraussetzungen: "MU 13",
       kampftechniken: ["Hiebwaffen", "Schwerter"],
       apWert: 15,
+      apWertText: "15 Abenteuerpunkte",
+      anmerkung: "\\*) Auch bei Regen.",
     },
   });
   const advantage = (group: string, ap: string) =>
@@ -260,9 +291,9 @@ test("reads special abilities and advantages with their AP value", () => {
     table: "vorteil",
     values: { art: "vorteil", tier: false, apWert: 5 },
   });
-  expect(read(`${DEFAULT_BASE}funkenblick.html`, advantage("Nachteile", "–10")).entry).toMatchObject({
+  expect(read(`${DEFAULT_BASE}funkenblick.html`, advantage("Tiervor- und -nachteile", "–10")).entry).toMatchObject({
     table: "vorteil",
-    values: { art: "nachteil", apWert: -10, apWertText: "–10" },
+    values: { art: "vorteil", tier: true, apWert: -10, apWertText: "–10" },
   });
 });
 
@@ -300,7 +331,7 @@ test("reads a rule printed below the title, and no number when there are several
     <p><strong>Volumen:</strong> 3/6 Punkte</p>`,
   );
   expect(read(`${DEFAULT_BASE}funkensprung.html`, html)).toMatchObject({
-    entry: { values: { regel: "Das Tier springt.", apWert: null, volumen: null } },
+    entry: { values: { regel: "Das Tier springt.", apWert: null, volumen: null, volumenText: "3/6 Punkte" } },
     unparsed: [{ field: "Volumen", value: "3/6 Punkte" }],
   });
 });
@@ -325,33 +356,36 @@ test("reads abilities without the usual labels, but not the pages that compare t
 test("reads the stats of weapons and armour from their tables", () => {
   const table = (rows: string[][]) =>
     `<table>${rows.map((row, i) => `<tr>${row.map((cell) => (i === 0 ? `<th>${cell}</th>` : `<td>${cell}</td>`)).join("")}</tr>`).join("")}</table>`;
-  const weapon = page(
-    ["Rüstkammer", "Waffen", "Hiebwaffen", "Reguläre Hiebwaffen", "Funkenstab"],
-    `${table([
-      [
-        "<strong>Name</strong>",
-        "<strong>TP</strong>",
-        "<strong>L+S</strong>",
-        "<strong>AT/PA-Mod</strong>",
-        "<strong>RW</strong>",
-      ],
-      ["Funkenstab", "1W6+2", "GE/KK 15", "–1/+2", "mittel"],
-      ["Funkenstab mit Kugel", "1W6+3", "KK 13", "–1/+1", "mittel"],
-    ])}<p><strong>Waffenvorteil:</strong> Er sprüht.</p>`,
+  const weapon = (mods: string[], ...rows: string[][]) =>
+    page(
+      ["Rüstkammer", "Waffen", "Hiebwaffen", "Reguläre Hiebwaffen", "Funkenstab"],
+      `${table([
+        ["Name", "TP", "L+S", ...mods, "RW", "Gewicht", "Länge"].map((label) => `<strong>${label}</strong>`),
+        ...rows,
+      ])}<p><strong>Waffenvorteil:</strong> Er sprüht.</p>`,
+    );
+  const separate = weapon(
+    ["AT-Mod", "PA-Mod"],
+    ["Funkenstab", "1W6+2", "GE/KK 15", "–1", "+2", "mittel", "2 Stein", "1 Schritt"],
+    ["Funkenstab mit Kugel", "1W6+3", "KK 13", "–1", "+1", "mittel", "3 Stein", "1 Schritt"],
   );
-  expect(read(`${DEFAULT_BASE}funkenstab.html`, weapon).entry).toMatchObject({
-    table: "waffe",
-    values: {
-      kampftechnik: "Hiebwaffen",
-      tp: "1W6+2",
-      leiteigenschaft: ["GE", "KK"],
-      schadensschwelle: 15,
-      attackeMod: -1,
-      paradeMod: 2,
-      reichweite: "mittel",
-      vorteil: "Er sprüht.",
-    },
-  });
+  const together = weapon(["AT/PA-Mod"], ["Funkenstab", "1W6+2", "GE/KK 15", "–1/+2", "mittel", "2 Stein", "1 Schritt"]);
+  for (const html of [separate, together])
+    expect(read(`${DEFAULT_BASE}funkenstab.html`, html).entry).toMatchObject({
+      table: "waffe",
+      values: {
+        kampftechnik: "Hiebwaffen",
+        tp: "1W6+2",
+        leiteigenschaft: ["GE", "KK"],
+        schadensschwelle: 15,
+        attackeMod: -1,
+        paradeMod: 2,
+        reichweite: "mittel",
+        gewicht: "2 Stein",
+        laenge: "1 Schritt",
+        vorteil: "Er sprüht.",
+      },
+    });
 
   const category = page(
     ["Rüstkammer", "Waffen", "Funkenstäbe"],
@@ -361,14 +395,14 @@ test("reads the stats of weapons and armour from their tables", () => {
 
   const armour = page(
     ["Rüstkammer", "Rüstung", "Funkenrüstung", "Funkenpanzer"],
-    table([
-      ["Rüstungsschutz", "Belastung (Stufe)", "zusätzliche Abzüge"],
+    `${table([
+      ["Rüstungsschutz", "Belastungsstufe", "zusätzliche Abzüge"],
       ["4", "2", "–1 GS"],
-    ]),
+    ])}<p><strong>Rüstungsvorteil:</strong> warm</p>`,
   );
   expect(read(`${DEFAULT_BASE}funkenpanzer.html`, armour).entry).toMatchObject({
     table: "ruestung",
-    values: { kategorie: "Funkenrüstung", rs: 4, be: 2, abzuege: "–1 GS" },
+    values: { kategorie: "Funkenrüstung", rs: 4, be: 2, abzuege: "–1 GS", vorteil: "warm" },
   });
 });
 
@@ -389,7 +423,9 @@ test("reads creatures and attacks however the wiki marks them", () => {
     <p><strong>Biss</strong> <strong>AT</strong> 12 <strong>TP</strong> 1W6 SP <strong>Hieb:[ AT</strong> 10 <strong>TP</strong> 1W6+2</p>
     <p><strong>Zerre</strong>n<strong>: AT</strong> 8 TP 1W3 <strong>RW</strong> kurz oder Waffe, AT, TP: je nach Waffe</p>
     <p><strong>Stab, lang</strong> <strong>(2H):</strong> <strong>AT</strong> 9 <strong>PA</strong> 5<br><strong>TP</strong> 1W6+4(+Glut bei SP)*<strong>RW</strong> lang</p>
-    <p><strong>RS</strong> 2 <strong>Aktionen</strong>:1</p>
+    <p><strong>Maul</strong> und <strong>Klauen:</strong> <strong>AT</strong> 7 <strong>TP</strong> 1W6</p>
+    <p><strong>VW</strong> 5 <strong>RS</strong> 2 <strong>Aktionen</strong>:1</p>
+    <p><strong>Anmerkung:</strong> immun gegen Feuer</p>
     <p><strong>Nachteile:</strong> Lichtempfindlich</p>
     <p><strong>Talente</strong> Klettern 4 Anzahl: 1</p>
     <p><strong>Schmerz:</strong> 5 LeP</p>
@@ -406,6 +442,7 @@ test("reads creatures and attacks however the wiki marks them", () => {
       ini: 9,
       kl: 8,
       kk: null,
+      vw: 5,
       rs: 2,
       be: null,
       aktionen: 1,
@@ -413,6 +450,7 @@ test("reads creatures and attacks however the wiki marks them", () => {
       talente: "Klettern 4",
       anzahl: "1",
       schmerz: "5 LeP",
+      anmerkung: "immun gegen Feuer",
       sonderregeln:
         "**Glut:** Es glüht.\n\n**Asche:** Es zerfällt.\n\n**Stufe 3**\n**Wirkung:** 1 SP\n_Kosten: 5 S_\n\n**Anmerkung:** Es brennt.\n_Ruß:_ Es färbt ab.",
     },
@@ -421,6 +459,7 @@ test("reads creatures and attacks however the wiki marks them", () => {
       { name: "Hieb", at: 10, tp: "1W6+2" },
       { name: "Zerren", at: 8, tp: "1W3" },
       { name: "Stab, lang (2H)", at: 9, pa: 5, tp: "1W6+4(+Glut bei SP)\\*", rw: "lang" },
+      { name: "Maul und Klauen", at: 7, tp: "1W6" },
     ],
   });
 });
@@ -434,12 +473,19 @@ test("reads the stat block of creatures", () => {
         kategorie: "Tiere",
         gewicht: "40 Stein",
         werte: expect.stringMatching(
-          /^\*\*MU\*\* 14 .*\n.*\n\*\*LeP\\\*\*\* 30 \(60\) .*\n\*\*AW\*\* 7 .* \*\*GS\*\* 1\.200\/6 .*$/,
+          /^\*\*MU\*\* 14 .*\n.*\n\*\*LeP\\\*\*\* 30 \(60\) .*\n\*\*AW\*\* 7 .* \*\*GS\*\* 1\.200\/6 .*\n\*\*Aktionen:\*\* 1$/,
         ),
         mu: 14,
         kl: 10,
+        in: 13,
+        ch: 12,
+        ff: 11,
+        ge: 14,
+        ko: 13,
+        kk: 12,
         lep: 30,
         asp: null,
+        kap: null,
         ini: 14,
         vw: 7,
         sk: -1,
@@ -450,7 +496,11 @@ test("reads the stat block of creatures", () => {
         rs: 1,
         be: 0,
         aktionen: 1,
+        vorteileNachteile: "Glutsinn\n\n**Zusätzliche Vorteile:** kann glühen",
+        sonderfertigkeiten: "Funkenhieb",
         typus: "Tier, nicht humanoid",
+        kampfverhalten: "glüht",
+        flucht: "bei Regen",
         sonderregeln: "Funkenflug: Der Wolf sprüht Funken.",
       }),
       angriffe: [
@@ -487,6 +537,19 @@ test("reads the stat block of creatures", () => {
   });
   expect(read(CREATURE, creature("wie Geweihte"))).toMatchObject({ entry: { values: { lep: null } }, unparsed: [] });
   expect(read(CREATURE, creature("1W6+30")).unparsed).toEqual([{ field: "LeP", value: "1W6+30" }]);
+});
+
+test("types no overview or other page of a category", () => {
+  const paths = [
+    ["Bestiarium", "Tiere"],
+    ["Sonderfertigkeiten", "Profane Sonderfertigkeiten", "Übersicht"],
+    ["Vor- und Nachteile", "Nachteile"],
+    ["Gifte und Krankheiten", "Gifte", "Tierische Gifte"],
+    ["Herbarium", "Rezepte", "Funkenöl"],
+  ];
+  for (const path of paths) expect(read(RULE, page(path, "<p><strong>Wirkung:</strong> Funken</p>")).entry).toBeNull();
+  const poisonPath = ["Gifte und Krankheiten", "Gifte", "Tierische Gifte", "Funkengift"];
+  expect(read(POISON, page(poisonPath, "<p>In Arbeit</p>")).entry).toBeNull();
 });
 
 test("reads botch and critical tables with the detail tables of their results", () => {

@@ -27,9 +27,7 @@ export async function startDatabase(): Promise<TestDatabase> {
     db,
     pool,
     async reset() {
-      await db.execute(
-        sql`TRUNCATE channel, note, statistic, regelwiki, regelwiki_version, publikation, zauber, zaubererweiterung, liturgie, liturgieerweiterung, talent, kampftechnik, gift, krankheit, elixier, pflanze, waffe, ruestung, sonderfertigkeit, vorteil, kreatur, kreaturangriff, kreaturkunde, wurftabelle, wurfergebnis RESTART IDENTITY`,
-      );
+      await db.execute(sql`TRUNCATE channel, note, statistic, regelwiki RESTART IDENTITY CASCADE`);
     },
     async stop() {
       await pool.end();
