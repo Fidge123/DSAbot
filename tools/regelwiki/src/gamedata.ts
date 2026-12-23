@@ -85,6 +85,7 @@ const WURF_ERGEBNIS = /^(?<von>\d+)(?: (?<name>[^:]+))?: (?<text>.+)$/;
 const WURF_BEREICH = /^(?<von>\d+)-(?<bis>\d+)\):? ?(?<text>.+)$/;
 const STAT = /^([^:|]+): (.+)$/;
 const ABENTEUERPUNKTE = /^([+-]?\d+)(?: (?:Abenteuerpunk|AP\b)|$)/;
+const AP_ZEILE = /^\*\*([^*]*\bAP)\*\* ·/gm;
 const SONDERFERTIGKEIT_ART: Record<string, typeof schema.sonderfertigkeit.$inferInsert.art> = {
   "Profane Sonderfertigkeiten": "profan",
   "Magische Sonderfertigkeiten": "magisch",
@@ -532,17 +533,20 @@ export function readGameData(url: string, name: string, parents: string[], html:
       return { table: "wurftabelle", values: { url, name, art }, ergebnisse };
     }
     const apLabel = findLabel("AP-Wert");
+    const apZeilen = [...readBlocks(html).matchAll(AP_ZEILE)].map(([, ap]) => ap);
+    const apWertText = text(apLabel)?.replace(/^\*\*(.+?)\*\*/, "$1") ?? apZeilen[0] ?? null;
     const abenteuerpunkte = () => {
-      const [ap = ""] = (fields.get(apLabel) ?? "").replace(/[–−]/g, "-").split("\n\n");
+      const [ap = ""] = (apWertText ?? "").replace(/[–−]/g, "-").split("\n\n");
       const [wert, ...weitere] = new Set(ap.replace(/\([^)]*\)/g, "").match(/[+-]?\d+(?= (?:Abenteuerpunk|AP\b)|$)/g));
       return {
         apWert: weitere.length === 0 && ABENTEUERPUNKTE.test(ap) ? number(wert) : null,
-        apWertText: text(apLabel),
+        apWertText,
       };
     };
     const sonderfertigkeit = SONDERFERTIGKEIT_ART[gruppe ?? ""];
     const voraussetzungen = text(findLabel("Voraussetzung"));
-    if (bereich === "Sonderfertigkeiten" && sonderfertigkeit && (voraussetzungen || fields.has(apLabel))) {
+    const uebersicht = apZeilen.length > 1;
+    if (bereich === "Sonderfertigkeiten" && sonderfertigkeit && (voraussetzungen || apWertText) && !uebersicht) {
       return {
         table: "sonderfertigkeit",
         values: {
@@ -580,7 +584,7 @@ export function readGameData(url: string, name: string, parents: string[], html:
     }
     const werte = bereich === "Rüstkammer" ? stats(readBlocks(html)) : new Map<string, string>();
     const wert = (key: string) => werte.get(key)?.replace(/[–−]/g, "-") ?? "";
-    if (gruppe === "Waffen" && werte.has("RW")) {
+    if (gruppe === "Waffen" && werte.has("RW") && wert("Preis") !== "je nach Waffe") {
       const ls = wert("L+S");
       const [, leiteigenschaft, , , schwelle] = LEIT_SCHWELLE.exec(ls) ?? [];
       if (!leiteigenschaft && !["", "-", "keine"].includes(ls)) unparsed.push({ field: "L+S", value: ls });

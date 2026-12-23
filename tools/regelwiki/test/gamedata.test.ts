@@ -300,6 +300,20 @@ test("reads a rule printed below the title, and no number when there are several
   });
 });
 
+test("reads abilities in the wiki's new layout, but not the pages that compare them", () => {
+  const profile = `<p><strong>15 AP</strong> · Fest · Funkenwesen</p><p><strong>Wirkung:</strong> Es glüht.</p>`;
+  const ability = (content: string) =>
+    read(
+      `${DEFAULT_BASE}gluehen.html`,
+      page(["Sonderfertigkeiten", "Tierische Sonderfertigkeiten", "Glühen"], `<h2>Glühen</h2>${content}`),
+    ).entry;
+  expect(ability(profile)).toMatchObject({ values: { regel: "Es glüht.", apWert: 15, apWertText: "15 AP" } });
+  expect(ability("<p><strong>AP-Wert:</strong> <strong>20 AP</strong></p>")).toMatchObject({
+    values: { apWert: 20, apWertText: "20 AP" },
+  });
+  expect(ability(profile + profile)).toBeNull();
+});
+
 test("reads the stats of weapons and armour from their tables", () => {
   const table = (rows: string[][]) =>
     `<table>${rows.map((row, i) => `<tr>${row.map((cell) => (i === 0 ? `<th>${cell}</th>` : `<td>${cell}</td>`)).join("")}</tr>`).join("")}</table>`;
@@ -330,6 +344,12 @@ test("reads the stats of weapons and armour from their tables", () => {
       vorteil: "Er sprüht.",
     },
   });
+
+  const category = page(
+    ["Rüstkammer", "Waffen", "Funkenstäbe"],
+    "<p>Funkenstab<br>TP: 1W6<br>RW: kurz<br>Preis: je nach Waffe</p>",
+  );
+  expect(read(`${DEFAULT_BASE}funkenstaebe.html`, category).entry).toBeNull();
 
   const armour = page(
     ["Rüstkammer", "Rüstung", "Funkenrüstung", "Funkenpanzer"],
