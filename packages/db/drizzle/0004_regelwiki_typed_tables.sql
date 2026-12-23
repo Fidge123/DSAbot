@@ -62,6 +62,9 @@ CREATE TABLE "krankheit" (
 	"ursachen" text,
 	"behandlung" text,
 	"gegenmittel" text,
+	"anmerkung" text,
+	"ap_wert" integer,
+	"ap_wert_text" text,
 	CONSTRAINT "krankheit_name_unique" UNIQUE("name")
 );
 --> statement-breakpoint
@@ -90,12 +93,14 @@ CREATE TABLE "kreatur" (
 	"sk" integer,
 	"zk" integer,
 	"gs" integer,
+	"gs_text" text,
 	"rs" integer,
 	"be" integer,
 	"aktionen" integer,
 	"vorteile_nachteile" text,
 	"sonderfertigkeiten" text,
 	"talente" text,
+	"zauber_liturgien" text,
 	"anzahl" text,
 	"groessenkategorie" text,
 	"typus" text,

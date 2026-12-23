@@ -140,6 +140,7 @@ test("reads poisons, diseases and elixirs from the labelled paragraphs of static
         beginn: "sofort",
         dauer: null,
         kosten: "50 Silbertaler",
+        beschreibung: "Das Gift ist kumulativ.",
         rezepttyp: [],
         brauschwierigkeit: null,
         qualitaetsstufen: null,
@@ -154,7 +155,9 @@ test("reads poisons, diseases and elixirs from the labelled paragraphs of static
   const disease = page(
     ["Gifte und Krankheiten", "Krankheiten", "Profane Krankheiten", "Funkenfieber"],
     `<p><strong>Stufe:</strong> 2</p><p><strong>Inkubationszeit:</strong> 1 Tag</p><p><strong>Schaden:</strong></p>
-    <p><strong>Gelungene Krankheitsprobe:</strong> 1 SP</p><p><strong>Misslungene Krankheitsprobe:</strong> keiner</p>`,
+    <p><strong>Gelungene Krankheitsprobe:</strong> 1 SP</p><p><strong>Misslungene Krankheitsprobe:</strong> keiner</p>
+    <p><strong>Anmerkung:</strong> Auch Käfer erkranken.</p>
+    <p><strong>AP-Wert (Berufsgeheimnis):</strong> 8 AP (Voraussetzung: Alchimie 6)</p>`,
   );
   expect(read(`${DEFAULT_BASE}funkenfieber.html`, disease).entry).toMatchObject({
     table: "krankheit",
@@ -164,6 +167,9 @@ test("reads poisons, diseases and elixirs from the labelled paragraphs of static
       inkubationszeit: "1 Tag",
       schaden: "**Gelungene Krankheitsprobe:** 1 SP\n\n**Misslungene Krankheitsprobe:** keiner",
       dauer: null,
+      anmerkung: "Auch Käfer erkranken.",
+      apWert: 8,
+      apWertText: "8 AP (Voraussetzung: Alchimie 6)",
     },
   });
 
@@ -429,7 +435,7 @@ test("reads the stat block of creatures", () => {
         kategorie: "Tiere",
         gewicht: "40 Stein",
         werte: expect.stringMatching(
-          /^\*\*MU\*\* 14 .*\n.*\n\*\*LeP\\\*\*\* 30 \(60\) .*\n\*\*AW\*\* 7 .* \*\*GS\*\* 1\.200$/,
+          /^\*\*MU\*\* 14 .*\n.*\n\*\*LeP\\\*\*\* 30 \(60\) .*\n\*\*AW\*\* 7 .* \*\*GS\*\* 1\.200\/6 .*$/,
         ),
         mu: 14,
         kl: 10,
@@ -440,6 +446,8 @@ test("reads the stat block of creatures", () => {
         sk: -1,
         zk: 0,
         gs: 1200,
+        gsText: "1.200/6 (in der Luft / an Land)",
+        zauberLiturgien: "**Zauber:** Funkenflug 12\n\n**Liturgien:** Glutsegen 4",
         rs: 1,
         be: 0,
         aktionen: 1,

@@ -1,5 +1,5 @@
 {
-  "id": "b6577b0e-e472-42ea-a06e-58b463365a16",
+  "id": "c821b045-b5ad-4b35-a3b9-b0eed31df4bd",
   "prevId": "8bd71825-8c7d-4a4d-93f8-469e5eec5513",
   "version": "7",
   "dialect": "postgresql",
@@ -529,6 +529,24 @@
           "type": "text",
           "primaryKey": false,
           "notNull": false
+        },
+        "anmerkung": {
+          "name": "anmerkung",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "ap_wert": {
+          "name": "ap_wert",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "ap_wert_text": {
+          "name": "ap_wert_text",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
         }
       },
       "indexes": {},
@@ -709,6 +727,12 @@
           "primaryKey": false,
           "notNull": false
         },
+        "gs_text": {
+          "name": "gs_text",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
         "rs": {
           "name": "rs",
           "type": "integer",
@@ -741,6 +765,12 @@
         },
         "talente": {
           "name": "talente",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "zauber_liturgien": {
+          "name": "zauber_liturgien",
           "type": "text",
           "primaryKey": false,
           "notNull": false

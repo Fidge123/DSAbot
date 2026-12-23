@@ -168,6 +168,7 @@ const REPORTED: Record<Entry["table"], Record<string, string>> = {
     url: "URL",
     kategorie: "Kategorie",
     stufe: "Stufe",
+    apWert: "AP-Wert",
   },
   elixier: {
     url: "URL",
@@ -230,7 +231,7 @@ const REPORTED: Record<Entry["table"], Record<string, string>> = {
     vw: "VW",
     sk: "SK",
     zk: "ZK",
-    gs: "GS",
+    gsText: "GS",
     rs: "RS",
     be: "BE",
     aktionen: "Aktionen",

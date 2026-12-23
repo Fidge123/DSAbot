@@ -55,6 +55,7 @@ export const poison = (stufe = "3") =>
   page(
     ["Gifte und Krankheiten", "Gifte", "Tierische Gifte", "Funkenkäfergift"],
     `<div class="ce_text block"><h2>Funkenkäfergift</h2>
+    <p>Das Gift ist kumulativ.</p>
     <p><strong>Stufe:</strong> ${stufe}<br><strong>Art</strong>: Waffengift, tierisch</p>
     <p><strong>Widerstand:</strong> Zähigkeit</p>
     <p><strong>Wirkung:</strong> 1W6 SP / 1W3 SP</p>
@@ -75,10 +76,12 @@ export const creature = (lep = "30 (60)") =>
     <p><strong>MU</strong> 14 <strong>KL</strong> 10(t) <strong>IN</strong> 13 <strong>CH</strong> 12</p>
     <p><strong>FF</strong> 11 <strong>GE</strong> 14 <strong>KO</strong> 13 <strong>KK</strong> 12</p>
     <p><strong>LeP*</strong> ${lep} <strong>AsP</strong> – <strong>KaP</strong> – <strong>INI</strong> 14+1W6</p>
-    <p><strong>AW</strong> 7<strong> SK</strong> –1 <strong>ZK</strong> 0 <strong>GS</strong> 1.200</p>
+    <p><strong>AW</strong> 7<strong> SK</strong> –1 <strong>ZK</strong> 0 <strong>GS</strong> 1.200/6 (in der Luft / an Land)</p>
     <p><strong>Biss: AT</strong> 13 <strong>TP</strong> 1W6+3 <strong>RW</strong> kurz <strong>RS/BE 1/0</strong></p>
     <p><strong>Waffenlos:</strong> AT 10 PA 5 TP 1W6 RW kurz <strong>Funkenhauch:</strong> <strong>FK</strong> 12, <strong>LZ</strong> 1 <strong>SP</strong> 2W6 <strong>RW</strong> 5/10/15</p>
     <p><strong>Aktionen:</strong> 1</p>
+    <p><strong>Zauber:</strong> Funkenflug 12</p>
+    <p><strong>Liturgien:</strong> Glutsegen 4</p>
     <p><strong>Typus:</strong> Tier, nicht humanoid</p>
     <p><strong>Tierkunde (Ungeheuer)</strong></p>
     <p>\uE000 <strong>QS 1:</strong> Er glüht.<br>• QS 2: Er glüht im<br>Dunkeln.<br>• QS 3+: Er glüht nie.</p>

@@ -233,6 +233,9 @@ export const krankheit = pgTable("krankheit", {
   ursachen: text(),
   behandlung: text(),
   gegenmittel: text(),
+  anmerkung: text(),
+  apWert: integer("ap_wert"),
+  apWertText: text("ap_wert_text"),
 });
 
 export const elixier = pgTable("elixier", {
@@ -368,12 +371,14 @@ export const kreatur = pgTable("kreatur", {
   sk: integer(),
   zk: integer(),
   gs: integer(),
+  gsText: text("gs_text"),
   rs: integer(),
   be: integer(),
   aktionen: integer(),
   vorteileNachteile: text("vorteile_nachteile"),
   sonderfertigkeiten: text(),
   talente: text(),
+  zauberLiturgien: text("zauber_liturgien"),
   anzahl: text(),
   groessenkategorie: text(),
   typus: text(),

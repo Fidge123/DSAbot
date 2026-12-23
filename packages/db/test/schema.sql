@@ -259,7 +259,10 @@ CREATE TABLE public.krankheit (
     dauer text,
     ursachen text,
     behandlung text,
-    gegenmittel text
+    gegenmittel text,
+    anmerkung text,
+    ap_wert integer,
+    ap_wert_text text
 );
 
 
@@ -316,12 +319,14 @@ CREATE TABLE public.kreatur (
     sk integer,
     zk integer,
     gs integer,
+    gs_text text,
     rs integer,
     be integer,
     aktionen integer,
     vorteile_nachteile text,
     sonderfertigkeiten text,
     talente text,
+    zauber_liturgien text,
     anzahl text,
     groessenkategorie text,
     typus text,

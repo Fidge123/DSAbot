@@ -96,6 +96,7 @@ const LEIT_SCHWELLE = new RegExp(`^(${ATTRIBUTE}(?:/${ATTRIBUTE})?) (\\d+)$`);
 const PUBLIKATION = /^(.+?)(?: \((\d+)\. (?:überarb\. )?Aufl(?:age|\.)\))?,? Seiten? (.+)$/;
 
 const WERTE_ZEILE = new RegExp(`\\*\\*\\s*(?:${WERTE.join("|")}):?\\s*\\*\\*|^\\p{L}+ \\S+ (?:${WERTE.join("|")}) `, "u");
+const GS_ZEILE = /(?<!\p{L})GS[ :´|]*(.+)/u;
 const wertPattern = (name: string) =>
   new RegExp(`(?<!\\p{L})${name}(?::?[ ´]+|:?(?=\\d))((?:[–−-] (?=\\d))?\\S+(?: x \\S+)?)`, "u");
 
@@ -349,21 +350,26 @@ export function readGameData(url: string, name: string, parents: string[], html:
   };
   const steigerungsfaktor = () =>
     parse("Steigerungsfaktor", (value) => (/^[A-E]$/.test(value) ? (value as Steigerungsfaktor) : null));
+  const berufsgeheimnis = () => {
+    const ap = findLabel("AP-Wert");
+    return {
+      apWert: fields.has(ap) ? parse(ap, (value) => number(AP_WERT.exec(value)?.[1])) : null,
+      apWertText: text(ap),
+    };
+  };
   const rezept = (required: boolean) => {
     const qs = findLabel("Qualitätsstufen");
-    const ap = findLabel("AP-Wert");
     const stufen = qualitaetsstufen(fields, qs);
     if (!stufen && required) unparsed.push({ field: qs, value: fields.get(qs) ?? "" });
     return {
       rezepttyp: list(fields.get("Rezepttyp")),
-      beschreibung: text("Rezeptbeschreibung"),
+      beschreibung: text("Rezeptbeschreibung") ?? text(name),
       ingredienzien: text(findLabel("Typische Ingred")),
       ingredienzienKosten: text(findLabel("Kosten der Ingred")),
       labor: text("Labor"),
       brauschwierigkeit: fields.has("Brauschwierigkeit") || required ? parse("Brauschwierigkeit", schwierigkeit) : null,
       brauvoraussetzungen: text("Voraussetzungen (Brauvorgang)"),
-      apWert: fields.has(ap) ? parse(ap, (value) => number(AP_WERT.exec(value)?.[1])) : null,
-      apWertText: text(ap),
+      ...berufsgeheimnis(),
       qualitaetsstufen: stufen,
       hyperpotenteWirkung: text("Hyperpotente Wirkung"),
     };
@@ -489,6 +495,8 @@ export function readGameData(url: string, name: string, parents: string[], html:
           ursachen: text("Ursachen"),
           behandlung: text("Behandlung"),
           gegenmittel: text("Gegenmittel"),
+          anmerkung: text(findLabel("Anmerkung")),
+          ...berufsgeheimnis(),
         },
       };
     }
@@ -662,6 +670,7 @@ export function readGameData(url: string, name: string, parents: string[], html:
               .filter((line) => WERTE_ZEILE.test(line.replaceAll("\\*", "")))
               .join("\n") || null,
           ...Object.fromEntries(WERTE.map((name) => [name.toLowerCase(), zahl(name, wert(name), unparsed)])),
+          gsText: GS_ZEILE.exec(plain)?.[1]?.trim() ?? null,
           vw: zahl("VW", wert("(?:VW|AW)"), unparsed),
           rs: rsBe === "" ? zahl("RS", wert("RS"), unparsed) : number(rs),
           be: number(be),
@@ -670,6 +679,7 @@ export function readGameData(url: string, name: string, parents: string[], html:
             text("Vorteile/Nachteile") ?? text("Vorteil/Nachteil") ?? sections("Vorteile", "Vorteil", "Nachteile", "Nachteil"),
           sonderfertigkeiten: text("Sonderfertigkeiten"),
           talente: text("Talente"),
+          zauberLiturgien: sections(findLabel("Zauber"), "Liturgien"),
           anzahl: text("Anzahl"),
           groessenkategorie: text("Größenkategorie"),
           typus: text("Typus"),
