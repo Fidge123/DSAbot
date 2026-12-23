@@ -1,6 +1,6 @@
 import { setTimeout } from "node:timers/promises";
 import { type Database, schema } from "@dsabot/db";
-import { and, desc, eq, gt, inArray, isNull, lt, ne } from "drizzle-orm";
+import { and, desc, eq, gt, inArray, isNull, lt, ne, sql } from "drizzle-orm";
 import { type Entry, readGameData, type Unparsed } from "./gamedata.ts";
 import { DEFAULT_BASE, type ParsedPage, parsePage, sitemapUrls, textHash } from "./parse.ts";
 
@@ -98,6 +98,23 @@ const TEMPLATE_DEMOS = [
   "row-separator",
   "video-audio",
 ];
+const TABLES = {
+  zauber,
+  liturgie,
+  talent,
+  kampftechnik,
+  gift,
+  krankheit,
+  elixier,
+  pflanze,
+  waffe,
+  ruestung,
+  sonderfertigkeit,
+  vorteil,
+  kreatur,
+  wurftabelle,
+};
+
 const REPORTED: Record<Entry["table"], Record<string, string>> = {
   zauber: {
     url: "URL",
@@ -357,8 +374,20 @@ async function saveGameData(
       .onConflictDoNothing();
   }
   if (reportUnparsed) report.unparsed.push(...unparsed.map((u) => ({ ...page, ...u })));
+  const { before, others } = entry ? await saveEntry(tx, entry) : { before: undefined, others: [] };
+  if (reportUnparsed && !before) {
+    const outdated = await tx.execute<{ name: string }>(
+      sql.join(
+        Object.entries(TABLES)
+          .filter(([name]) => name !== entry?.table)
+          .map(([name, table]) => sql`SELECT ${name}::text AS name FROM ${table} WHERE ${table.url} = ${page.url}`),
+        sql` UNION `,
+      ),
+    );
+    for (const { name } of outdated.rows)
+      report.fieldChanges.push({ ...page, field: "Tabelle", before: name, after: format(entry?.table) });
+  }
   if (!entry) return;
-  const { before, others } = await saveEntry(tx, entry);
   if (!before) {
     for (const { name } of others)
       report.fieldChanges.push({ ...page, field: "Name", before: name, after: entry.values.name });

@@ -68,11 +68,13 @@ const ANWENDUNGEN = /^\d+(?:\/\d+){5}$/;
 const AP_WERT = /^(\d+) AP\b/;
 const QUALITAETSSTUFE = /^(?:- )?(?:QS )?([1-6])[.:] ?(.*)$/;
 const WERTE = ["MU", "KL", "IN", "CH", "FF", "GE", "KO", "KK", "LeP", "AsP", "KaP", "INI", "SK", "ZK", "GS"];
+const WERTEBLOCK = /(?<!\p{L})LeP.{1,40}AsP.{1,80}INI/su;
 const WERT = /^([+-]?\d{1,3}(?:\.\d{3})+|[+-]?\d+)(?![\dW]|,\d)/i;
 const RS_BE = /^(\d+)\/(\d+)/;
 const ANGRIFF_WERT = /^(AT|PA|FK|LZ|TP|SP|RW|AW|RS\/BE)(?!\p{L}):?\s*(.*)$/u;
 const ANGRIFF_TRENNER = /(?<=\s)(?=(?:AT|PA|FK|LZ|TP|SP|RW|AW|RS\/BE)(?!\p{L}))/gu;
-const ANGRIFF_NAME = /^([^:]+):\s*(.*)$/;
+const ANGRIFF_NAME = /^(\p{Lu}[^:]*):\s*(.*)$/u;
+const ANGRIFF_NAME_OHNE_DOPPELPUNKT = /^\p{Lu}[^:\d]*$/u;
 const KUNDE = /^([^:]*(?:kunde|Fischen & Angeln|Götter & Kulte)[^:]*?):?\s*((?:[^\p{L}\d]*QS.*)?)$/u;
 const KUNDE_FORTSETZUNG = /^(?![^.:]+:)[\p{L}\d]/u;
 const KUNDE_QS = /^[^\p{L}\d]*QS ?([1-6])\+?:?\s*(.+)$/u;
@@ -91,7 +93,7 @@ const SONDERFERTIGKEIT_ART: Record<string, typeof schema.sonderfertigkeit.$infer
 const LEIT_SCHWELLE = new RegExp(`^(${ATTRIBUTE}(?:/${ATTRIBUTE})?) (\\d+)$`);
 const PUBLIKATION = /^(.+?)(?: \((\d+)\. (?:überarb\. )?Aufl(?:age|\.)\))?,? Seiten? (.+)$/;
 
-const WERTE_ZEILE = new RegExp(`\\*\\*\\s*(?:${WERTE.join("|")}):?\\s*\\*\\*`);
+const WERTE_ZEILE = new RegExp(`\\*\\*\\s*(?:${WERTE.join("|")}):?\\s*\\*\\*|^\\p{L}+ \\S+ (?:${WERTE.join("|")}) `, "u");
 const wertPattern = (name: string) => new RegExp(`(?<!\\p{L})${name}:? (\\S+)`, "u");
 
 function list(value: string | undefined): string[] {
@@ -124,6 +126,7 @@ function angriffe(markdown: string, unparsed: Unparsed[]): Angriff[] {
   const found: { name: string; values: Record<string, string> }[] = [];
   for (const line of markdown.split("\n")) {
     const tokens = line
+      .replace(/(?<=\p{L})\*\*(?=\p{L})|\[(?=[\s*])/gu, "")
       .split("**")
       .map((part, i) => (i % 2 ? `§${part}` : part))
       .join("")
@@ -134,14 +137,16 @@ function angriffe(markdown: string, unparsed: Unparsed[]): Angriff[] {
     let name: string | null = null;
     let current: Record<string, string> | null = null;
     let last = "";
-    for (const token of tokens) {
+    for (const [i, part] of tokens.entries()) {
+      const isName = ANGRIFF_NAME_OHNE_DOPPELPUNKT.test(part) && /^(AT|FK) \d/.test(tokens[i + 1] ?? "");
+      const token = isName ? `${part}:` : part;
       const named = ANGRIFF_WERT.test(token) ? null : ANGRIFF_NAME.exec(token);
       const pair = ANGRIFF_WERT.exec(named ? (named[2] ?? "") : token);
       if (named && (named[2] === "" || pair)) {
         name = named[1]?.trim() ?? null;
         current = null;
       } else if (!pair) {
-        if (current) current[last] += ` ${token}`;
+        if (current) current[last] = `${current[last]} ${token}`.trim();
         else name = null;
         continue;
       }
@@ -152,7 +157,7 @@ function angriffe(markdown: string, unparsed: Unparsed[]): Angriff[] {
         current = {};
         found.push({ name, values: current });
       }
-      if (!current) continue;
+      if (!current || current[key]) continue;
       current[key] = value.replace(/[–−]/g, "-").trim();
       last = key;
     }
@@ -586,9 +591,9 @@ export function readGameData(url: string, name: string, parents: string[], html:
           laenge: werte.get("Länge") ?? null,
           preis: werte.get("Preis") ?? null,
           komplexitaet: werte.get("Komplexität") ?? null,
-          vorteil: text("Waffenvorteil"),
-          nachteil: text("Waffennachteil"),
-          anmerkung: text("Anmerkung"),
+          vorteil: text(findLabel("Waffenvorteil")),
+          nachteil: text(findLabel("Waffennachteil")),
+          anmerkung: text(findLabel("Anmerkung")),
         },
       };
     }
@@ -613,8 +618,8 @@ export function readGameData(url: string, name: string, parents: string[], html:
     }
     const markdown = parents[0] === "Bestiarium" ? readText(html) : "";
     const withoutFootnotes = markdown.replaceAll("\\*", "");
-    if (/\*\*\s*LeP:?\s*\*\*/.test(withoutFootnotes)) {
-      const plain = withoutFootnotes.replaceAll("**", "");
+    const plain = withoutFootnotes.replaceAll("**", "");
+    if (WERTEBLOCK.test(plain)) {
       const wert = (name: string) => wertPattern(name).exec(plain)?.[1]?.replace(/[–−]/g, "-") ?? "";
       const rsBe = wert("RS/BE");
       const [, rs, be] = RS_BE.exec(rsBe) ?? [];

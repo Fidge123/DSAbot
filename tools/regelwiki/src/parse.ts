@@ -296,18 +296,25 @@ export function readText(html: string): string {
 }
 
 // The wiki does not always print these labels in bold.
-const LABEL =
-  "AP-Wert|Anmerkung|Art|AsP-Kosten|Beginn|Behandlung|Dauer|Gegenmittel|Inkubationszeit|Kampftechniken|Kosten|Merkmal|Preis|Publikation|Regel|Schaden|Stufe|Typische Ingredienzien|Ursachen|Verlauf|Volumen|Voraussetzungen|Waffennachteil|Waffenvorteil|Widerstand|Wirkung";
-const KNOWN_LABEL = new RegExp(`^(${LABEL})( \\([^)]*\\))?: ?(.*)$`);
+const LABEL = [
+  "AP-Wert|Anmerkung|Art|AsP-Kosten|Beginn|Behandlung|Dauer|Gegenmittel|Inkubationszeit|Kampftechniken|Kosten|Merkmal|Preis|Rezepte",
+  "Publikation(?:en)?(?:\\(en\\))?|Regel|Schaden|Stufe|Typische Ingredienzien|Ursachen|Verlauf|Volumen|Voraussetzung(?:en)?",
+  "Waffennachteil|Waffenvorteil|Widerstand|Wirkung",
+  "Anzahl|Beute|Flucht|Gewicht|Größe|Größenkategorie|Kampfverhalten|Schmerz \\+1 bei|Sonderfertigkeiten|Sonderregeln?|Talente|Typus|Vorteile/Nachteile",
+].join("|");
+const KNOWN_LABEL = new RegExp(`^(${LABEL})( \\([^)]*\\))? ?: ?(.*)$`);
+const KNOWN_BOLD_LABEL = new RegExp(`^\\*\\*(${LABEL})\\*\\*( \\([^)]*\\))? (.*)$`);
+const RULE_HEADING = new RegExp(`^\\*\\*(?!(${LABEL}):?\\*\\*).+\\*\\*.*[^*]$`);
 const BOLD_LABEL = /^\*\*([^*:]+?) ?(?::(.*?)\*\*|\*\*( ?\([^)]*\))? ?(?:\*\*)?:(?:\*\*)?|\*\*$)(.*)$/;
 
 function labelled(line: string): { label: string | null; value: string } | null {
   const text = line.replace(/^[\s➤]+/, "");
   const [, bold, inside = "", note = "", rest = ""] = BOLD_LABEL.exec(text) ?? [];
   if (bold) return { label: `${bold}${note}`.replaceAll("_", ""), value: `${inside}${rest}`.replace(/^[:\s]+/, "") };
-  const [, label, suffix = "", value = ""] = KNOWN_LABEL.exec(text.replace(/\*\*|_/g, "")) ?? [];
+  const [, label, suffix = "", value = ""] =
+    KNOWN_BOLD_LABEL.exec(text) ?? KNOWN_LABEL.exec(text.replace(/\*\*|_/g, "")) ?? [];
   if (label) return { label: `${label}${suffix}`, value };
-  return /^(\*\*|➤)/.test(line) ? { label: null, value: "" } : null;
+  return /^(\*\*|➤|MU \d)/.test(line) ? { label: null, value: "" } : null;
 }
 
 export function readLabels(html: string): Map<string, string> {
@@ -316,7 +323,8 @@ export function readLabels(html: string): Map<string, string> {
   for (const block of readBlocks(html).split("\n\n")) {
     let separator = "\n\n";
     for (const line of block.split("\n")) {
-      const field = labelled(line);
+      let field = labelled(line);
+      if (label === "Sonderregeln" && RULE_HEADING.test(line) && (fields.get(label) ?? line).startsWith("**")) field = null;
       if (field) label = field.label;
       const value = field ? field.value : line;
       if (label !== null && value !== "") fields.set(label, [fields.get(label), value].filter(Boolean).join(separator));

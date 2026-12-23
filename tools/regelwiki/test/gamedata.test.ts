@@ -340,6 +340,35 @@ test("leaves out the attacks of a creature's variants", () => {
   expect(names(creature().replace("<p><strong>Publikation", `${variant}<p><strong>Publikation`))).toEqual(names(creature()));
 });
 
+test("reads creatures and attacks however the wiki marks them", () => {
+  const html = page(
+    ["Bestiarium", "Untote", "Funkenskelett"],
+    `<p>Gewicht: 9 Stein</p>
+    <p>MU 20 KL 8<br><strong>LeP 11</strong> <strong>AsP</strong> - <strong>KaP</strong> - <strong>INI 9</strong>+1W6</p>
+    <p><strong>Biss</strong> <strong>AT</strong> 12 <strong>TP</strong> 1W6 <strong>Hieb:[ AT</strong> 10 <strong>TP</strong> 1W6+2</p>
+    <p><strong>Zerre</strong>n<strong>: AT</strong> 8 TP 1W3 <strong>RW</strong> kurz oder Waffe, AT, TP: je nach Waffe</p>
+    <p><strong>Talente</strong> Klettern 4</p>
+    <p><strong>Sonderregeln:</strong></p><p><strong>Glut:</strong> Es glüht.</p><p><strong>Asche:</strong> Es zerfällt.</p>
+    <p>Publikationen: Funkenbuch S. 5</p>`,
+  );
+  expect(read(CREATURE, html).entry).toMatchObject({
+    table: "kreatur",
+    values: {
+      gewicht: "9 Stein",
+      mu: 20,
+      lep: 11,
+      ini: 9,
+      talente: "Klettern 4",
+      sonderregeln: "**Glut:** Es glüht.\n\n**Asche:** Es zerfällt.",
+    },
+    angriffe: [
+      { name: "Biss", at: 12, tp: "1W6" },
+      { name: "Hieb", at: 10, tp: "1W6+2" },
+      { name: "Zerren", at: 8, tp: "1W3" },
+    ],
+  });
+});
+
 test("reads the stat block of creatures", () => {
   expect(read(CREATURE, creature())).toEqual({
     entry: {
