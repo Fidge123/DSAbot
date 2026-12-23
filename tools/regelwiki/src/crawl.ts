@@ -456,11 +456,13 @@ export async function reparse(db: Database): Promise<CrawlReport> {
       title: regelwiki.title,
       parents: regelwiki.parents,
       html: regelwikiVersion.html,
+      lastSeen: regelwiki.lastSeen,
     })
     .from(regelwikiVersion)
     .innerJoin(regelwiki, eq(regelwiki.url, regelwikiVersion.url))
     .orderBy(regelwikiVersion.url, desc(regelwikiVersion.seenFrom));
-  for (const { html, ...page } of pages) {
+  pages.sort((a, b) => a.lastSeen.getTime() - b.lastSeen.getTime());
+  for (const { html, lastSeen: _, ...page } of pages) {
     await db.transaction((tx) => saveGameData(tx, page, html, report, true));
     report.pages++;
   }

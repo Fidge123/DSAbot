@@ -127,6 +127,20 @@ test("reports the new name of an entry keyed by its page", async () => {
   ]);
 });
 
+test("keeps the values of an entry when its page turns blank or is refilled after a move", async () => {
+  const oldPage = `${BASE}z-funkengift.html`;
+  site.set(SITEMAP, sitemap(BASE, oldPage)).set(oldPage, poison("2"));
+  await run();
+  site.set(SITEMAP, sitemap(BASE, POISON)).set(POISON, poison("5"));
+  site.delete(oldPage);
+  await run();
+  await reparse(database.db);
+  expect(await database.db.select().from(gift)).toMatchObject([{ url: POISON, stufe: 5 }]);
+  site.set(POISON, page(["Gifte und Krankheiten", "Gifte", "Tierische Gifte", "Funkenkäfergift"], ""));
+  await run();
+  expect(await database.db.select().from(gift)).toMatchObject([{ url: POISON, stufe: 5 }]);
+});
+
 test("reports the entry of a page that moved to a category without a table", async () => {
   site.set(SITEMAP, sitemap(BASE, CREATURE)).set(CREATURE, creature());
   await run();

@@ -287,14 +287,16 @@ test("reads labels however the wiki marks them", () => {
   });
 });
 
-test("reads a rule printed below the title, and no AP value when there are several", () => {
+test("reads a rule printed below the title, and no number when there are several", () => {
   const html = page(
     ["Sonderfertigkeiten", "Tierische Sonderfertigkeiten", "Funkensprung"],
     `<p><strong>Funkensprung</strong></p><p>Das Tier springt.</p>
-    <p><strong>AP-Wert:</strong> 10 Abenteuerpunkte für Stufe I; Stufe II: 15 Abenteuerpunkte</p>`,
+    <p><strong>AP-Wert:</strong> 10 Abenteuerpunkte für Stufe I; Stufe II: 15 Abenteuerpunkte</p>
+    <p><strong>Volumen:</strong> 3/6 Punkte</p>`,
   );
-  expect(read(`${DEFAULT_BASE}funkensprung.html`, html).entry).toMatchObject({
-    values: { regel: "Das Tier springt.", apWert: null },
+  expect(read(`${DEFAULT_BASE}funkensprung.html`, html)).toMatchObject({
+    entry: { values: { regel: "Das Tier springt.", apWert: null, volumen: null } },
+    unparsed: [{ field: "Volumen", value: "3/6 Punkte" }],
   });
 });
 
@@ -358,10 +360,11 @@ test("reads creatures and attacks however the wiki marks them", () => {
     <p>MU 20 KL8 KK 14+LA<br><strong>LeP 11</strong> <strong>AsP</strong> - <strong>KaP</strong> - <strong>INI 9</strong>+1W6</p>
     <p><strong>Biss</strong> <strong>AT</strong> 12 <strong>TP</strong> 1W6 <strong>Hieb:[ AT</strong> 10 <strong>TP</strong> 1W6+2</p>
     <p><strong>Zerre</strong>n<strong>: AT</strong> 8 TP 1W3 <strong>RW</strong> kurz oder Waffe, AT, TP: je nach Waffe</p>
-    <p><strong>Stab, lang</strong> <strong>(2H):</strong> <strong>AT</strong> 9 <strong>PA</strong> 5<br><strong>TP</strong> 1W6+4(+Glut)*<strong>RW</strong> lang</p>
-    <p><strong>RS</strong> 2</p>
+    <p><strong>Stab, lang</strong> <strong>(2H):</strong> <strong>AT</strong> 9 <strong>PA</strong> 5<br><strong>TP</strong> 1W6+4(+Glut bei SP)*<strong>RW</strong> lang</p>
+    <p><strong>RS</strong> 2 <strong>Aktionen</strong>:1</p>
+    <p><strong>Nachteile:</strong> Lichtempfindlich</p>
     <p><strong>Talente</strong> Klettern 4 Anzahl: 1</p>
-    <p><strong>Schmerz +1:</strong> 5 LeP</p>
+    <p><strong>Schmerz:</strong> 5 LeP</p>
     <p><strong>Sonderregeln:</strong></p><p><strong>Glut:</strong> Es glüht.</p><p><strong>Asche:</strong> Es zerfällt.</p>
     <p>Publikationen: Funkenbuch S. 5</p>`,
   );
@@ -376,6 +379,8 @@ test("reads creatures and attacks however the wiki marks them", () => {
       kk: null,
       rs: 2,
       be: null,
+      aktionen: 1,
+      vorteileNachteile: "**Nachteile:** Lichtempfindlich",
       talente: "Klettern 4",
       anzahl: "1",
       schmerz: "5 LeP",
@@ -385,7 +390,7 @@ test("reads creatures and attacks however the wiki marks them", () => {
       { name: "Biss", at: 12, tp: "1W6" },
       { name: "Hieb", at: 10, tp: "1W6+2" },
       { name: "Zerren", at: 8, tp: "1W3" },
-      { name: "Stab, lang (2H)", at: 9, pa: 5, tp: "1W6+4(+Glut)\\*", rw: "lang" },
+      { name: "Stab, lang (2H)", at: 9, pa: 5, tp: "1W6+4(+Glut bei SP)\\*", rw: "lang" },
     ],
   });
 });

@@ -73,7 +73,7 @@ const WERT = /^([+-]?\d{1,3}(?:\.\d{3})+|[+-]?\d+)(?![\dW]|,\d| x |\+\(?LA)/i;
 const RS_BE = /^(\d+)\/(\d+)/;
 const ANGRIFF_UMBRUCH = /\n(?=[\p{L} )]{0,25}\*\*(?:PA|TP|RW)\*\*)/gu;
 const ANGRIFF_WERT = /^(AT|PA|FK|LZ|TP|SP|RW|AW|RS\/BE)(?!\p{L}):?\s*(.*)$/u;
-const ANGRIFF_TRENNER = /(?<=\s)(?=(?:AT|PA|FK|LZ|TP|SP|RW|AW|RS\/BE)(?!\p{L}))/gu;
+const ANGRIFF_TRENNER = /(?<=\s)(?<!\([^)]*)(?=(?:AT|PA|FK|LZ|TP|SP|RW|AW|RS\/BE)(?!\p{L}))/gu;
 const ANGRIFF_NAME = /^(\p{Lu}[^:]*):\s*(.*)$/u;
 const ANGRIFF_NAME_OHNE_DOPPELPUNKT = /^\p{Lu}[^:\d]*$/u;
 const KUNDE = /^([^:]*(?:kunde|Fischen & Angeln|Götter & Kulte)[^:]*?):?\s*((?:[^\p{L}\d]*QS.*)?)$/u;
@@ -96,7 +96,7 @@ const PUBLIKATION = /^(.+?)(?: \((\d+)\. (?:überarb\. )?Aufl(?:age|\.)\))?,? Se
 
 const WERTE_ZEILE = new RegExp(`\\*\\*\\s*(?:${WERTE.join("|")}):?\\s*\\*\\*|^\\p{L}+ \\S+ (?:${WERTE.join("|")}) `, "u");
 const wertPattern = (name: string) =>
-  new RegExp(`(?<!\\p{L})${name}(?::?[ ´]+|(?=\\d))((?:[–−-] (?=\\d))?\\S+(?: x \\S+)?)`, "u");
+  new RegExp(`(?<!\\p{L})${name}(?::?[ ´]+|:?(?=\\d))((?:[–−-] (?=\\d))?\\S+(?: x \\S+)?)`, "u");
 
 function list(value: string | undefined): string[] {
   return (value ?? "")
@@ -289,6 +289,16 @@ export function readGameData(url: string, name: string, parents: string[], html:
   const findLabel = (...prefixes: string[]) =>
     [...fields.keys()].find((key) => prefixes.some((prefix) => key.startsWith(prefix))) ?? prefixes[0] ?? "";
   const text = (label: string) => fields.get(label) ?? null;
+  const sections = (...labels: string[]) =>
+    labels
+      .filter((label) => fields.get(label))
+      .map((label) => `**${label}:** ${fields.get(label)}`)
+      .join("\n\n") || null;
+  const einzelwert = (field: string, value: string) => {
+    if (!/^\d+\/\d/.test(value)) return zahl(field, value, unparsed);
+    unparsed.push({ field, value });
+    return null;
+  };
   const parse = <T>(label: string, parser: (value: string) => T | null): T | null => {
     const value = fields.get(label) ?? "";
     const result = parser(value);
@@ -372,6 +382,7 @@ export function readGameData(url: string, name: string, parents: string[], html:
   });
 
   const entry = (): Entry | null => {
+    if (readText(html) === "") return null;
     const kind = new URL(url).pathname.slice(1).replace(/\.html$/, "");
     if (kind === "zauber" || kind === "ritual") {
       const asp = kosten("AsP-Kosten");
@@ -506,13 +517,7 @@ export function readGameData(url: string, name: string, parents: string[], html:
           rezepte: text("Rezepte"),
           alltagsarzneien: text("Alltagsarzneien und Volksbrauchtum"),
           haltbarkeit: text("Haltbarkeit"),
-          wissen:
-            text(findLabel("Was weiß")) ??
-            (["QS 1", "QS 2", "QS 3+"]
-              .filter((label) => fields.get(label))
-              .map((label) => `**${label}:** ${fields.get(label)}`)
-              .join("\n\n") ||
-              null),
+          wissen: text(findLabel("Was weiß")) ?? sections("QS 1", "QS 2", "QS 3+"),
           anmerkung: text("Anmerkung"),
         },
       };
@@ -537,10 +542,6 @@ export function readGameData(url: string, name: string, parents: string[], html:
     };
     const sonderfertigkeit = SONDERFERTIGKEIT_ART[gruppe ?? ""];
     const voraussetzungen = text(findLabel("Voraussetzung"));
-    const bannkreis = ["Schutzkreis", "Bannkreis"]
-      .filter((label) => fields.has(label))
-      .map((label) => `**${label}:** ${fields.get(label)}`)
-      .join("\n\n");
     if (bereich === "Sonderfertigkeiten" && sonderfertigkeit && (voraussetzungen || fields.has(apLabel))) {
       return {
         table: "sonderfertigkeit",
@@ -550,12 +551,12 @@ export function readGameData(url: string, name: string, parents: string[], html:
           art: sonderfertigkeit,
           kategorie: kategorie ?? null,
           voraussetzungen,
-          regel: text(findLabel("Regel")) ?? text("Wirkung") ?? (bannkreis || text(name)),
+          regel: text(findLabel("Regel")) ?? text("Wirkung") ?? sections("Schutzkreis", "Bannkreis") ?? text(name),
           kampftechniken: list(fields.get(findLabel("Kampftechnik"))),
           erschwernis: text("Erschwernis"),
           aspKosten: text("AsP-Kosten"),
           merkmal: text("Merkmal"),
-          volumen: zahl("Volumen", fields.get("Volumen") ?? "", unparsed),
+          volumen: einzelwert("Volumen", fields.get("Volumen") ?? ""),
           aspekt: text("Aspekt"),
           ...abenteuerpunkte(),
           anmerkung: text("Anmerkung"),
@@ -596,7 +597,7 @@ export function readGameData(url: string, name: string, parents: string[], html:
           attackeMod: zahl("AT-Mod", at.trim(), unparsed),
           paradeMod: zahl("PA-Mod", pa.trim(), unparsed),
           reichweite: werte.get("RW") ?? null,
-          ladezeit: zahl("LZ", wert("LZ"), unparsed),
+          ladezeit: einzelwert("LZ", wert("LZ")),
           munition: werte.get("Munition") ?? null,
           gewicht: werte.get("Gewicht") ?? null,
           laenge: werte.get("Länge") ?? null,
@@ -653,7 +654,8 @@ export function readGameData(url: string, name: string, parents: string[], html:
           rs: rsBe === "" ? zahl("RS", wert("RS"), unparsed) : number(rs),
           be: number(be),
           aktionen: zahl("Aktionen", wert("Aktionen"), unparsed),
-          vorteileNachteile: text("Vorteile/Nachteile"),
+          vorteileNachteile:
+            text("Vorteile/Nachteile") ?? text("Vorteil/Nachteil") ?? sections("Vorteile", "Vorteil", "Nachteile", "Nachteil"),
           sonderfertigkeiten: text("Sonderfertigkeiten"),
           talente: text("Talente"),
           anzahl: text("Anzahl"),
@@ -662,7 +664,7 @@ export function readGameData(url: string, name: string, parents: string[], html:
           beute: text("Beute"),
           kampfverhalten: text("Kampfverhalten"),
           flucht: text("Flucht"),
-          schmerz: text(findLabel("Schmerz +1"))?.split("\n\n")[0] ?? null,
+          schmerz: text(findLabel("Schmerz"))?.split("\n\n")[0] ?? null,
           sonderregeln: text("Sonderregeln") ?? text("Sonderregel"),
         },
         angriffe: angriffe(markdown, unparsed),
