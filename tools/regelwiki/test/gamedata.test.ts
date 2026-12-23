@@ -300,7 +300,7 @@ test("reads a rule printed below the title, and no number when there are several
   });
 });
 
-test("reads abilities in the wiki's new layout, but not the pages that compare them", () => {
+test("reads abilities without the usual labels, but not the pages that compare them", () => {
   const profile = `<p><strong>15 AP</strong> · Fest · Funkenwesen</p><p><strong>Wirkung:</strong> Es glüht.</p>`;
   const ability = (content: string) =>
     read(
@@ -310,6 +310,9 @@ test("reads abilities in the wiki's new layout, but not the pages that compare t
   expect(ability(profile)).toMatchObject({ values: { regel: "Es glüht.", apWert: 15, apWertText: "15 AP" } });
   expect(ability("<p><strong>AP-Wert:</strong> <strong>20 AP</strong></p>")).toMatchObject({
     values: { apWert: 20, apWertText: "20 AP" },
+  });
+  expect(ability("<p><strong>Wirkung:</strong> Es glüht.</p><p><strong>AsP-Kosten:</strong> 4 AsP</p>")).toMatchObject({
+    values: { regel: "Es glüht.", aspKosten: "4 AsP", apWert: null },
   });
   expect(ability(profile + profile)).toBeNull();
 });
@@ -386,6 +389,7 @@ test("reads creatures and attacks however the wiki marks them", () => {
     <p><strong>Talente</strong> Klettern 4 Anzahl: 1</p>
     <p><strong>Schmerz:</strong> 5 LeP</p>
     <p><strong>Sonderregeln:</strong></p><p><strong>Glut:</strong> Es glüht.</p><p><strong>Asche:</strong> Es zerfällt.</p>
+    <p><strong>Stufe 3</strong><br><strong>Wirkung:</strong> 1 SP</p><p><em>Ruß:</em> Es färbt ab.</p>
     <p>Publikationen: Funkenbuch S. 5</p>`,
   );
   expect(read(CREATURE, html).entry).toMatchObject({
@@ -404,7 +408,7 @@ test("reads creatures and attacks however the wiki marks them", () => {
       talente: "Klettern 4",
       anzahl: "1",
       schmerz: "5 LeP",
-      sonderregeln: "**Glut:** Es glüht.\n\n**Asche:** Es zerfällt.",
+      sonderregeln: "**Glut:** Es glüht.\n\n**Asche:** Es zerfällt.\n\n**Stufe 3**\n**Wirkung:** 1 SP\n\n_Ruß:_ Es färbt ab.",
     },
     angriffe: [
       { name: "Biss", at: 12, tp: "1W6" },

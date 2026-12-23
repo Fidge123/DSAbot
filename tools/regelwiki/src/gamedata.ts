@@ -546,7 +546,12 @@ export function readGameData(url: string, name: string, parents: string[], html:
     const sonderfertigkeit = SONDERFERTIGKEIT_ART[gruppe ?? ""];
     const voraussetzungen = text(findLabel("Voraussetzung"));
     const uebersicht = apZeilen.length > 1;
-    if (bereich === "Sonderfertigkeiten" && sonderfertigkeit && (voraussetzungen || apWertText) && !uebersicht) {
+    if (
+      bereich === "Sonderfertigkeiten" &&
+      sonderfertigkeit &&
+      (voraussetzungen || apWertText || fields.has("AsP-Kosten")) &&
+      !uebersicht
+    ) {
       return {
         table: "sonderfertigkeit",
         values: {
@@ -588,7 +593,9 @@ export function readGameData(url: string, name: string, parents: string[], html:
       const ls = wert("L+S");
       const [, leiteigenschaft, , , schwelle] = LEIT_SCHWELLE.exec(ls) ?? [];
       if (!leiteigenschaft && !["", "-", "keine"].includes(ls)) unparsed.push({ field: "L+S", value: ls });
-      const [at = wert("AT-Mod"), pa = wert("PA-Mod")] = werte.has("AT/PA-Mod") ? wert("AT/PA-Mod").split("/") : [];
+      const [at = wert("AT-Mod") || wert("AT-MOD"), pa = wert("PA-Mod")] = werte.has("AT/PA-Mod")
+        ? wert("AT/PA-Mod").split("/")
+        : [];
       return {
         table: "waffe",
         values: {
@@ -626,8 +633,8 @@ export function readGameData(url: string, name: string, parents: string[], html:
           gewicht: werte.get("Gewicht") ?? null,
           preis: werte.get("Preis") ?? null,
           komplexitaet: werte.get("Komplexität") ?? null,
-          vorteil: text("Rüstungsvorteil"),
-          nachteil: text("Rüstungsnachteil"),
+          vorteil: text(findLabel("Rüstungsvorteil", "Waffenvorteil")),
+          nachteil: text(findLabel("Rüstungsnachteil", "Waffennachteil")),
           anmerkung: text("Anmerkung"),
         },
       };
