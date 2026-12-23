@@ -389,7 +389,7 @@ test("reads creatures and attacks however the wiki marks them", () => {
     <p><strong>Talente</strong> Klettern 4 Anzahl: 1</p>
     <p><strong>Schmerz:</strong> 5 LeP</p>
     <p><strong>Sonderregeln:</strong></p><p><strong>Glut:</strong> Es glüht.</p><p><strong>Asche:</strong> Es zerfällt.</p>
-    <p><strong>Stufe 3</strong><br><strong>Wirkung:</strong> 1 SP</p><p><em>Ruß:</em> Es färbt ab.</p>
+    <p><strong>Stufe 3</strong><br><strong>Wirkung:</strong> 1 SP<br><em>Kosten: 5 S</em></p><p><em>Ruß:</em> Es färbt ab.</p>
     <p>Publikationen: Funkenbuch S. 5</p>`,
   );
   expect(read(CREATURE, html).entry).toMatchObject({
@@ -408,7 +408,8 @@ test("reads creatures and attacks however the wiki marks them", () => {
       talente: "Klettern 4",
       anzahl: "1",
       schmerz: "5 LeP",
-      sonderregeln: "**Glut:** Es glüht.\n\n**Asche:** Es zerfällt.\n\n**Stufe 3**\n**Wirkung:** 1 SP\n\n_Ruß:_ Es färbt ab.",
+      sonderregeln:
+        "**Glut:** Es glüht.\n\n**Asche:** Es zerfällt.\n\n**Stufe 3**\n**Wirkung:** 1 SP\n_Kosten: 5 S_\n\n_Ruß:_ Es färbt ab.",
     },
     angriffe: [
       { name: "Biss", at: 12, tp: "1W6" },

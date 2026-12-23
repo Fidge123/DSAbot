@@ -308,7 +308,7 @@ const LABEL = [
 const KNOWN_LABEL = new RegExp(`^(${LABEL})( \\([^)]*\\))? ?: ?(.*)$`);
 const KNOWN_BOLD_LABEL = new RegExp(`^\\*\\*(${LABEL})\\*\\*( \\([^)]*\\))? (.*)$`);
 const RULE_HEADING = new RegExp(`^\\*\\*(?!(${LABEL}):?\\*\\*).+\\*\\*.*[^*]$`);
-const POISON_LABEL = /^(\*\*)?(Stufe|Art|Widerstand|Wirkung|Beginn|Dauer|Kosten)\b/;
+const POISON_LABEL = /^[*_]*(Stufe|Art|Widerstand|Wirkung|Beginn|Dauer|Kosten)\b/;
 const BOLD_LABEL = /^\*\*([^*:]+?) ?(?::(.*?)\*\*|\*\*( ?\([^)]*\))? ?(?:\*\*)?:(?:\*\*)?|\*\*$)(.*)$/;
 
 function labelled(line: string): { label: string | null; value: string } | null {
