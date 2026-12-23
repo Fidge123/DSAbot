@@ -113,9 +113,10 @@ const TABLES = {
   vorteil,
   kreatur,
   wurftabelle,
-};
+} satisfies Record<Entry["table"], unknown>;
 
-const REPORTED: Record<Entry["table"], Record<string, string>> = {
+type Reported = { [E in Entry as E["table"]]: Partial<Record<keyof E["values"], string>> };
+const REPORTED: Reported = {
   zauber: {
     url: "URL",
     probe: "Probe",
@@ -306,50 +307,40 @@ async function saveEntry(tx: Transaction, entry: Entry): Promise<Saved> {
     }
     return { before, others };
   }
-  if (entry.table === "kreatur") {
-    const [before] = await tx.select().from(kreatur).where(eq(kreatur.url, values.url));
-    const [row] = await tx
-      .insert(kreatur)
-      .values(entry.values)
-      .onConflictDoUpdate({ target: kreatur.url, set: entry.values })
-      .returning({ id: kreatur.id });
-    if (!row) throw new Error(`${values.name} was not stored`);
-    await tx.delete(kreaturangriff).where(eq(kreaturangriff.kreaturId, row.id));
-    await tx.delete(kreaturkunde).where(eq(kreaturkunde.kreaturId, row.id));
-    if (entry.angriffe.length > 0) {
-      await tx.insert(kreaturangriff).values(entry.angriffe.map((a, i) => ({ ...a, nr: i + 1, kreaturId: row.id })));
-    }
-    if (entry.kunde.length > 0) {
-      await tx.insert(kreaturkunde).values(entry.kunde.map((k, i) => ({ ...k, nr: i + 1, kreaturId: row.id })));
-    }
-    return { before, others: [] };
-  }
   if (
     entry.table === "waffe" ||
     entry.table === "ruestung" ||
     entry.table === "sonderfertigkeit" ||
-    entry.table === "vorteil"
+    entry.table === "vorteil" ||
+    entry.table === "kreatur" ||
+    entry.table === "wurftabelle"
   ) {
-    const table = { waffe, ruestung, sonderfertigkeit, vorteil }[entry.table];
+    const table = TABLES[entry.table];
     const [before] = await tx.select().from(table).where(eq(table.url, values.url));
-    await tx.insert(table).values(values).onConflictDoUpdate({ target: table.url, set: values });
-    return { before, others: [] };
-  }
-  if (entry.table === "wurftabelle") {
-    const [before] = await tx.select().from(wurftabelle).where(eq(wurftabelle.url, values.url));
     const [row] = await tx
-      .insert(wurftabelle)
-      .values(entry.values)
-      .onConflictDoUpdate({ target: wurftabelle.url, set: entry.values })
-      .returning({ id: wurftabelle.id });
+      .insert(table)
+      .values(values)
+      .onConflictDoUpdate({ target: table.url, set: values })
+      .returning({ id: table.id });
     if (!row) throw new Error(`${values.name} was not stored`);
-    await tx.delete(wurfergebnis).where(eq(wurfergebnis.wurftabelleId, row.id));
-    if (entry.ergebnisse.length > 0) {
-      await tx.insert(wurfergebnis).values(entry.ergebnisse.map((e, i) => ({ ...e, nr: i + 1, wurftabelleId: row.id })));
+    if (entry.table === "kreatur") {
+      const kreaturId = row.id;
+      const angriffe = entry.angriffe.map((angriff, i) => ({ ...angriff, nr: i + 1, kreaturId }));
+      const kunde = entry.kunde.map((fakt, i) => ({ ...fakt, nr: i + 1, kreaturId }));
+      await tx.delete(kreaturangriff).where(eq(kreaturangriff.kreaturId, kreaturId));
+      await tx.delete(kreaturkunde).where(eq(kreaturkunde.kreaturId, kreaturId));
+      if (angriffe.length > 0) await tx.insert(kreaturangriff).values(angriffe);
+      if (kunde.length > 0) await tx.insert(kreaturkunde).values(kunde);
+    }
+    if (entry.table === "wurftabelle") {
+      const wurftabelleId = row.id;
+      const ergebnisse = entry.ergebnisse.map((ergebnis, i) => ({ ...ergebnis, nr: i + 1, wurftabelleId }));
+      await tx.delete(wurfergebnis).where(eq(wurfergebnis.wurftabelleId, wurftabelleId));
+      if (ergebnisse.length > 0) await tx.insert(wurfergebnis).values(ergebnisse);
     }
     return { before, others: [] };
   }
-  const table = { talent, kampftechnik, gift, krankheit, elixier, pflanze }[entry.table];
+  const table = TABLES[entry.table];
   const [before] = await tx.select().from(table).where(eq(table.name, values.name));
   const others = await tx
     .select({ name: table.name })

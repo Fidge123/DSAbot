@@ -200,7 +200,6 @@ const rezept = {
   brauvoraussetzungen: text(),
   apWert: integer("ap_wert"),
   apWertText: text("ap_wert_text"),
-  qualitaetsstufen: text().array(),
   hyperpotenteWirkung: text("hyperpotente_wirkung"),
 };
 
@@ -243,6 +242,7 @@ export const elixier = pgTable("elixier", {
   name: text().notNull().unique(),
   wirkung: text(),
   ...rezept,
+  qualitaetsstufen: text().array(),
 });
 
 export const pflanze = pgTable("pflanze", {

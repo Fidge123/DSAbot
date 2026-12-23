@@ -13,8 +13,8 @@ CREATE TABLE "elixier" (
 	"brauvoraussetzungen" text,
 	"ap_wert" integer,
 	"ap_wert_text" text,
-	"qualitaetsstufen" text[],
 	"hyperpotente_wirkung" text,
+	"qualitaetsstufen" text[],
 	CONSTRAINT "elixier_name_unique" UNIQUE("name")
 );
 --> statement-breakpoint
@@ -42,7 +42,6 @@ CREATE TABLE "gift" (
 	"brauvoraussetzungen" text,
 	"ap_wert" integer,
 	"ap_wert_text" text,
-	"qualitaetsstufen" text[],
 	"hyperpotente_wirkung" text,
 	CONSTRAINT "gift_name_unique" UNIQUE("name")
 );

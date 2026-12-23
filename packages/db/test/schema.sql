@@ -115,8 +115,8 @@ CREATE TABLE public.elixier (
     brauvoraussetzungen text,
     ap_wert integer,
     ap_wert_text text,
-    qualitaetsstufen text[],
-    hyperpotente_wirkung text
+    hyperpotente_wirkung text,
+    qualitaetsstufen text[]
 );
 
 
@@ -172,7 +172,6 @@ CREATE TABLE public.gift (
     brauvoraussetzungen text,
     ap_wert integer,
     ap_wert_text text,
-    qualitaetsstufen text[],
     hyperpotente_wirkung text
 );
 

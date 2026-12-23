@@ -143,7 +143,6 @@ test("reads poisons, diseases and elixirs from the labelled paragraphs of static
         beschreibung: "Das Gift ist kumulativ.",
         rezepttyp: [],
         brauschwierigkeit: null,
-        qualitaetsstufen: null,
       }),
     },
     publikationen: [{ buch: "Käferbuch", auflage: null, seite: "12" }],

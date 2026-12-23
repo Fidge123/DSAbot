@@ -300,10 +300,10 @@ const CREATURE_LABEL =
 const LABEL_WITHIN_LINE = new RegExp(` (${CREATURE_LABEL}): `, "g");
 // The wiki does not always print these labels in bold.
 const LABEL = [
-  "AP-Wert|Anmerkung|Art|AsP-Kosten|Beginn|Behandlung|Dauer|Gegenmittel|Inkubationszeit|Kampftechniken|Kosten|Merkmal|Preis|Rezepte",
+  "AP-Wert|Anmerkung|Art|Beginn|Behandlung|Dauer|Gegenmittel|Inkubationszeit|Kampftechniken|Merkmal|Preis|Rezepte",
   "Publikation(?:en)?(?:\\(en\\))?|Regel|Schaden|Stufe|Typische Ingredienzien|Ursachen|Verlauf|Volumen|Voraussetzung(?:en)?",
-  "Waffennachteil|Waffenvorteil|Widerstand|Wirkung",
-  "Anrufungsschwierigkeit|Jagd|Sphärenkunde|Tierkunde",
+  "Waffennachteil|Widerstand|Wirkung",
+  "Anrufungsschwierigkeit|Jagd|Sphärenkunde",
   CREATURE_LABEL,
 ].join("|");
 const KNOWN_LABEL = new RegExp(`^(${LABEL})( \\([^)]*\\))? ?: ?(.*)$`);
