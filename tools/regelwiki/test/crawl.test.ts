@@ -6,6 +6,7 @@ import { asc, eq, sql } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, expect, test } from "vitest";
 import { crawl, fetchPage, reparse } from "../src/crawl.ts";
 import { DEFAULT_BASE as BASE } from "../src/parse.ts";
+import { formatReport } from "../src/report.ts";
 import {
   BOTCH,
   botch,
@@ -118,6 +119,26 @@ test("replaces the entry of a renamed page", async () => {
     { title: "Funkenfeuer", url: SPELL, field: "AsP-Kosten", before: "8", after: "6" },
   ]);
   expect(await database.db.select().from(zauber)).toMatchObject([{ id: 1, name: "Funkenfeuer", aspKosten: 6 }]);
+});
+
+test("gives a renamed page the entry that already has its new name", async () => {
+  const other = `${BASE}funkengift.html`;
+  site.set(SITEMAP, sitemap(BASE, POISON, other)).set(POISON, poison("2"));
+  site.set(other, poison("5").replaceAll("Funkenkäfergift", "Funkengift"));
+  await run();
+  site.set(SITEMAP, sitemap(BASE, POISON)).set(POISON, poison("3").replaceAll("Funkenkäfergift", "Funkengift"));
+  site.delete(other);
+  expect(await run()).toMatchObject({ failed: [], removed: [{ url: other }] });
+  expect(await database.db.select().from(gift)).toMatchObject([{ name: "Funkengift", url: POISON, stufe: 3 }]);
+});
+
+test("shows where a long row changed", async () => {
+  const wolf = (end: string) =>
+    creature().replace("Er glüht nie.", `Er glüht nie, ${"auch nicht im Regen, ".repeat(5)}${end}.`);
+  site.set(SITEMAP, sitemap(BASE, CREATURE)).set(CREATURE, wolf("im Schnee"));
+  await run();
+  site.set(CREATURE, wolf("im Sturm"));
+  expect(formatReport(await run())).toMatch(/^- Funkenwolf: Kunde ….*im Schnee\. → ….*im Sturm\.$/m);
 });
 
 test("reports lost values, and attacks that changed or are gone", async () => {

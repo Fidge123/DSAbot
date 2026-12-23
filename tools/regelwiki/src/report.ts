@@ -12,6 +12,14 @@ const short = (value: string) => {
   return line.length > 80 ? `${line.slice(0, 80)}…` : line;
 };
 
+function difference(before: string, after: string): string {
+  let same = 0;
+  while (same < before.length && before[same] === after[same]) same++;
+  const start = same > 60 ? same - 20 : 0;
+  const part = (value: string) => `${start > 0 ? "…" : ""}${short(value.slice(start))}`;
+  return `${part(before)} → ${part(after)}`;
+}
+
 const link = ({ title, url }: Page) => `- ${title}: <${url}>`;
 
 export function formatReport(report: CrawlReport, listed?: number): string {
@@ -30,7 +38,7 @@ export function formatReport(report: CrawlReport, listed?: number): string {
     ),
     ...section(
       "Geänderte Werte",
-      fieldChanges.map(({ title, field, before, after }) => `- ${title}: ${field} ${short(before)} → ${short(after)}`),
+      fieldChanges.map(({ title, field, before, after }) => `- ${title}: ${field} ${difference(before, after)}`),
       listed,
     ),
     ...section(
