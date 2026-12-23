@@ -127,10 +127,10 @@ test("reports the new name of an entry keyed by its page", async () => {
   ]);
 });
 
-test("reports the entry of a page that is no longer recognised", async () => {
+test("reports the entry of a page that moved to a category without a table", async () => {
   site.set(SITEMAP, sitemap(BASE, CREATURE)).set(CREATURE, creature());
   await run();
-  site.set(CREATURE, creature().replaceAll("LeP", "Leben"));
+  site.set(CREATURE, creature().replace("<li>Bestiarium</li>", "<li>Legenden</li>"));
   expect((await run()).fieldChanges).toEqual([
     { title: "Funkenwolf", url: CREATURE, field: "Tabelle", before: "kreatur", after: "–" },
   ]);

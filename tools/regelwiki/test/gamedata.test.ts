@@ -287,6 +287,17 @@ test("reads labels however the wiki marks them", () => {
   });
 });
 
+test("reads a rule printed below the title, and no AP value when there are several", () => {
+  const html = page(
+    ["Sonderfertigkeiten", "Tierische Sonderfertigkeiten", "Funkensprung"],
+    `<p><strong>Funkensprung</strong></p><p>Das Tier springt.</p>
+    <p><strong>AP-Wert:</strong> 10 Abenteuerpunkte für Stufe I; Stufe II: 15 Abenteuerpunkte</p>`,
+  );
+  expect(read(`${DEFAULT_BASE}funkensprung.html`, html).entry).toMatchObject({
+    values: { regel: "Das Tier springt.", apWert: null },
+  });
+});
+
 test("reads the stats of weapons and armour from their tables", () => {
   const table = (rows: string[][]) =>
     `<table>${rows.map((row, i) => `<tr>${row.map((cell) => (i === 0 ? `<th>${cell}</th>` : `<td>${cell}</td>`)).join("")}</tr>`).join("")}</table>`;
@@ -344,10 +355,13 @@ test("reads creatures and attacks however the wiki marks them", () => {
   const html = page(
     ["Bestiarium", "Untote", "Funkenskelett"],
     `<p>Gewicht: 9 Stein</p>
-    <p>MU 20 KL 8<br><strong>LeP 11</strong> <strong>AsP</strong> - <strong>KaP</strong> - <strong>INI 9</strong>+1W6</p>
+    <p>MU 20 KL8 KK 14+LA<br><strong>LeP 11</strong> <strong>AsP</strong> - <strong>KaP</strong> - <strong>INI 9</strong>+1W6</p>
     <p><strong>Biss</strong> <strong>AT</strong> 12 <strong>TP</strong> 1W6 <strong>Hieb:[ AT</strong> 10 <strong>TP</strong> 1W6+2</p>
     <p><strong>Zerre</strong>n<strong>: AT</strong> 8 TP 1W3 <strong>RW</strong> kurz oder Waffe, AT, TP: je nach Waffe</p>
-    <p><strong>Talente</strong> Klettern 4</p>
+    <p><strong>Stab, lang</strong> <strong>(2H):</strong> <strong>AT</strong> 9 <strong>PA</strong> 5<br><strong>TP</strong> 1W6+4(+Glut)*<strong>RW</strong> lang</p>
+    <p><strong>RS</strong> 2</p>
+    <p><strong>Talente</strong> Klettern 4 Anzahl: 1</p>
+    <p><strong>Schmerz +1:</strong> 5 LeP</p>
     <p><strong>Sonderregeln:</strong></p><p><strong>Glut:</strong> Es glüht.</p><p><strong>Asche:</strong> Es zerfällt.</p>
     <p>Publikationen: Funkenbuch S. 5</p>`,
   );
@@ -358,13 +372,20 @@ test("reads creatures and attacks however the wiki marks them", () => {
       mu: 20,
       lep: 11,
       ini: 9,
+      kl: 8,
+      kk: null,
+      rs: 2,
+      be: null,
       talente: "Klettern 4",
+      anzahl: "1",
+      schmerz: "5 LeP",
       sonderregeln: "**Glut:** Es glüht.\n\n**Asche:** Es zerfällt.",
     },
     angriffe: [
       { name: "Biss", at: 12, tp: "1W6" },
       { name: "Hieb", at: 10, tp: "1W6+2" },
       { name: "Zerren", at: 8, tp: "1W3" },
+      { name: "Stab, lang (2H)", at: 9, pa: 5, tp: "1W6+4(+Glut)\\*", rw: "lang" },
     ],
   });
 });

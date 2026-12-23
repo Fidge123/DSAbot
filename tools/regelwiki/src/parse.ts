@@ -295,12 +295,15 @@ export function readText(html: string): string {
   return tidy(load(html).root().contents().toArray().map(inline).join(""));
 }
 
+const CREATURE_LABEL =
+  "Anzahl|Beute|Flucht|Gewicht|Größe|Größenkategorie|Kampfverhalten|Schmerz \\+1(?: bei)?|Sonderfertigkeiten|Sonderregeln?|Talente|Typus|Vorteile/Nachteile";
+const LABEL_WITHIN_LINE = new RegExp(` (${CREATURE_LABEL}): `, "g");
 // The wiki does not always print these labels in bold.
 const LABEL = [
   "AP-Wert|Anmerkung|Art|AsP-Kosten|Beginn|Behandlung|Dauer|Gegenmittel|Inkubationszeit|Kampftechniken|Kosten|Merkmal|Preis|Rezepte",
   "Publikation(?:en)?(?:\\(en\\))?|Regel|Schaden|Stufe|Typische Ingredienzien|Ursachen|Verlauf|Volumen|Voraussetzung(?:en)?",
   "Waffennachteil|Waffenvorteil|Widerstand|Wirkung",
-  "Anzahl|Beute|Flucht|Gewicht|Größe|Größenkategorie|Kampfverhalten|Schmerz \\+1 bei|Sonderfertigkeiten|Sonderregeln?|Talente|Typus|Vorteile/Nachteile",
+  CREATURE_LABEL,
 ].join("|");
 const KNOWN_LABEL = new RegExp(`^(${LABEL})( \\([^)]*\\))? ?: ?(.*)$`);
 const KNOWN_BOLD_LABEL = new RegExp(`^\\*\\*(${LABEL})\\*\\*( \\([^)]*\\))? (.*)$`);
@@ -322,7 +325,8 @@ export function readLabels(html: string): Map<string, string> {
   let label: string | null = null;
   for (const block of readBlocks(html).split("\n\n")) {
     let separator = "\n\n";
-    for (const line of block.split("\n")) {
+    const lines = block.replace(LABEL_WITHIN_LINE, (match, name) => (fields.has(name) ? match : `\n${name}: `)).split("\n");
+    for (const line of lines) {
       let field = labelled(line);
       if (label === "Sonderregeln" && RULE_HEADING.test(line) && (fields.get(label) ?? line).startsWith("**")) field = null;
       if (field) label = field.label;

@@ -69,8 +69,9 @@ const AP_WERT = /^(\d+) AP\b/;
 const QUALITAETSSTUFE = /^(?:- )?(?:QS )?([1-6])[.:] ?(.*)$/;
 const WERTE = ["MU", "KL", "IN", "CH", "FF", "GE", "KO", "KK", "LeP", "AsP", "KaP", "INI", "SK", "ZK", "GS"];
 const WERTEBLOCK = /(?<!\p{L})LeP.{1,40}AsP.{1,80}INI/su;
-const WERT = /^([+-]?\d{1,3}(?:\.\d{3})+|[+-]?\d+)(?![\dW]|,\d)/i;
+const WERT = /^([+-]?\d{1,3}(?:\.\d{3})+|[+-]?\d+)(?![\dW]|,\d| x |\+\(?LA)/i;
 const RS_BE = /^(\d+)\/(\d+)/;
+const ANGRIFF_UMBRUCH = /\n(?=[\p{L} )]{0,25}\*\*(?:PA|TP|RW)\*\*)/gu;
 const ANGRIFF_WERT = /^(AT|PA|FK|LZ|TP|SP|RW|AW|RS\/BE)(?!\p{L}):?\s*(.*)$/u;
 const ANGRIFF_TRENNER = /(?<=\s)(?=(?:AT|PA|FK|LZ|TP|SP|RW|AW|RS\/BE)(?!\p{L}))/gu;
 const ANGRIFF_NAME = /^(\p{Lu}[^:]*):\s*(.*)$/u;
@@ -94,7 +95,8 @@ const LEIT_SCHWELLE = new RegExp(`^(${ATTRIBUTE}(?:/${ATTRIBUTE})?) (\\d+)$`);
 const PUBLIKATION = /^(.+?)(?: \((\d+)\. (?:überarb\. )?Aufl(?:age|\.)\))?,? Seiten? (.+)$/;
 
 const WERTE_ZEILE = new RegExp(`\\*\\*\\s*(?:${WERTE.join("|")}):?\\s*\\*\\*|^\\p{L}+ \\S+ (?:${WERTE.join("|")}) `, "u");
-const wertPattern = (name: string) => new RegExp(`(?<!\\p{L})${name}:? (\\S+)`, "u");
+const wertPattern = (name: string) =>
+  new RegExp(`(?<!\\p{L})${name}(?::?[ ´]+|(?=\\d))((?:[–−-] (?=\\d))?\\S+(?: x \\S+)?)`, "u");
 
 function list(value: string | undefined): string[] {
   return (value ?? "")
@@ -124,10 +126,11 @@ function zahl(field: string, value: string, unparsed: Unparsed[]): number | null
 
 function angriffe(markdown: string, unparsed: Unparsed[]): Angriff[] {
   const found: { name: string; values: Record<string, string> }[] = [];
-  for (const line of markdown.split("\n")) {
+  for (const line of markdown.replace(ANGRIFF_UMBRUCH, " ").split("\n")) {
     const tokens = line
+      .replaceAll("** **(", " (")
       .replace(/(?<=\p{L})\*\*(?=\p{L})|\[(?=[\s*])/gu, "")
-      .split("**")
+      .split(/(?<!\\)\*\*/)
       .map((part, i) => (i % 2 ? `§${part}` : part))
       .join("")
       .replace(ANGRIFF_TRENNER, "§")
@@ -524,12 +527,20 @@ export function readGameData(url: string, name: string, parents: string[], html:
       return { table: "wurftabelle", values: { url, name, art }, ergebnisse };
     }
     const apLabel = findLabel("AP-Wert");
-    const abenteuerpunkte = () => ({
-      apWert: number(ABENTEUERPUNKTE.exec((fields.get(apLabel) ?? "").replace(/[–−]/g, "-"))?.[1]),
-      apWertText: text(apLabel),
-    });
+    const abenteuerpunkte = () => {
+      const [ap = ""] = (fields.get(apLabel) ?? "").replace(/[–−]/g, "-").split("\n\n");
+      const [wert, ...weitere] = new Set(ap.replace(/\([^)]*\)/g, "").match(/[+-]?\d+(?= (?:Abenteuerpunk|AP\b)|$)/g));
+      return {
+        apWert: weitere.length === 0 && ABENTEUERPUNKTE.test(ap) ? number(wert) : null,
+        apWertText: text(apLabel),
+      };
+    };
     const sonderfertigkeit = SONDERFERTIGKEIT_ART[gruppe ?? ""];
     const voraussetzungen = text(findLabel("Voraussetzung"));
+    const bannkreis = ["Schutzkreis", "Bannkreis"]
+      .filter((label) => fields.has(label))
+      .map((label) => `**${label}:** ${fields.get(label)}`)
+      .join("\n\n");
     if (bereich === "Sonderfertigkeiten" && sonderfertigkeit && (voraussetzungen || fields.has(apLabel))) {
       return {
         table: "sonderfertigkeit",
@@ -539,7 +550,7 @@ export function readGameData(url: string, name: string, parents: string[], html:
           art: sonderfertigkeit,
           kategorie: kategorie ?? null,
           voraussetzungen,
-          regel: text(findLabel("Regel")) ?? text("Wirkung"),
+          regel: text(findLabel("Regel")) ?? text("Wirkung") ?? (bannkreis || text(name)),
           kampftechniken: list(fields.get(findLabel("Kampftechnik"))),
           erschwernis: text("Erschwernis"),
           aspKosten: text("AsP-Kosten"),
@@ -620,7 +631,7 @@ export function readGameData(url: string, name: string, parents: string[], html:
     const withoutFootnotes = markdown.replaceAll("\\*", "");
     const plain = withoutFootnotes.replaceAll("**", "");
     if (WERTEBLOCK.test(plain)) {
-      const wert = (name: string) => wertPattern(name).exec(plain)?.[1]?.replace(/[–−]/g, "-") ?? "";
+      const wert = (name: string) => wertPattern(name).exec(plain)?.[1]?.replace(/[–−]/g, "-").replace("- ", "-") ?? "";
       const rsBe = wert("RS/BE");
       const [, rs, be] = RS_BE.exec(rsBe) ?? [];
       if (!rs && /^\d/.test(rsBe)) unparsed.push({ field: "RS/BE", value: rsBe });
@@ -639,7 +650,7 @@ export function readGameData(url: string, name: string, parents: string[], html:
               .join("\n") || null,
           ...Object.fromEntries(WERTE.map((name) => [name.toLowerCase(), zahl(name, wert(name), unparsed)])),
           vw: zahl("VW", wert("(?:VW|AW)"), unparsed),
-          rs: number(rs),
+          rs: rsBe === "" ? zahl("RS", wert("RS"), unparsed) : number(rs),
           be: number(be),
           aktionen: zahl("Aktionen", wert("Aktionen"), unparsed),
           vorteileNachteile: text("Vorteile/Nachteile"),
@@ -651,7 +662,7 @@ export function readGameData(url: string, name: string, parents: string[], html:
           beute: text("Beute"),
           kampfverhalten: text("Kampfverhalten"),
           flucht: text("Flucht"),
-          schmerz: text("Schmerz +1 bei")?.split("\n\n")[0] ?? null,
+          schmerz: text(findLabel("Schmerz +1"))?.split("\n\n")[0] ?? null,
           sonderregeln: text("Sonderregeln") ?? text("Sonderregel"),
         },
         angriffe: angriffe(markdown, unparsed),

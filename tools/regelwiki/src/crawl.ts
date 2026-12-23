@@ -430,7 +430,8 @@ async function store(db: Database, url: string, page: ParsedPage, report: CrawlR
       const version = { url, seenFrom: now, changedAfter: stored?.lastSeen ?? null, textHash: page.textHash, html: page.html };
       await tx.insert(regelwikiVersion).values(version);
     }
-    await saveGameData(tx, { title: page.title, url, parents: page.parents }, page.html, report, changed);
+    const moved = stored !== undefined && stored.parents.join() !== page.parents.join();
+    await saveGameData(tx, { title: page.title, url, parents: page.parents }, page.html, report, changed || moved);
     if (!stored || stored.removedAt) return "added";
     return changed ? "changed" : null;
   });
