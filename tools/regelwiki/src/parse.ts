@@ -313,7 +313,7 @@ const LABEL_WITHIN_RULES = /^[*_]*(\d|Stufe|Art|Widerstand|Wirkung|Beginn|Dauer|
 const BOLD_LABEL = /^\*\*([^*:]+?) ?(?::(.*?)\*\*|\*\*( ?\([^)]*\))? ?(?:\*\*)?:(?:\*\*)?|\*\*$)(.*)$/;
 
 function labelled(line: string): { label: string | null; value: string } | null {
-  const text = line.replace(/^[\s➤]+/, "").replace(/^(\*\*[^*:\\]+)(\\\*)+/, "$1");
+  const text = line.replace(/^(\*\*[^*:\\]+)(\\\*)+/, "$1");
   const [, bold, inside = "", note = "", rest = ""] = BOLD_LABEL.exec(text) ?? [];
   if (bold) return { label: `${bold}${note}`.replaceAll("_", ""), value: `${inside}${rest}`.replace(/^[:\s]+/, "") };
   const [, label, suffix = "", value = ""] =
@@ -330,8 +330,9 @@ export function readLabels(html: string): Map<string, string> {
     const lines = block.replace(LABEL_WITHIN_LINE, (match, name) => (fields.has(name) ? match : `\n${name}: `)).split("\n");
     for (const line of lines) {
       let field = labelled(line);
-      if (label === "Sonderregeln" && RULE_HEADING.test(line) && (fields.get(label) ?? line).startsWith("**")) field = null;
-      if (label === "Sonderregeln" && LABEL_WITHIN_RULES.test(line)) field = null;
+      if (label?.startsWith("Sonderregel") && RULE_HEADING.test(line) && (fields.get(label) ?? line).startsWith("**"))
+        field = null;
+      if (label?.startsWith("Sonderregel") && LABEL_WITHIN_RULES.test(line)) field = null;
       if (field) label = field.label;
       const value = field ? field.value : line;
       if (label !== null && value !== "") fields.set(label, [fields.get(label), value].filter(Boolean).join(separator));

@@ -282,18 +282,20 @@ test("reads special abilities and advantages with their AP value", () => {
       anmerkung: "\\*) Auch bei Regen.",
     },
   });
-  const advantage = (group: string, ap: string) =>
+  const advantage = (groups: string[], ap: string) =>
     page(
-      ["Vor- und Nachteile", group, "Funkenblick"],
+      ["Vor- und Nachteile", ...groups, "Funkenblick"],
       `<p><strong>Regel:</strong> Funken.</p><p><strong>AP-Wert:</strong> ${ap}</p>`,
     );
-  expect(read(`${DEFAULT_BASE}funkenblick.html`, advantage("Vorteil", "5 Abenteuerpunkte")).entry).toMatchObject({
+  expect(read(`${DEFAULT_BASE}funkenblick.html`, advantage(["Vorteil"], "5 Abenteuerpunkte")).entry).toMatchObject({
     table: "vorteil",
     values: { art: "vorteil", tier: false, apWert: 5 },
   });
-  expect(read(`${DEFAULT_BASE}funkenblick.html`, advantage("Tiervor- und -nachteile", "–10")).entry).toMatchObject({
+  expect(
+    read(`${DEFAULT_BASE}funkenblick.html`, advantage(["Tiervor- und -nachteile", "Nachteile (Tiere)"], "–10")).entry,
+  ).toMatchObject({
     table: "vorteil",
-    values: { art: "vorteil", tier: true, apWert: -10, apWertText: "–10" },
+    values: { art: "nachteil", tier: true, apWert: -10, apWertText: "–10" },
   });
 });
 
@@ -360,16 +362,16 @@ test("reads the stats of weapons and armour from their tables", () => {
     page(
       ["Rüstkammer", "Waffen", "Hiebwaffen", "Reguläre Hiebwaffen", "Funkenstab"],
       `${table([
-        ["Name", "TP", "L+S", ...mods, "RW", "Gewicht", "Länge"].map((label) => `<strong>${label}</strong>`),
+        ["Name", "TP", "L+S", ...mods, "RW", "Gewicht", "Preis"].map((label) => `<strong>${label}</strong>`),
         ...rows,
-      ])}<p><strong>Waffenvorteil:</strong> Er sprüht.</p>`,
+      ])}<p><strong>Waffenvorteil:</strong> Er sprüht.</p><p><strong>Waffennachteil:</strong> Er raucht.</p>`,
     );
   const separate = weapon(
     ["AT-Mod", "PA-Mod"],
-    ["Funkenstab", "1W6+2", "GE/KK 15", "–1", "+2", "mittel", "2 Stein", "1 Schritt"],
-    ["Funkenstab mit Kugel", "1W6+3", "KK 13", "–1", "+1", "mittel", "3 Stein", "1 Schritt"],
+    ["Funkenstab", "1W6+2", "GE/KK 15", "–1", "+2", "mittel", "2 Stein", "9 Silbertaler"],
+    ["Funkenstab mit Kugel", "1W6+3", "KK 13", "–1", "+1", "mittel", "3 Stein", "9 Silbertaler"],
   );
-  const together = weapon(["AT/PA-Mod"], ["Funkenstab", "1W6+2", "GE/KK 15", "–1/+2", "mittel", "2 Stein", "1 Schritt"]);
+  const together = weapon(["AT/PA-Mod"], ["Funkenstab", "1W6+2", "GE/KK 15", "–1/+2", "mittel", "2 Stein", "9 Silbertaler"]);
   for (const html of [separate, together])
     expect(read(`${DEFAULT_BASE}funkenstab.html`, html).entry).toMatchObject({
       table: "waffe",
@@ -382,8 +384,9 @@ test("reads the stats of weapons and armour from their tables", () => {
         paradeMod: 2,
         reichweite: "mittel",
         gewicht: "2 Stein",
-        laenge: "1 Schritt",
+        preis: "9 Silbertaler",
         vorteil: "Er sprüht.",
+        nachteil: "Er raucht.",
       },
     });
 
@@ -429,7 +432,7 @@ test("reads creatures and attacks however the wiki marks them", () => {
     <p><strong>Nachteile:</strong> Lichtempfindlich</p>
     <p><strong>Talente</strong> Klettern 4 Anzahl: 1</p>
     <p><strong>Schmerz:</strong> 5 LeP</p>
-    <p><strong>Sonderregeln:</strong></p><p><strong>Glut:</strong> Es glüht.</p><p><strong>Asche:</strong> Es zerfällt.</p>
+    <p><strong>Sonderregel:</strong></p><p><strong>Glut:</strong> Es glüht.</p><p><strong>Asche:</strong> Es zerfällt.</p>
     <p><strong>Stufe 3</strong><br><strong>Wirkung:</strong> 1 SP<br><em>Kosten: 5 S</em></p><p><strong>Anmerkung:</strong> Es brennt.<br><em>Ruß:</em> Es färbt ab.</p>
     <p>Publikationen: Funkenbuch S. 5</p>`,
   );
@@ -473,7 +476,7 @@ test("reads the stat block of creatures", () => {
         kategorie: "Tiere",
         gewicht: "40 Stein",
         werte: expect.stringMatching(
-          /^\*\*MU\*\* 14 .*\n.*\n\*\*LeP\\\*\*\* 30 \(60\) .*\n\*\*AW\*\* 7 .* \*\*GS\*\* 1\.200\/6 .*\n\*\*Aktionen:\*\* 1$/,
+          /^\*\*MU\*\* 14 .*\n.*\n\*\*LeP\\\*\*\* 30 \(60\) .*\n\*\*AW\*\* 7 .* \*\*GS\*\* 1\.200\/6 .*\n\*\*RS\/BE 1\/0\*\*\n\*\*Aktionen:\*\* 1$/,
         ),
         mu: 14,
         kl: 10,

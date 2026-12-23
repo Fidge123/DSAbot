@@ -574,6 +574,8 @@ $ mise run db:generate  # adds a migration to packages/db/drizzle
 $ mise run db:check     # fails if the schema has changes without a migration, as in CI
 ```
 
+The tests also need the new schema in `packages/db/test/schema.sql` and the number of migrations in `schema.test.ts`.
+
 The bot applies new migrations when it starts.
 
 ## Conversation snapshots
@@ -629,16 +631,18 @@ The crawl also fills typed tables with the game data of each page, read from its
 
 Costs are split into a base, a cost per interval (`8 AsP + 4 AsP pro 5 Minuten`) and a permanent part (`32 KaP, davon 8 permanent`).
 A value that does not parse, such as costs that depend on size (`8 AsP bzw. 16 AsP`), is stored as `null` and listed in the report with its text when its page is new or changed; most such columns have a text column beside them that keeps the original.
-The report also lists changes of typed values, every column that becomes empty, and a changed number of extensions, attacks, knowledge entries or results.
+An AP value with several costs and a Stufe given as QS become `null` without being listed.
+The report also lists changes of typed values, every column that becomes empty, and extensions, attacks, knowledge entries and results that changed.
 Entries are kept when their page is removed or turns blank.
-A page has at most one entry: when it is renamed, moves to another table or is no longer recognised, its old entry is deleted, and the report lists that as a change of "Name" or "Tabelle".
+A page has at most one entry: when the page is renamed, its entry gets the new name; when it moves to another table or is no longer recognised, its old entry is deleted, and the report lists that as a change of "Tabelle".
 Entries keyed by name keep their `id` when their URL changes; for those keyed by URL a moved page adds a new entry, and the report lists the page as removed and new.
 `mise run wiki -- --reparse` refills these tables from the stored versions without fetching anything.
+Run it after a change of the parser and read the changed values in its report: they show what the change does to the real pages.
 Node's `fetch` ignores `HTTPS_PROXY` unless `NODE_USE_ENV_PROXY=1` is set.
 
 Every 500 pages the crawl prints how many pages it has visited and how many are new, changed or failed so far.
 At the end it prints its report: new, changed, removed and failed pages and the changes of typed values.
-With `REGELWIKI_REPORT_CHANNEL` set to the ID of a channel, it also posts the report there with `DISCORD_TOKEN`, through Discord's REST API, without logging in like the bot, so a running bot is not disturbed.
+With `REGELWIKI_REPORT_CHANNEL` set to the ID of a channel, it also posts the report there, with at most 25 lines per section, with `DISCORD_TOKEN`, through Discord's REST API, without logging in like the bot, so a running bot is not disturbed.
 It exits non-zero when the crawl itself fails, such as when the sitemap cannot be read; failed pages alone do not fail it, they are in the report.
 
 On the server, a monthly systemd timer runs the crawl from the bot's image as the service `regelwiki` of the dsabot stack, with the bot's env file and confinement (`Fidge123/nix`, `stacks/dsabot/compose.yaml` and `modules/services/dsabot.nix`).

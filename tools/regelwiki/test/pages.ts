@@ -90,6 +90,7 @@ export const creature = (lep = "30 (60)") =>
     <p>\uE000 <strong>QS 1:</strong> Er glüht.<br>• QS 2: Er glüht im<br>Dunkeln.<br>• QS 3+: Er glüht nie.</p>
     <p><strong>Sonderregeln:</strong></p>
     <p>Funkenflug: Der Wolf sprüht Funken.</p>
+    <p><strong>Beiname:</strong> Glutpelz</p>
     <p><strong>Publikation(en):</strong><br>Wolfsbuch, Seite 7</p></div>`,
   );
 

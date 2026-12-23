@@ -39,9 +39,7 @@ function waffe(page: GamePage, stats: Map<string, string>): EntryOf<"waffe"> {
   const ls = stat("L+S");
   const [, leiteigenschaft, , , schwelle] = LEIT_SCHWELLE.exec(ls) ?? [];
   if (!leiteigenschaft && !["", "-", "keine"].includes(ls)) unparsed.push({ field: "L+S", value: ls });
-  const [at = stat("AT-Mod") || stat("AT-MOD"), pa = stat("PA-Mod")] = stats.has("AT/PA-Mod")
-    ? stat("AT/PA-Mod").split("/")
-    : [];
+  const [at = "", pa = ""] = (stat("AT/PA-Mod") || `${stat("AT-Mod") || stat("AT-MOD")}/${stat("PA-Mod")}`).split("/");
   return {
     table: "waffe",
     values: {
@@ -51,8 +49,8 @@ function waffe(page: GamePage, stats: Map<string, string>): EntryOf<"waffe"> {
       tp: stats.get("TP") ?? null,
       leiteigenschaft: leiteigenschaft ? (leiteigenschaft.split("/") as Eigenschaft[]) : null,
       schadensschwelle: toNumber(schwelle),
-      attackeMod: numberFrom("AT-Mod", at.trim()),
-      paradeMod: numberFrom("PA-Mod", pa.trim()),
+      attackeMod: numberFrom("AT-Mod", at),
+      paradeMod: numberFrom("PA-Mod", pa),
       reichweite: stats.get("RW") ?? null,
       ladezeit: singleNumberFrom("LZ", stat("LZ")),
       munition: stats.get("Munition") ?? null,

@@ -53,7 +53,7 @@ export function gamePage(url: string, name: string, parents: string[], html: str
 export const joined = (...texts: (string | false | null)[]) => texts.filter(Boolean).join("\n\n") || null;
 
 /** The description of an entry stands below its title or below its alternative names. */
-export function herkunft({ name, text, findLabel }: GamePage) {
+export function namenUndBeschreibung({ name, text, findLabel }: GamePage) {
   const [namen = null, ...rest] =
     text(findLabel("Alternative Name", "Alternativer Name", "Alternativname"))?.split("\n\n") ?? [];
   return { alternativeNamen: namen, beschreibung: text(name) ?? joined(...rest) };

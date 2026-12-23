@@ -23,9 +23,9 @@ try {
     const source = await rememberRedirects("regelwiki-redirects.json", archive);
     console.log(formatWaybackReport(await importHistory(db, captures, source, process.argv[wayback + 1])));
   } else {
-    const report = formatReport(await (process.argv.includes("--reparse") ? reparse(db) : crawl(db)));
-    console.log(report);
-    if (channel && rest) for (const content of splitMessage(report)) await rest.send(channel, content);
+    const report = await (process.argv.includes("--reparse") ? reparse(db) : crawl(db));
+    console.log(formatReport(report));
+    if (channel && rest) for (const content of splitMessage(formatReport(report, 25))) await rest.send(channel, content);
   }
 } finally {
   await pool.end();

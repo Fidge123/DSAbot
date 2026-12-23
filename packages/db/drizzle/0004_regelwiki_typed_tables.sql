@@ -150,7 +150,6 @@ CREATE TABLE "pflanze" (
 	"bestimmungsschwierigkeit" integer,
 	"anwendungen" integer[],
 	"wirkung" text,
-	"verarbeitet" text,
 	"preis" text,
 	"rezepte" text,
 	"alltagsarzneien" text,

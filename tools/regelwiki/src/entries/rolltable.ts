@@ -26,7 +26,6 @@ function wurfergebnisse(markdown: string): Wurfergebnis[] {
       result.push(last);
     } else if (line === "") last = undefined;
     else if (last) last.text += ` ${line}`;
-    else kategorie = undefined;
   }
   return result;
 }

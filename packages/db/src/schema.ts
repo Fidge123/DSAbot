@@ -91,7 +91,7 @@ const gameDataByUrl = () => ({
     .references(() => regelwiki.url),
 });
 
-const herkunft = {
+const namenUndBeschreibung = {
   alternativeNamen: text("alternative_namen"),
   beschreibung: text(),
 };
@@ -212,7 +212,7 @@ export const kampftechnik = pgTable("kampftechnik", {
 
 const rezept = {
   rezepttyp: text().array().notNull(),
-  ...herkunft,
+  ...namenUndBeschreibung,
   ingredienzien: text(),
   ingredienzienKosten: text("ingredienzien_kosten"),
   labor: text(),
@@ -251,7 +251,7 @@ export const krankheit = pgTable("krankheit", {
   ursachen: text(),
   behandlung: text(),
   gegenmittel: text(),
-  ...herkunft,
+  ...namenUndBeschreibung,
   anmerkung: text(),
   ...abenteuerpunkte,
 });
@@ -269,14 +269,13 @@ export const pflanze = pgTable("pflanze", {
   ...gameData,
   name: text().notNull().unique(),
   pflanzentyp: text().array().notNull(),
-  ...herkunft,
+  ...namenUndBeschreibung,
   verbreitung: text(),
   haeufigkeit: text(),
   suchschwierigkeit: integer(),
   bestimmungsschwierigkeit: integer(),
   anwendungen: integer().array(),
   wirkung: text(),
-  verarbeitet: text(),
   preis: text(),
   rezepte: text(),
   alltagsarzneien: text(),

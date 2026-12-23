@@ -1,19 +1,19 @@
 import { readText } from "../parse.ts";
 import type { Angriff, EntryOf, Kunde } from "./entry.ts";
-import { type GamePage, herkunft, joined, toNumber } from "./page.ts";
+import { type GamePage, joined, namenUndBeschreibung, toNumber } from "./page.ts";
 
 interface Attack {
   name: string;
   values: Record<string, string>;
 }
 
-const WERTE = ["MU", "KL", "IN", "CH", "FF", "GE", "KO", "KK", "LeP", "AsP", "KaP", "INI", "SK", "ZK", "GS"];
+const WERTE = ["MU", "KL", "IN", "CH", "FF", "GE", "KO", "KK", "LeP", "AsP", "KaP", "INI", "SK", "ZK", "GS"] as const;
 const WERTEBLOCK = /LeP.+INI/s;
 const WERTE_ZEILE = new RegExp(
-  `\\*\\*\\s*(?:${WERTE.join("|")}|RS/BE|Aktionen):?\\s*\\*\\*|^\\p{L}+ \\S+ (?:${WERTE.join("|")}) `,
+  `\\*\\*(?:(?:${WERTE.join("|")}):?|(?:RS/BE|Aktionen)[^*]*)\\*\\*|^\\p{L}+ \\S+ (?:${WERTE.join("|")}) `,
   "u",
 );
-const GS_ZEILE = /(?<!\p{L})GS[ :´|]*(.+)/u;
+const GS_ZEILE = /(?<!\p{L})GS[ :´]*(.+)/u;
 const RS_BE = /^(\d+)\/(\d+)/;
 const ANGRIFF_UMBRUCH = /\n(?=[\p{L} )]{0,25}\*\*(?:PA|TP|RW)\*\*)/gu;
 const ANGRIFF_WERT = /^(AT|PA|FK|LZ|TP|SP|RW|RS\/BE)(?!\p{L}):?\s*(.*)$/u;
@@ -112,6 +112,7 @@ const statLines = (markdown: string) =>
   markdown
     .split("\n")
     .filter((line) => WERTE_ZEILE.test(line))
+    .map((line) => line.replace(/^.*\*\*RW\*\*.*(?=\*\*RS\/BE)/, ""))
     .join("\n") || null;
 
 export function readKreatur(page: GamePage): EntryOf<"kreatur"> | null {
@@ -121,6 +122,10 @@ export function readKreatur(page: GamePage): EntryOf<"kreatur"> | null {
   const plain = markdown.replaceAll("\\*", "").replaceAll("**", "");
   if (!WERTEBLOCK.test(plain)) return null;
   const stat = (name: string) => statPattern(name).exec(plain)?.[1]?.replace(/[–−]/g, "-").replace("- ", "-") ?? "";
+  const werte = Object.fromEntries(WERTE.map((name) => [name.toLowerCase(), numberFrom(name, stat(name))])) as Record<
+    Lowercase<(typeof WERTE)[number]>,
+    number | null
+  >;
   const rsBe = stat("RS/BE");
   const [, rs, be] = RS_BE.exec(rsBe) ?? [];
   if (!rs && /\d/.test(rsBe)) unparsed.push({ field: "RS/BE", value: rsBe });
@@ -130,11 +135,11 @@ export function readKreatur(page: GamePage): EntryOf<"kreatur"> | null {
       url,
       name,
       kategorie: parents[1] ?? null,
-      alternativeNamen: herkunft(page).alternativeNamen,
+      alternativeNamen: namenUndBeschreibung(page).alternativeNamen,
       groesse: text("Größe"),
       gewicht: text("Gewicht"),
       werte: statLines(markdown),
-      ...Object.fromEntries(WERTE.map((name) => [name.toLowerCase(), numberFrom(name, stat(name))])),
+      ...werte,
       gsText: GS_ZEILE.exec(plain)?.[1]?.trim() ?? null,
       vw: numberFrom("VW", stat("(?:VW|AW)")),
       rs: rsBe === "" ? numberFrom("RS", stat("RS")) : toNumber(rs),

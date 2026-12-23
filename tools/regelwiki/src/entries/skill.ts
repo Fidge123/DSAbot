@@ -1,6 +1,6 @@
 import type { schema } from "@dsabot/db";
 import type { Eigenschaft, EntryOf, Erweiterung } from "./entry.ts";
-import { ATTRIBUTE, type GamePage, list } from "./page.ts";
+import { ATTRIBUTE, type GamePage, list, toNumber } from "./page.ts";
 
 type Steigerungsfaktor = (typeof schema.steigerungsfaktor.enumValues)[number];
 
@@ -17,10 +17,11 @@ const EIGENSCHAFTEN: Record<string, Eigenschaft> = {
 };
 const PROBE = new RegExp(`^${ATTRIBUTE}/${ATTRIBUTE}/${ATTRIBUTE}(.*)$`);
 const MODIFIKATOR = /^\((?:modifiziert durch|erschwert um) (SK|ZK)\)$/;
-const KOSTEN = /^(\d+)(?: (?:AsP|KaP))?$/i;
-const KOSTEN_PRO = /^(\d+) (?:AsP|KaP)(?: \(Aktivierung[^)]*\))?(?:,? \+ ?|, )(\d+)(?: (?:AsP|KaP))? (?:pro|für) ([^,+]+)$/i;
-const NUR_PRO = /^(\d+) (?:AsP|KaP) pro ([^,+]+)$/i;
-const KOSTEN_PERMANENT = /^(\d+) (?:AsP|KaP),? \(?davon (\d+)(?: (?:AsP|KaP))? permanent\)?$/i;
+const KOSTEN = /^(?<base>\d+)(?: (?:AsP|KaP))?$/i;
+const KOSTEN_PRO =
+  /^(?<base>\d+) (?:AsP|KaP)(?: \(Aktivierung[^)]*\))?(?:,? \+ ?|, )(?<pro>\d+)(?: (?:AsP|KaP))? (?:pro|für) (?<intervall>[^,+]+)$/i;
+const NUR_PRO = /^(?<pro>\d+) (?:AsP|KaP) pro (?<intervall>[^,+]+)$/i;
+const KOSTEN_PERMANENT = /^(?<base>\d+) (?:AsP|KaP),? \(?davon (?<permanent>\d+)(?: (?:AsP|KaP))? permanent\)?$/i;
 const ERWEITERUNG = /^- _?(.+?)_? \(FW (\d+), (\d+) AP\):?$/;
 
 function erweiterungen(value: string | undefined): Erweiterung[] {
@@ -53,25 +54,14 @@ function kosten({ fields, text, unparsed }: GamePage, label: string) {
     .replace(/\*/g, "")
     .replace(/\s+/g, " ")
     .trim();
-  const parsed = (base: string | undefined, pro?: string, intervall?: string, permanent?: string) => ({
-    base: Number(base),
-    pro: pro ? Number(pro) : null,
-    intervall: intervall ?? null,
-    permanent: permanent ? Number(permanent) : null,
-  });
-  const plain = KOSTEN.exec(value);
-  const scaling = KOSTEN_PRO.exec(value);
-  const perUnit = NUR_PRO.exec(value);
-  const permanent = KOSTEN_PERMANENT.exec(value);
-  const result =
-    (plain && parsed(plain[1])) ??
-    (scaling && parsed(scaling[1], scaling[2], scaling[3])) ??
-    (perUnit && parsed("0", perUnit[1], perUnit[2])) ??
-    (permanent && parsed(permanent[1], undefined, undefined, permanent[2]));
-  if (!result) unparsed.push({ field: label, value: fields.get(label) ?? "" });
+  const costs = [KOSTEN, KOSTEN_PRO, NUR_PRO, KOSTEN_PERMANENT].map((pattern) => pattern.exec(value)?.groups).find(Boolean);
+  if (!costs) unparsed.push({ field: label, value: fields.get(label) ?? "" });
   return {
     text: text(label),
-    ...(result ?? { base: null, pro: null, intervall: null, permanent: null }),
+    base: costs ? Number(costs.base ?? 0) : null,
+    pro: toNumber(costs?.pro),
+    intervall: costs?.intervall ?? null,
+    permanent: toNumber(costs?.permanent),
     modifizierbar: fields.has(label) ? !fields.get(label)?.includes("nicht modifizierbar") : null,
   };
 }

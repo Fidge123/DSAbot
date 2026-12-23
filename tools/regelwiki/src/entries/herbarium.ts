@@ -1,5 +1,5 @@
 import type { EntryOf } from "./entry.ts";
-import { type GamePage, herkunft, joined, list, toNumber } from "./page.ts";
+import { type GamePage, joined, list, namenUndBeschreibung, toNumber } from "./page.ts";
 
 const STUFE = /^(\d{1,6})(?: \([\d/]+\))?$/;
 const SCHWIERIGKEIT = /^(?:\+\/-)?([+-]?\d{1,6})(?![\d/])/;
@@ -14,9 +14,9 @@ const schwierigkeit = (value: string) => toNumber(SCHWIERIGKEIT.exec(firstLine(v
 const stufe = ({ parse, text }: GamePage, label: string) =>
   /\bQS\b/.test(text(label) ?? "") ? null : parse(label, (value) => toNumber(STUFE.exec(value)?.[1]));
 
-function qualitaetsstufen(fields: Map<string, string>, label: string): string[] | null {
+function qualitaetsstufen(fields: Map<string, string>, value: string): string[] | null {
   const items: string[] = [];
-  for (const line of (fields.get(label) ?? "").split("\n").filter((line) => line !== "")) {
+  for (const line of value.split(/\n+/)) {
     const [, nr, text] = QUALITAETSSTUFE.exec(line) ?? [];
     if (Number(nr) === items.length + 1) items.push(text ?? "");
     else if (items.length > 0) items[items.length - 1] += `\n${line}`;
@@ -37,7 +37,7 @@ function berufsgeheimnis({ findLabel, parseOptional, text }: GamePage) {
 
 function rezept(page: GamePage) {
   const { fields, text, findLabel } = page;
-  const { alternativeNamen, beschreibung } = herkunft(page);
+  const { alternativeNamen, beschreibung } = namenUndBeschreibung(page);
   return {
     rezepttyp: list(fields.get("Rezepttyp")),
     alternativeNamen,
@@ -54,6 +54,9 @@ function rezept(page: GamePage) {
 export function readGift(page: GamePage): EntryOf<"gift"> {
   const { url, name, parents, text, findLabel, parseOptional } = page;
   const stufeLabel = findLabel("Stufe", "Giftstufe");
+  const recipe = rezept(page);
+  const kosten = text("Kosten") ?? text(findLabel("Kosten (Kauf", "Wert", "Preis"));
+  const [preis = null, ...notes] = kosten?.split("\n\n") ?? [];
   return {
     table: "gift",
     values: {
@@ -67,9 +70,10 @@ export function readGift(page: GamePage): EntryOf<"gift"> {
       wirkung: text("Wirkung") ?? text("Typische Wirkung"),
       beginn: text("Beginn"),
       dauer: text("Dauer"),
-      kosten: text("Kosten") ?? text(findLabel("Kosten (Kauf", "Wert", "Preis")),
       anmerkung: text("Anmerkung"),
-      ...rezept(page),
+      ...recipe,
+      kosten: recipe.beschreibung ? kosten : preis,
+      beschreibung: recipe.beschreibung ?? joined(...notes),
       brauschwierigkeit: parseOptional("Brauschwierigkeit", schwierigkeit),
     },
   };
@@ -92,7 +96,7 @@ export function readKrankheit(page: GamePage): EntryOf<"krankheit"> {
       ursachen: text("Ursachen"),
       behandlung: text("Behandlung"),
       gegenmittel: text("Gegenmittel"),
-      ...herkunft(page),
+      ...namenUndBeschreibung(page),
       anmerkung: text(findLabel("Anmerkung")),
       ...berufsgeheimnis(page),
     },
@@ -100,10 +104,7 @@ export function readKrankheit(page: GamePage): EntryOf<"krankheit"> {
 }
 
 export function readElixier(page: GamePage): EntryOf<"elixier"> {
-  const { url, name, fields, unparsed, text, findLabel, parse } = page;
-  const label = findLabel("Qualitätsstufen");
-  const stufen = qualitaetsstufen(fields, label);
-  if (!stufen) unparsed.push({ field: label, value: fields.get(label) ?? "" });
+  const { url, name, fields, text, findLabel, parse } = page;
   return {
     table: "elixier",
     values: {
@@ -113,13 +114,13 @@ export function readElixier(page: GamePage): EntryOf<"elixier"> {
       kosten: text(findLabel("Kaufpreis", "Einkaufspreis")),
       ...rezept(page),
       brauschwierigkeit: parse("Brauschwierigkeit", schwierigkeit),
-      qualitaetsstufen: stufen,
+      qualitaetsstufen: parse(findLabel("Qualitätsstufen"), (value) => qualitaetsstufen(fields, value)),
     },
   };
 }
 
 export function readPflanze(page: GamePage): EntryOf<"pflanze"> {
-  const { url, name, fields, text, findLabel, sections, parse, parseOptional } = page;
+  const { url, name, fields, text, findLabel, sections, parseOptional } = page;
   const suche = findLabel("Suchschwierigkeit");
   return {
     table: "pflanze",
@@ -127,18 +128,17 @@ export function readPflanze(page: GamePage): EntryOf<"pflanze"> {
       url,
       name,
       pflanzentyp: list(fields.get("Pflanzentyp")),
-      ...herkunft(page),
+      ...namenUndBeschreibung(page),
       verbreitung: text("Verbreitung"),
       haeufigkeit: text("Verbreitung der Pflanze"),
-      suchschwierigkeit: fields.has(suche)
-        ? parse(suche, schwierigkeit)
-        : schwierigkeit(SUCHSCHWIERIGKEIT.exec(fields.get("Verbreitung") ?? "")?.[1] ?? ""),
+      suchschwierigkeit:
+        parseOptional(suche, schwierigkeit) ??
+        schwierigkeit(SUCHSCHWIERIGKEIT.exec(fields.get("Verbreitung") ?? "")?.[1] ?? ""),
       bestimmungsschwierigkeit: parseOptional("Bestimmungsschwierigkeit", schwierigkeit),
       anwendungen: parseOptional("Anwendungen", (value) =>
         ANWENDUNGEN.test(firstLine(value)) ? firstLine(value).split("/").map(Number) : null,
       ),
-      wirkung: text("Wirkung"),
-      verarbeitet: text("Verarbeitet"),
+      wirkung: joined(text("Wirkung"), sections("Verarbeitet")),
       preis: text("Preis"),
       rezepte: text("Rezepte"),
       alltagsarzneien: text("Alltagsarzneien und Volksbrauchtum"),

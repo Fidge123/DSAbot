@@ -112,25 +112,33 @@ test("reports changed values, and values it cannot read on new or changed pages"
 
 test("replaces the entry of a renamed page", async () => {
   await run();
-  site.set(SPELL, spell().replace('class="header">Funkenflug', 'class="header">Funkenfeuer'));
+  site.set(SPELL, spell("6 AsP").replace('class="header">Funkenflug', 'class="header">Funkenfeuer'));
   expect((await run()).fieldChanges).toEqual([
     { title: "Funkenfeuer", url: SPELL, field: "Name", before: "Funkenflug", after: "Funkenfeuer" },
+    { title: "Funkenfeuer", url: SPELL, field: "AsP-Kosten", before: "8", after: "6" },
   ]);
-  expect(await database.db.select({ name: zauber.name }).from(zauber)).toEqual([{ name: "Funkenfeuer" }]);
+  expect(await database.db.select().from(zauber)).toMatchObject([{ id: 1, name: "Funkenfeuer", aspKosten: 6 }]);
 });
 
-test("reports every value and row an entry loses", async () => {
+test("reports lost values, and attacks that changed or are gone", async () => {
   site.set(SITEMAP, sitemap(BASE, CREATURE)).set(CREATURE, creature());
   await run();
   site.set(
     CREATURE,
     creature()
       .replace(/<strong>Flucht:.*/, "")
-      .replace(/<p><strong>Waffenlos:.*/, ""),
+      .replace(/<p><strong>Waffenlos:.*/, "")
+      .replace("AT</strong> 13", "AT</strong> 9"),
   );
   expect((await run()).fieldChanges).toEqual([
-    { title: "Funkenwolf", url: CREATURE, field: "flucht", before: "bei Regen", after: "–" },
-    { title: "Funkenwolf", url: CREATURE, field: "Angriffe", before: "3", after: "1" },
+    { title: "Funkenwolf", url: CREATURE, field: "Flucht", before: "bei Regen", after: "–" },
+    {
+      title: "Funkenwolf",
+      url: CREATURE,
+      field: "Angriffe",
+      before: expect.stringMatching(/^Biss 13 .*, Waffenlos 10 .*, Funkenhauch 12 /),
+      after: expect.stringMatching(/^Biss 9 [^,]*$/),
+    },
   ]);
 });
 

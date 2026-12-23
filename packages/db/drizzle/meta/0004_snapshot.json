@@ -1,5 +1,5 @@
 {
-  "id": "5c6a157a-9ed5-40e8-8345-8a0450dd16b9",
+  "id": "cf785967-2de0-4e4e-9f28-8d7eae6c9c4e",
   "prevId": "8bd71825-8c7d-4a4d-93f8-469e5eec5513",
   "version": "7",
   "dialect": "postgresql",
@@ -1390,12 +1390,6 @@
         },
         "wirkung": {
           "name": "wirkung",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "verarbeitet": {
-          "name": "verarbeitet",
           "type": "text",
           "primaryKey": false,
           "notNull": false
