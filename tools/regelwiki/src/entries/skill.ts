@@ -51,8 +51,6 @@ function kosten({ fields, text, unparsed }: GamePage, label: string) {
   const value = (fields.get(label) ?? "")
     .replace(/\((?:alle )?Kosten (?:sind )?nicht modifizierbar\)/g, "")
     .replace(/(\d+) davon permanent/, "davon $1 permanent")
-    .replace(/\*/g, "")
-    .replace(/\s+/g, " ")
     .trim();
   const costs = [KOSTEN, KOSTEN_PRO, NUR_PRO, KOSTEN_PERMANENT].map((pattern) => pattern.exec(value)?.groups).find(Boolean);
   if (!costs) unparsed.push({ field: label, value: fields.get(label) ?? "" });
@@ -70,8 +68,6 @@ const steigerungsfaktor = ({ parse }: GamePage) =>
   parse("Steigerungsfaktor", (value) => (/^[A-E]$/.test(value) ? (value as Steigerungsfaktor) : null));
 
 const spell = (page: GamePage) => ({
-  url: page.url,
-  name: page.name,
   ...probe(page),
   wirkung: page.text("Wirkung"),
   reichweite: page.text("Reichweite"),
@@ -125,12 +121,10 @@ export function readLiturgie(page: GamePage, art: "liturgie" | "zeremonie"): Ent
 }
 
 export function readTalent(page: GamePage): EntryOf<"talent"> {
-  const { url, name, fields, text, parse } = page;
+  const { fields, text, parse } = page;
   return {
     table: "talent",
     values: {
-      url,
-      name,
       kategorie: text("Talentkategorie"),
       ...probe(page),
       anwendungsgebiete: list(fields.get("Anwendungsgebiet")),
@@ -150,12 +144,10 @@ export function readTalent(page: GamePage): EntryOf<"talent"> {
 }
 
 export function readKampftechnik(page: GamePage): EntryOf<"kampftechnik"> {
-  const { url, name, text, parse } = page;
+  const { text, parse } = page;
   return {
     table: "kampftechnik",
     values: {
-      url,
-      name,
       kategorie: text("Kampftechnikkategorie"),
       leiteigenschaft: parse("Leiteigenschaft", (value) => {
         const names = list(value).map((item) => EIGENSCHAFTEN[item]);

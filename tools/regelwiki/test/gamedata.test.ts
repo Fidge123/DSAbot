@@ -21,8 +21,6 @@ test("reads a spell with its extensions and publications", () => {
     entry: {
       table: "zauber",
       values: expect.objectContaining({
-        url: SPELL,
-        name: "Funkenflug",
         art: "zauberspruch",
         probe: ["MU", "KL", "IN"],
         probeModifikator: null,
@@ -137,7 +135,6 @@ test("reads poisons, diseases and elixirs from the labelled paragraphs of static
     entry: {
       table: "gift",
       values: expect.objectContaining({
-        name: "Funkenkäfergift",
         kategorie: "Tierische Gifte",
         stufe: 3,
         art: "Waffengift, tierisch",
@@ -242,7 +239,6 @@ test("reads plants with their difficulties and uses per QS", () => {
   expect(read(`${DEFAULT_BASE}funkenkraut.html`, html).entry).toMatchObject({
     table: "pflanze",
     values: {
-      name: "Funkenkraut",
       pflanzentyp: ["Heilpflanzen", "Nutzpflanzen"],
       suchschwierigkeit: -2,
       bestimmungsschwierigkeit: -5,
@@ -472,7 +468,6 @@ test("reads the stat block of creatures", () => {
     entry: {
       table: "kreatur",
       values: expect.objectContaining({
-        name: "Funkenwolf",
         kategorie: "Tiere",
         gewicht: "40 Stein",
         werte: expect.stringMatching(
@@ -559,7 +554,7 @@ test("reads botch and critical tables with the detail tables of their results", 
   expect(read(BOTCH, botch())).toEqual({
     entry: {
       table: "wurftabelle",
-      values: { url: BOTCH, name: "Funken-Patzertabelle", art: "patzer" },
+      values: { art: "patzer" },
       ergebnisse: [
         { kategorie: null, von: 2, bis: 2, name: "Funken verloren", text: "Die Funken erlöschen. Sie glimmen nicht mehr." },
         { kategorie: null, von: 3, bis: 3, name: "Funkenregen", text: "Es regnet Funken." },
@@ -573,5 +568,5 @@ test("reads botch and critical tables with the detail tables of their results", 
     unparsed: [],
   });
   const critical = botch(["Regeln", "Optionale Regeln", "Kritische Erfolge", "Funkentreffer"]);
-  expect(read(BOTCH, critical).entry?.values).toMatchObject({ name: "Funkentreffer", art: "kritisch" });
+  expect(read(BOTCH, critical).entry?.values).toEqual({ art: "kritisch" });
 });

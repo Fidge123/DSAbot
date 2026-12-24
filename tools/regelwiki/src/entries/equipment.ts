@@ -34,7 +34,7 @@ export function readAusruestung(page: GamePage): EntryOf<"waffe" | "ruestung"> |
 const normalized = (stats: Map<string, string>) => (key: string) => stats.get(key)?.replace(/[–−]/g, "-") ?? "";
 
 function waffe(page: GamePage, stats: Map<string, string>): EntryOf<"waffe"> {
-  const { url, name, parents, unparsed, text, findLabel, numberFrom, singleNumberFrom } = page;
+  const { parents, unparsed, text, findLabel, numberFrom, singleNumberFrom } = page;
   const stat = normalized(stats);
   const ls = stat("L+S");
   const [, leiteigenschaft, , , schwelle] = LEIT_SCHWELLE.exec(ls) ?? [];
@@ -43,8 +43,6 @@ function waffe(page: GamePage, stats: Map<string, string>): EntryOf<"waffe"> {
   return {
     table: "waffe",
     values: {
-      url,
-      name,
       kampftechnik: parents[2] ?? null,
       tp: stats.get("TP") ?? null,
       leiteigenschaft: leiteigenschaft ? (leiteigenschaft.split("/") as Eigenschaft[]) : null,
@@ -66,13 +64,11 @@ function waffe(page: GamePage, stats: Map<string, string>): EntryOf<"waffe"> {
 }
 
 function ruestung(page: GamePage, stats: Map<string, string>): EntryOf<"ruestung"> {
-  const { url, name, parents, text, findLabel, numberFrom } = page;
+  const { name, parents, text, findLabel, numberFrom } = page;
   const stat = normalized(stats);
   return {
     table: "ruestung",
     values: {
-      url,
-      name,
       kategorie: parents[2] ?? name,
       rs: numberFrom("Rüstungsschutz", stat("Rüstungsschutz")),
       be: numberFrom("Belastungsstufe", stat(stats.has("Belastungsstufe") ? "Belastungsstufe" : "Belastung (Stufe)")),

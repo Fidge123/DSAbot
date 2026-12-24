@@ -1,4 +1,4 @@
-import type { schema } from "@dsabot/db";
+import { schema } from "@dsabot/db";
 
 export type Eigenschaft = (typeof schema.eigenschaft.enumValues)[number];
 
@@ -7,22 +7,34 @@ export type Angriff = Omit<typeof schema.kreaturangriff.$inferInsert, "kreaturId
 export type Kunde = Omit<typeof schema.kreaturkunde.$inferInsert, "kreaturId" | "nr">;
 export type Wurfergebnis = Omit<typeof schema.wurfergebnis.$inferInsert, "wurftabelleId" | "nr">;
 
-type Values<Table extends { $inferInsert: object }> = Required<Omit<Table["$inferInsert"], "id" | "nameEn">>;
+export const TABLES = {
+  zauber: schema.zauber,
+  liturgie: schema.liturgie,
+  talent: schema.talent,
+  kampftechnik: schema.kampftechnik,
+  gift: schema.gift,
+  krankheit: schema.krankheit,
+  elixier: schema.elixier,
+  pflanze: schema.pflanze,
+  waffe: schema.waffe,
+  ruestung: schema.ruestung,
+  sonderfertigkeit: schema.sonderfertigkeit,
+  vorteil: schema.vorteil,
+  kreatur: schema.kreatur,
+  wurftabelle: schema.wurftabelle,
+};
 
-export type Entry =
-  | { table: "zauber"; values: Values<typeof schema.zauber>; erweiterungen: Erweiterung[] }
-  | { table: "liturgie"; values: Values<typeof schema.liturgie>; erweiterungen: Erweiterung[] }
-  | { table: "talent"; values: Values<typeof schema.talent> }
-  | { table: "kampftechnik"; values: Values<typeof schema.kampftechnik> }
-  | { table: "gift"; values: Values<typeof schema.gift> }
-  | { table: "krankheit"; values: Values<typeof schema.krankheit> }
-  | { table: "elixier"; values: Values<typeof schema.elixier> }
-  | { table: "pflanze"; values: Values<typeof schema.pflanze> }
-  | { table: "waffe"; values: Values<typeof schema.waffe> }
-  | { table: "sonderfertigkeit"; values: Values<typeof schema.sonderfertigkeit> }
-  | { table: "vorteil"; values: Values<typeof schema.vorteil> }
-  | { table: "ruestung"; values: Values<typeof schema.ruestung> }
-  | { table: "kreatur"; values: Values<typeof schema.kreatur>; angriffe: Angriff[]; kunde: Kunde[] }
-  | { table: "wurftabelle"; values: Values<typeof schema.wurftabelle>; ergebnisse: Wurfergebnis[] };
+interface Parts {
+  zauber: { erweiterungen: Erweiterung[] };
+  liturgie: { erweiterungen: Erweiterung[] };
+  kreatur: { angriffe: Angriff[]; kunde: Kunde[] };
+  wurftabelle: { ergebnisse: Wurfergebnis[] };
+}
 
-export type EntryOf<Table extends Entry["table"]> = Extract<Entry, { table: Table }>;
+type Table = keyof typeof TABLES;
+type Values<Name extends Table> = Required<Omit<(typeof TABLES)[Name]["$inferInsert"], "id" | "url" | "name" | "nameEn">>;
+
+export type EntryOf<Name extends Table> = {
+  [Key in Name]: { table: Key; values: Values<Key> } & (Key extends keyof Parts ? Parts[Key] : unknown);
+}[Name];
+export type Entry = EntryOf<Table>;

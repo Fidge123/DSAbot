@@ -2,6 +2,7 @@ import { setTimeout } from "node:timers/promises";
 import { type Database, schema } from "@dsabot/db";
 import { and, desc, eq, gt, inArray, isNull, lt, or, type SQL, sql } from "drizzle-orm";
 import type { PgColumn, PgInsertValue, PgTable } from "drizzle-orm/pg-core";
+import { TABLES } from "./entries/entry.ts";
 import { type Entry, readGameData, type Unparsed } from "./gamedata.ts";
 import { DEFAULT_BASE, type ParsedPage, parsePage, readText, sitemapUrls, textHash } from "./parse.ts";
 
@@ -86,107 +87,6 @@ const TEMPLATE_DEMOS = [
   "row-separator",
   "video-audio",
 ];
-const TABLES = {
-  zauber: schema.zauber,
-  liturgie: schema.liturgie,
-  talent: schema.talent,
-  kampftechnik: schema.kampftechnik,
-  gift: schema.gift,
-  krankheit: schema.krankheit,
-  elixier: schema.elixier,
-  pflanze: schema.pflanze,
-  waffe: schema.waffe,
-  ruestung: schema.ruestung,
-  sonderfertigkeit: schema.sonderfertigkeit,
-  vorteil: schema.vorteil,
-  kreatur: schema.kreatur,
-  wurftabelle: schema.wurftabelle,
-} satisfies Record<Entry["table"], unknown>;
-
-const REPORTED: { [E in Entry as E["table"]]: (keyof E["values"])[] } = {
-  zauber: [
-    "url",
-    "probe",
-    "probeModifikator",
-    "aspKosten",
-    "aspKostenPro",
-    "aspKostenIntervall",
-    "aspKostenPermanent",
-    "kostenModifizierbar",
-    "zielkategorie",
-    "merkmal",
-    "verbreitung",
-    "steigerungsfaktor",
-  ],
-  liturgie: [
-    "url",
-    "probe",
-    "probeModifikator",
-    "kapKosten",
-    "kapKostenPro",
-    "kapKostenIntervall",
-    "kapKostenPermanent",
-    "kostenModifizierbar",
-    "zielkategorie",
-    "verbreitung",
-    "steigerungsfaktor",
-  ],
-  talent: ["url", "probe", "anwendungsgebiete", "belastung", "steigerungsfaktor"],
-  kampftechnik: ["url", "kategorie", "leiteigenschaft", "steigerungsfaktor"],
-  gift: ["url", "kategorie", "stufe", "rezepttyp", "brauschwierigkeit", "apWert"],
-  krankheit: ["url", "kategorie", "stufe", "apWert"],
-  elixier: ["url", "rezepttyp", "brauschwierigkeit", "apWert", "qualitaetsstufen"],
-  pflanze: ["url", "pflanzentyp", "suchschwierigkeit", "bestimmungsschwierigkeit", "anwendungen"],
-  waffe: ["kampftechnik", "tp", "leiteigenschaft", "schadensschwelle", "attackeMod", "paradeMod", "ladezeit"],
-  ruestung: ["kategorie", "rs", "be"],
-  sonderfertigkeit: ["art", "kategorie", "typ", "kampftechniken", "volumen", "apWert"],
-  vorteil: ["art", "tier", "apWert"],
-  kreatur: [
-    "kategorie",
-    "mu",
-    "kl",
-    "in",
-    "ch",
-    "ff",
-    "ge",
-    "ko",
-    "kk",
-    "lep",
-    "asp",
-    "kap",
-    "ini",
-    "vw",
-    "sk",
-    "zk",
-    "gsText",
-    "rs",
-    "be",
-    "aktionen",
-  ],
-  wurftabelle: ["art"],
-};
-const LABELS: Record<string, string> = {
-  url: "URL",
-  probeModifikator: "Probe-Modifikator",
-  aspKosten: "AsP-Kosten",
-  aspKostenPro: "AsP-Kosten pro Intervall",
-  aspKostenIntervall: "Intervall",
-  aspKostenPermanent: "davon permanent",
-  kapKosten: "KaP-Kosten",
-  kapKostenPro: "KaP-Kosten pro Intervall",
-  kapKostenIntervall: "Intervall",
-  kapKostenPermanent: "davon permanent",
-  kostenModifizierbar: "Kosten modifizierbar",
-  qualitaetsstufen: "Qualitätsstufen",
-  apWert: "AP-Wert",
-  attackeMod: "AT-Mod",
-  paradeMod: "PA-Mod",
-  lep: "LeP",
-  asp: "AsP",
-  kap: "KaP",
-  ini: "INI",
-  gsText: "GS",
-};
 const HOLD_REMOVALS_FOR = 40 * 24 * 60 * 60 * 1000;
 const PROGRESS_EVERY = 500;
 const EXCLUDED = ["/", "/test_auswahl.html", "/test_detail.html", ...TEMPLATE_DEMOS.map((name) => `/${name}.html`)];
@@ -226,19 +126,9 @@ function format(value: unknown): string {
   return value === null || value === undefined ? "–" : String(value);
 }
 
-function label(column: string): string {
-  if (column.length === 2) return column.toUpperCase();
-  return LABELS[column] ?? `${column.charAt(0).toUpperCase()}${column.slice(1)}`;
-}
-
-function identity({ table: name, values }: Entry): { target: PgColumn[]; where: SQL | undefined } {
-  if (name === "zauber" || name === "liturgie") {
-    const { art, name: title } = TABLES[name];
-    return { target: [art, title], where: and(eq(art, values.art), eq(title, values.name)) };
-  }
-  const key = TABLES[name].url.isUnique ? "url" : "name";
-  const column = TABLES[name][key];
-  return { target: [column], where: eq(column, values[key]) };
+function hasName({ table, values }: Entry, name: string): SQL | undefined {
+  if (table === "zauber" || table === "liturgie") return and(eq(TABLES[table].art, values.art), eq(TABLES[table].name, name));
+  return TABLES[table].url.isUnique ? undefined : eq(TABLES[table].name, name);
 }
 
 type Difference = [before: string[], after: string[]];
@@ -249,41 +139,32 @@ const withoutKeys = (row: object) =>
     .map(([, value]) => value)
     .join(" ");
 
-async function replaceRows<Table extends PgTable>(
+async function replaceRows<Key extends string, Table extends PgTable & Record<Key, PgColumn>>(
   tx: Transaction,
   table: Table,
-  isPart: SQL,
-  rows: PgInsertValue<Table>[],
+  parent: Key,
+  id: number,
+  rows: Omit<Table["$inferInsert"], Key | "nr">[],
 ): Promise<Difference> {
-  const before = (await tx.delete(table).where(isPart).returning()).map(withoutKeys);
-  const after = rows.length > 0 ? (await tx.insert(table).values(rows).returning()).map(withoutKeys) : [];
+  const before = (await tx.delete(table).where(eq(table[parent], id)).returning()).map(withoutKeys);
+  const values = rows.map((row, i) => ({ ...row, [parent]: id, nr: i + 1 })) as PgInsertValue<Table>[];
+  const after = values.length > 0 ? (await tx.insert(table).values(values).returning()).map(withoutKeys) : [];
   return [before.filter((row) => !after.includes(row)), after.filter((row) => !before.includes(row))];
 }
 
-const numbered = <Row, Parent>(rows: Row[], parent: Parent) => rows.map((row, i) => ({ ...row, ...parent, nr: i + 1 }));
-
 async function saveParts(tx: Transaction, entry: Entry, id: number): Promise<Record<string, Difference>> {
   switch (entry.table) {
-    case "zauber": {
-      const rows = numbered(entry.erweiterungen, { zauberId: id });
-      return { Erweiterungen: await replaceRows(tx, zaubererweiterung, eq(zaubererweiterung.zauberId, id), rows) };
-    }
-    case "liturgie": {
-      const rows = numbered(entry.erweiterungen, { liturgieId: id });
-      return { Erweiterungen: await replaceRows(tx, liturgieerweiterung, eq(liturgieerweiterung.liturgieId, id), rows) };
-    }
-    case "kreatur": {
-      const angriffe = numbered(entry.angriffe, { kreaturId: id });
-      const kunde = numbered(entry.kunde, { kreaturId: id });
+    case "zauber":
+      return { Erweiterungen: await replaceRows(tx, zaubererweiterung, "zauberId", id, entry.erweiterungen) };
+    case "liturgie":
+      return { Erweiterungen: await replaceRows(tx, liturgieerweiterung, "liturgieId", id, entry.erweiterungen) };
+    case "kreatur":
       return {
-        Angriffe: await replaceRows(tx, kreaturangriff, eq(kreaturangriff.kreaturId, id), angriffe),
-        Kunde: await replaceRows(tx, kreaturkunde, eq(kreaturkunde.kreaturId, id), kunde),
+        Angriffe: await replaceRows(tx, kreaturangriff, "kreaturId", id, entry.angriffe),
+        Kunde: await replaceRows(tx, kreaturkunde, "kreaturId", id, entry.kunde),
       };
-    }
-    case "wurftabelle": {
-      const rows = numbered(entry.ergebnisse, { wurftabelleId: id });
-      return { Ergebnisse: await replaceRows(tx, wurfergebnis, eq(wurfergebnis.wurftabelleId, id), rows) };
-    }
+    case "wurftabelle":
+      return { Ergebnisse: await replaceRows(tx, wurfergebnis, "wurftabelleId", id, entry.ergebnisse) };
     default:
       return {};
   }
@@ -326,33 +207,24 @@ async function saveGameData(tx: Transaction, page: StoredPage, html: string, rep
     return;
   }
   const table = TABLES[entry.table];
-  const { target, where } = identity(entry);
-  const known: (Record<string, unknown> & { id: number; name: string })[] = await tx
+  const values = { ...entry.values, url, name: title };
+  const known: (Record<string, unknown> & { id: number })[] = await tx
     .select()
     .from(table)
-    .where(or(where, eq(table.url, url)));
-  const before = known.find(({ name }) => name === entry.values.name) ?? known[0];
+    .where(or(eq(table.url, url), hasName(entry, title)));
+  const before = known.find(({ name }) => name === title) ?? known[0];
   if (removedAt && before && before.url !== url) return;
-  if (before && before.name !== entry.values.name) {
-    await tx.update(table).set({ name: entry.values.name }).where(eq(table.id, before.id));
-    reportChange("Name", before.name, entry.values.name);
-  }
-  const [row] = await tx
-    .insert(table)
-    .values(entry.values)
-    .onConflictDoUpdate({ target, set: entry.values })
-    .returning({ id: table.id });
-  if (!row) throw new Error(`${entry.values.name} was not stored`);
-  const parts = await saveParts(tx, entry, row.id);
-  for (const { table: other, name } of await deleteOtherEntries(tx, url, { table: entry.table, id: row.id })) {
-    if (other === entry.table) reportChange("Name", name, entry.values.name);
-    else reportChange("Tabelle", other, entry.table);
+  const [saved] = before
+    ? await tx.update(table).set(values).where(eq(table.id, before.id)).returning({ id: table.id })
+    : await tx.insert(table).values(values).returning({ id: table.id });
+  if (!saved) throw new Error(`${title} was not stored`);
+  const parts = await saveParts(tx, entry, saved.id);
+  for (const other of await deleteOtherEntries(tx, url, { table: entry.table, id: saved.id })) {
+    if (other.table === entry.table) reportChange("name", other.name, title);
+    else reportChange("Tabelle", other.table, entry.table);
   }
   if (!before) return;
-  const reported: string[] = REPORTED[entry.table];
-  for (const [key, value] of Object.entries(entry.values)) {
-    if (reported.includes(key) || format(value) === "–") reportChange(label(key), before[key], value);
-  }
+  for (const [key, value] of Object.entries(values)) reportChange(key, before[key], value);
   for (const [part, difference] of Object.entries(parts)) reportChange(part, ...difference);
 }
 

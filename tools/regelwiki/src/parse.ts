@@ -330,9 +330,10 @@ export function readLabels(html: string): Map<string, string> {
     const lines = block.replace(LABEL_WITHIN_LINE, (match, name) => (fields.has(name) ? match : `\n${name}: `)).split("\n");
     for (const line of lines) {
       let field = labelled(line);
-      if (label?.startsWith("Sonderregel") && RULE_HEADING.test(line) && (fields.get(label) ?? line).startsWith("**"))
-        field = null;
-      if (label?.startsWith("Sonderregel") && LABEL_WITHIN_RULES.test(line)) field = null;
+      if (label?.startsWith("Sonderregel")) {
+        const headings = (fields.get(label) ?? line).startsWith("**");
+        if (LABEL_WITHIN_RULES.test(line) || (headings && RULE_HEADING.test(line))) field = null;
+      }
       if (field) label = field.label;
       const value = field ? field.value : line;
       if (label !== null && value !== "") fields.set(label, [fields.get(label), value].filter(Boolean).join(separator));

@@ -30,10 +30,10 @@ function wurfergebnisse(markdown: string): Wurfergebnis[] {
   return result;
 }
 
-export function readWurftabelle({ url, name, parents, html, unparsed }: GamePage): EntryOf<"wurftabelle"> | null {
+export function readWurftabelle({ name, parents, html, unparsed }: GamePage): EntryOf<"wurftabelle"> | null {
   const art = /Patzertabelle\b/.test(name) ? "patzer" : parents.at(-1) === "Kritische Erfolge" ? "kritisch" : null;
   if (!art) return null;
   const ergebnisse = wurfergebnisse(readBlocks(html));
   if (ergebnisse.length === 0) unparsed.push({ field: "Ergebnis (2W6)", value: "" });
-  return { table: "wurftabelle", values: { url, name, art }, ergebnisse };
+  return { table: "wurftabelle", values: { art }, ergebnisse };
 }

@@ -100,7 +100,8 @@ test("reports changed values, and values it cannot read on new or changed pages"
   const [before] = await database.db.select().from(zauber);
   site.set(SPELL, spell("6 AsP"));
   expect((await run()).fieldChanges).toEqual([
-    { title: "Funkenflug", url: SPELL, field: "AsP-Kosten", before: "8", after: "6" },
+    { title: "Funkenflug", url: SPELL, field: "aspKostenText", before: "8 AsP", after: "6 AsP" },
+    { title: "Funkenflug", url: SPELL, field: "aspKosten", before: "8", after: "6" },
   ]);
   expect(await database.db.select().from(zauber)).toMatchObject([{ id: before?.id, aspKosten: 6 }]);
 
@@ -115,8 +116,9 @@ test("replaces the entry of a renamed page", async () => {
   await run();
   site.set(SPELL, spell("6 AsP").replace('class="header">Funkenflug', 'class="header">Funkenfeuer'));
   expect((await run()).fieldChanges).toEqual([
-    { title: "Funkenfeuer", url: SPELL, field: "Name", before: "Funkenflug", after: "Funkenfeuer" },
-    { title: "Funkenfeuer", url: SPELL, field: "AsP-Kosten", before: "8", after: "6" },
+    { title: "Funkenfeuer", url: SPELL, field: "aspKostenText", before: "8 AsP", after: "6 AsP" },
+    { title: "Funkenfeuer", url: SPELL, field: "aspKosten", before: "8", after: "6" },
+    { title: "Funkenfeuer", url: SPELL, field: "name", before: "Funkenflug", after: "Funkenfeuer" },
   ]);
   expect(await database.db.select().from(zauber)).toMatchObject([{ id: 1, name: "Funkenfeuer", aspKosten: 6 }]);
 });
@@ -152,7 +154,7 @@ test("reports lost values, and attacks that changed or are gone", async () => {
       .replace("AT</strong> 13", "AT</strong> 9"),
   );
   expect((await run()).fieldChanges).toEqual([
-    { title: "Funkenwolf", url: CREATURE, field: "Flucht", before: "bei Regen", after: "–" },
+    { title: "Funkenwolf", url: CREATURE, field: "flucht", before: "bei Regen", after: "–" },
     {
       title: "Funkenwolf",
       url: CREATURE,
@@ -168,7 +170,7 @@ test("reports the new name of an entry keyed by its page", async () => {
   await run();
   site.set(CREATURE, creature().replaceAll("Funkenwolf", "Funkenhund"));
   expect((await run()).fieldChanges).toEqual([
-    { title: "Funkenhund", url: CREATURE, field: "Name", before: "Funkenwolf", after: "Funkenhund" },
+    { title: "Funkenhund", url: CREATURE, field: "name", before: "Funkenwolf", after: "Funkenhund" },
   ]);
 });
 

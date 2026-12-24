@@ -116,7 +116,7 @@ const statLines = (markdown: string) =>
     .join("\n") || null;
 
 export function readKreatur(page: GamePage): EntryOf<"kreatur"> | null {
-  const { url, name, parents, html, unparsed, text, findLabel, sections, numberFrom } = page;
+  const { parents, html, unparsed, text, findLabel, sections, numberFrom } = page;
   // The wiki spreads the stats over lines and labels too unevenly for `fields`.
   const markdown = readText(html);
   const plain = markdown.replaceAll("\\*", "").replaceAll("**", "");
@@ -132,8 +132,6 @@ export function readKreatur(page: GamePage): EntryOf<"kreatur"> | null {
   return {
     table: "kreatur",
     values: {
-      url,
-      name,
       kategorie: parents[1] ?? null,
       alternativeNamen: namenUndBeschreibung(page).alternativeNamen,
       groesse: text("Größe"),

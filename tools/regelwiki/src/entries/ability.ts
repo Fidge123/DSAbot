@@ -15,14 +15,14 @@ const SONDERFERTIGKEIT_ART: Record<string, typeof schema.sonderfertigkeit.$infer
   "Tierische Sonderfertigkeiten": "tierisch",
 };
 
-function abenteuerpunkte(apWertText: string | null) {
+export function abenteuerpunkte(apWertText: string | null) {
   const ap = (apWertText ?? "").replace(/[–−]/g, "-");
   const [wert = "", ...weitere] = new Set(ap.replace(/\([^)]*\)/g, "").match(ABENTEUERPUNKTE));
   return { apWert: wert && weitere.length === 0 && ap.startsWith(wert) ? Number(wert) : null, apWertText };
 }
 
 export function readSonderfertigkeit(page: GamePage): EntryOf<"sonderfertigkeit"> | null {
-  const { url, name, parents, html, fields, text, findLabel, sections, singleNumberFrom } = page;
+  const { name, parents, html, fields, text, findLabel, sections, singleNumberFrom } = page;
   const [, gruppe = "", kategorie = null] = parents;
   const art = SONDERFERTIGKEIT_ART[gruppe];
   const markdown = readBlocks(html);
@@ -35,8 +35,6 @@ export function readSonderfertigkeit(page: GamePage): EntryOf<"sonderfertigkeit"
   return {
     table: "sonderfertigkeit",
     values: {
-      url,
-      name,
       art,
       kategorie,
       typ: TYP.exec(markdown)?.[1] ?? null,
@@ -56,14 +54,12 @@ export function readSonderfertigkeit(page: GamePage): EntryOf<"sonderfertigkeit"
   };
 }
 
-export function readVorteil({ url, name, parents, text, findLabel }: GamePage): EntryOf<"vorteil"> | null {
+export function readVorteil({ parents, text, findLabel }: GamePage): EntryOf<"vorteil"> | null {
   const apWertText = text(findLabel("AP-Wert"));
   if (!apWertText) return null;
   return {
     table: "vorteil",
     values: {
-      url,
-      name,
       art: parents.slice(1).join().includes("Nachteil") ? "nachteil" : "vorteil",
       tier: parents[1] === "Tiervor- und -nachteile",
       voraussetzungen: text(findLabel("Voraussetzung")),
