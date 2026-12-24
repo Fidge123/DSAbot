@@ -36,7 +36,9 @@ export function formatReport(report: CrawlReport, listed?: number): string {
     ),
     ...section(
       "Geänderte Werte",
-      fieldChanges.map(({ title, field, before, after }) => `- ${title}: ${field} ${difference(plain(before), plain(after))}`),
+      fieldChanges
+        .filter(({ before, after }) => plain(before) !== plain(after))
+        .map(({ title, field, before, after }) => `- ${title}: ${field} ${difference(plain(before), plain(after))}`),
       listed,
     ),
     ...section(

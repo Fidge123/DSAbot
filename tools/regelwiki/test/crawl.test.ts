@@ -140,6 +140,8 @@ test("shows where a long value changed, without bold marks", async () => {
   await run();
   site.set(CREATURE, wolf("im Sturm"));
   expect(formatReport(await run())).toMatch(/^- Funkenwolf: flucht …[^*]*im Schnee → …[^*]*im Sturm$/m);
+  site.set(CREATURE, wolf("im Sturm").replaceAll("<strong>Regen</strong>", "Regen"));
+  expect(formatReport(await run())).not.toContain("Geänderte Werte");
 });
 
 test("reports lost values, and attacks that changed or are gone", async () => {
@@ -175,11 +177,12 @@ test("reports the new name of an entry keyed by its page", async () => {
 
 test("keeps the values of an entry when its page turns blank or is refilled after a move", async () => {
   const oldPage = `${BASE}z-funkengift.html`;
-  site.set(SITEMAP, sitemap(BASE, oldPage)).set(oldPage, poison("2"));
+  site.set(SITEMAP, sitemap(RULE, oldPage)).set(oldPage, poison("2"));
   await run();
-  site.set(SITEMAP, sitemap(BASE, POISON)).set(POISON, poison("5"));
+  site.set(SITEMAP, sitemap(RULE, POISON)).set(POISON, poison("5"));
   site.delete(oldPage);
-  await run();
+  site.delete(RULE);
+  expect(await run()).toMatchObject({ removed: null });
   expect(await reparse(database.db)).toMatchObject({ fieldChanges: [] });
   expect(await database.db.select().from(gift)).toMatchObject([{ url: POISON, stufe: 5 }]);
   site.set(POISON, page(["Gifte und Krankheiten", "Gifte", "Tierische Gifte", "Funkenkäfergift"], ""));
@@ -198,6 +201,17 @@ test("deletes and reports the entry of a page that moved to a category without a
   expect(await database.db.select().from(kreatur)).toEqual([]);
 });
 
+test("moves the entry of a page to its new table, and replaces its publications", async () => {
+  site.set(SITEMAP, sitemap(BASE, POISON)).set(POISON, poison());
+  await run();
+  site.set(POISON, poison().replace("<li>Gifte</li>", "<li>Krankheiten</li>").replace("Seite 12", "Seite 13"));
+  expect((await run()).fieldChanges).toEqual([
+    { title: "Funkenkäfergift", url: POISON, field: "Tabelle", before: "gift", after: "krankheit" },
+  ]);
+  expect(await database.db.select().from(gift)).toEqual([]);
+  expect(await database.db.select().from(publikation)).toMatchObject([{ seite: "13" }]);
+});
+
 test("refills the game data from the stored versions as a crawl does", async () => {
   const otherCreature = `${BASE}funkenwolf.html`;
   site.set(SITEMAP, sitemap(RULE, INDEX, POISON, CREATURE, otherCreature, BOTCH));
@@ -209,7 +223,7 @@ test("refills the game data from the stored versions as a crawl does", async () 
   const tables = async () => ({
     zauber: await database.db.select().from(zauber),
     gift: await database.db.select().from(gift),
-    kreatur: await database.db.select().from(kreatur).orderBy(asc(kreatur.lep)),
+    kreatur: (await database.db.select().from(kreatur).orderBy(asc(kreatur.lep))).map((row) => ({ ...row, id: undefined })),
     angriffe: await database.db.select().from(kreaturangriff).orderBy(asc(kreaturangriff.kreaturId), asc(kreaturangriff.nr)),
     kunde: await database.db.select().from(kreaturkunde).orderBy(asc(kreaturkunde.kreaturId), asc(kreaturkunde.nr)),
     wurftabelle: await database.db.select().from(wurftabelle),

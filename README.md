@@ -574,7 +574,11 @@ $ mise run db:generate  # adds a migration to packages/db/drizzle
 $ mise run db:check     # fails if the schema has changes without a migration, as in CI
 ```
 
-The tests also need the new schema in `packages/db/test/schema.sql` and the number of migrations in `schema.test.ts`.
+The tests compare the migrated database with `packages/db/test/schema.sql`; update the file and review its diff:
+
+```sh-session
+$ pnpm exec vitest run -u packages/db/test/schema.test.ts
+```
 
 The bot applies new migrations when it starts.
 
@@ -619,24 +623,24 @@ A page's text is compared without whitespace, so markup and spacing alone record
 Pages a crawl no longer finds get `removed_at` and drop out of the bot's search, unless a stored page failed in that crawl after being seen in the last 40 days.
 The crawl also fills typed tables with the game data of each page, read from its main block:
 
-- `publikation`: the books of every page
+- `publikation`: the books a page names in lines such as `Regelwerk, Seite 12`
 - `zauber` (spells and rituals) and `liturgie` (liturgies and ceremonies), keyed by `art` and name, with their extensions in `zaubererweiterung` and `liturgieerweiterung`
 - `talent` and `kampftechnik`, keyed by name
 - `gift`, `krankheit`, `elixier` and `pflanze` (Herbarium plants), keyed by name
 - `waffe` and `ruestung`, keyed by URL; a page with several variants gives the first
 - `sonderfertigkeit` (profane, magical, karmal and animal special abilities), keyed by URL. Over 300 names have several pages, usually one of them without `kategorie`, so prefer the row that has one
 - `vorteil` (advantages and disadvantages), keyed by URL
-- `kreatur` (the Bestiarium), keyed by URL because several pages share a name, with its attacks (`kreaturangriff`) and what a knowledge check reveals per QS (`kreaturkunde`)
+- `kreatur` (the Bestiarium), keyed by URL because several pages share a name, with its attacks (`kreaturangriff`) and what a knowledge check reveals per QS (`kreaturkunde`); a page with several variants gives the numbers and attacks of the first, and `werte` keeps the stat lines as written
 - `wurftabelle` (botch and critical success tables), keyed by URL, with their results (`wurfergebnis`): the 2W6 table and the 1W20 tables that detail a result
 
 Costs are split into a base, a cost per interval (`8 AsP + 4 AsP pro 5 Minuten`) and a permanent part (`32 KaP, davon 8 permanent`).
-A value that does not parse, such as costs that depend on size (`8 AsP bzw. 16 AsP`), is stored as `null` and listed in the report with its text when its page is new or changed; most such columns have a text column beside them that keeps the original.
-An AP value with several costs and a Stufe given as QS become `null` without being listed.
-The report also lists every value that changed under the name of its column, and extensions, attacks, knowledge entries and results that changed.
+A value that does not parse, such as costs that depend on size (`8 AsP bzw. 16 AsP`), is stored as `null` and listed in the report with its text when its page is new or changed; most such columns have a text column that keeps the original, but for weapons, armour and plants only the page body does.
+An AP value with several costs, a Stufe given as QS and creature stats without a number (`wie Geweihte`) become `null` without being listed.
+The report also lists every value that changed, under the name of its field in `schema.ts` (`aspKostenText` for `asp_kosten_text`), and extensions, attacks, knowledge entries and results that changed.
 Entries are kept when their page is removed or turns blank.
 A page has at most one entry: when the page is renamed, its entry gets the new name; when it moves to another table or is no longer recognised, its old entry is deleted, and the report lists that as a change of "Tabelle".
 Entries keyed by name keep their `id` when their URL changes; for those keyed by URL a moved page adds a new entry, and the report lists the page as removed and new.
-`mise run wiki -- --reparse` refills these tables from the stored versions without fetching anything.
+`mise run wiki -- --reparse` refills these tables from the stored versions without fetching anything; where several pages share a name, the one seen last keeps the entry.
 Run it after a change of the parser and read the changed values in its report: they show what the change does to the real pages.
 Node's `fetch` ignores `HTTPS_PROXY` unless `NODE_USE_ENV_PROXY=1` is set.
 

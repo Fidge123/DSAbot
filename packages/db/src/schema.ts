@@ -83,6 +83,7 @@ const gameData = {
   name: text().notNull(),
 };
 
+// A function, because Drizzle keeps the name of the unique constraint in the column object, so tables cannot share it.
 const gameDataByUrl = () => ({
   ...gameData,
   url: text()
@@ -294,8 +295,8 @@ export const sonderfertigkeit = pgTable("sonderfertigkeit", {
   erweiterteSonderfertigkeiten: text("erweiterte_sonderfertigkeiten").array().notNull(),
   kampftechniken: text().array().notNull(),
   erschwernis: text(),
-  aspKosten: text("asp_kosten"),
-  merkmal: text(),
+  aspKostenText: text("asp_kosten_text"),
+  merkmal: text().array().notNull(),
   volumen: integer(),
   volumenText: text("volumen_text"),
   aspekt: text(),

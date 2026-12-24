@@ -24,7 +24,7 @@ const NUR_PRO = /^(?<pro>\d+) (?:AsP|KaP) pro (?<intervall>[^,+]+)$/i;
 const KOSTEN_PERMANENT = /^(?<base>\d+) (?:AsP|KaP),? \(?davon (?<permanent>\d+)(?: (?:AsP|KaP))? permanent\)?$/i;
 const ERWEITERUNG = /^- _?(.+?)_? \(FW (\d+), (\d+) AP\):?$/;
 
-function erweiterungen(value: string | undefined): Erweiterung[] {
+function erweiterungen(value: string | null): Erweiterung[] {
   const result: Erweiterung[] = [];
   for (const section of (value ?? "").split("\n\n")) {
     const [first = "", ...rest] = section.split("\n");
@@ -72,14 +72,14 @@ const spell = (page: GamePage) => ({
   wirkung: page.text("Wirkung"),
   reichweite: page.text("Reichweite"),
   wirkungsdauer: page.text("Wirkungsdauer"),
-  zielkategorie: list(page.fields.get("Zielkategorie")),
-  verbreitung: list(page.fields.get("Verbreitung")),
+  zielkategorie: list(page.text("Zielkategorie")),
+  verbreitung: list(page.text("Verbreitung")),
   steigerungsfaktor: steigerungsfaktor(page),
   anmerkung: page.text("Anmerkung"),
 });
 
 export function readZauber(page: GamePage, art: "zauberspruch" | "ritual"): EntryOf<"zauber"> {
-  const { fields, text } = page;
+  const { text } = page;
   const asp = kosten(page, "AsP-Kosten");
   return {
     table: "zauber",
@@ -93,15 +93,15 @@ export function readZauber(page: GamePage, art: "zauberspruch" | "ritual"): Entr
       aspKostenIntervall: asp.intervall,
       aspKostenPermanent: asp.permanent,
       kostenModifizierbar: asp.modifizierbar,
-      merkmal: list(fields.get("Merkmal")),
+      merkmal: list(text("Merkmal")),
       reversalis: text("Reversalis"),
     },
-    erweiterungen: erweiterungen(fields.get("Zaubererweiterungen")),
+    erweiterungen: erweiterungen(text("Zaubererweiterungen")),
   };
 }
 
 export function readLiturgie(page: GamePage, art: "liturgie" | "zeremonie"): EntryOf<"liturgie"> {
-  const { fields, text } = page;
+  const { text } = page;
   const kap = kosten(page, "KaP-Kosten");
   return {
     table: "liturgie",
@@ -116,18 +116,18 @@ export function readLiturgie(page: GamePage, art: "liturgie" | "zeremonie"): Ent
       kapKostenPermanent: kap.permanent,
       kostenModifizierbar: kap.modifizierbar,
     },
-    erweiterungen: erweiterungen(fields.get("Liturgieerweiterungen")),
+    erweiterungen: erweiterungen(text("Liturgieerweiterungen")),
   };
 }
 
 export function readTalent(page: GamePage): EntryOf<"talent"> {
-  const { fields, text, parse } = page;
+  const { text, parse } = page;
   return {
     table: "talent",
     values: {
       kategorie: text("Talentkategorie"),
       ...probe(page),
-      anwendungsgebiete: list(fields.get("Anwendungsgebiet")),
+      anwendungsgebiete: list(text("Anwendungsgebiet")),
       belastung: parse(
         "Belastung",
         (value) => /^(ja|nein)$/.exec(value)?.[1] ?? (/^(ja|nein)\b/.test(value) ? "evtl." : null),

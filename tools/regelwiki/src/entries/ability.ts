@@ -1,7 +1,7 @@
 import type { schema } from "@dsabot/db";
 import { readBlocks } from "../parse.ts";
 import type { EntryOf } from "./entry.ts";
-import { type GamePage, joined, list } from "./page.ts";
+import { type GamePage, joined, list, withHyphens } from "./page.ts";
 
 const ABENTEUERPUNKTE = /[+-]?\d+(?= (?:Abenteuerpunk|AP\b)|$)/g;
 const AP_ZEILE = /^\*\*([^*]*\bAP)\*\* ·/gm;
@@ -16,7 +16,7 @@ const SONDERFERTIGKEIT_ART: Record<string, typeof schema.sonderfertigkeit.$infer
 };
 
 export function abenteuerpunkte(apWertText: string | null) {
-  const ap = (apWertText ?? "").replace(/[–−]/g, "-");
+  const ap = withHyphens(apWertText ?? "");
   const [wert = "", ...weitere] = new Set(ap.replace(/\([^)]*\)/g, "").match(ABENTEUERPUNKTE));
   return { apWert: wert && weitere.length === 0 && ap.startsWith(wert) ? Number(wert) : null, apWertText };
 }
@@ -29,6 +29,7 @@ export function readSonderfertigkeit(page: GamePage): EntryOf<"sonderfertigkeit"
   const apZeilen = [...markdown.matchAll(AP_ZEILE)].map(([, ap]) => ap);
   const [apText, ...notes] = text(findLabel("AP-Wert"))?.split("\n\n") ?? [];
   const apWertText = apText?.replaceAll("**", "") ?? apZeilen[0] ?? null;
+  const [merkmal, ...merkmalNotes] = text("Merkmal")?.split("\n\n") ?? [];
   const voraussetzungen = text(findLabel("Voraussetzung"));
   const isOverview = apZeilen.length > 1;
   if (!art || isOverview || !(voraussetzungen || apWertText || fields.has("AsP-Kosten"))) return null;
@@ -39,17 +40,21 @@ export function readSonderfertigkeit(page: GamePage): EntryOf<"sonderfertigkeit"
       kategorie,
       typ: TYP.exec(markdown)?.[1] ?? null,
       voraussetzungen,
-      regel: text(findLabel("Regel")) ?? text("Wirkung") ?? sections("Schutzkreis", "Bannkreis") ?? text(name),
-      erweiterteSonderfertigkeiten: list(fields.get(findLabel(...ERWEITERT))?.replace(LISTENZEICHEN, "\n")),
-      kampftechniken: list(fields.get(findLabel("Kampftechnik"))),
+      regel:
+        text(findLabel("Regel")) ??
+        text("Wirkung") ??
+        sections("Schutzkreis", "Bannkreis") ??
+        joined(text(name), sections("Boni", "Tricks")),
+      erweiterteSonderfertigkeiten: list(text(findLabel(...ERWEITERT))?.replace(LISTENZEICHEN, "\n")),
+      kampftechniken: list(text(findLabel("Kampftechnik"))),
       erschwernis: text("Erschwernis"),
-      aspKosten: text("AsP-Kosten"),
-      merkmal: text("Merkmal"),
-      volumen: singleNumberFrom("Volumen", fields.get("Volumen") ?? ""),
+      aspKostenText: text("AsP-Kosten"),
+      merkmal: list(merkmal),
+      volumen: singleNumberFrom("Volumen", text("Volumen")),
       volumenText: text("Volumen"),
       aspekt: text("Aspekt"),
       ...abenteuerpunkte(apWertText),
-      anmerkung: joined(text("Anmerkung"), ...notes),
+      anmerkung: joined(text("Anmerkung"), ...notes, ...merkmalNotes),
     },
   };
 }

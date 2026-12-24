@@ -1,61 +1,54 @@
 import { readBlocks } from "../parse.ts";
 import type { Eigenschaft, EntryOf } from "./entry.ts";
-import { ATTRIBUTE, type GamePage, toNumber } from "./page.ts";
+import { ATTRIBUTE, type GamePage, toNumber, withHyphens } from "./page.ts";
 
 const STAT_LINE = /^([^:|]+): (.+)$/;
 const LEIT_SCHWELLE = new RegExp(`^(${ATTRIBUTE}(?:/${ATTRIBUTE})?) (\\d+)$`);
 
-function readStats(markdown: string): Map<string, string> {
-  const result = new Map<string, string>();
-  const add = (key: string | undefined, value: string | undefined) => {
-    if (key && value && !result.has(key)) result.set(key, value);
-  };
-  const lines = markdown.split("\n").map((line) => line.replaceAll("**", "").trim());
-  lines.forEach((line, i) => {
-    const keys = line.split("|").map((cell) => cell.trim());
-    if (keys.length > 2) {
-      const values = lines[i + 1]?.split("|").map((cell) => cell.trim()) ?? [];
-      for (const [j, key] of keys.entries()) add(key, values[j]);
-    } else {
-      const [, key, value] = STAT_LINE.exec(line) ?? [];
-      add(key, value);
-    }
+type Stat = (name: string) => string | null;
+
+function readStats(markdown: string): Stat {
+  const lines = markdown.replaceAll("**", "").split("\n");
+  const cells = (line = "") => line.split("|").map((cell) => cell.trim());
+  const stats = lines.flatMap((line, i) => {
+    const names = cells(line);
+    const values = cells(lines[i + 1]);
+    if (names.length > 2) return names.map((name, j) => ({ name, value: values[j] }));
+    const [, name = "", value] = STAT_LINE.exec(line.trim()) ?? [];
+    return [{ name, value }];
   });
-  return result;
+  return (name) => stats.find((stat) => stat.name === name && stat.value)?.value ?? null;
 }
 
 export function readAusruestung(page: GamePage): EntryOf<"waffe" | "ruestung"> | null {
-  const stats = readStats(readBlocks(page.html));
-  if (page.parents[1] === "Waffen" && stats.has("RW") && stats.get("Preis") !== "je nach Waffe") return waffe(page, stats);
-  if (page.parents[1] === "Rüstung" && stats.has("Rüstungsschutz")) return ruestung(page, stats);
+  const stat = readStats(readBlocks(page.html));
+  if (page.parents[1] === "Waffen" && stat("RW") && stat("Preis") !== "je nach Waffe") return waffe(page, stat);
+  if (page.parents[1] === "Rüstung" && stat("Rüstungsschutz")) return ruestung(page, stat);
   return null;
 }
 
-const normalized = (stats: Map<string, string>) => (key: string) => stats.get(key)?.replace(/[–−]/g, "-") ?? "";
-
-function waffe(page: GamePage, stats: Map<string, string>): EntryOf<"waffe"> {
+function waffe(page: GamePage, stat: Stat): EntryOf<"waffe"> {
   const { parents, unparsed, text, findLabel, numberFrom, singleNumberFrom } = page;
-  const stat = normalized(stats);
-  const ls = stat("L+S");
+  const ls = withHyphens(stat("L+S") ?? "");
   const [, leiteigenschaft, , , schwelle] = LEIT_SCHWELLE.exec(ls) ?? [];
   if (!leiteigenschaft && !["", "-", "keine"].includes(ls)) unparsed.push({ field: "L+S", value: ls });
-  const [at = "", pa = ""] = (stat("AT/PA-Mod") || `${stat("AT-Mod") || stat("AT-MOD")}/${stat("PA-Mod")}`).split("/");
+  const [at, pa] = stat("AT/PA-Mod")?.split("/") ?? [stat("AT-Mod") ?? stat("AT-MOD"), stat("PA-Mod")];
   return {
     table: "waffe",
     values: {
       kampftechnik: parents[2] ?? null,
-      tp: stats.get("TP") ?? null,
+      tp: stat("TP"),
       leiteigenschaft: leiteigenschaft ? (leiteigenschaft.split("/") as Eigenschaft[]) : null,
       schadensschwelle: toNumber(schwelle),
       attackeMod: numberFrom("AT-Mod", at),
       paradeMod: numberFrom("PA-Mod", pa),
-      reichweite: stats.get("RW") ?? null,
+      reichweite: stat("RW"),
       ladezeit: singleNumberFrom("LZ", stat("LZ")),
-      munition: stats.get("Munition") ?? null,
-      gewicht: stats.get("Gewicht") ?? null,
-      laenge: stats.get("Länge") ?? null,
-      preis: stats.get("Preis") ?? null,
-      komplexitaet: stats.get("Komplexität") ?? null,
+      munition: stat("Munition"),
+      gewicht: stat("Gewicht"),
+      laenge: stat("Länge"),
+      preis: stat("Preis"),
+      komplexitaet: stat("Komplexität"),
       vorteil: text(findLabel("Waffenvorteil")),
       nachteil: text(findLabel("Waffennachteil")),
       anmerkung: text(findLabel("Anmerkung")),
@@ -63,19 +56,18 @@ function waffe(page: GamePage, stats: Map<string, string>): EntryOf<"waffe"> {
   };
 }
 
-function ruestung(page: GamePage, stats: Map<string, string>): EntryOf<"ruestung"> {
+function ruestung(page: GamePage, stat: Stat): EntryOf<"ruestung"> {
   const { name, parents, text, findLabel, numberFrom } = page;
-  const stat = normalized(stats);
   return {
     table: "ruestung",
     values: {
       kategorie: parents[2] ?? name,
       rs: numberFrom("Rüstungsschutz", stat("Rüstungsschutz")),
-      be: numberFrom("Belastungsstufe", stat(stats.has("Belastungsstufe") ? "Belastungsstufe" : "Belastung (Stufe)")),
-      abzuege: stats.get("zusätzliche Abzüge") ?? null,
-      gewicht: stats.get("Gewicht") ?? null,
-      preis: stats.get("Preis") ?? null,
-      komplexitaet: stats.get("Komplexität") ?? null,
+      be: numberFrom("Belastungsstufe", stat("Belastungsstufe") ?? stat("Belastung (Stufe)")),
+      abzuege: stat("zusätzliche Abzüge"),
+      gewicht: stat("Gewicht"),
+      preis: stat("Preis"),
+      komplexitaet: stat("Komplexität"),
       vorteil: text(findLabel("Rüstungsvorteil", "Waffenvorteil")),
       nachteil: text(findLabel("Rüstungsnachteil", "Waffennachteil")),
       anmerkung: text("Anmerkung"),

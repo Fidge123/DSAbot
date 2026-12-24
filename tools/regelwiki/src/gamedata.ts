@@ -9,14 +9,14 @@ import { readWurftabelle } from "./entries/rolltable.ts";
 import { readKampftechnik, readLiturgie, readTalent, readZauber } from "./entries/skill.ts";
 import { readText } from "./parse.ts";
 
-export type { Entry, Unparsed };
-
 export interface GameData {
   publikationen: Omit<typeof schema.publikation.$inferInsert, "url">[];
   entry: Entry | null;
   unparsed: Unparsed[];
 }
 
+const PUBLIKATIONEN = /Publikation[()en]*:\)?/;
+const PUBLIKATIONEN_OHNE_DOPPELPUNKT = /Publikation[()en]*\n/;
 const PUBLIKATION = /^(.+?)(?: \((\d+)\. (?:überarb\. )?Aufl(?:age|\.)\))?,? Seiten? (.+)$/;
 
 function publikationen(text: string | undefined, unparsed: Unparsed[]): GameData["publikationen"] {
@@ -77,11 +77,11 @@ function readEntry(page: GamePage): Entry | null {
 
 export function readGameData(url: string, name: string, parents: string[], html: string): GameData {
   const page = gamePage(url, name, parents, html);
-  const text = readText(html);
+  const text = readText(html).replaceAll("**", "");
   return {
     entry: readEntry(page),
     publikationen: publikationen(
-      page.grid.get("Publikation(en)") ?? text.replaceAll("**", "").split(/Publikation(?:\(en\)|en)?:/)[1],
+      page.grid.get("Publikation(en)") ?? text.split(PUBLIKATIONEN)[1] ?? text.split(PUBLIKATIONEN_OHNE_DOPPELPUNKT)[1],
       page.unparsed,
     ),
     unparsed: page.unparsed,

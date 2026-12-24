@@ -1,5 +1,5 @@
 {
-  "id": "cf785967-2de0-4e4e-9f28-8d7eae6c9c4e",
+  "id": "57cdb8ae-ab68-432b-b426-c0c95a2853cb",
   "prevId": "8bd71825-8c7d-4a4d-93f8-469e5eec5513",
   "version": "7",
   "dialect": "postgresql",
@@ -1832,17 +1832,17 @@
           "primaryKey": false,
           "notNull": false
         },
-        "asp_kosten": {
-          "name": "asp_kosten",
+        "asp_kosten_text": {
+          "name": "asp_kosten_text",
           "type": "text",
           "primaryKey": false,
           "notNull": false
         },
         "merkmal": {
           "name": "merkmal",
-          "type": "text",
+          "type": "text[]",
           "primaryKey": false,
-          "notNull": false
+          "notNull": true
         },
         "volumen": {
           "name": "volumen",

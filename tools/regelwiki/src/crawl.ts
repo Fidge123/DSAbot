@@ -2,8 +2,9 @@ import { setTimeout } from "node:timers/promises";
 import { type Database, schema } from "@dsabot/db";
 import { and, desc, eq, gt, inArray, isNull, lt, or, type SQL, sql } from "drizzle-orm";
 import type { PgColumn, PgInsertValue, PgTable } from "drizzle-orm/pg-core";
-import { TABLES } from "./entries/entry.ts";
-import { type Entry, readGameData, type Unparsed } from "./gamedata.ts";
+import { type Entry, TABLES } from "./entries/entry.ts";
+import type { Unparsed } from "./entries/page.ts";
+import { readGameData } from "./gamedata.ts";
 import { DEFAULT_BASE, type ParsedPage, parsePage, readText, sitemapUrls, textHash } from "./parse.ts";
 
 const {
@@ -28,7 +29,6 @@ export interface Page {
 
 interface StoredPage extends Page {
   parents: string[];
-  removedAt: Date | null;
 }
 
 export interface CrawlReport {
@@ -185,9 +185,14 @@ async function deleteOtherEntries(tx: Transaction, url: string, saved?: { table:
   return others;
 }
 
-async function saveGameData(tx: Transaction, page: StoredPage, html: string, report: CrawlReport, reportUnparsed: boolean) {
+async function saveGameData(
+  tx: Transaction,
+  { title, url, parents }: StoredPage,
+  html: string,
+  report: CrawlReport,
+  { reportUnparsed, mayTakeOver }: { reportUnparsed: boolean; mayTakeOver: boolean },
+) {
   if (readText(html) === "") return;
-  const { title, url, parents, removedAt } = page;
   const { entry, publikationen, unparsed } = readGameData(url, title, parents, html);
   await tx.delete(publikation).where(eq(publikation.url, url));
   if (publikationen.length > 0) {
@@ -213,7 +218,7 @@ async function saveGameData(tx: Transaction, page: StoredPage, html: string, rep
     .from(table)
     .where(or(eq(table.url, url), hasName(entry, title)));
   const before = known.find(({ name }) => name === title) ?? known[0];
-  if (removedAt && before && before.url !== url) return;
+  if (!mayTakeOver && before && before.url !== url) return;
   const [saved] = before
     ? await tx.update(table).set(values).where(eq(table.id, before.id)).returning({ id: table.id })
     : await tx.insert(table).values(values).returning({ id: table.id });
@@ -258,13 +263,10 @@ async function store(db: Database, url: string, page: ParsedPage, report: CrawlR
       await tx.insert(regelwikiVersion).values(version);
     }
     const moved = stored !== undefined && stored.parents.join() !== page.parents.join();
-    await saveGameData(
-      tx,
-      { title: page.title, url, parents: page.parents, removedAt: null },
-      page.html,
-      report,
-      changed || moved,
-    );
+    await saveGameData(tx, { ...page, url }, page.html, report, {
+      reportUnparsed: changed || moved,
+      mayTakeOver: true,
+    });
     if (!stored || stored.removedAt) return "added";
     return changed ? "changed" : null;
   });
@@ -290,17 +292,14 @@ export async function reparse(db: Database): Promise<CrawlReport> {
       parents: regelwiki.parents,
       html: regelwikiVersion.html,
       lastSeen: regelwiki.lastSeen,
-      removedAt: regelwiki.removedAt,
     })
     .from(regelwikiVersion)
     .innerJoin(regelwiki, eq(regelwiki.url, regelwikiVersion.url))
     .orderBy(regelwikiVersion.url, desc(regelwikiVersion.seenFrom));
-  pages.sort(
-    (a, b) => Number(a.removedAt !== null) - Number(b.removedAt !== null) || a.lastSeen.getTime() - b.lastSeen.getTime(),
-  );
+  pages.sort((a, b) => b.lastSeen.getTime() - a.lastSeen.getTime());
   for (const page of pages) {
     try {
-      await db.transaction((tx) => saveGameData(tx, page, page.html, report, true));
+      await db.transaction((tx) => saveGameData(tx, page, page.html, report, { reportUnparsed: true, mayTakeOver: false }));
       report.pages++;
     } catch (error) {
       report.failed.push({ url: page.url, error: errorMessage(error) });

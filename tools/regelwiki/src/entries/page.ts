@@ -20,9 +20,10 @@ export function gamePage(url: string, name: string, parents: string[], html: str
     if (result === null) unparsed.push({ field: label, value });
     return result;
   };
-  const numberFrom = (field: string, value: string): number | null => {
+  const numberFrom = (field: string, text: string | null | undefined): number | null => {
+    const value = withHyphens(text ?? "");
     const [, number] = NUMBER.exec(value) ?? [];
-    if (number === undefined && /^[+-]?\d/.test(value)) unparsed.push({ field, value });
+    if (number === undefined && /\d/.test(value)) unparsed.push({ field, value });
     return number === undefined ? null : Number(number.replaceAll(".", ""));
   };
   return {
@@ -42,8 +43,8 @@ export function gamePage(url: string, name: string, parents: string[], html: str
     parseOptional: <T>(label: string, parser: (value: string) => T | null) =>
       fields.has(label) ? parse(label, parser) : null,
     numberFrom,
-    singleNumberFrom: (field: string, value: string) => {
-      if (!/^\d+\/\d/.test(value)) return numberFrom(field, value);
+    singleNumberFrom: (field: string, value: string | null) => {
+      if (value === null || !/^\d+\/\d/.test(value)) return numberFrom(field, value);
       unparsed.push({ field, value });
       return null;
     },
@@ -59,9 +60,11 @@ export function namenUndBeschreibung({ name, text, findLabel }: GamePage) {
   return { alternativeNamen: namen, beschreibung: text(name) ?? joined(...rest) };
 }
 
+export const withHyphens = (value: string) => value.replace(/[–−]/g, "-");
+
 export const toNumber = (value: string | undefined) => (value === undefined ? null : Number(value));
 
-export function list(value: string | undefined): string[] {
+export function list(value: string | null | undefined): string[] {
   return (value ?? "")
     .split(/[,\n](?![^(]*\))/)
     .map((item) => item.trim())

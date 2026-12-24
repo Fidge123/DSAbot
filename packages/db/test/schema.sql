@@ -2,10 +2,7 @@
 -- PostgreSQL database dump
 --
 
-\restrict ktPbX3yAdjcemoRaa77rzJx0cC2Sr20EhaRvWo6zCbNyrXk1EPt4nt1blJvHYN8
 
--- Dumped from database version 18.7 (Debian 18.7-1.pgdg13+5)
--- Dumped by pg_dump version 18.7 (Debian 18.7-1.pgdg13+5)
 
 SET statement_timeout = 0;
 SET lock_timeout = 0;
@@ -642,8 +639,8 @@ CREATE TABLE public.sonderfertigkeit (
     erweiterte_sonderfertigkeiten text[] NOT NULL,
     kampftechniken text[] NOT NULL,
     erschwernis text,
-    asp_kosten text,
-    merkmal text,
+    asp_kosten_text text,
+    merkmal text[] NOT NULL,
     volumen integer,
     volumen_text text,
     aspekt text,
@@ -1571,6 +1568,3 @@ ALTER TABLE ONLY public.zaubererweiterung
 --
 -- PostgreSQL database dump complete
 --
-
-\unrestrict ktPbX3yAdjcemoRaa77rzJx0cC2Sr20EhaRvWo6zCbNyrXk1EPt4nt1blJvHYN8
-

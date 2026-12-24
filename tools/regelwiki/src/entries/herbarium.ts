@@ -1,6 +1,6 @@
 import { abenteuerpunkte } from "./ability.ts";
 import type { EntryOf } from "./entry.ts";
-import { type GamePage, joined, list, namenUndBeschreibung, toNumber } from "./page.ts";
+import { type GamePage, joined, list, namenUndBeschreibung, toNumber, withHyphens } from "./page.ts";
 
 const STUFE = /^(\d{1,6})(?: \([\d/]+\))?$/;
 const SCHWIERIGKEIT = /^(?:\+\/-)?([+-]?\d{1,6})(?![\d/])/;
@@ -9,7 +9,7 @@ const ANWENDUNGEN = /^\d+(?:\/\d+){5}$/;
 const QUALITAETSSTUFE = /^(?:- )?([1-6])[.:] ?(.*)$/;
 
 const firstLine = (value: string) => value.split("\n")[0] ?? "";
-const schwierigkeit = (value: string) => toNumber(SCHWIERIGKEIT.exec(firstLine(value).replace(/[–−]/g, "-"))?.[1]);
+const schwierigkeit = (value: string) => toNumber(SCHWIERIGKEIT.exec(withHyphens(firstLine(value)))?.[1]);
 
 const stufe = ({ parse, text }: GamePage, label: string) =>
   /\bQS\b/.test(text(label) ?? "") ? null : parse(label, (value) => toNumber(STUFE.exec(value)?.[1]));
@@ -22,21 +22,18 @@ function qualitaetsstufen(fields: Map<string, string>, value: string): string[] 
     else if (items.length > 0) items[items.length - 1] += `\n${line}`;
   }
   if (items.length === 0) {
-    for (let nr = 1; nr <= 6; nr++) {
-      const item = fields.get(`${nr}`) ?? fields.get(`QS ${nr}`);
-      if (item !== undefined) items.push(item);
-    }
+    items.push(...["1", "2", "3", "4", "5", "6"].flatMap((nr) => fields.get(nr) ?? fields.get(`QS ${nr}`) ?? []));
   }
   return items.length === 6 ? items : null;
 }
 
 function rezept(page: GamePage) {
-  const { fields, text, findLabel } = page;
-  const { alternativeNamen, beschreibung } = namenUndBeschreibung(page);
+  const { text, findLabel } = page;
+  const names = namenUndBeschreibung(page);
   return {
-    rezepttyp: list(fields.get("Rezepttyp")),
-    alternativeNamen,
-    beschreibung: text("Rezeptbeschreibung") ?? beschreibung,
+    rezepttyp: list(text("Rezepttyp")),
+    ...names,
+    beschreibung: text("Rezeptbeschreibung") ?? names.beschreibung,
     ingredienzien: text(findLabel("Typische Ingred")),
     ingredienzienKosten: text(findLabel("Kosten der Ingred")),
     labor: text("Labor"),
@@ -45,6 +42,8 @@ function rezept(page: GamePage) {
     hyperpotenteWirkung: text("Hyperpotente Wirkung"),
   };
 }
+
+const besonderheiten = ({ sections }: GamePage) => sections("Besonderheiten", "Besonderheit");
 
 export function readGift(page: GamePage): EntryOf<"gift"> {
   const { parents, text, findLabel, parseOptional } = page;
@@ -63,7 +62,7 @@ export function readGift(page: GamePage): EntryOf<"gift"> {
       wirkung: text("Wirkung") ?? text("Typische Wirkung"),
       beginn: text("Beginn"),
       dauer: text("Dauer"),
-      anmerkung: text("Anmerkung"),
+      anmerkung: joined(text("Anmerkung"), besonderheiten(page)),
       ...recipe,
       kosten: recipe.beschreibung ? kosten : preis,
       beschreibung: recipe.beschreibung ?? joined(...notes),
@@ -88,7 +87,7 @@ export function readKrankheit(page: GamePage): EntryOf<"krankheit"> {
       behandlung: text("Behandlung"),
       gegenmittel: text("Gegenmittel"),
       ...namenUndBeschreibung(page),
-      anmerkung: text(findLabel("Anmerkung")),
+      anmerkung: joined(text(findLabel("Anmerkung")), besonderheiten(page)),
       ...abenteuerpunkte(text(findLabel("AP-Wert"))),
     },
   };
@@ -99,7 +98,7 @@ export function readElixier(page: GamePage): EntryOf<"elixier"> {
   return {
     table: "elixier",
     values: {
-      wirkung: text("Wirkung"),
+      wirkung: joined(text("Wirkung"), besonderheiten(page)),
       kosten: text(findLabel("Kaufpreis", "Einkaufspreis")),
       ...rezept(page),
       brauschwierigkeit: parse("Brauschwierigkeit", schwierigkeit),
@@ -114,7 +113,7 @@ export function readPflanze(page: GamePage): EntryOf<"pflanze"> {
   return {
     table: "pflanze",
     values: {
-      pflanzentyp: list(fields.get("Pflanzentyp")),
+      pflanzentyp: list(text("Pflanzentyp")),
       ...namenUndBeschreibung(page),
       verbreitung: text("Verbreitung"),
       haeufigkeit: text("Verbreitung der Pflanze"),

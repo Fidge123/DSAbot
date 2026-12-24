@@ -1,6 +1,6 @@
 import { readText } from "../parse.ts";
 import type { Angriff, EntryOf, Kunde } from "./entry.ts";
-import { type GamePage, joined, namenUndBeschreibung, toNumber } from "./page.ts";
+import { type GamePage, joined, namenUndBeschreibung, toNumber, withHyphens } from "./page.ts";
 
 interface Attack {
   name: string;
@@ -10,7 +10,7 @@ interface Attack {
 const WERTE = ["MU", "KL", "IN", "CH", "FF", "GE", "KO", "KK", "LeP", "AsP", "KaP", "INI", "SK", "ZK", "GS"] as const;
 const WERTEBLOCK = /LeP.+INI/s;
 const WERTE_ZEILE = new RegExp(
-  `\\*\\*(?:(?:${WERTE.join("|")}):?|(?:RS/BE|Aktionen)[^*]*)\\*\\*|^\\p{L}+ \\S+ (?:${WERTE.join("|")}) `,
+  `\\*\\*(?:(?:${WERTE.join("|")}):?|(?:RS/BE|Aktionen)[^*]*)\\*\\*|^\\p{L}+ \\S+ (?:${WERTE.join("|")}) |^\\*\\*Geistige Eigenschaften`,
   "u",
 );
 const GS_ZEILE = /(?<!\p{L})GS[ :´]*(.+)/u;
@@ -42,29 +42,24 @@ function attackTokens(line: string): string[] {
 function attacksInLine(line: string): Attack[] {
   const found: Attack[] = [];
   const tokens = attackTokens(line);
-  let name: string | null = null;
-  let values: Record<string, string> | null = null;
   let last = "";
   for (const [i, token] of tokens.entries()) {
     const [, key, value = ""] = ANGRIFF_WERT.exec(token) ?? [];
+    const values = found.at(-1)?.values;
     if (!key) {
       const [, named] = ANGRIFF_NAME.exec(token) ?? [];
       if (named && (token.endsWith(":") || /^(AT|FK) \d/.test(tokens[i + 1] ?? ""))) {
-        name = named;
-        values = null;
-      } else if (values) values[last] = `${values[last]} ${token}`.trim();
+        found.push({ name: named, values: {} });
+        last = "";
+      } else if (values && last) values[last] = `${values[last]} ${token}`.trim();
       continue;
     }
     if (key === "RS/BE") break;
-    if (!values && name && (key === "AT" || key === "FK")) {
-      values = {};
-      found.push({ name, values });
-    }
-    if (!values || values[key]) continue;
-    values[key] = value.replace(/[–−]/g, "-");
+    if (!values || values[key] || !(last || key === "AT" || key === "FK")) continue;
+    values[key] = withHyphens(value);
     last = key;
   }
-  return found;
+  return found.filter(({ values }) => Object.keys(values).length > 0);
 }
 
 function firstVariant(attacks: Attack[]): Attack[] {
@@ -77,7 +72,7 @@ function angriffe(markdown: string, numberFrom: GamePage["numberFrom"]): Angriff
   const attacks = markdown.replace(ANGRIFF_UMBRUCH, " ").split("\n").flatMap(attacksInLine);
   return firstVariant(attacks).map(({ name, values }) => {
     const { TP, SP } = values;
-    const parse = (key: string) => numberFrom(`${name}: ${key}`, values[key] ?? "");
+    const parse = (key: string) => numberFrom(`${name}: ${key}`, values[key]);
     return {
       name,
       at: parse("AT"),
@@ -121,7 +116,7 @@ export function readKreatur(page: GamePage): EntryOf<"kreatur"> | null {
   const markdown = readText(html);
   const plain = markdown.replaceAll("\\*", "").replaceAll("**", "");
   if (!WERTEBLOCK.test(plain)) return null;
-  const stat = (name: string) => statPattern(name).exec(plain)?.[1]?.replace(/[–−]/g, "-").replace("- ", "-") ?? "";
+  const stat = (name: string) => withHyphens(statPattern(name).exec(plain)?.[1] ?? "").replace("- ", "-");
   const werte = Object.fromEntries(WERTE.map((name) => [name.toLowerCase(), numberFrom(name, stat(name))])) as Record<
     Lowercase<(typeof WERTE)[number]>,
     number | null
@@ -158,7 +153,7 @@ export function readKreatur(page: GamePage): EntryOf<"kreatur"> | null {
       flucht: text("Flucht"),
       schmerz: text(findLabel("Schmerz"))?.split("\n\n")[0] ?? null,
       sonderregeln: text("Sonderregeln") ?? text("Sonderregel"),
-      anmerkung: text(findLabel("Anmerkung")),
+      anmerkung: joined(text(findLabel("Anmerkung")), sections("Erfahren", "Kompetent")),
     },
     angriffe: angriffe(markdown, numberFrom),
     kunde: kunde(markdown),
