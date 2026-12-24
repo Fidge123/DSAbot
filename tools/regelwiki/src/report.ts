@@ -7,10 +7,8 @@ function section(name: string, lines: string[], listed = Number.POSITIVE_INFINIT
   return ["", `**${name} (${lines.length})**`, ...lines.slice(0, listed), ...more];
 }
 
-const short = (value: string) => {
-  const line = value.replace(/\s+/g, " ");
-  return line.length > 80 ? `${line.slice(0, 80)}…` : line;
-};
+const plain = (value: string) => value.replaceAll("**", "").replace(/\s+/g, " ");
+const short = (line: string) => (line.length > 80 ? `${line.slice(0, 80)}…` : line);
 
 function difference(before: string, after: string): string {
   let same = 0;
@@ -38,12 +36,12 @@ export function formatReport(report: CrawlReport, listed?: number): string {
     ),
     ...section(
       "Geänderte Werte",
-      fieldChanges.map(({ title, field, before, after }) => `- ${title}: ${field} ${difference(before, after)}`),
+      fieldChanges.map(({ title, field, before, after }) => `- ${title}: ${field} ${difference(plain(before), plain(after))}`),
       listed,
     ),
     ...section(
       "Nicht erkannt",
-      unparsed.map(({ title, url, field, value }) => `- ${title}, ${field}: ${short(value)} <${url}>`),
+      unparsed.map(({ title, url, field, value }) => `- ${title}, ${field}: ${short(plain(value))} <${url}>`),
       listed,
     ),
   ].join("\n");

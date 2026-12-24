@@ -134,13 +134,12 @@ test("gives a renamed page the entry that already has its new name", async () =>
   expect(await database.db.select().from(gift)).toMatchObject([{ name: "Funkengift", url: POISON, stufe: 3 }]);
 });
 
-test("shows where a long row changed", async () => {
-  const wolf = (end: string) =>
-    creature().replace("Er glüht nie.", `Er glüht nie, ${"auch nicht im Regen, ".repeat(5)}${end}.`);
+test("shows where a long value changed, without bold marks", async () => {
+  const wolf = (end: string) => creature().replace("bei Regen", `${"bei <strong>Regen</strong>, ".repeat(9)}${end}`);
   site.set(SITEMAP, sitemap(BASE, CREATURE)).set(CREATURE, wolf("im Schnee"));
   await run();
   site.set(CREATURE, wolf("im Sturm"));
-  expect(formatReport(await run())).toMatch(/^- Funkenwolf: Kunde ….*im Schnee\. → ….*im Sturm\.$/m);
+  expect(formatReport(await run())).toMatch(/^- Funkenwolf: flucht …[^*]*im Schnee → …[^*]*im Sturm$/m);
 });
 
 test("reports lost values, and attacks that changed or are gone", async () => {
