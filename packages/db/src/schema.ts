@@ -153,6 +153,8 @@ export const zauber = pgTable(
     aspKostenPermanent: integer("asp_kosten_permanent"),
     kostenModifizierbar: boolean("kosten_modifizierbar"),
     merkmal: text().array().notNull(),
+    talent: text(),
+    voraussetzungen: text(),
     reversalis: text(),
   },
   (table) => [unique().on(table.art, table.name)],
@@ -214,8 +216,7 @@ const rezept = {
   hyperpotenteWirkung: text("hyperpotente_wirkung"),
 };
 
-export const gift = pgTable("gift", {
-  ...gameDataByName(),
+const giftwerte = {
   kategorie: text(),
   stufe: integer(),
   stufeText: text("stufe_text"),
@@ -227,6 +228,18 @@ export const gift = pgTable("gift", {
   kosten: text(),
   anmerkung: text(),
   ...rezept,
+};
+
+export const gift = pgTable("gift", { ...gameDataByName(), ...giftwerte });
+
+export const rauschmittel = pgTable("rauschmittel", {
+  ...gameDataByUrl(),
+  ...giftwerte,
+  einnahme: text(),
+  nebenwirkung: text(),
+  ueberdosierung: text(),
+  legalitaet: text(),
+  sucht: text(),
 });
 
 export const krankheit = pgTable("krankheit", {
@@ -269,6 +282,20 @@ export const pflanze = pgTable("pflanze", {
   alltagsarzneien: text(),
   haltbarkeit: text(),
   wissen: text(),
+  anmerkung: text(),
+});
+
+export const pflanzenzubereitung = pgTable("pflanzenzubereitung", {
+  ...gameDataByUrl(),
+  kategorie: text(),
+  rezepttyp: text().array().notNull(),
+  ...namenUndBeschreibung,
+  zutaten: text(),
+  hilfsmittel: text(),
+  verarbeitungsschwierigkeit: integer(),
+  zubereitung: text(),
+  haltbarkeit: text(),
+  wirkung: text(),
   anmerkung: text(),
 });
 
@@ -333,6 +360,77 @@ export const ruestung = pgTable("ruestung", {
   vorteil: text(),
   nachteil: text(),
   anmerkung: text(),
+});
+
+export const ausruestung = pgTable("ausruestung", {
+  ...gameDataByUrl(),
+  kategorie: text(),
+  beschreibung: text(),
+  regel: text(),
+  geeignetFuer: text("geeignet_fuer"),
+  anmerkung: text(),
+});
+
+export const gegenstand = detailTable("gegenstand", "ausruestung_id", () => ausruestung.id, {
+  name: text().notNull(),
+  gewicht: text(),
+  strukturpunkte: text(),
+  preis: text(),
+  komplexitaet: text(),
+});
+
+export const artefakt = pgTable("artefakt", {
+  ...gameDataByUrl(),
+  kategorie: text(),
+  beschreibung: text(),
+  art: text(),
+  tradition: text(),
+  wirkung: text(),
+  aktivierung: text(),
+  aufbewahrungsort: text(),
+  kosten: text(),
+  preis: text(),
+  ...abenteuerpunkte,
+  anmerkung: text(),
+});
+
+export const buch = pgTable("buch", {
+  ...gameDataByUrl(),
+  alternativtitel: text(),
+  art: text(),
+  autor: text(),
+  format: text(),
+  seitenzahl: text(),
+  erscheinungsdatum: text(),
+  exemplare: text(),
+  aufbewahrung: text(),
+  verfuegbarkeit: text(),
+  sprache: text(),
+  inhaltsqualitaet: text(),
+  legalitaet: text(),
+  gewicht: text(),
+  strukturpunkte: text(),
+  preis: text(),
+  komplexitaet: text(),
+  beschreibung: text(),
+  voraussetzungen: text(),
+  regel: text(),
+  besonderheiten: text(),
+  anmerkung: text(),
+});
+
+export const material = pgTable("material", {
+  ...gameDataByUrl(),
+  kategorie: text(),
+  verfuegbarkeit: text(),
+  preis: text(),
+  talent: text(),
+  anmerkung: text(),
+});
+
+export const materialverwendung = detailTable("materialverwendung", "material_id", () => material.id, {
+  verwendung: text().notNull(),
+  text: text().notNull(),
 });
 
 export const kreatur = pgTable("kreatur", {

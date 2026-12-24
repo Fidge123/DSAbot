@@ -93,6 +93,44 @@ test("reads costs with a part per interval or a permanent part", () => {
   expect(costs("32 Asp (davon 8 AsP permanent)")).toEqual([32, null, null, 8]);
 });
 
+test("reads cantrips, magical actions and blessings as spells and liturgies", () => {
+  const fields = { "Wirkung:": "Es funkelt.", "Merkmal:": "Elementar" };
+  const cantrip = read(grid("Funkenfinger", fields).replace("Regeln", "Magie</li><li>Zaubertricks</li><li>Zaubertrick"));
+  expect(cantrip).toMatchObject({
+    entry: {
+      table: "zauber",
+      values: { art: "zaubertrick", probe: null, probeText: null, aspKosten: null, merkmal: ["Elementar"] },
+    },
+    unparsed: [],
+  });
+  const song = page(
+    ["Magie", "Magische Handlungen", "Funkenlieder", "Funkenlied"],
+    `<p><strong>Probe:</strong> MU/IN/CH (modifiziert durch SK/2)</p><p><strong>Dauer:</strong> 8 Aktionen</p>
+    <p><strong>AsP-Kosten:</strong> 8 AsP für die erste Person + 4 AsP für jede weitere</p>
+    <p><strong>Musiktradition:</strong> Funken, Glut</p>`,
+  );
+  expect(read(song)).toMatchObject({
+    entry: {
+      table: "zauber",
+      values: {
+        art: "funkenlieder",
+        probeModifikator: "SK/2",
+        zauberdauer: "8 Aktionen",
+        aspKosten: 8,
+        aspKostenPro: 4,
+        aspKostenIntervall: "jede weitere",
+        verbreitung: ["Funken", "Glut"],
+      },
+    },
+    unparsed: [],
+  });
+  const blessing = grid("Funkensegen", { ...fields, "Anmerkung:": "<strong>Verbreitung</strong>: allgemein, Funkenkult" });
+  expect(read(blessing, `${DEFAULT_BASE}segen.html?segen=Funkensegen`).entry).toMatchObject({
+    table: "liturgie",
+    values: { art: "segen", wirkung: "Es funkelt.", verbreitung: ["allgemein", "Funkenkult"] },
+  });
+});
+
 test("reads talents, combat techniques and the publications of static pages", () => {
   const talent = grid("Schleichen", {
     "Probe:": "MU/IN/GE",
@@ -225,6 +263,38 @@ test("reads poisons, diseases and elixirs from the labelled paragraphs of static
   expect(read6("<p><strong>Qualitätsstufen:</strong> je nach Laune</p>").unparsed).toContainEqual({
     field: "Qualitätsstufen",
     value: "je nach Laune",
+  });
+});
+
+test("reads intoxicants and plant-based aids", () => {
+  const drug = page(
+    ["Herbarium", "Rezepte", "Pflanzliche Rezepte", "Pflanzliche Rauschmittel", "Funkenkraut"],
+    `<p><strong>Stufe:</strong> 2</p><p><strong>Wirkung:</strong> Man sieht Funken.</p>
+    <p><strong>Einnahme:</strong> rauchen</p><p><strong>Nebenwirkungen:</strong> Husten<br>Überdosierung: starker Husten</p>
+    <p><strong>Sucht:</strong> 1 auf 1W20</p>`,
+  );
+  expect(read(drug).entry).toMatchObject({
+    table: "rauschmittel",
+    values: {
+      kategorie: "Pflanzliche Rauschmittel",
+      stufe: 2,
+      einnahme: "rauchen",
+      nebenwirkung: "Husten",
+      ueberdosierung: "starker Husten",
+      sucht: "1 auf 1W20",
+    },
+  });
+  const aid = page(
+    ["Herbarium", "Rezepte", "Pflanzliche Rezepte", "Pflanzliche Hilfsmittel", "Funkenpaste"],
+    `<p><strong>Rezeptbeschreibung:</strong> Sie glimmt.</p><p><strong>Zutaten:</strong> Funkenkraut</p>
+    <p><strong>Verarbeitungsschwierigkeit:</strong> +/- 0</p>`,
+  );
+  expect(read(aid)).toMatchObject({
+    entry: {
+      table: "pflanzenzubereitung",
+      values: { beschreibung: "Sie glimmt.", zutaten: "Funkenkraut", verarbeitungsschwierigkeit: 0 },
+    },
+    unparsed: [],
   });
 });
 
@@ -407,6 +477,82 @@ test("reads the stats of weapons and armour from their tables", () => {
   expect(read(armour).entry).toMatchObject({
     table: "ruestung",
     values: { kategorie: "Funkenrüstung", rs: 4, be: 2, abzuege: "–1 GS", vorteil: "warm" },
+  });
+});
+
+test("reads equipment with a row per item, and its rules in several paragraphs", () => {
+  const several = page(
+    ["Rüstkammer", "Ausrüstung", "Funkendose"],
+    `<h1>Funkendose</h1><table><tr><th>Gegenstand</th><th>Gewicht</th><th>StP</th><th>Preis</th></tr>
+    <tr><td>Dose, klein</td><td>1 Stn</td><td>5</td><td>2 S</td></tr><tr><td>Dose, groß</td><td>2 Stn</td><td></td><td>4 S</td></tr></table>
+    <p>Sie ist rund.</p><p><strong>Regeltechnik:</strong></p><p><strong>Klein</strong> – glimmt.</p><p><strong>Groß</strong> – leuchtet.</p>
+    <p><strong>Publikation:</strong><br>Funkenbuch, hinterer Umschlag</p>`,
+  );
+  const item = { komplexitaet: null, strukturpunkte: null };
+  expect(read(several)).toEqual({
+    entry: {
+      table: "ausruestung",
+      values: {
+        kategorie: "Ausrüstung",
+        beschreibung: "Sie ist rund.",
+        regel: "**Klein** – glimmt.\n\n**Groß** – leuchtet.",
+        geeignetFuer: null,
+        anmerkung: null,
+      },
+      gegenstaende: [
+        { ...item, name: "Dose, klein", gewicht: "1 Stn", strukturpunkte: "5", preis: "2 S" },
+        { ...item, name: "Dose, groß", gewicht: "2 Stn", preis: "4 S" },
+      ],
+    },
+    publikationen: [{ buch: "Funkenbuch", auflage: null, seite: "hinterer Umschlag" }],
+    unparsed: [],
+  });
+  const single = page(
+    ["Rüstkammer", "Waffenausrüstung", "Funkenfett"],
+    "<h1>Funkenfett</h1><p>Preis: 3 S</p><p><strong>Waffen:</strong> Schwerter</p>",
+  );
+  expect(read(single).entry).toMatchObject({
+    values: { beschreibung: null, geeignetFuer: "Schwerter" },
+    gegenstaende: [{ ...item, name: "Funkenfett", gewicht: null, preis: "3 S" }],
+  });
+});
+
+test("reads artefacts, books, helmets and materials", () => {
+  const artefact = page(
+    ["Götterwirken", "Talismane", "Talisman", "Funkenstein"],
+    "<h1>Funkenstein</h1><p>ein glühender Stein</p><p><strong>Tradition/Kirche:</strong> Funkenkult</p><p><strong>Berufsgeheimnis:</strong> 10 Abenteuerpunkte</p>",
+  );
+  expect(read(artefact).entry).toMatchObject({
+    table: "artefakt",
+    values: { beschreibung: "ein glühender Stein", tradition: "Funkenkult", apWert: 10 },
+  });
+  const stats = "Gewicht: 1 Stn<br>Preis: 9 S<br>Komplexität: einf";
+  const book = page(
+    ["Rüstkammer", "Bücher", "Bücher (alphabetisch)", "Funkenkunde"],
+    `<h1>Funkenkunde</h1><p>${stats}</p><p><strong>Autorin:</strong> Glut</p><p><strong>Wert:</strong> 9 S (Abschrift)</p>`,
+  );
+  expect(read(book).entry).toMatchObject({
+    table: "buch",
+    values: { autor: "Glut", gewicht: "1 Stn", preis: "9 S (Abschrift)", komplexitaet: "einf" },
+  });
+  const helmet = page(["Rüstkammer", "Helme", "Funkenhelm"], `<p>${stats}</p><p><strong>Helmvorteil:</strong> hell</p>`);
+  expect(read(helmet).entry).toMatchObject({
+    table: "ruestung",
+    values: { kategorie: "Helme", preis: "9 S", vorteil: "hell" },
+  });
+  const material = page(
+    ["Rüstkammer", "Materialien", "Funkenerz"],
+    `<h1>Funkenerz</h1><p>Material: Funkenerz<br>Materialkategorie: Erze<br>Preis pro Stein: 5 S</p><p><strong>Anmerkung:</strong> selten rein</p>
+    <p><strong>Waffenherstellung</strong></p><p>Es sprüht.</p><p><strong>Anmerkung:</strong> heiß</p><p>↑ Zum Seitenanfang</p>
+    <p><strong>Veredelung von Golems</strong></p><p>Er glüht.</p><p>➤ <strong>Weitere Infos:</strong> Golems</p>`,
+  );
+  expect(read(material).entry).toMatchObject({
+    table: "material",
+    values: { kategorie: "Erze", preis: "5 S pro Stein", anmerkung: "selten rein" },
+    verwendungen: [
+      { verwendung: "Waffenherstellung", text: "Es sprüht.\n\n**Anmerkung:** heiß" },
+      { verwendung: "Veredelung von Golems", text: "Er glüht." },
+    ],
   });
 });
 

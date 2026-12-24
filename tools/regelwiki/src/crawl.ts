@@ -154,6 +154,10 @@ async function saveParts(tx: Transaction, entry: Entry, id: number): Promise<Rec
         Angriffe: await replaceRows(tx, schema.kreaturangriff, id, entry.angriffe),
         Kunde: await replaceRows(tx, schema.kreaturkunde, id, entry.kunde),
       };
+    case "ausruestung":
+      return { Gegenstände: await replaceRows(tx, schema.gegenstand, id, entry.gegenstaende) };
+    case "material":
+      return { Verwendungen: await replaceRows(tx, schema.materialverwendung, id, entry.verwendungen) };
     case "wurftabelle":
       return { Ergebnisse: await replaceRows(tx, schema.wurfergebnis, id, entry.ergebnisse) };
     default:

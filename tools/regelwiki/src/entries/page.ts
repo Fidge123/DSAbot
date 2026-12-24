@@ -6,7 +6,7 @@ export interface Unparsed {
 }
 
 export const ATTRIBUTE = "(MU|KL|IN|CH|FF|GE|KO|KK)";
-const NUMBER = /^(?:\+\/-)?([+-]?\d{1,6}(?:\.\d{3})*)(?![\dW]|,\d| x |\+\(?LA)/i;
+const NUMBER = /^(?:\+\/- ?)?([+-]?\d{1,6}(?:\.\d{3})*)(?![\dW]|,\d| x |\+\(?LA)/i;
 const SEVERAL_NUMBERS = /^[+–-]?\d+\/[+–-]?\d/;
 
 export type GamePage = ReturnType<typeof gamePage>;

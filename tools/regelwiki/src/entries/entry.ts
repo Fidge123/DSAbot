@@ -5,6 +5,8 @@ export type Eigenschaft = (typeof schema.eigenschaft.enumValues)[number];
 export type Erweiterung = Omit<typeof schema.zaubererweiterung.$inferInsert, "eintragId" | "nr">;
 export type Angriff = Omit<typeof schema.kreaturangriff.$inferInsert, "eintragId" | "nr">;
 export type Kunde = Omit<typeof schema.kreaturkunde.$inferInsert, "eintragId" | "nr">;
+export type Gegenstand = Omit<typeof schema.gegenstand.$inferInsert, "eintragId" | "nr">;
+export type Materialverwendung = Omit<typeof schema.materialverwendung.$inferInsert, "eintragId" | "nr">;
 export type Wurfergebnis = Omit<typeof schema.wurfergebnis.$inferInsert, "eintragId" | "nr">;
 
 export const TABLES = {
@@ -13,11 +15,17 @@ export const TABLES = {
   talent: schema.talent,
   kampftechnik: schema.kampftechnik,
   gift: schema.gift,
+  rauschmittel: schema.rauschmittel,
   krankheit: schema.krankheit,
   elixier: schema.elixier,
   pflanze: schema.pflanze,
+  pflanzenzubereitung: schema.pflanzenzubereitung,
   waffe: schema.waffe,
   ruestung: schema.ruestung,
+  ausruestung: schema.ausruestung,
+  artefakt: schema.artefakt,
+  buch: schema.buch,
+  material: schema.material,
   sonderfertigkeit: schema.sonderfertigkeit,
   vorteil: schema.vorteil,
   kreatur: schema.kreatur,
@@ -28,6 +36,8 @@ interface Parts {
   zauber: { erweiterungen: Erweiterung[] };
   liturgie: { erweiterungen: Erweiterung[] };
   kreatur: { angriffe: Angriff[]; kunde: Kunde[] };
+  ausruestung: { gegenstaende: Gegenstand[] };
+  material: { verwendungen: Materialverwendung[] };
   wurftabelle: { ergebnisse: Wurfergebnis[] };
 }
 

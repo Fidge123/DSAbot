@@ -301,7 +301,7 @@ const LABEL_WITHIN_LINE = new RegExp(` (${CREATURE_LABEL}): `, "g");
 // The wiki does not always print these labels in bold.
 const LABEL = [
   "AP-Wert|Anmerkung|Art|Beginn|Behandlung|Dauer|Gegenmittel|Inkubationszeit|Kampftechniken|Merkmal|Preis|Rezepte",
-  "Publikation(?:en)?(?:\\(en\\))?|Regel|Schaden|Stufe|Typische Ingredienzien|Ursachen|Verlauf|Volumen|Voraussetzung(?:en)?",
+  "Publikation(?:en)?(?:\\(en\\))?|Regel|Schaden|Stufe|Typische Ingredienzien|Überdosierung|Ursachen|Verlauf|Volumen|Voraussetzung(?:en)?",
   "Waffennachteil|Widerstand|Wirkung",
   "Anrufungsschwierigkeit|Jagd|Sphärenkunde",
   CREATURE_LABEL,
@@ -311,7 +311,10 @@ const KNOWN_BOLD_LABEL = new RegExp(`^\\*\\*(${LABEL})\\*\\*(?! ?[(:])`);
 const RULE_HEADING = new RegExp(`^\\*\\*(?!(${LABEL}):?\\*\\*)`);
 const LABEL_WITHIN_RULES = /^[*_]*(\d|Stufe|Art|Widerstand|Wirkung|Beginn|Dauer|Kosten|Anmerkung|Hinweis|\p{L}+-Regeln)/u;
 
+const TABLE_HEADER = /^\*\*[^*]* \| [^*]*\*\*$/;
+
 function labelled(line: string): { label: string | null; value: string } | null {
+  if (TABLE_HEADER.test(line)) return null;
   const text = line.replace(/^\*\*[^*:]+\*\*$/, "$&:").replace(KNOWN_BOLD_LABEL, "**$1:**");
   const [start = "", ...rest] = text.split(":");
   const label = start.replace(/\\\*|\*\*|_/g, "").trim();

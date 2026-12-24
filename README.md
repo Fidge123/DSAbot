@@ -624,10 +624,13 @@ Pages a crawl no longer finds get `removed_at` and drop out of the bot's search,
 The crawl also fills typed tables with the game data of each page, read from its main block:
 
 - `publikation`: the books a page names in lines such as `Regelwerk, Seite 12`
-- `zauber` (spells and rituals) and `liturgie` (liturgies and ceremonies), keyed by `art` and name, with their extensions in `zaubererweiterung` and `liturgieerweiterung`
+- `zauber` (spells, rituals, cantrips and magical actions such as curses and elven songs) and `liturgie` (liturgies, ceremonies and blessings), keyed by `art` and name, with their extensions in `zaubererweiterung` and `liturgieerweiterung`
 - `talent` and `kampftechnik`, keyed by name
 - `gift`, `krankheit`, `elixier` and `pflanze` (Herbarium plants), keyed by name
-- `waffe` and `ruestung`, keyed by URL; a page with several variants gives the first
+- `rauschmittel` (intoxicants) and `pflanzenzubereitung` (plant-based aids and the effects of preserved plants), keyed by URL
+- `waffe` and `ruestung` (with helmets and armour parts), keyed by URL; a page with several variants gives the first
+- `ausruestung` (equipment, equipment packs, ammunition and accessories for weapons and armour), keyed by URL, with a row in `gegenstand` for each item in the page's table
+- `artefakt` (artefacts and talismans), `buch` (books) and `material`, keyed by URL; `materialverwendung` holds what a material does when used for weapons, armour, artefacts, golems or alchemy
 - `sonderfertigkeit` (profane, magical, karmal and animal special abilities), keyed by URL. Over 300 names have several pages, usually one of them without `kategorie`, so prefer the row that has one
 - `vorteil` (advantages and disadvantages), keyed by URL
 - `kreatur` (the Bestiarium), keyed by URL because several pages share a name, with its attacks (`kreaturangriff`) and what a knowledge check reveals per QS (`kreaturkunde`); a page with several variants gives the numbers and attacks of the first, and `werte` keeps the stat lines as written

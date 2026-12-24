@@ -20,7 +20,7 @@ function rezept(page: GamePage) {
     rezepttyp: list(text("Rezepttyp")),
     ...names,
     beschreibung: text("Rezeptbeschreibung") ?? names.beschreibung,
-    ingredienzien: textStarting("Typische Ingred"),
+    ingredienzien: textStarting("Typische Ingred", "Zutaten"),
     ingredienzienKosten: textStarting("Kosten der Ingred"),
     labor: text("Labor"),
     brauschwierigkeit: singleNumberFrom("Brauschwierigkeit", text("Brauschwierigkeit")),
@@ -32,24 +32,57 @@ function rezept(page: GamePage) {
 
 const besonderheiten = ({ sections }: GamePage) => sections("Besonderheiten", "Besonderheit");
 
-export function readGift(page: GamePage): EntryOf<"gift"> {
+function giftwerte(page: GamePage) {
   const { parents, text, textStarting, sections, singleNumberFrom } = page;
   const stufeText = textStarting("Stufe", "Giftstufe");
   const recipe = rezept(page);
   const kosten = text("Kosten") ?? textStarting("Kosten (Kauf", "Wert", "Preis");
   const [preis = null, ...notes] = kosten?.split("\n\n") ?? [];
   return {
-    table: "gift",
+    kategorie: parents.at(-1) ?? null,
+    stufe: singleNumberFrom("Stufe", stufeText),
+    stufeText,
+    ...columns(text, "Art", "Widerstand", "Beginn", "Dauer"),
+    wirkung: text("Wirkung") ?? text("Typische Wirkung") ?? sections("Berührung", "Einatmung", "Verzehr"),
+    anmerkung: joined(text("Anmerkung"), besonderheiten(page)),
+    ...recipe,
+    kosten: recipe.beschreibung ? kosten : preis,
+    beschreibung: recipe.beschreibung ?? joined(...notes),
+  };
+}
+
+export const readGift = (page: GamePage): EntryOf<"gift"> => ({ table: "gift", values: giftwerte(page) });
+
+export function readRauschmittel(page: GamePage): EntryOf<"rauschmittel"> {
+  const { text, textStarting } = page;
+  return {
+    table: "rauschmittel",
     values: {
-      kategorie: parents[2] ?? null,
-      stufe: singleNumberFrom("Stufe", stufeText),
-      stufeText,
-      ...columns(text, "Art", "Widerstand", "Beginn", "Dauer"),
-      wirkung: text("Wirkung") ?? text("Typische Wirkung") ?? sections("Berührung", "Einatmung", "Verzehr"),
-      anmerkung: joined(text("Anmerkung"), besonderheiten(page)),
-      ...recipe,
-      kosten: recipe.beschreibung ? kosten : preis,
-      beschreibung: recipe.beschreibung ?? joined(...notes),
+      ...giftwerte(page),
+      einnahme: textStarting("Einnahme", "Anwendung"),
+      nebenwirkung: textStarting("Nebenwirkung"),
+      ueberdosierung: text("Überdosierung"),
+      legalitaet: text("Legalität"),
+      sucht: text("Sucht"),
+    },
+  };
+}
+
+export function readPflanzenzubereitung(page: GamePage): EntryOf<"pflanzenzubereitung"> {
+  const { parents, text, textStarting, singleNumberFrom } = page;
+  const names = namenUndBeschreibung(page);
+  return {
+    table: "pflanzenzubereitung",
+    values: {
+      kategorie: parents.at(-1) ?? null,
+      rezepttyp: list(text("Rezepttyp")),
+      ...names,
+      beschreibung: text("Rezeptbeschreibung") ?? names.beschreibung,
+      zutaten: textStarting("Zutat"),
+      hilfsmittel: text("Typische Hilfsmittel"),
+      verarbeitungsschwierigkeit: singleNumberFrom("Verarbeitungsschwierigkeit", text("Verarbeitungsschwierigkeit")),
+      ...columns(text, "Zubereitung", "Haltbarkeit", "Anmerkung"),
+      wirkung: text("Wirkung") ?? text("Alternative Wirkung"),
     },
   };
 }

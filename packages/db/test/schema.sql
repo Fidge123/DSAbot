@@ -80,6 +80,149 @@ SET default_tablespace = '';
 SET default_table_access_method = heap;
 
 --
+-- Name: artefakt; Type: TABLE; Schema: public; Owner: dsabot
+--
+
+CREATE TABLE public.artefakt (
+    id integer NOT NULL,
+    url text NOT NULL,
+    name text NOT NULL,
+    kategorie text,
+    beschreibung text,
+    art text,
+    tradition text,
+    wirkung text,
+    aktivierung text,
+    aufbewahrungsort text,
+    kosten text,
+    preis text,
+    ap_wert integer,
+    ap_wert_text text,
+    anmerkung text
+);
+
+
+ALTER TABLE public.artefakt OWNER TO dsabot;
+
+--
+-- Name: artefakt_id_seq; Type: SEQUENCE; Schema: public; Owner: dsabot
+--
+
+CREATE SEQUENCE public.artefakt_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+ALTER SEQUENCE public.artefakt_id_seq OWNER TO dsabot;
+
+--
+-- Name: artefakt_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: dsabot
+--
+
+ALTER SEQUENCE public.artefakt_id_seq OWNED BY public.artefakt.id;
+
+
+--
+-- Name: ausruestung; Type: TABLE; Schema: public; Owner: dsabot
+--
+
+CREATE TABLE public.ausruestung (
+    id integer NOT NULL,
+    url text NOT NULL,
+    name text NOT NULL,
+    kategorie text,
+    beschreibung text,
+    regel text,
+    geeignet_fuer text,
+    anmerkung text
+);
+
+
+ALTER TABLE public.ausruestung OWNER TO dsabot;
+
+--
+-- Name: ausruestung_id_seq; Type: SEQUENCE; Schema: public; Owner: dsabot
+--
+
+CREATE SEQUENCE public.ausruestung_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+ALTER SEQUENCE public.ausruestung_id_seq OWNER TO dsabot;
+
+--
+-- Name: ausruestung_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: dsabot
+--
+
+ALTER SEQUENCE public.ausruestung_id_seq OWNED BY public.ausruestung.id;
+
+
+--
+-- Name: buch; Type: TABLE; Schema: public; Owner: dsabot
+--
+
+CREATE TABLE public.buch (
+    id integer NOT NULL,
+    url text NOT NULL,
+    name text NOT NULL,
+    alternativtitel text,
+    art text,
+    autor text,
+    format text,
+    seitenzahl text,
+    erscheinungsdatum text,
+    exemplare text,
+    aufbewahrung text,
+    verfuegbarkeit text,
+    sprache text,
+    inhaltsqualitaet text,
+    legalitaet text,
+    gewicht text,
+    strukturpunkte text,
+    preis text,
+    komplexitaet text,
+    beschreibung text,
+    voraussetzungen text,
+    regel text,
+    besonderheiten text,
+    anmerkung text
+);
+
+
+ALTER TABLE public.buch OWNER TO dsabot;
+
+--
+-- Name: buch_id_seq; Type: SEQUENCE; Schema: public; Owner: dsabot
+--
+
+CREATE SEQUENCE public.buch_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+ALTER SEQUENCE public.buch_id_seq OWNER TO dsabot;
+
+--
+-- Name: buch_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: dsabot
+--
+
+ALTER SEQUENCE public.buch_id_seq OWNED BY public.buch.id;
+
+
+--
 -- Name: channel; Type: TABLE; Schema: public; Owner: dsabot
 --
 
@@ -141,6 +284,23 @@ ALTER SEQUENCE public.elixier_id_seq OWNER TO dsabot;
 
 ALTER SEQUENCE public.elixier_id_seq OWNED BY public.elixier.id;
 
+
+--
+-- Name: gegenstand; Type: TABLE; Schema: public; Owner: dsabot
+--
+
+CREATE TABLE public.gegenstand (
+    ausruestung_id integer NOT NULL,
+    nr integer NOT NULL,
+    name text NOT NULL,
+    gewicht text,
+    strukturpunkte text,
+    preis text,
+    komplexitaet text
+);
+
+
+ALTER TABLE public.gegenstand OWNER TO dsabot;
 
 --
 -- Name: gift; Type: TABLE; Schema: public; Owner: dsabot
@@ -467,6 +627,60 @@ CREATE TABLE public.liturgieerweiterung (
 ALTER TABLE public.liturgieerweiterung OWNER TO dsabot;
 
 --
+-- Name: material; Type: TABLE; Schema: public; Owner: dsabot
+--
+
+CREATE TABLE public.material (
+    id integer NOT NULL,
+    url text NOT NULL,
+    name text NOT NULL,
+    kategorie text,
+    verfuegbarkeit text,
+    preis text,
+    talent text,
+    anmerkung text
+);
+
+
+ALTER TABLE public.material OWNER TO dsabot;
+
+--
+-- Name: material_id_seq; Type: SEQUENCE; Schema: public; Owner: dsabot
+--
+
+CREATE SEQUENCE public.material_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+ALTER SEQUENCE public.material_id_seq OWNER TO dsabot;
+
+--
+-- Name: material_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: dsabot
+--
+
+ALTER SEQUENCE public.material_id_seq OWNED BY public.material.id;
+
+
+--
+-- Name: materialverwendung; Type: TABLE; Schema: public; Owner: dsabot
+--
+
+CREATE TABLE public.materialverwendung (
+    material_id integer NOT NULL,
+    nr integer NOT NULL,
+    verwendung text NOT NULL,
+    text text NOT NULL
+);
+
+
+ALTER TABLE public.materialverwendung OWNER TO dsabot;
+
+--
 -- Name: note; Type: TABLE; Schema: public; Owner: dsabot
 --
 
@@ -532,6 +746,52 @@ ALTER SEQUENCE public.pflanze_id_seq OWNED BY public.pflanze.id;
 
 
 --
+-- Name: pflanzenzubereitung; Type: TABLE; Schema: public; Owner: dsabot
+--
+
+CREATE TABLE public.pflanzenzubereitung (
+    id integer NOT NULL,
+    url text NOT NULL,
+    name text NOT NULL,
+    kategorie text,
+    rezepttyp text[] NOT NULL,
+    alternative_namen text,
+    beschreibung text,
+    zutaten text,
+    hilfsmittel text,
+    verarbeitungsschwierigkeit integer,
+    zubereitung text,
+    haltbarkeit text,
+    wirkung text,
+    anmerkung text
+);
+
+
+ALTER TABLE public.pflanzenzubereitung OWNER TO dsabot;
+
+--
+-- Name: pflanzenzubereitung_id_seq; Type: SEQUENCE; Schema: public; Owner: dsabot
+--
+
+CREATE SEQUENCE public.pflanzenzubereitung_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+ALTER SEQUENCE public.pflanzenzubereitung_id_seq OWNER TO dsabot;
+
+--
+-- Name: pflanzenzubereitung_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: dsabot
+--
+
+ALTER SEQUENCE public.pflanzenzubereitung_id_seq OWNED BY public.pflanzenzubereitung.id;
+
+
+--
 -- Name: publikation; Type: TABLE; Schema: public; Owner: dsabot
 --
 
@@ -544,6 +804,67 @@ CREATE TABLE public.publikation (
 
 
 ALTER TABLE public.publikation OWNER TO dsabot;
+
+--
+-- Name: rauschmittel; Type: TABLE; Schema: public; Owner: dsabot
+--
+
+CREATE TABLE public.rauschmittel (
+    id integer NOT NULL,
+    url text NOT NULL,
+    name text NOT NULL,
+    kategorie text,
+    stufe integer,
+    stufe_text text,
+    art text,
+    widerstand text,
+    wirkung text,
+    beginn text,
+    dauer text,
+    kosten text,
+    anmerkung text,
+    rezepttyp text[] NOT NULL,
+    alternative_namen text,
+    beschreibung text,
+    ingredienzien text,
+    ingredienzien_kosten text,
+    labor text,
+    brauschwierigkeit integer,
+    brauvoraussetzungen text,
+    ap_wert integer,
+    ap_wert_text text,
+    hyperpotente_wirkung text,
+    einnahme text,
+    nebenwirkung text,
+    ueberdosierung text,
+    legalitaet text,
+    sucht text
+);
+
+
+ALTER TABLE public.rauschmittel OWNER TO dsabot;
+
+--
+-- Name: rauschmittel_id_seq; Type: SEQUENCE; Schema: public; Owner: dsabot
+--
+
+CREATE SEQUENCE public.rauschmittel_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+ALTER SEQUENCE public.rauschmittel_id_seq OWNER TO dsabot;
+
+--
+-- Name: rauschmittel_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: dsabot
+--
+
+ALTER SEQUENCE public.rauschmittel_id_seq OWNED BY public.rauschmittel.id;
+
 
 --
 -- Name: regelwiki; Type: TABLE; Schema: public; Owner: dsabot
@@ -936,7 +1257,9 @@ CREATE TABLE public.zauber (
     asp_kosten_permanent integer,
     kosten_modifizierbar boolean,
     merkmal text[] NOT NULL,
-    reversalis text
+    reversalis text,
+    talent text,
+    voraussetzungen text
 );
 
 
@@ -981,6 +1304,27 @@ CREATE TABLE public.zaubererweiterung (
 ALTER TABLE public.zaubererweiterung OWNER TO dsabot;
 
 --
+-- Name: artefakt id; Type: DEFAULT; Schema: public; Owner: dsabot
+--
+
+ALTER TABLE ONLY public.artefakt ALTER COLUMN id SET DEFAULT nextval('public.artefakt_id_seq'::regclass);
+
+
+--
+-- Name: ausruestung id; Type: DEFAULT; Schema: public; Owner: dsabot
+--
+
+ALTER TABLE ONLY public.ausruestung ALTER COLUMN id SET DEFAULT nextval('public.ausruestung_id_seq'::regclass);
+
+
+--
+-- Name: buch id; Type: DEFAULT; Schema: public; Owner: dsabot
+--
+
+ALTER TABLE ONLY public.buch ALTER COLUMN id SET DEFAULT nextval('public.buch_id_seq'::regclass);
+
+
+--
 -- Name: elixier id; Type: DEFAULT; Schema: public; Owner: dsabot
 --
 
@@ -1023,10 +1367,31 @@ ALTER TABLE ONLY public.liturgie ALTER COLUMN id SET DEFAULT nextval('public.lit
 
 
 --
+-- Name: material id; Type: DEFAULT; Schema: public; Owner: dsabot
+--
+
+ALTER TABLE ONLY public.material ALTER COLUMN id SET DEFAULT nextval('public.material_id_seq'::regclass);
+
+
+--
 -- Name: pflanze id; Type: DEFAULT; Schema: public; Owner: dsabot
 --
 
 ALTER TABLE ONLY public.pflanze ALTER COLUMN id SET DEFAULT nextval('public.pflanze_id_seq'::regclass);
+
+
+--
+-- Name: pflanzenzubereitung id; Type: DEFAULT; Schema: public; Owner: dsabot
+--
+
+ALTER TABLE ONLY public.pflanzenzubereitung ALTER COLUMN id SET DEFAULT nextval('public.pflanzenzubereitung_id_seq'::regclass);
+
+
+--
+-- Name: rauschmittel id; Type: DEFAULT; Schema: public; Owner: dsabot
+--
+
+ALTER TABLE ONLY public.rauschmittel ALTER COLUMN id SET DEFAULT nextval('public.rauschmittel_id_seq'::regclass);
 
 
 --
@@ -1086,6 +1451,54 @@ ALTER TABLE ONLY public.zauber ALTER COLUMN id SET DEFAULT nextval('public.zaube
 
 
 --
+-- Name: artefakt artefakt_pkey; Type: CONSTRAINT; Schema: public; Owner: dsabot
+--
+
+ALTER TABLE ONLY public.artefakt
+    ADD CONSTRAINT artefakt_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: artefakt artefakt_url_unique; Type: CONSTRAINT; Schema: public; Owner: dsabot
+--
+
+ALTER TABLE ONLY public.artefakt
+    ADD CONSTRAINT artefakt_url_unique UNIQUE (url);
+
+
+--
+-- Name: ausruestung ausruestung_pkey; Type: CONSTRAINT; Schema: public; Owner: dsabot
+--
+
+ALTER TABLE ONLY public.ausruestung
+    ADD CONSTRAINT ausruestung_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: ausruestung ausruestung_url_unique; Type: CONSTRAINT; Schema: public; Owner: dsabot
+--
+
+ALTER TABLE ONLY public.ausruestung
+    ADD CONSTRAINT ausruestung_url_unique UNIQUE (url);
+
+
+--
+-- Name: buch buch_pkey; Type: CONSTRAINT; Schema: public; Owner: dsabot
+--
+
+ALTER TABLE ONLY public.buch
+    ADD CONSTRAINT buch_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: buch buch_url_unique; Type: CONSTRAINT; Schema: public; Owner: dsabot
+--
+
+ALTER TABLE ONLY public.buch
+    ADD CONSTRAINT buch_url_unique UNIQUE (url);
+
+
+--
 -- Name: channel channel_pkey; Type: CONSTRAINT; Schema: public; Owner: dsabot
 --
 
@@ -1107,6 +1520,14 @@ ALTER TABLE ONLY public.elixier
 
 ALTER TABLE ONLY public.elixier
     ADD CONSTRAINT elixier_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: gegenstand gegenstand_ausruestung_id_nr_pk; Type: CONSTRAINT; Schema: public; Owner: dsabot
+--
+
+ALTER TABLE ONLY public.gegenstand
+    ADD CONSTRAINT gegenstand_ausruestung_id_nr_pk PRIMARY KEY (ausruestung_id, nr);
 
 
 --
@@ -1214,6 +1635,30 @@ ALTER TABLE ONLY public.liturgieerweiterung
 
 
 --
+-- Name: material material_pkey; Type: CONSTRAINT; Schema: public; Owner: dsabot
+--
+
+ALTER TABLE ONLY public.material
+    ADD CONSTRAINT material_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: material material_url_unique; Type: CONSTRAINT; Schema: public; Owner: dsabot
+--
+
+ALTER TABLE ONLY public.material
+    ADD CONSTRAINT material_url_unique UNIQUE (url);
+
+
+--
+-- Name: materialverwendung materialverwendung_material_id_nr_pk; Type: CONSTRAINT; Schema: public; Owner: dsabot
+--
+
+ALTER TABLE ONLY public.materialverwendung
+    ADD CONSTRAINT materialverwendung_material_id_nr_pk PRIMARY KEY (material_id, nr);
+
+
+--
 -- Name: note note_pkey; Type: CONSTRAINT; Schema: public; Owner: dsabot
 --
 
@@ -1238,11 +1683,43 @@ ALTER TABLE ONLY public.pflanze
 
 
 --
+-- Name: pflanzenzubereitung pflanzenzubereitung_pkey; Type: CONSTRAINT; Schema: public; Owner: dsabot
+--
+
+ALTER TABLE ONLY public.pflanzenzubereitung
+    ADD CONSTRAINT pflanzenzubereitung_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: pflanzenzubereitung pflanzenzubereitung_url_unique; Type: CONSTRAINT; Schema: public; Owner: dsabot
+--
+
+ALTER TABLE ONLY public.pflanzenzubereitung
+    ADD CONSTRAINT pflanzenzubereitung_url_unique UNIQUE (url);
+
+
+--
 -- Name: publikation publikation_url_buch_seite_pk; Type: CONSTRAINT; Schema: public; Owner: dsabot
 --
 
 ALTER TABLE ONLY public.publikation
     ADD CONSTRAINT publikation_url_buch_seite_pk PRIMARY KEY (url, buch, seite);
+
+
+--
+-- Name: rauschmittel rauschmittel_pkey; Type: CONSTRAINT; Schema: public; Owner: dsabot
+--
+
+ALTER TABLE ONLY public.rauschmittel
+    ADD CONSTRAINT rauschmittel_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: rauschmittel rauschmittel_url_unique; Type: CONSTRAINT; Schema: public; Owner: dsabot
+--
+
+ALTER TABLE ONLY public.rauschmittel
+    ADD CONSTRAINT rauschmittel_url_unique UNIQUE (url);
 
 
 --
@@ -1398,11 +1875,43 @@ ALTER TABLE ONLY public.zaubererweiterung
 
 
 --
+-- Name: artefakt artefakt_url_regelwiki_url_fk; Type: FK CONSTRAINT; Schema: public; Owner: dsabot
+--
+
+ALTER TABLE ONLY public.artefakt
+    ADD CONSTRAINT artefakt_url_regelwiki_url_fk FOREIGN KEY (url) REFERENCES public.regelwiki(url);
+
+
+--
+-- Name: ausruestung ausruestung_url_regelwiki_url_fk; Type: FK CONSTRAINT; Schema: public; Owner: dsabot
+--
+
+ALTER TABLE ONLY public.ausruestung
+    ADD CONSTRAINT ausruestung_url_regelwiki_url_fk FOREIGN KEY (url) REFERENCES public.regelwiki(url);
+
+
+--
+-- Name: buch buch_url_regelwiki_url_fk; Type: FK CONSTRAINT; Schema: public; Owner: dsabot
+--
+
+ALTER TABLE ONLY public.buch
+    ADD CONSTRAINT buch_url_regelwiki_url_fk FOREIGN KEY (url) REFERENCES public.regelwiki(url);
+
+
+--
 -- Name: elixier elixier_url_regelwiki_url_fk; Type: FK CONSTRAINT; Schema: public; Owner: dsabot
 --
 
 ALTER TABLE ONLY public.elixier
     ADD CONSTRAINT elixier_url_regelwiki_url_fk FOREIGN KEY (url) REFERENCES public.regelwiki(url);
+
+
+--
+-- Name: gegenstand gegenstand_ausruestung_id_ausruestung_id_fk; Type: FK CONSTRAINT; Schema: public; Owner: dsabot
+--
+
+ALTER TABLE ONLY public.gegenstand
+    ADD CONSTRAINT gegenstand_ausruestung_id_ausruestung_id_fk FOREIGN KEY (ausruestung_id) REFERENCES public.ausruestung(id) ON DELETE CASCADE;
 
 
 --
@@ -1470,6 +1979,22 @@ ALTER TABLE ONLY public.liturgieerweiterung
 
 
 --
+-- Name: material material_url_regelwiki_url_fk; Type: FK CONSTRAINT; Schema: public; Owner: dsabot
+--
+
+ALTER TABLE ONLY public.material
+    ADD CONSTRAINT material_url_regelwiki_url_fk FOREIGN KEY (url) REFERENCES public.regelwiki(url);
+
+
+--
+-- Name: materialverwendung materialverwendung_material_id_material_id_fk; Type: FK CONSTRAINT; Schema: public; Owner: dsabot
+--
+
+ALTER TABLE ONLY public.materialverwendung
+    ADD CONSTRAINT materialverwendung_material_id_material_id_fk FOREIGN KEY (material_id) REFERENCES public.material(id) ON DELETE CASCADE;
+
+
+--
 -- Name: pflanze pflanze_url_regelwiki_url_fk; Type: FK CONSTRAINT; Schema: public; Owner: dsabot
 --
 
@@ -1478,11 +2003,27 @@ ALTER TABLE ONLY public.pflanze
 
 
 --
+-- Name: pflanzenzubereitung pflanzenzubereitung_url_regelwiki_url_fk; Type: FK CONSTRAINT; Schema: public; Owner: dsabot
+--
+
+ALTER TABLE ONLY public.pflanzenzubereitung
+    ADD CONSTRAINT pflanzenzubereitung_url_regelwiki_url_fk FOREIGN KEY (url) REFERENCES public.regelwiki(url);
+
+
+--
 -- Name: publikation publikation_url_regelwiki_url_fk; Type: FK CONSTRAINT; Schema: public; Owner: dsabot
 --
 
 ALTER TABLE ONLY public.publikation
     ADD CONSTRAINT publikation_url_regelwiki_url_fk FOREIGN KEY (url) REFERENCES public.regelwiki(url);
+
+
+--
+-- Name: rauschmittel rauschmittel_url_regelwiki_url_fk; Type: FK CONSTRAINT; Schema: public; Owner: dsabot
+--
+
+ALTER TABLE ONLY public.rauschmittel
+    ADD CONSTRAINT rauschmittel_url_regelwiki_url_fk FOREIGN KEY (url) REFERENCES public.regelwiki(url);
 
 
 --
