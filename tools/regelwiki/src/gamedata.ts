@@ -15,14 +15,14 @@ export interface GameData {
 }
 
 const PUBLIKATIONEN = /^Publik\w*ion[()en]*(?::\)?|$)/m;
-const PUBLIKATION = /^(.+?)(?: \((\d+)\. (?:überarb\. )?Aufl(?:age|\.)\))?,? Seiten? (.+)$/;
+const PUBLIKATION = /^(.+?)(?: \((\d+)\. (?:überarb\. )?Aufl(?:age|\.)\))?,? (?:PDF-)?(?:Seiten?|S\.),? ?(.+)$/;
 
-function publikationen({ grid, flatMarkdown, unparsed }: GamePage): GameData["publikationen"] {
+function publikationen({ flatMarkdown, unparsed }: GamePage): GameData["publikationen"] {
   const result: GameData["publikationen"] = [];
-  const text = grid.get("Publikation(en)") ?? flatMarkdown.replaceAll("**", "").split(PUBLIKATIONEN)[1];
+  const text = flatMarkdown.replaceAll("**", "").split(PUBLIKATIONEN)[1];
   if (text === undefined) return result;
-  for (const value of text.trim().split(/\s*\n\s*/)) {
-    if (value.endsWith(":") || value.startsWith("Errata:")) break;
+  for (const value of text.trim().split(/\s*[\n·]\s*/)) {
+    if (value.endsWith(":") || /^Errata(?: \(.*\))?:/.test(value)) break;
     const [, buch, auflage, seite] = PUBLIKATION.exec(value) ?? [];
     if (buch && seite) result.push({ buch, auflage: auflage ? Number(auflage) : null, seite });
     else unparsed.push({ field: "Publikation", value });
@@ -40,7 +40,7 @@ const DYNAMIC_PAGES: Record<string, Reader> = {
   "/talent.html": readTalent,
   "/kampftechnik.html": readKampftechnik,
 };
-const STATIC_PAGES: [path: RegExp, Reader][] = [
+const PAGES_BY_PATH: [path: RegExp, Reader][] = [
   [/^Gifte und Krankheiten > Gifte > [^>]+$/, readGift],
   [/^Gifte und Krankheiten > Krankheiten > [^>]+$/, readKrankheit],
   [/^Herbarium > Pflanzen$/, readPflanze],
@@ -55,7 +55,7 @@ function readEntry(page: GamePage): Entry | null {
   const path = page.parents.join(" > ");
   const reader =
     DYNAMIC_PAGES[new URL(page.url).pathname] ??
-    (page.fields.size > 0 && STATIC_PAGES.find(([pattern]) => pattern.test(path))?.[1]);
+    (page.fields.size > 0 && PAGES_BY_PATH.find(([pattern]) => pattern.test(path))?.[1]);
   return (reader || readWurftabelle)(page);
 }
 

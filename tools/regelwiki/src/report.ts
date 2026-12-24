@@ -22,30 +22,24 @@ const link = ({ title, url }: Page) => `- ${title}: <${url}>`;
 
 export function formatReport(report: CrawlReport, listed?: number): string {
   const { date, pages, added, changed, removed, failed, fieldChanges, unparsed } = report;
-  return [
-    `**Regelwiki-Crawl vom ${date.toISOString().slice(0, 10)}:** ${pages} Seiten, ${added.length} neu, ` +
-      `${changed.length} geändert, ${removed?.length ?? 0} entfernt, ${failed.length} fehlgeschlagen`,
-    ...(removed || failed.length === 0 ? [] : ["Wegen fehlgeschlagener Seiten wurde keine Seite als entfernt markiert."]),
-    ...section("Neu", added.map(link), listed),
-    ...section("Geändert", changed.map(link), listed),
-    ...section("Entfernt", (removed ?? []).map(link), listed),
-    ...section(
-      "Fehlgeschlagen",
-      failed.map(({ url, error }) => `- <${url}>: ${error}`),
-      listed,
-    ),
-    ...section(
+  const sections: [name: string, lines: string[]][] = [
+    ["Neu", added.map(link)],
+    ["Geändert", changed.map(link)],
+    ["Entfernt", (removed ?? []).map(link)],
+    ["Fehlgeschlagen", failed.map(({ url, error }) => `- <${url}>: ${error}`)],
+    [
       "Geänderte Werte",
       fieldChanges
         .filter(({ before, after }) => plain(before) !== plain(after))
         .map(({ title, field, before, after }) => `- ${title}: ${field} ${difference(plain(before), plain(after))}`),
-      listed,
-    ),
-    ...section(
-      "Nicht erkannt",
-      unparsed.map(({ title, url, field, value }) => `- ${title}, ${field}: ${short(plain(value))} <${url}>`),
-      listed,
-    ),
+    ],
+    ["Nicht erkannt", unparsed.map(({ title, url, field, value }) => `- ${title}, ${field}: ${short(plain(value))} <${url}>`)],
+  ];
+  return [
+    `**Regelwiki-Crawl vom ${date.toISOString().slice(0, 10)}:** ${pages} Seiten, ${added.length} neu, ` +
+      `${changed.length} geändert, ${removed?.length ?? 0} entfernt, ${failed.length} fehlgeschlagen`,
+    ...(removed || failed.length === 0 ? [] : ["Wegen fehlgeschlagener Seiten wurde keine Seite als entfernt markiert."]),
+    ...sections.flatMap(([name, lines]) => section(name, lines, listed)),
   ].join("\n");
 }
 

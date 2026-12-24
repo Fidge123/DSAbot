@@ -119,7 +119,7 @@ test("reads talents, combat techniques and the publications of static pages", ()
     unparsed: [],
   });
   const other = (text: string) => read(page(["Regeln", "Hammerschlag"], `<p>Publikation: ${text}</p>`));
-  expect(other("Regelwerk (3. überarb. Aufl.) Seite 216")).toMatchObject({
+  expect(other("Regelwerk (3. überarb. Aufl.), S. 216")).toMatchObject({
     publikationen: [{ buch: "Regelwerk", auflage: 3, seite: "216" }],
     unparsed: [],
   });
@@ -215,8 +215,11 @@ test("reads poisons, diseases and elixirs from the labelled paragraphs of static
     publikationen: [],
     unparsed: [],
   });
-  const labelled = funken.map((f, i) => `<p>${i + 1}: ${f}</p>`).join("");
-  expect(read6(`<p><strong>Qualitätsstufen:</strong></p>${labelled}`).entry?.values).toMatchObject({
+  const labelled = funken.map((f, i) => `<p><strong>${i + 1}:</strong> ${f}</p>`).join("");
+  expect(
+    read6(`<p><strong>Qualitätsstufen:</strong></p>${labelled}<p><strong>Publikation:</strong> Funkenbuch, Seite 3</p>`).entry
+      ?.values,
+  ).toMatchObject({
     qualitaetsstufen: funken,
   });
   expect(read6("<p><strong>Qualitätsstufen:</strong> je nach Laune</p>").unparsed).toContainEqual({
@@ -427,7 +430,7 @@ test("reads creatures and attacks however the wiki marks them", () => {
     <p><strong>Anmerkung:</strong> immun gegen Feuer</p><p><strong>Kompetent:</strong> LeP 15 statt 11</p>
     <p><strong>Nachteile:</strong> Lichtempfindlich</p>
     <p><strong>Talente</strong> Klettern 4 Anzahl: 1</p>
-    <p><strong>Schmerz +1 bei:</strong> 5 LeP</p>
+    <p><strong>Schmerz +1 bei:</strong> 5 LeP</p><p>Magiekunde (Funken)</p>
     <p><strong>Sonderregel:</strong></p><p><strong>Glut:</strong> Es glüht.</p><p><strong>Asche:</strong> Es zerfällt.</p>
     <p><strong>Stufe 3</strong><br><strong>Wirkung:</strong> 1 SP<br><em>Kosten: 5 S</em></p><p><strong>Anmerkung:</strong> Es brennt.<br><em>Ruß:</em> Es färbt ab.</p>
     <p>Publikationen: Funkenbuch S. 5</p>`,
@@ -517,7 +520,7 @@ test("reads the stat block of creatures", () => {
     unparsed: [],
   });
   expect(read(creature("wie Geweihte"))).toMatchObject({ entry: { values: { lep: null } }, unparsed: [] });
-  expect(read(creature("GK+5")).unparsed).toEqual([{ field: "LeP", value: "GK+5" }]);
+  expect(read(creature("1W6+30")).unparsed).toEqual([{ field: "LeP", value: "1W6+30" }]);
 });
 
 test("types no overview or other page of a category", () => {

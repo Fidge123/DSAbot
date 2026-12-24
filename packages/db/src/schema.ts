@@ -44,12 +44,15 @@ export const regelwiki = pgTable("regelwiki", {
 
 export const versionSource = pgEnum("version_source", ["crawl", "wayback"]);
 
+const wikiUrl = () =>
+  text()
+    .notNull()
+    .references(() => regelwiki.url);
+
 export const regelwikiVersion = pgTable(
   "regelwiki_version",
   {
-    url: text()
-      .notNull()
-      .references(() => regelwiki.url),
+    url: wikiUrl(),
     seenFrom: utc("seen_from"),
     changedAfter: timestamp("changed_after", { mode: "date" }),
     source: versionSource().notNull().default("crawl"),
@@ -63,9 +66,7 @@ export const regelwikiVersion = pgTable(
 export const publikation = pgTable(
   "publikation",
   {
-    url: text()
-      .notNull()
-      .references(() => regelwiki.url),
+    url: wikiUrl(),
     buch: text().notNull(),
     auflage: integer(),
     seite: text().notNull(),
@@ -75,11 +76,6 @@ export const publikation = pgTable(
 
 export const eigenschaft = pgEnum("eigenschaft", ["MU", "KL", "IN", "CH", "FF", "GE", "KO", "KK"]);
 export const steigerungsfaktor = pgEnum("steigerungsfaktor", ["A", "B", "C", "D", "E"]);
-
-const wikiUrl = () =>
-  text()
-    .notNull()
-    .references(() => regelwiki.url);
 
 const gameData = {
   id: serial().primaryKey(),

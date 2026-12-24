@@ -30,7 +30,6 @@ export function gamePage(url: string, name: string, parents: string[], html: str
     parents,
     markdown,
     flatMarkdown: readText(html),
-    grid,
     fields,
     unparsed,
     text: (label: string) => fields.get(label) ?? null,
@@ -38,9 +37,9 @@ export function gamePage(url: string, name: string, parents: string[], html: str
     sections: (...labels: string[]) =>
       joined(...labels.map((label) => fields.has(label) && `**${label}:** ${fields.get(label)}`)),
     parse: <T>(label: string, parser: (value: string) => T | null): T | null => {
-      const value = textStarting(label);
-      const result = value === null ? null : parser(value);
-      if (value !== null && result === null) unparsed.push({ field: label, value });
+      const value = fields.get(label);
+      const result = value === undefined ? null : parser(value);
+      if (value !== undefined && result === null) unparsed.push({ field: label, value });
       return result;
     },
     numberFrom,

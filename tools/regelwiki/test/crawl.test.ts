@@ -180,6 +180,12 @@ test("keeps the values of an entry when its page turns blank or is refilled afte
   await run();
   expect(await database.db.select().from(gift)).toMatchObject([{ url: POISON, stufe: 5 }]);
   expect(await database.db.select().from(publikation).where(eq(publikation.url, POISON))).toHaveLength(1);
+  await database.db
+    .update(regelwiki)
+    .set({ lastSeen: new Date(0) })
+    .where(eq(regelwiki.url, oldPage));
+  await reparse(database.db);
+  expect(await database.db.select().from(gift)).toMatchObject([{ url: oldPage, stufe: 2 }]);
 });
 
 test("gives an entry to the page seen last when a new parser recognises it, and keeps it there", async () => {
@@ -273,6 +279,10 @@ test("records a new version only when the text changed", async () => {
   expect(first?.changedAfter).toBeNull();
   expect(second?.changedAfter).toEqual(before?.lastSeen);
   expect(second?.html).toContain("stark erschwert");
+
+  site.set(RULE, rule("stark erschwert").replace("<h1>", '<h1 class="neu">'));
+  await run();
+  expect((await versions(RULE))[0]).toEqual(first);
 });
 
 test("records no new version for a text stored with a hash of an older crawler, and updates the hash", async () => {

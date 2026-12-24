@@ -1,25 +1,19 @@
 import type { EntryOf, Wurfergebnis } from "./entry.ts";
 import type { GamePage } from "./page.ts";
 
-const WURF_TABELLE = /^\**Ergebnis \(2W6\)/i;
 const WURF_KATEGORIE = /^\*\*(.+?) \(1W20\)\*\*$/;
 const WURF_ERGEBNIS = /^(?<von>\d+)(?: (?<name>[^:]+))?: (?<text>.+)$/;
 const WURF_BEREICH = /^(?<von>\d+)-(?<bis>\d+)\):? ?(?<text>.+)$/;
 
 function wurfergebnisse(markdown: string): Wurfergebnis[] {
   const result: Wurfergebnis[] = [];
-  let kategorie: string | null | undefined;
+  let kategorie: string | null = null;
   let last: Wurfergebnis | undefined;
-  for (const line of markdown.split("\n").map((line) => line.trim())) {
-    const header = WURF_KATEGORIE.exec(line);
-    if (header || WURF_TABELLE.test(line)) {
-      kategorie = header?.[1] ?? null;
-      last = undefined;
-      continue;
-    }
-    if (kategorie === undefined) continue;
+  for (const line of markdown.split("\n")) {
+    const header = WURF_KATEGORIE.exec(line)?.[1];
     const row = (kategorie === null ? WURF_ERGEBNIS : WURF_BEREICH).exec(line)?.groups;
-    if (row?.von && row.text) {
+    if (header) kategorie = header;
+    else if (row?.von && row.text) {
       const { von, bis = von, name = null, text } = row;
       last = { kategorie, von: Number(von), bis: Number(bis), name, text };
       result.push(last);

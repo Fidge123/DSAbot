@@ -310,16 +310,13 @@ const KNOWN_LABEL = new RegExp(`^(${LABEL})( \\([^)]*\\))?$`);
 const KNOWN_BOLD_LABEL = new RegExp(`^\\*\\*(${LABEL})\\*\\*(?! ?[(:])`);
 const RULE_HEADING = new RegExp(`^\\*\\*(?!(${LABEL}):?\\*\\*)`);
 const LABEL_WITHIN_RULES = /^[*_]*(\d|Stufe|Art|Widerstand|Wirkung|Beginn|Dauer|Kosten|Anmerkung|Hinweis|\p{L}+-Regeln)/u;
-// Bold up to the colon, except for a note in brackets.
-const BOLD_LABEL = /^\*\*[^*]+(\*\*( ?\([^)]*\))? ?(\*\*)?)?$/;
 
 function labelled(line: string): { label: string | null; value: string } | null {
   const text = line.replace(/^\*\*[^*:]+\*\*$/, "$&:").replace(KNOWN_BOLD_LABEL, "**$1:**");
   const [start = "", ...rest] = text.split(":");
-  const name = start.replaceAll("\\*", "");
-  const label = name.replace(/\*\*|_/g, "").trim();
-  if (rest.length > 0 && (BOLD_LABEL.test(name) || KNOWN_LABEL.test(label))) {
-    const endsBold = name.split("**").length % 2 === 0;
+  const label = start.replace(/\\\*|\*\*|_/g, "").trim();
+  if (rest.length > 0 && (line.startsWith("**") || KNOWN_LABEL.test(label))) {
+    const endsBold = start.split("**").length % 2 === 0;
     const value = rest.join(":");
     return { label, value: (endsBold ? value.replace("**", "") : value).replace(/^[:\s]+/, "") };
   }

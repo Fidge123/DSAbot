@@ -7,16 +7,7 @@ import type { Unparsed } from "./entries/page.ts";
 import { readGameData } from "./gamedata.ts";
 import { DEFAULT_BASE, type ParsedPage, parsePage, readText, sitemapUrls, textHash } from "./parse.ts";
 
-const {
-  regelwiki,
-  regelwikiVersion,
-  publikation,
-  zaubererweiterung,
-  liturgieerweiterung,
-  kreaturangriff,
-  kreaturkunde,
-  wurfergebnis,
-} = schema;
+const { regelwiki, regelwikiVersion, publikation } = schema;
 
 type Transaction = Parameters<Parameters<Database["transaction"]>[0]>[0];
 
@@ -155,16 +146,16 @@ async function replaceRows<Table extends PgTable & { eintragId: PgColumn }>(
 async function saveParts(tx: Transaction, entry: Entry, id: number): Promise<Record<string, Difference>> {
   switch (entry.table) {
     case "zauber":
-      return { Erweiterungen: await replaceRows(tx, zaubererweiterung, id, entry.erweiterungen) };
+      return { Erweiterungen: await replaceRows(tx, schema.zaubererweiterung, id, entry.erweiterungen) };
     case "liturgie":
-      return { Erweiterungen: await replaceRows(tx, liturgieerweiterung, id, entry.erweiterungen) };
+      return { Erweiterungen: await replaceRows(tx, schema.liturgieerweiterung, id, entry.erweiterungen) };
     case "kreatur":
       return {
-        Angriffe: await replaceRows(tx, kreaturangriff, id, entry.angriffe),
-        Kunde: await replaceRows(tx, kreaturkunde, id, entry.kunde),
+        Angriffe: await replaceRows(tx, schema.kreaturangriff, id, entry.angriffe),
+        Kunde: await replaceRows(tx, schema.kreaturkunde, id, entry.kunde),
       };
     case "wurftabelle":
-      return { Ergebnisse: await replaceRows(tx, wurfergebnis, id, entry.ergebnisse) };
+      return { Ergebnisse: await replaceRows(tx, schema.wurfergebnis, id, entry.ergebnisse) };
     default:
       return {};
   }
@@ -192,24 +183,24 @@ async function saveGameData(
   { reportUnparsed, alreadyRead }: { reportUnparsed: boolean; alreadyRead?: Set<string> },
 ) {
   if (readText(html) === "") return;
+  alreadyRead?.add(url);
   const { entry, publikationen, unparsed } = readGameData(url, title, parents, html);
   await tx.delete(publikation).where(eq(publikation.url, url));
-  if (publikationen.length > 0) {
-    await tx
-      .insert(publikation)
-      .values(publikationen.map((p) => ({ ...p, url })))
-      .onConflictDoNothing();
-  }
+  const books = publikationen.map((p) => ({ ...p, url }));
+  if (books.length > 0) await tx.insert(publikation).values(books).onConflictDoNothing();
   if (reportUnparsed) report.unparsed.push(...unparsed.map((u) => ({ title, url, ...u })));
   const reportChange = (field: string, before: unknown, after: unknown) => {
     if (format(before) !== format(after))
       report.fieldChanges.push({ title, url, field, before: format(before), after: format(after) });
   };
-
-  const deleteEntries = async () => {
-    for (const { table } of await deleteOtherEntries(tx, url)) reportChange("Tabelle", table, null);
+  const deleteOthers = async (saved?: { table: string; id: number }) => {
+    for (const { table, name } of await deleteOtherEntries(tx, url, saved)) {
+      if (table === saved?.table) reportChange("name", name, title);
+      else reportChange("Tabelle", table, saved?.table);
+    }
   };
-  if (!entry) return deleteEntries();
+
+  if (!entry) return deleteOthers();
   const table = TABLES[entry.table];
   const values = { ...entry.values, url, name: title };
   const known: (Record<string, unknown> & { id: number; url: string })[] = await tx
@@ -217,16 +208,13 @@ async function saveGameData(
     .from(table)
     .where(or(eq(table.url, url), hasName(entry, title)));
   const before = known.find(({ name }) => name === title) ?? known[0];
-  if (before && before.url !== url && alreadyRead?.has(before.url)) return deleteEntries();
+  if (before && before.url !== url && alreadyRead?.has(before.url)) return deleteOthers();
   const [saved] = before
     ? await tx.update(table).set(values).where(eq(table.id, before.id)).returning({ id: table.id })
     : await tx.insert(table).values(values).returning({ id: table.id });
   if (!saved) throw new Error(`${title} was not stored`);
   const parts = await saveParts(tx, entry, saved.id);
-  for (const other of await deleteOtherEntries(tx, url, { table: entry.table, id: saved.id })) {
-    if (other.table === entry.table) reportChange("name", other.name, title);
-    else reportChange("Tabelle", other.table, entry.table);
-  }
+  await deleteOthers({ table: entry.table, id: saved.id });
   if (!before) return;
   for (const [key, value] of Object.entries(values)) reportChange(key, before[key], value);
   for (const [part, difference] of Object.entries(parts)) reportChange(part, ...difference);
@@ -294,7 +282,6 @@ export async function reparse(db: Database): Promise<CrawlReport> {
   pages.sort((a, b) => b.lastSeen.getTime() - a.lastSeen.getTime());
   const alreadyRead = new Set<string>();
   for (const page of pages) {
-    alreadyRead.add(page.url);
     try {
       await db.transaction((tx) => saveGameData(tx, page, report, { reportUnparsed: true, alreadyRead }));
       report.pages++;

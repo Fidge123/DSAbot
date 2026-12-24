@@ -658,11 +658,7 @@ $ sudo systemctl start dsabot-regelwiki.service
 $ docker run --rm --read-only --cap-drop ALL --tmpfs /tmp -e DATABASE_URL=... -e DISCORD_TOKEN=... -e REGELWIKI_REPORT_CHANNEL=... dsabot node dist/regelwiki.js
 ```
 
-New tables and parser changes take effect with the next crawl; to fill them right after a deployment, run once:
-
-```sh-session
-$ docker run --rm --read-only --cap-drop ALL --tmpfs /tmp -e DATABASE_URL=... dsabot node dist/regelwiki.js --reparse
-```
+New tables and parser changes take effect with the next crawl; to fill them right after a deployment, run the second command once with `--reparse`.
 
 The bot needs the permissions to view and send messages in the report's channel.
 
