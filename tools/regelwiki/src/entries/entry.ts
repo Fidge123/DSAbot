@@ -2,10 +2,10 @@ import { schema } from "@dsabot/db";
 
 export type Eigenschaft = (typeof schema.eigenschaft.enumValues)[number];
 
-export type Erweiterung = Omit<typeof schema.zaubererweiterung.$inferInsert, "zauberId" | "nr">;
-export type Angriff = Omit<typeof schema.kreaturangriff.$inferInsert, "kreaturId" | "nr">;
-export type Kunde = Omit<typeof schema.kreaturkunde.$inferInsert, "kreaturId" | "nr">;
-export type Wurfergebnis = Omit<typeof schema.wurfergebnis.$inferInsert, "wurftabelleId" | "nr">;
+export type Erweiterung = Omit<typeof schema.zaubererweiterung.$inferInsert, "eintragId" | "nr">;
+export type Angriff = Omit<typeof schema.kreaturangriff.$inferInsert, "eintragId" | "nr">;
+export type Kunde = Omit<typeof schema.kreaturkunde.$inferInsert, "eintragId" | "nr">;
+export type Wurfergebnis = Omit<typeof schema.wurfergebnis.$inferInsert, "eintragId" | "nr">;
 
 export const TABLES = {
   zauber: schema.zauber,

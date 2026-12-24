@@ -1,4 +1,3 @@
-import { readBlocks } from "../parse.ts";
 import type { EntryOf, Wurfergebnis } from "./entry.ts";
 import type { GamePage } from "./page.ts";
 
@@ -30,10 +29,10 @@ function wurfergebnisse(markdown: string): Wurfergebnis[] {
   return result;
 }
 
-export function readWurftabelle({ name, parents, html, unparsed }: GamePage): EntryOf<"wurftabelle"> | null {
+export function readWurftabelle({ name, parents, markdown, unparsed }: GamePage): EntryOf<"wurftabelle"> | null {
   const art = /Patzertabelle\b/.test(name) ? "patzer" : parents.at(-1) === "Kritische Erfolge" ? "kritisch" : null;
   if (!art) return null;
-  const ergebnisse = wurfergebnisse(readBlocks(html));
+  const ergebnisse = wurfergebnisse(markdown);
   if (ergebnisse.length === 0) unparsed.push({ field: "Ergebnis (2W6)", value: "" });
   return { table: "wurftabelle", values: { art }, ergebnisse };
 }

@@ -29,6 +29,7 @@ export interface Page {
 
 interface StoredPage extends Page {
   parents: string[];
+  html: string;
 }
 
 export interface CrawlReport {
@@ -135,19 +136,18 @@ type Difference = [before: string[], after: string[]];
 
 const withoutKeys = (row: object) =>
   Object.entries(row)
-    .filter(([key, value]) => value !== null && key !== "nr" && !key.endsWith("Id"))
+    .filter(([key, value]) => value !== null && key !== "nr" && key !== "eintragId")
     .map(([, value]) => value)
     .join(" ");
 
-async function replaceRows<Key extends string, Table extends PgTable & Record<Key, PgColumn>>(
+async function replaceRows<Table extends PgTable & { eintragId: PgColumn }>(
   tx: Transaction,
   table: Table,
-  parent: Key,
   id: number,
-  rows: Omit<Table["$inferInsert"], Key | "nr">[],
+  rows: Omit<Table["$inferInsert"], "eintragId" | "nr">[],
 ): Promise<Difference> {
-  const before = (await tx.delete(table).where(eq(table[parent], id)).returning()).map(withoutKeys);
-  const values = rows.map((row, i) => ({ ...row, [parent]: id, nr: i + 1 })) as PgInsertValue<Table>[];
+  const before = (await tx.delete(table).where(eq(table.eintragId, id)).returning()).map(withoutKeys);
+  const values = rows.map((row, i) => ({ ...row, eintragId: id, nr: i + 1 })) as PgInsertValue<Table>[];
   const after = values.length > 0 ? (await tx.insert(table).values(values).returning()).map(withoutKeys) : [];
   return [before.filter((row) => !after.includes(row)), after.filter((row) => !before.includes(row))];
 }
@@ -155,16 +155,16 @@ async function replaceRows<Key extends string, Table extends PgTable & Record<Ke
 async function saveParts(tx: Transaction, entry: Entry, id: number): Promise<Record<string, Difference>> {
   switch (entry.table) {
     case "zauber":
-      return { Erweiterungen: await replaceRows(tx, zaubererweiterung, "zauberId", id, entry.erweiterungen) };
+      return { Erweiterungen: await replaceRows(tx, zaubererweiterung, id, entry.erweiterungen) };
     case "liturgie":
-      return { Erweiterungen: await replaceRows(tx, liturgieerweiterung, "liturgieId", id, entry.erweiterungen) };
+      return { Erweiterungen: await replaceRows(tx, liturgieerweiterung, id, entry.erweiterungen) };
     case "kreatur":
       return {
-        Angriffe: await replaceRows(tx, kreaturangriff, "kreaturId", id, entry.angriffe),
-        Kunde: await replaceRows(tx, kreaturkunde, "kreaturId", id, entry.kunde),
+        Angriffe: await replaceRows(tx, kreaturangriff, id, entry.angriffe),
+        Kunde: await replaceRows(tx, kreaturkunde, id, entry.kunde),
       };
     case "wurftabelle":
-      return { Ergebnisse: await replaceRows(tx, wurfergebnis, "wurftabelleId", id, entry.ergebnisse) };
+      return { Ergebnisse: await replaceRows(tx, wurfergebnis, id, entry.ergebnisse) };
     default:
       return {};
   }
@@ -187,10 +187,9 @@ async function deleteOtherEntries(tx: Transaction, url: string, saved?: { table:
 
 async function saveGameData(
   tx: Transaction,
-  { title, url, parents }: StoredPage,
-  html: string,
+  { title, url, parents, html }: StoredPage,
   report: CrawlReport,
-  { reportUnparsed, mayTakeOver }: { reportUnparsed: boolean; mayTakeOver: boolean },
+  { reportUnparsed, alreadyRead }: { reportUnparsed: boolean; alreadyRead?: Set<string> },
 ) {
   if (readText(html) === "") return;
   const { entry, publikationen, unparsed } = readGameData(url, title, parents, html);
@@ -207,18 +206,18 @@ async function saveGameData(
       report.fieldChanges.push({ title, url, field, before: format(before), after: format(after) });
   };
 
-  if (!entry) {
+  const deleteEntries = async () => {
     for (const { table } of await deleteOtherEntries(tx, url)) reportChange("Tabelle", table, null);
-    return;
-  }
+  };
+  if (!entry) return deleteEntries();
   const table = TABLES[entry.table];
   const values = { ...entry.values, url, name: title };
-  const known: (Record<string, unknown> & { id: number })[] = await tx
+  const known: (Record<string, unknown> & { id: number; url: string })[] = await tx
     .select()
     .from(table)
     .where(or(eq(table.url, url), hasName(entry, title)));
   const before = known.find(({ name }) => name === title) ?? known[0];
-  if (!mayTakeOver && before && before.url !== url) return;
+  if (before && before.url !== url && alreadyRead?.has(before.url)) return deleteEntries();
   const [saved] = before
     ? await tx.update(table).set(values).where(eq(table.id, before.id)).returning({ id: table.id })
     : await tx.insert(table).values(values).returning({ id: table.id });
@@ -251,22 +250,18 @@ async function store(db: Database, url: string, page: ParsedPage, report: CrawlR
 
     const outdated =
       latest && latest.textHash !== page.textHash && textHash(stored?.title ?? "", latest.html) === page.textHash;
-    if (outdated) {
-      await tx
-        .update(regelwikiVersion)
-        .set({ textHash: page.textHash })
-        .where(and(eq(regelwikiVersion.url, url), eq(regelwikiVersion.seenFrom, latest.seenFrom)));
-    }
     const changed = latest?.textHash !== page.textHash && !outdated;
     if (changed) {
       const version = { url, seenFrom: now, changedAfter: stored?.lastSeen ?? null, textHash: page.textHash, html: page.html };
       await tx.insert(regelwikiVersion).values(version);
+    } else if (latest && (outdated || latest.html !== page.html)) {
+      await tx
+        .update(regelwikiVersion)
+        .set({ textHash: page.textHash, html: page.html })
+        .where(and(eq(regelwikiVersion.url, url), eq(regelwikiVersion.seenFrom, latest.seenFrom)));
     }
     const moved = stored !== undefined && stored.parents.join() !== page.parents.join();
-    await saveGameData(tx, { ...page, url }, page.html, report, {
-      reportUnparsed: changed || moved,
-      mayTakeOver: true,
-    });
+    await saveGameData(tx, { ...page, url }, report, { reportUnparsed: changed || moved });
     if (!stored || stored.removedAt) return "added";
     return changed ? "changed" : null;
   });
@@ -297,9 +292,11 @@ export async function reparse(db: Database): Promise<CrawlReport> {
     .innerJoin(regelwiki, eq(regelwiki.url, regelwikiVersion.url))
     .orderBy(regelwikiVersion.url, desc(regelwikiVersion.seenFrom));
   pages.sort((a, b) => b.lastSeen.getTime() - a.lastSeen.getTime());
+  const alreadyRead = new Set<string>();
   for (const page of pages) {
+    alreadyRead.add(page.url);
     try {
-      await db.transaction((tx) => saveGameData(tx, page, page.html, report, { reportUnparsed: true, mayTakeOver: false }));
+      await db.transaction((tx) => saveGameData(tx, page, report, { reportUnparsed: true, alreadyRead }));
       report.pages++;
     } catch (error) {
       report.failed.push({ url: page.url, error: errorMessage(error) });

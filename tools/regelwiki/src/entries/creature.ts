@@ -1,6 +1,5 @@
-import { readText } from "../parse.ts";
 import type { Angriff, EntryOf, Kunde } from "./entry.ts";
-import { type GamePage, joined, namenUndBeschreibung, toNumber, withHyphens } from "./page.ts";
+import { columns, type GamePage, joined, namenUndBeschreibung, toNumber, withHyphens } from "./page.ts";
 
 interface Attack {
   name: string;
@@ -10,14 +9,14 @@ interface Attack {
 const WERTE = ["MU", "KL", "IN", "CH", "FF", "GE", "KO", "KK", "LeP", "AsP", "KaP", "INI", "SK", "ZK", "GS"] as const;
 const WERTEBLOCK = /LeP.+INI/s;
 const WERTE_ZEILE = new RegExp(
-  `\\*\\*(?:(?:${WERTE.join("|")}):?|(?:RS/BE|Aktionen)[^*]*)\\*\\*|^\\p{L}+ \\S+ (?:${WERTE.join("|")}) |^\\*\\*Geistige Eigenschaften`,
+  `\\*\\*(?:${WERTE.join("|")}|RS/BE|Aktionen|Geistige Eigenschaften)|^\\p{L}+ \\S+ (?:${WERTE.join("|")}) `,
   "u",
 );
 const GS_ZEILE = /(?<!\p{L})GS[ :´]*(.+)/u;
-const RS_BE = /^(\d+)\/(\d+)/;
+const RS_BE = /^(\d+)(?:\/(\d+)|$)/;
 const ANGRIFF_UMBRUCH = /\n(?=[\p{L} )]{0,25}\*\*(?:PA|TP|RW)\*\*)/gu;
-const ANGRIFF_WERT = /^(AT|PA|FK|LZ|TP|SP|RW|RS\/BE)(?!\p{L}):?\s*(.*)$/u;
-const ANGRIFF_TRENNER = /(?<!\p{L}|\([^)]*)(?=(?:AT|PA|FK|LZ|TP|SP|RW|RS\/BE)(?!\p{L}))/gu;
+const ANGRIFF_WERT = /^(AT|PA|FK|LZ|TP|SP(?= ?\d)|RW)(?!\p{L}):?\s*(.*)$/u;
+const ANGRIFF_TRENNER = /(?<!\p{L}|\([^)]*)(?=(?:AT|PA|FK|LZ|TP|SP(?= ?\d)|RW)(?!\p{L}))/gu;
 const ANGRIFF_NAME = /^(\p{Lu}[^:]*?)\s*:?$/u;
 const KUNDE = /^([^:]*(?:kunde|Fischen & Angeln|Götter & Kulte)[^:]*?):?\s*(\W*QS.*)?$/u;
 const KUNDE_FORTSETZUNG = /^(?![^:]+:)[\p{L}\d]/u;
@@ -25,16 +24,15 @@ const KUNDE_QS = /^\W*QS ?([1-6])\+?:?\s*(.+)$/u;
 
 const statPattern = (name: string) => new RegExp(`(?<!\\p{L})${name}(?:[: ´]+|(?=\\d))((?:[–−-] )?\\S+(?: x \\S+)?)`, "u");
 
+/** Every bold text and every key such as AT starts a token. */
 function attackTokens(line: string): string[] {
   return line
     .replaceAll("** **(", " (")
     .replaceAll("** und **", " und ")
     .replace(/(?<=\p{L})\*\*(?=\p{L})|\[(?=[\s*])/gu, "")
-    .split(/(?<!\\)\*\*/)
-    .map((part, i) => (i % 2 ? `§${part}` : part))
-    .join("")
-    .replace(ANGRIFF_TRENNER, "§")
-    .split("§")
+    .replace(/(?<!\\)\*\*(.*?)(?:(?<!\\)\*\*|$)/g, "\n$1")
+    .replace(ANGRIFF_TRENNER, "\n")
+    .split("\n")
     .map((token) => token.trim())
     .filter(Boolean);
 }
@@ -42,22 +40,15 @@ function attackTokens(line: string): string[] {
 function attacksInLine(line: string): Attack[] {
   const found: Attack[] = [];
   const tokens = attackTokens(line);
-  let last = "";
   for (const [i, token] of tokens.entries()) {
     const [, key, value = ""] = ANGRIFF_WERT.exec(token) ?? [];
-    const values = found.at(-1)?.values;
-    if (!key) {
-      const [, named] = ANGRIFF_NAME.exec(token) ?? [];
-      if (named && (token.endsWith(":") || /^(AT|FK) \d/.test(tokens[i + 1] ?? ""))) {
-        found.push({ name: named, values: {} });
-        last = "";
-      } else if (values && last) values[last] = `${values[last]} ${token}`.trim();
-      continue;
-    }
-    if (key === "RS/BE") break;
-    if (!values || values[key] || !(last || key === "AT" || key === "FK")) continue;
-    values[key] = withHyphens(value);
-    last = key;
+    const [, name] = ANGRIFF_NAME.exec(token) ?? [];
+    const values = found.at(-1)?.values ?? {};
+    const last = Object.keys(values).at(-1);
+    if (key) {
+      if (!values[key] && (last || key === "AT" || key === "FK")) values[key] = withHyphens(value);
+    } else if (name && (token.endsWith(":") || /^(AT|FK) \d/.test(tokens[i + 1] ?? ""))) found.push({ name, values: {} });
+    else if (last) values[last] = `${values[last]} ${token}`.trim();
   }
   return found.filter(({ values }) => Object.keys(values).length > 0);
 }
@@ -79,11 +70,9 @@ function angriffe(markdown: string, numberFrom: GamePage["numberFrom"]): Angriff
       pa: parse("PA"),
       fk: parse("FK"),
       lz: parse("LZ"),
-      tp: SP === undefined ? (TP ?? null) : `${TP ?? SP} SP ${TP ? SP : ""}`.trim(),
+      tp: TP ?? (SP ? `${SP} SP` : null),
       rw: values.RW ?? null,
-      text: `${name}: ${Object.entries(values)
-        .map(([key, value]) => `${key} ${value}`)
-        .join(" ")}`,
+      text: `${name}: ${Object.entries(values).flat().join(" ")}`,
     };
   });
 }
@@ -107,21 +96,17 @@ const statLines = (markdown: string) =>
   markdown
     .split("\n")
     .filter((line) => WERTE_ZEILE.test(line))
-    .map((line) => line.replace(/^.*\*\*RW\*\*.*(?=\*\*RS\/BE)/, ""))
     .join("\n") || null;
 
 export function readKreatur(page: GamePage): EntryOf<"kreatur"> | null {
-  const { parents, html, unparsed, text, findLabel, sections, numberFrom } = page;
+  const { parents, unparsed, text, textStarting, sections, numberFrom } = page;
   // The wiki spreads the stats over lines and labels too unevenly for `fields`.
-  const markdown = readText(html);
-  const plain = markdown.replaceAll("\\*", "").replaceAll("**", "");
+  const lines = page.flatMarkdown.replace(/ (?=\**RS\/BE)/g, "\n");
+  const plain = lines.replaceAll("\\*", "").replaceAll("**", "");
   if (!WERTEBLOCK.test(plain)) return null;
   const stat = (name: string) => withHyphens(statPattern(name).exec(plain)?.[1] ?? "").replace("- ", "-");
-  const werte = Object.fromEntries(WERTE.map((name) => [name.toLowerCase(), numberFrom(name, stat(name))])) as Record<
-    Lowercase<(typeof WERTE)[number]>,
-    number | null
-  >;
-  const rsBe = stat("RS/BE");
+  const werte = columns((name) => numberFrom(name, stat(name)), ...WERTE);
+  const rsBe = stat("RS/BE") || stat("RS");
   const [, rs, be] = RS_BE.exec(rsBe) ?? [];
   if (!rs && /\d/.test(rsBe)) unparsed.push({ field: "RS/BE", value: rsBe });
   return {
@@ -130,32 +115,31 @@ export function readKreatur(page: GamePage): EntryOf<"kreatur"> | null {
       kategorie: parents[1] ?? null,
       alternativeNamen: namenUndBeschreibung(page).alternativeNamen,
       groesse: text("Größe"),
-      gewicht: text("Gewicht"),
-      werte: statLines(markdown),
+      ...columns(text, "Gewicht", "Sonderfertigkeiten", "Talente", "Anzahl", "Typus", "Beute", "Kampfverhalten", "Flucht"),
+      werte: statLines(lines),
       ...werte,
       gsText: GS_ZEILE.exec(plain)?.[1]?.trim() ?? null,
       vw: numberFrom("VW", stat("(?:VW|AW)")),
-      rs: rsBe === "" ? numberFrom("RS", stat("RS")) : toNumber(rs),
+      rs: toNumber(rs),
       be: toNumber(be),
       aktionen: numberFrom("Aktionen", stat("Aktionen")),
       vorteileNachteile: joined(
         text("Vorteile/Nachteile") ?? text("Vorteil/Nachteil"),
         sections("Vorteile", "Vorteil", "Nachteile", "Zusätzliche Vorteile"),
       ),
-      sonderfertigkeiten: text("Sonderfertigkeiten"),
-      talente: text("Talente"),
-      zauberLiturgien: sections(findLabel("Zauber"), "Liturgien"),
-      anzahl: text("Anzahl"),
+      zauberLiturgien: sections(
+        "Zauber",
+        "Zauber & Geisterkräfte",
+        "Zauber/Liturgien",
+        "Zauber/Magische Handlungen",
+        "Liturgien",
+      ),
       groessenkategorie: text("Größenkategorie"),
-      typus: text("Typus"),
-      beute: text("Beute"),
-      kampfverhalten: text("Kampfverhalten"),
-      flucht: text("Flucht"),
-      schmerz: text(findLabel("Schmerz"))?.split("\n\n")[0] ?? null,
+      schmerz: textStarting("Schmerz")?.split("\n\n")[0] ?? null,
       sonderregeln: text("Sonderregeln") ?? text("Sonderregel"),
-      anmerkung: joined(text(findLabel("Anmerkung")), sections("Erfahren", "Kompetent")),
+      anmerkung: joined(textStarting("Anmerkung"), sections("Erfahren", "Kompetent", "Meisterlich", "Brillant")),
     },
-    angriffe: angriffe(markdown, numberFrom),
-    kunde: kunde(markdown),
+    angriffe: angriffe(lines, numberFrom),
+    kunde: kunde(lines),
   };
 }

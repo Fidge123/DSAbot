@@ -306,26 +306,30 @@ const LABEL = [
   "Anrufungsschwierigkeit|Jagd|Sphärenkunde",
   CREATURE_LABEL,
 ].join("|");
-const KNOWN_LABEL = new RegExp(`^(${LABEL})( \\([^)]*\\))? ?: ?(.*)$`);
-const KNOWN_BOLD_LABEL = new RegExp(`^\\*\\*(${LABEL})\\*\\*( \\([^)]*\\))? (.*)$`);
+const KNOWN_LABEL = new RegExp(`^(${LABEL})( \\([^)]*\\))?$`);
+const KNOWN_BOLD_LABEL = new RegExp(`^\\*\\*(${LABEL})\\*\\*(?! ?[(:])`);
 const RULE_HEADING = new RegExp(`^\\*\\*(?!(${LABEL}):?\\*\\*)`);
 const LABEL_WITHIN_RULES = /^[*_]*(\d|Stufe|Art|Widerstand|Wirkung|Beginn|Dauer|Kosten|Anmerkung|Hinweis|\p{L}+-Regeln)/u;
-const BOLD_LABEL = /^\*\*([^*:]+?) ?(?::(.*?)\*\*|\*\*( ?\([^)]*\))? ?(?:\*\*)?:(?:\*\*)?|\*\*$)(.*)$/;
+// Bold up to the colon, except for a note in brackets.
+const BOLD_LABEL = /^\*\*[^*]+(\*\*( ?\([^)]*\))? ?(\*\*)?)?$/;
 
 function labelled(line: string): { label: string | null; value: string } | null {
-  const text = line.replace(/^(\*\*[^*:\\]+)(\\\*)+/, "$1");
-  const [, bold, inside = "", note = "", rest = ""] = BOLD_LABEL.exec(text) ?? [];
-  if (bold) return { label: `${bold}${note}`.replaceAll("_", ""), value: `${inside}${rest}`.replace(/^[:\s]+/, "") };
-  const [, label, suffix = "", value = ""] =
-    KNOWN_BOLD_LABEL.exec(text) ?? KNOWN_LABEL.exec(text.replace(/\*\*|_/g, "")) ?? [];
-  if (label) return { label: `${label}${suffix}`, value };
+  const text = line.replace(/^\*\*[^*:]+\*\*$/, "$&:").replace(KNOWN_BOLD_LABEL, "**$1:**");
+  const [start = "", ...rest] = text.split(":");
+  const name = start.replaceAll("\\*", "");
+  const label = name.replace(/\*\*|_/g, "").trim();
+  if (rest.length > 0 && (BOLD_LABEL.test(name) || KNOWN_LABEL.test(label))) {
+    const endsBold = name.split("**").length % 2 === 0;
+    const value = rest.join(":");
+    return { label, value: (endsBold ? value.replace("**", "") : value).replace(/^[:\s]+/, "") };
+  }
   return /^(\*\*|➤|MU \d)/.test(line) ? { label: null, value: "" } : null;
 }
 
-export function readLabels(html: string): Map<string, string> {
+export function readLabels(markdown: string): Map<string, string> {
   const fields = new Map<string, string>();
   let label: string | null = null;
-  for (const block of readBlocks(html).split("\n\n")) {
+  for (const block of markdown.split("\n\n")) {
     let separator = "\n\n";
     const lines = block.replace(LABEL_WITHIN_LINE, (match, name) => (fields.has(name) ? match : `\n${name}: `)).split("\n");
     for (const line of lines) {

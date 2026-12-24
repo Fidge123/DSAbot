@@ -1,6 +1,6 @@
 import type { schema } from "@dsabot/db";
 import type { Eigenschaft, EntryOf, Erweiterung } from "./entry.ts";
-import { ATTRIBUTE, type GamePage, list, toNumber } from "./page.ts";
+import { ATTRIBUTE, columns, type GamePage, list, toNumber } from "./page.ts";
 
 type Steigerungsfaktor = (typeof schema.steigerungsfaktor.enumValues)[number];
 
@@ -15,8 +15,7 @@ const EIGENSCHAFTEN: Record<string, Eigenschaft> = {
   Konstitution: "KO",
   Körperkraft: "KK",
 };
-const PROBE = new RegExp(`^${ATTRIBUTE}/${ATTRIBUTE}/${ATTRIBUTE}(.*)$`);
-const MODIFIKATOR = /^\((?:modifiziert durch|erschwert um) (SK|ZK)\)$/;
+const PROBE = new RegExp(`^${ATTRIBUTE}/${ATTRIBUTE}/${ATTRIBUTE}(?: \\((?:modifiziert durch|erschwert um) (SK|ZK)\\))?`);
 const KOSTEN = /^(?<base>\d+)(?: (?:AsP|KaP))?$/i;
 const KOSTEN_PRO =
   /^(?<base>\d+) (?:AsP|KaP)(?: \(Aktivierung[^)]*\))?(?:,? \+ ?|, )(?<pro>\d+)(?: (?:AsP|KaP))? (?:pro|für) (?<intervall>[^,+]+)$/i;
@@ -36,31 +35,33 @@ function erweiterungen(value: string | null): Erweiterung[] {
   return result;
 }
 
-function probe({ fields, text, unparsed }: GamePage) {
-  const [, first, second, third, rest = ""] = PROBE.exec(fields.get("Probe") ?? "") ?? [];
-  const modifikator = MODIFIKATOR.exec(rest.trim());
-  if (!first || (rest.trim() !== "" && !modifikator)) unparsed.push({ field: "Probe", value: fields.get("Probe") ?? "" });
+function probe({ text, unparsed }: GamePage) {
+  const value = text("Probe") ?? "";
+  const [match, first, second, third, modifikator = null] = PROBE.exec(value) ?? [];
+  if (match !== value) unparsed.push({ field: "Probe", value });
   return {
     probe: first && second && third ? ([first, second, third] as Eigenschaft[]) : null,
-    probeModifikator: modifikator?.[1] ?? null,
+    probeModifikator: modifikator,
     probeText: text("Probe"),
   };
 }
 
-function kosten({ fields, text, unparsed }: GamePage, label: string) {
-  const value = (fields.get(label) ?? "")
-    .replace(/\((?:alle )?Kosten (?:sind )?nicht modifizierbar\)/g, "")
-    .replace(/(\d+) davon permanent/, "davon $1 permanent")
-    .trim();
-  const costs = [KOSTEN, KOSTEN_PRO, NUR_PRO, KOSTEN_PERMANENT].map((pattern) => pattern.exec(value)?.groups).find(Boolean);
-  if (!costs) unparsed.push({ field: label, value: fields.get(label) ?? "" });
+function kosten({ text, parse }: GamePage, label: string) {
+  const costs = parse(label, (value) => {
+    const plain = value
+      .replace(/\((?:alle )?Kosten (?:sind )?nicht modifizierbar\)/g, "")
+      .replace(/(\d+) davon permanent/, "davon $1 permanent")
+      .trim();
+    return [KOSTEN, KOSTEN_PRO, NUR_PRO, KOSTEN_PERMANENT].map((pattern) => pattern.exec(plain)?.groups).find(Boolean) ?? null;
+  });
+  const value = text(label);
   return {
-    text: text(label),
+    text: value,
     base: costs ? Number(costs.base ?? 0) : null,
     pro: toNumber(costs?.pro),
     intervall: costs?.intervall ?? null,
     permanent: toNumber(costs?.permanent),
-    modifizierbar: fields.has(label) ? !fields.get(label)?.includes("nicht modifizierbar") : null,
+    modifizierbar: value === null ? null : !value.includes("nicht modifizierbar"),
   };
 }
 
@@ -69,13 +70,10 @@ const steigerungsfaktor = ({ parse }: GamePage) =>
 
 const spell = (page: GamePage) => ({
   ...probe(page),
-  wirkung: page.text("Wirkung"),
-  reichweite: page.text("Reichweite"),
-  wirkungsdauer: page.text("Wirkungsdauer"),
+  ...columns(page.text, "Wirkung", "Reichweite", "Wirkungsdauer", "Anmerkung"),
   zielkategorie: list(page.text("Zielkategorie")),
   verbreitung: list(page.text("Verbreitung")),
   steigerungsfaktor: steigerungsfaktor(page),
-  anmerkung: page.text("Anmerkung"),
 });
 
 export function readZauber(page: GamePage, art: "zauberspruch" | "ritual"): EntryOf<"zauber"> {
@@ -133,11 +131,10 @@ export function readTalent(page: GamePage): EntryOf<"talent"> {
         (value) => /^(ja|nein)$/.exec(value)?.[1] ?? (/^(ja|nein)\b/.test(value) ? "evtl." : null),
       ),
       belastungText: text("Belastung"),
-      werkzeuge: text("Werkzeuge"),
+      ...columns(text, "Werkzeuge", "Patzer"),
       qualitaet: text("Qualität"),
       misslungeneProbe: text("Misslungene Probe"),
       kritischerErfolg: text("Kritischer Erfolg"),
-      patzer: text("Patzer"),
       steigerungsfaktor: steigerungsfaktor(page),
     },
   };

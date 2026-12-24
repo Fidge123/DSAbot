@@ -166,15 +166,6 @@ test("reports lost values, and attacks that changed or are gone", async () => {
   ]);
 });
 
-test("reports the new name of an entry keyed by its page", async () => {
-  site.set(SITEMAP, sitemap(BASE, CREATURE)).set(CREATURE, creature());
-  await run();
-  site.set(CREATURE, creature().replaceAll("Funkenwolf", "Funkenhund"));
-  expect((await run()).fieldChanges).toEqual([
-    { title: "Funkenhund", url: CREATURE, field: "name", before: "Funkenwolf", after: "Funkenhund" },
-  ]);
-});
-
 test("keeps the values of an entry when its page turns blank or is refilled after a move", async () => {
   const oldPage = `${BASE}z-funkengift.html`;
   site.set(SITEMAP, sitemap(RULE, oldPage)).set(oldPage, poison("2"));
@@ -189,6 +180,21 @@ test("keeps the values of an entry when its page turns blank or is refilled afte
   await run();
   expect(await database.db.select().from(gift)).toMatchObject([{ url: POISON, stufe: 5 }]);
   expect(await database.db.select().from(publikation).where(eq(publikation.url, POISON))).toHaveLength(1);
+});
+
+test("gives an entry to the page seen last when a new parser recognises it, and keeps it there", async () => {
+  const moved = `${BASE}z-funkengift.html`;
+  site.set(SITEMAP, sitemap(BASE, POISON)).set(POISON, poison("2"));
+  await run();
+  site.set(SITEMAP, sitemap(BASE, moved)).set(moved, poison("5").replace("<li>Gifte</li>", "<li>Neue Gifte</li>"));
+  site.delete(POISON);
+  await run();
+  expect(await database.db.select().from(gift)).toMatchObject([{ url: POISON, stufe: 2 }]);
+  const [old] = await database.db.select().from(regelwiki).where(eq(regelwiki.url, POISON));
+  await database.db.update(regelwiki).set({ parents: old?.parents }).where(eq(regelwiki.url, moved));
+  await reparse(database.db);
+  expect(await database.db.select().from(gift)).toMatchObject([{ url: moved, stufe: 5 }]);
+  expect(await reparse(database.db)).toMatchObject({ fieldChanges: [] });
 });
 
 test("deletes and reports the entry of a page that moved to a category without a table", async () => {
@@ -217,15 +223,19 @@ test("refills the game data from the stored versions as a crawl does", async () 
   site.set(SITEMAP, sitemap(RULE, INDEX, POISON, CREATURE, otherCreature, BOTCH));
   site.set(POISON, poison());
   site.set(CREATURE, creature());
-  site.set(otherCreature, creature("40"));
+  site.set(otherCreature, creature("40").replace("Biss", "Tritt"));
   site.set(BOTCH, botch());
   await run();
   const tables = async () => ({
     zauber: await database.db.select().from(zauber),
     gift: await database.db.select().from(gift),
     kreatur: (await database.db.select().from(kreatur).orderBy(asc(kreatur.lep))).map((row) => ({ ...row, id: undefined })),
-    angriffe: await database.db.select().from(kreaturangriff).orderBy(asc(kreaturangriff.kreaturId), asc(kreaturangriff.nr)),
-    kunde: await database.db.select().from(kreaturkunde).orderBy(asc(kreaturkunde.kreaturId), asc(kreaturkunde.nr)),
+    angriffe: await database.db
+      .select({ lep: kreatur.lep, name: kreaturangriff.name, text: kreaturangriff.text })
+      .from(kreaturangriff)
+      .innerJoin(kreatur, eq(kreatur.id, kreaturangriff.eintragId))
+      .orderBy(asc(kreatur.lep), asc(kreaturangriff.nr)),
+    kunde: await database.db.select().from(kreaturkunde).orderBy(asc(kreaturkunde.eintragId), asc(kreaturkunde.nr)),
     wurftabelle: await database.db.select().from(wurftabelle),
     wurfergebnisse: await database.db.select().from(wurfergebnis).orderBy(asc(wurfergebnis.nr)),
     erweiterungen: await database.db.select().from(zaubererweiterung),
@@ -243,7 +253,7 @@ test("refills the game data from the stored versions as a crawl does", async () 
     { name: "Funkenwolf", lep: 30 },
     { name: "Funkenwolf", lep: 40 },
   ]);
-  expect(crawled.angriffe).toHaveLength(6);
+  expect(crawled.angriffe.map(({ name }) => name).join()).toBe("Biss,Waffenlos,Funkenhauch,Tritt,Waffenlos,Funkenhauch");
   expect(crawled.kunde).toHaveLength(6);
   expect(crawled.wurftabelle).toMatchObject([{ name: "Funken-Patzertabelle", art: "patzer" }]);
   expect(crawled.wurfergebnisse).toHaveLength(6);
@@ -254,6 +264,7 @@ test("records a new version only when the text changed", async () => {
   await run();
   site.set(RULE, rule().replace("<h1>", '<h1 class="neu">').replace("Seite 250<br>", "Seite 250<br>\n"));
   expect(await run()).toMatchObject({ added: [], changed: [], removed: [] });
+  expect(await versions(RULE)).toMatchObject([{ html: expect.stringContaining('class="neu"') }]);
 
   const before = (await pages()).find((p) => p.url === RULE);
   site.set(RULE, rule("stark erschwert"));

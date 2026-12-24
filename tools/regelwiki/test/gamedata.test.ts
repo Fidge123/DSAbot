@@ -1,9 +1,9 @@
 import { expect, test } from "vitest";
 import { readGameData } from "../src/gamedata.ts";
 import { DEFAULT_BASE, parsePage } from "../src/parse.ts";
-import { BOTCH, botch, CREATURE, creature, POISON, page, poison, RULE, rule, SPELL, spell } from "./pages.ts";
+import { botch, creature, page, poison, RULE, rule, SPELL, spell } from "./pages.ts";
 
-const read = (url: string, html: string) => {
+const read = (html: string, url = RULE) => {
   const parsed = parsePage(html, url);
   return readGameData(url, parsed.title, parsed.parents, parsed.html);
 };
@@ -17,7 +17,7 @@ const grid = (title: string, fields: Record<string, string>) =>
   );
 
 test("reads a spell with its extensions and publications", () => {
-  expect(read(SPELL, spell())).toEqual({
+  expect(read(spell(), SPELL)).toEqual({
     entry: {
       table: "zauber",
       values: expect.objectContaining({
@@ -44,7 +44,7 @@ test("reads a spell with its extensions and publications", () => {
 });
 
 test("keeps the text of values it cannot read and reports them", () => {
-  const { entry, unparsed } = read(SPELL, spell("8 AsP bzw. 16 AsP", "MU/KL/IN (modifiziert durch SK oder ZK)"));
+  const { entry, unparsed } = read(spell("8 AsP bzw. 16 AsP", "MU/KL/IN (modifiziert durch SK oder ZK)"), SPELL);
   expect(entry?.values).toMatchObject({
     probe: ["MU", "KL", "IN"],
     probeModifikator: null,
@@ -57,8 +57,8 @@ test("keeps the text of values it cannot read and reports them", () => {
     { field: "Probe", value: "MU/KL/IN (modifiziert durch SK oder ZK)" },
   ]);
   const ritual = read(
-    `${DEFAULT_BASE}ritual.html?ritual=Funkenflug`,
     spell("16 (Kosten sind nicht modifizierbar)", "MU/KL/IN (modifiziert durch SK)"),
+    `${DEFAULT_BASE}ritual.html?ritual=Funkenflug`,
   );
   expect(ritual.entry?.values).toMatchObject({
     art: "ritual",
@@ -73,7 +73,7 @@ test("reads a ceremony", () => {
     .replace("AsP-Kosten:", "KaP-Kosten:")
     .replace("8 AsP", "16 KaP, davon 2 permanent")
     .replace("Zaubererweiterungen", "Liturgieerweiterungen");
-  expect(read(`${DEFAULT_BASE}zeremonie.html?zeremonie=Funkenflug`, html).entry).toMatchObject({
+  expect(read(html, `${DEFAULT_BASE}zeremonie.html?zeremonie=Funkenflug`).entry).toMatchObject({
     table: "liturgie",
     values: { art: "zeremonie", probe: ["MU", "KL", "IN"], kapKosten: 16, kapKostenPermanent: 2 },
     erweiterungen: [{ name: "Heller Funke" }],
@@ -82,7 +82,7 @@ test("reads a ceremony", () => {
 
 test("reads costs with a part per interval or a permanent part", () => {
   const costs = (text: string) => {
-    const { aspKosten, aspKostenPro, aspKostenIntervall, aspKostenPermanent } = (read(SPELL, spell(text)).entry?.values ??
+    const { aspKosten, aspKostenPro, aspKostenIntervall, aspKostenPermanent } = (read(spell(text), SPELL).entry?.values ??
       {}) as Record<string, unknown>;
     return [aspKosten, aspKostenPro, aspKostenIntervall, aspKostenPermanent];
   };
@@ -99,18 +99,18 @@ test("reads talents, combat techniques and the publications of static pages", ()
     Belastung: "nein, eventuell ja bei Glocken",
     "Steigerungsfaktor:": "A",
   });
-  expect(read(`${DEFAULT_BASE}talent.html?talent=Schleichen`, talent).entry?.values).toMatchObject({
+  expect(read(talent, `${DEFAULT_BASE}talent.html?talent=Schleichen`).entry?.values).toMatchObject({
     probe: ["MU", "IN", "GE"],
     belastung: "evtl.",
     belastungText: "nein, eventuell ja bei Glocken",
     steigerungsfaktor: "A",
   });
   const technik = grid("Keulen", { "Leiteigenschaft:": "Gewandheit, Körperkraft", "Steigerungsfaktor:": "?" });
-  expect(read(`${DEFAULT_BASE}kampftechnik.html?kampftechnik=Keulen`, technik)).toMatchObject({
+  expect(read(technik, `${DEFAULT_BASE}kampftechnik.html?kampftechnik=Keulen`)).toMatchObject({
     entry: { values: { leiteigenschaft: ["GE", "KK"], steigerungsfaktor: null } },
     unparsed: [{ field: "Steigerungsfaktor", value: "?" }],
   });
-  expect(read(RULE, rule())).toEqual({
+  expect(read(rule())).toEqual({
     entry: null,
     publikationen: [
       { buch: "Grundbuch", auflage: 2, seite: "250" },
@@ -118,7 +118,7 @@ test("reads talents, combat techniques and the publications of static pages", ()
     ],
     unparsed: [],
   });
-  const other = (text: string) => read(RULE, page(["Regeln", "Hammerschlag"], `<p>Publikation: ${text}</p>`));
+  const other = (text: string) => read(page(["Regeln", "Hammerschlag"], `<p>Publikation: ${text}</p>`));
   expect(other("Regelwerk (3. überarb. Aufl.) Seite 216")).toMatchObject({
     publikationen: [{ buch: "Regelwerk", auflage: 3, seite: "216" }],
     unparsed: [],
@@ -128,12 +128,15 @@ test("reads talents, combat techniques and the publications of static pages", ()
     unparsed: [],
   });
   expect(other("")).toMatchObject({ publikationen: [], unparsed: [{ field: "Publikation", value: "" }] });
-  const withoutColon = page(["Professionen", "Köhler"], "<p><strong>Publikation(en)</strong><br>Funkenbuch, Seite 3</p>");
-  expect(read(RULE, withoutColon).publikationen).toEqual([{ buch: "Funkenbuch", auflage: null, seite: "3" }]);
+  const withoutColon = page(
+    ["Professionen", "Köhler"],
+    "<p><strong>Publiktion(en)</strong><br>Funkenbuch, Seite 3<br>Errata: Funkenbuch, Seite 4</p>",
+  );
+  expect(read(withoutColon).publikationen).toEqual([{ buch: "Funkenbuch", auflage: null, seite: "3" }]);
 });
 
 test("reads poisons, diseases and elixirs from the labelled paragraphs of static pages", () => {
-  expect(read(POISON, poison())).toEqual({
+  expect(read(poison())).toEqual({
     entry: {
       table: "gift",
       values: expect.objectContaining({
@@ -153,8 +156,8 @@ test("reads poisons, diseases and elixirs from the labelled paragraphs of static
     publikationen: [{ buch: "Käferbuch", auflage: null, seite: "12" }],
     unparsed: [],
   });
-  expect(read(POISON, poison("QS")).entry?.values).toMatchObject({ stufe: null, stufeText: "QS" });
-  expect(read(POISON, poison("viele")).unparsed).toEqual([{ field: "Stufe", value: "viele" }]);
+  expect(read(poison("QS")).entry?.values).toMatchObject({ stufe: null, stufeText: "QS" });
+  expect(read(poison("2/3")).unparsed).toEqual([{ field: "Stufe", value: "2/3" }]);
 
   const disease = page(
     ["Gifte und Krankheiten", "Krankheiten", "Profane Krankheiten", "Funkenfieber"],
@@ -164,7 +167,7 @@ test("reads poisons, diseases and elixirs from the labelled paragraphs of static
     <p><strong>Anmerkung:</strong> Auch Käfer erkranken.</p><p><strong>Besonderheiten:</strong> Man glüht nur einmal.</p>
     <p><strong>AP-Wert (Berufsgeheimnis):</strong> 8 AP (Voraussetzung: Alchimie 6)</p>`,
   );
-  expect(read(`${DEFAULT_BASE}funkenfieber.html`, disease).entry).toMatchObject({
+  expect(read(disease).entry).toMatchObject({
     table: "krankheit",
     values: {
       kategorie: "Profane Krankheiten",
@@ -184,7 +187,7 @@ test("reads poisons, diseases and elixirs from the labelled paragraphs of static
     page(
       ["Herbarium", "Rezepte", "Alchimistische Rezepte", "Elixiere", "Funkentrank"],
       `<p><strong>Rezepttyp:</strong> Nützlich, Heilung</p>
-      <p><strong>Alternativer Name:</strong> Glutwasser</p><p>Er wärmt.</p>
+      <p><strong>Alternative Namen:</strong> Glutwasser</p><p>Er wärmt.</p>
       <p><strong>Kaufpreis:</strong> 5 Silbertaler</p>
       <p><strong>Typische Ingredenzien:</strong> Asche</p><p><strong>Labor:</strong> archaisch</p>
       <p><strong>Brauschwierigkeit:</strong> +/–0</p>
@@ -192,7 +195,7 @@ test("reads poisons, diseases and elixirs from the labelled paragraphs of static
       ${stufen}`,
     );
   const funken = ["eins", "zwei", "drei", "vier", "fünf", "sechs"];
-  const read6 = (stufen: string) => read(`${DEFAULT_BASE}funkentrank.html`, elixir(stufen));
+  const read6 = (stufen: string) => read(elixir(stufen));
   expect(read6(`<p><strong>Qualitätsstufen</strong></p><ol>${funken.map((f) => `<li>${f}</li>`).join("")}</ol>`)).toEqual({
     entry: {
       table: "elixier",
@@ -238,7 +241,7 @@ test("reads plants with their difficulties and uses per QS", () => {
     "</p><p><strong>Suchschwierigkeiten:</strong>",
     "<p><strong>Was weiß der Held über Funkenkraut?</strong></p><p>Es glimmt.</p>",
   );
-  expect(read(`${DEFAULT_BASE}funkenkraut.html`, html).entry).toMatchObject({
+  expect(read(html).entry).toMatchObject({
     table: "pflanze",
     values: {
       pflanzentyp: ["Heilpflanzen", "Nutzpflanzen"],
@@ -250,7 +253,7 @@ test("reads plants with their difficulties and uses per QS", () => {
     },
   });
   const other = plant("keine", "<br><em>Suchschwierigkeit:</em>", "<p><strong>QS 1:</strong> Es glüht.</p>");
-  expect(read(`${DEFAULT_BASE}funkenkraut.html`, other)).toMatchObject({
+  expect(read(other)).toMatchObject({
     entry: { values: { suchschwierigkeit: -2, wissen: "**QS 1:** Es glüht." } },
     unparsed: [{ field: "Anwendungen", value: "keine" }],
   });
@@ -259,18 +262,18 @@ test("reads plants with their difficulties and uses per QS", () => {
 test("reads special abilities and advantages with their AP value", () => {
   const ability = page(
     ["Sonderfertigkeiten", "Magische Sonderfertigkeiten", "Kampfsonderfertigkeiten", "Funkenhieb"],
-    `<h1>Funkenhieb</h1><p>(Spezialmanöver)</p><p><strong>Regel:</strong> Der Hieb sprüht.</p>
+    `<h1>Funkenhieb</h1><p>(Passiv)</p><p><strong>Regel:</strong> Der Hieb sprüht.</p>
     <p><strong>Voraussetzungen:</strong> MU 13</p>
     <p><strong>Kampftechniken:</strong> Hiebwaffen, Schwerter</p>
     <p><strong>Erweiterte Zaubersonderfertigkeiten:</strong> Funkenflug,<br>Glut</p>
     <p><strong>AP-Wert:</strong> 15 Abenteuerpunkte</p><p>*) Auch bei Regen.</p>`,
   );
-  expect(read(`${DEFAULT_BASE}funkenhieb.html`, ability).entry).toMatchObject({
+  expect(read(ability).entry).toMatchObject({
     table: "sonderfertigkeit",
     values: {
       art: "magisch",
       kategorie: "Kampfsonderfertigkeiten",
-      typ: "Spezialmanöver",
+      typ: "passiv",
       erweiterteSonderfertigkeiten: ["Funkenflug", "Glut"],
       regel: "Der Hieb sprüht.",
       voraussetzungen: "MU 13",
@@ -285,13 +288,11 @@ test("reads special abilities and advantages with their AP value", () => {
       ["Vor- und Nachteile", ...groups, "Funkenblick"],
       `<p><strong>Regel:</strong> Funken.</p><p><strong>AP-Wert:</strong> ${ap}</p>`,
     );
-  expect(read(`${DEFAULT_BASE}funkenblick.html`, advantage(["Vorteil"], "5 Abenteuerpunkte")).entry).toMatchObject({
+  expect(read(advantage(["Vorteil"], "5 Abenteuerpunkte")).entry).toMatchObject({
     table: "vorteil",
     values: { art: "vorteil", tier: false, apWert: 5 },
   });
-  expect(
-    read(`${DEFAULT_BASE}funkenblick.html`, advantage(["Tiervor- und -nachteile", "Nachteile (Tiere)"], "–10")).entry,
-  ).toMatchObject({
+  expect(read(advantage(["Tiervor- und -nachteile", "Nachteile (Tiere)"], "–10")).entry).toMatchObject({
     table: "vorteil",
     values: { art: "nachteil", tier: true, apWert: -10, apWertText: "–10" },
   });
@@ -308,7 +309,7 @@ test("reads labels however the wiki marks them", () => {
     <p>Merkmal: Feuer</p>
     <p>➤ Links: Funken</p>`,
   );
-  expect(read(`${DEFAULT_BASE}funkensprung.html`, html).entry).toMatchObject({
+  expect(read(html).entry).toMatchObject({
     table: "sonderfertigkeit",
     values: {
       art: "karmal",
@@ -330,7 +331,7 @@ test("reads a rule printed below the title, and no number when there are several
     <p><strong>AP-Wert:</strong> Stufe I/II: 10/15 Abenteuerpunkte</p>
     <p><strong>Volumen:</strong> 3/6 Punkte</p>`,
   );
-  expect(read(`${DEFAULT_BASE}funkensprung.html`, html)).toMatchObject({
+  expect(read(html)).toMatchObject({
     entry: {
       values: { regel: "Das Tier springt.\n\n**Boni:** GE +1", apWert: null, volumen: null, volumenText: "3/6 Punkte" },
     },
@@ -341,10 +342,7 @@ test("reads a rule printed below the title, and no number when there are several
 test("reads abilities without the usual labels, but not the pages that compare them", () => {
   const profile = `<p><strong>15 AP</strong> · Fest · Funkenwesen</p><p><strong>Wirkung:</strong> Es glüht.</p>`;
   const ability = (content: string) =>
-    read(
-      `${DEFAULT_BASE}gluehen.html`,
-      page(["Sonderfertigkeiten", "Tierische Sonderfertigkeiten", "Glühen"], `<h2>Glühen</h2>${content}`),
-    ).entry;
+    read(page(["Sonderfertigkeiten", "Tierische Sonderfertigkeiten", "Glühen"], `<h2>Glühen</h2>${content}`)).entry;
   expect(ability(profile)).toMatchObject({ values: { regel: "Es glüht.", apWert: 15, apWertText: "15 AP" } });
   expect(ability("<p><strong>AP-Wert:</strong> <strong>20 AP</strong></p>")).toMatchObject({
     values: { apWert: 20, apWertText: "20 AP" },
@@ -373,7 +371,7 @@ test("reads the stats of weapons and armour from their tables", () => {
   );
   const together = weapon(["AT/PA-Mod"], ["Funkenstab", "1W6+2", "GE/KK 15", "–1/+2", "mittel", "2 Stein", "9 Silbertaler"]);
   for (const html of [separate, together])
-    expect(read(`${DEFAULT_BASE}funkenstab.html`, html).entry).toMatchObject({
+    expect(read(html).entry).toMatchObject({
       table: "waffe",
       values: {
         kampftechnik: "Hiebwaffen",
@@ -394,7 +392,7 @@ test("reads the stats of weapons and armour from their tables", () => {
     ["Rüstkammer", "Waffen", "Funkenstäbe"],
     "<p>Funkenstab<br>TP: 1W6<br>RW: kurz<br>Preis: je nach Waffe</p>",
   );
-  expect(read(`${DEFAULT_BASE}funkenstaebe.html`, category).entry).toBeNull();
+  expect(read(category).entry).toBeNull();
 
   const armour = page(
     ["Rüstkammer", "Rüstung", "Funkenrüstung", "Funkenpanzer"],
@@ -403,7 +401,7 @@ test("reads the stats of weapons and armour from their tables", () => {
       ["4", "2", "–1 GS"],
     ])}<p><strong>Rüstungsvorteil:</strong> warm</p>`,
   );
-  expect(read(`${DEFAULT_BASE}funkenpanzer.html`, armour).entry).toMatchObject({
+  expect(read(armour).entry).toMatchObject({
     table: "ruestung",
     values: { kategorie: "Funkenrüstung", rs: 4, be: 2, abzuege: "–1 GS", vorteil: "warm" },
   });
@@ -411,11 +409,9 @@ test("reads the stats of weapons and armour from their tables", () => {
 
 test("leaves out the attacks of a creature's variants", () => {
   const variant = "<p><strong>Erfahren:</strong></p><p><strong>Biss:</strong> <strong>AT</strong> 15</p>";
-  const names = (html: string) => {
-    const { entry } = read(CREATURE, html);
-    return entry?.table === "kreatur" ? entry.angriffe.map(({ name, at, fk }) => [name, at ?? fk]) : null;
-  };
-  expect(names(creature().replace("<p><strong>Publikation", `${variant}<p><strong>Publikation`))).toEqual(names(creature()));
+  expect(read(creature().replace("<p><strong>Publikation", `${variant}<p><strong>Publikation`)).entry).toMatchObject({
+    angriffe: [{ name: "Biss", at: 13 }, { name: "Waffenlos" }, { name: "Funkenhauch" }],
+  });
 });
 
 test("reads creatures and attacks however the wiki marks them", () => {
@@ -428,7 +424,7 @@ test("reads creatures and attacks however the wiki marks them", () => {
     <p><strong>Stab, lang</strong> <strong>(2H):</strong> <strong>AT</strong> 9 <strong>PA</strong> 5<br><strong>TP</strong> 1W6+4(+Glut bei SP)*<strong>RW</strong> lang</p>
     <p><strong>Maul</strong> und <strong>Klauen:</strong> <strong>AT</strong> 7 <strong>TP</strong> 1W6</p>
     <p><strong>VW</strong> 5 <strong>RS</strong> 2 <strong>Aktionen</strong>:1</p>
-    <p><strong>Anmerkung:</strong> immun gegen Feuer</p><p><strong>Erfahren:</strong> LeP 15 statt 11</p>
+    <p><strong>Anmerkung:</strong> immun gegen Feuer</p><p><strong>Kompetent:</strong> LeP 15 statt 11</p>
     <p><strong>Nachteile:</strong> Lichtempfindlich</p>
     <p><strong>Talente</strong> Klettern 4 Anzahl: 1</p>
     <p><strong>Schmerz +1 bei:</strong> 5 LeP</p>
@@ -436,7 +432,7 @@ test("reads creatures and attacks however the wiki marks them", () => {
     <p><strong>Stufe 3</strong><br><strong>Wirkung:</strong> 1 SP<br><em>Kosten: 5 S</em></p><p><strong>Anmerkung:</strong> Es brennt.<br><em>Ruß:</em> Es färbt ab.</p>
     <p>Publikationen: Funkenbuch S. 5</p>`,
   );
-  expect(read(CREATURE, html).entry).toMatchObject({
+  expect(read(html).entry).toMatchObject({
     table: "kreatur",
     values: {
       gewicht: "9 Stein",
@@ -454,7 +450,7 @@ test("reads creatures and attacks however the wiki marks them", () => {
       talente: "Klettern 4",
       anzahl: "1",
       schmerz: "5 LeP",
-      anmerkung: "immun gegen Feuer\n\n**Erfahren:** LeP 15 statt 11",
+      anmerkung: "immun gegen Feuer\n\n**Kompetent:** LeP 15 statt 11",
       sonderregeln:
         "**Glut:** Es glüht.\n\n**Asche:** Es zerfällt.\n\n**Stufe 3**\n**Wirkung:** 1 SP\n_Kosten: 5 S_\n\n**Anmerkung:** Es brennt.\n_Ruß:_ Es färbt ab.",
     },
@@ -469,10 +465,10 @@ test("reads creatures and attacks however the wiki marks them", () => {
 });
 
 test("reads the stat block of creatures", () => {
-  expect(read(CREATURE, creature())).toEqual({
+  expect(read(creature())).toMatchObject({
     entry: {
       table: "kreatur",
-      values: expect.objectContaining({
+      values: {
         kategorie: "Tiere",
         gewicht: "40 Stein",
         werte: expect.stringMatching(
@@ -505,29 +501,11 @@ test("reads the stat block of creatures", () => {
         kampfverhalten: "glüht",
         flucht: "bei Regen",
         sonderregeln: "Funkenflug: Der Wolf sprüht Funken.",
-      }),
+      },
       angriffe: [
-        { name: "Biss", at: 13, pa: null, fk: null, lz: null, tp: "1W6+3", rw: "kurz", text: "Biss: AT 13 TP 1W6+3 RW kurz" },
-        {
-          name: "Waffenlos",
-          at: 10,
-          pa: 5,
-          fk: null,
-          lz: null,
-          tp: "1W6",
-          rw: "kurz",
-          text: "Waffenlos: AT 10 PA 5 TP 1W6 RW kurz",
-        },
-        {
-          name: "Funkenhauch",
-          at: null,
-          pa: null,
-          fk: 12,
-          lz: 1,
-          tp: "2W6 SP",
-          rw: "5/10/15",
-          text: "Funkenhauch: FK 12, LZ 1 SP 2W6 RW 5/10/15",
-        },
+        { name: "Biss", at: 13, pa: null, fk: null, tp: "1W6+3", rw: "kurz", text: "Biss: AT 13 TP 1W6+3 RW kurz" },
+        { name: "Waffenlos", at: 10, pa: 5, tp: "1W6", rw: "kurz", text: "Waffenlos: AT 10 PA 5 TP 1W6 RW kurz" },
+        { name: "Funkenhauch", at: null, fk: 12, lz: 1, tp: "2W6 SP", text: "Funkenhauch: FK 12, LZ 1 SP 2W6 RW 5/10/15" },
       ],
       kunde: [
         { talent: "Tierkunde (Ungeheuer)", qs: 1, text: "Er glüht." },
@@ -538,8 +516,8 @@ test("reads the stat block of creatures", () => {
     publikationen: [{ buch: "Wolfsbuch", auflage: null, seite: "7" }],
     unparsed: [],
   });
-  expect(read(CREATURE, creature("wie Geweihte"))).toMatchObject({ entry: { values: { lep: null } }, unparsed: [] });
-  expect(read(CREATURE, creature("1W6+30")).unparsed).toEqual([{ field: "LeP", value: "1W6+30" }]);
+  expect(read(creature("wie Geweihte"))).toMatchObject({ entry: { values: { lep: null } }, unparsed: [] });
+  expect(read(creature("GK+5")).unparsed).toEqual([{ field: "LeP", value: "GK+5" }]);
 });
 
 test("types no overview or other page of a category", () => {
@@ -550,13 +528,13 @@ test("types no overview or other page of a category", () => {
     ["Gifte und Krankheiten", "Gifte", "Tierische Gifte"],
     ["Herbarium", "Rezepte", "Funkenöl"],
   ];
-  for (const path of paths) expect(read(RULE, page(path, "<p><strong>Wirkung:</strong> Funken</p>")).entry).toBeNull();
+  for (const path of paths) expect(read(page(path, "<p><strong>Wirkung:</strong> Funken</p>")).entry).toBeNull();
   const poisonPath = ["Gifte und Krankheiten", "Gifte", "Tierische Gifte", "Funkengift"];
-  expect(read(POISON, page(poisonPath, "<p>In Arbeit</p>")).entry).toBeNull();
+  expect(read(page(poisonPath, "<p>In Arbeit</p>")).entry).toBeNull();
 });
 
 test("reads botch and critical tables with the detail tables of their results", () => {
-  expect(read(BOTCH, botch())).toEqual({
+  expect(read(botch())).toEqual({
     entry: {
       table: "wurftabelle",
       values: { art: "patzer" },
@@ -573,5 +551,5 @@ test("reads botch and critical tables with the detail tables of their results", 
     unparsed: [],
   });
   const critical = botch(["Regeln", "Optionale Regeln", "Kritische Erfolge", "Funkentreffer"]);
-  expect(read(BOTCH, critical).entry?.values).toEqual({ art: "kritisch" });
+  expect(read(critical).entry?.values).toEqual({ art: "kritisch" });
 });

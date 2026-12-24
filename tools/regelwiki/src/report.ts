@@ -25,7 +25,7 @@ export function formatReport(report: CrawlReport, listed?: number): string {
   return [
     `**Regelwiki-Crawl vom ${date.toISOString().slice(0, 10)}:** ${pages} Seiten, ${added.length} neu, ` +
       `${changed.length} geändert, ${removed?.length ?? 0} entfernt, ${failed.length} fehlgeschlagen`,
-    ...(removed ? [] : ["Wegen fehlgeschlagener Seiten wurde keine Seite als entfernt markiert."]),
+    ...(removed || failed.length === 0 ? [] : ["Wegen fehlgeschlagener Seiten wurde keine Seite als entfernt markiert."]),
     ...section("Neu", added.map(link), listed),
     ...section("Geändert", changed.map(link), listed),
     ...section("Entfernt", (removed ?? []).map(link), listed),

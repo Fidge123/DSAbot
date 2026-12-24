@@ -7,7 +7,6 @@ import { readElixier, readGift, readKrankheit, readPflanze } from "./entries/her
 import { type GamePage, gamePage, type Unparsed } from "./entries/page.ts";
 import { readWurftabelle } from "./entries/rolltable.ts";
 import { readKampftechnik, readLiturgie, readTalent, readZauber } from "./entries/skill.ts";
-import { readText } from "./parse.ts";
 
 export interface GameData {
   publikationen: Omit<typeof schema.publikation.$inferInsert, "url">[];
@@ -15,75 +14,52 @@ export interface GameData {
   unparsed: Unparsed[];
 }
 
-const PUBLIKATIONEN = /Publikation[()en]*:\)?/;
-const PUBLIKATIONEN_OHNE_DOPPELPUNKT = /Publikation[()en]*\n/;
+const PUBLIKATIONEN = /^Publik\w*ion[()en]*(?::\)?|$)/m;
 const PUBLIKATION = /^(.+?)(?: \((\d+)\. (?:überarb\. )?Aufl(?:age|\.)\))?,? Seiten? (.+)$/;
 
-function publikationen(text: string | undefined, unparsed: Unparsed[]): GameData["publikationen"] {
+function publikationen({ grid, flatMarkdown, unparsed }: GamePage): GameData["publikationen"] {
   const result: GameData["publikationen"] = [];
+  const text = grid.get("Publikation(en)") ?? flatMarkdown.replaceAll("**", "").split(PUBLIKATIONEN)[1];
   if (text === undefined) return result;
-  for (const line of text
-    .split("\n")
-    .map((line) => line.trim())
-    .filter((line) => line !== "")) {
-    if (line.endsWith(":")) break;
-    const [, buch, auflage, seite] = PUBLIKATION.exec(line) ?? [];
+  for (const value of text.trim().split(/\s*\n\s*/)) {
+    if (value.endsWith(":") || value.startsWith("Errata:")) break;
+    const [, buch, auflage, seite] = PUBLIKATION.exec(value) ?? [];
     if (buch && seite) result.push({ buch, auflage: auflage ? Number(auflage) : null, seite });
-    else unparsed.push({ field: "Publikation", value: line });
-  }
-  if (result.length === 0 && !unparsed.some(({ field }) => field === "Publikation")) {
-    unparsed.push({ field: "Publikation", value: text.trim() });
+    else unparsed.push({ field: "Publikation", value });
   }
   return result;
 }
 
+type Reader = (page: GamePage) => Entry | null;
+
+const DYNAMIC_PAGES: Record<string, Reader> = {
+  "/zauber.html": (page) => readZauber(page, "zauberspruch"),
+  "/ritual.html": (page) => readZauber(page, "ritual"),
+  "/liturgie.html": (page) => readLiturgie(page, "liturgie"),
+  "/zeremonie.html": (page) => readLiturgie(page, "zeremonie"),
+  "/talent.html": readTalent,
+  "/kampftechnik.html": readKampftechnik,
+};
+const STATIC_PAGES: [path: RegExp, Reader][] = [
+  [/^Gifte und Krankheiten > Gifte > [^>]+$/, readGift],
+  [/^Gifte und Krankheiten > Krankheiten > [^>]+$/, readKrankheit],
+  [/^Herbarium > Pflanzen$/, readPflanze],
+  [/^Herbarium > Rezepte > Alchimistische Rezepte > Elixiere$/, readElixier],
+  [/^Sonderfertigkeiten/, readSonderfertigkeit],
+  [/^Vor- und Nachteile/, readVorteil],
+  [/^Rüstkammer/, readAusruestung],
+  [/^Bestiarium/, readKreatur],
+];
+
 function readEntry(page: GamePage): Entry | null {
-  switch (new URL(page.url).pathname) {
-    case "/zauber.html":
-      return readZauber(page, "zauberspruch");
-    case "/ritual.html":
-      return readZauber(page, "ritual");
-    case "/liturgie.html":
-      return readLiturgie(page, "liturgie");
-    case "/zeremonie.html":
-      return readLiturgie(page, "zeremonie");
-    case "/talent.html":
-      return readTalent(page);
-    case "/kampftechnik.html":
-      return readKampftechnik(page);
-  }
-  switch (page.fields.size > 0 && page.parents.slice(0, 2).join(" > ")) {
-    case "Gifte und Krankheiten > Gifte":
-      return page.parents.length === 3 ? readGift(page) : null;
-    case "Gifte und Krankheiten > Krankheiten":
-      return page.parents.length === 3 ? readKrankheit(page) : null;
-    case "Herbarium > Pflanzen":
-      return page.parents.length === 2 ? readPflanze(page) : null;
-    case "Herbarium > Rezepte":
-      return page.parents.slice(2).join(" > ") === "Alchimistische Rezepte > Elixiere" ? readElixier(page) : null;
-  }
-  switch (page.parents[0]) {
-    case "Sonderfertigkeiten":
-      return readSonderfertigkeit(page);
-    case "Vor- und Nachteile":
-      return readVorteil(page);
-    case "Rüstkammer":
-      return readAusruestung(page);
-    case "Bestiarium":
-      return readKreatur(page);
-  }
-  return readWurftabelle(page);
+  const path = page.parents.join(" > ");
+  const reader =
+    DYNAMIC_PAGES[new URL(page.url).pathname] ??
+    (page.fields.size > 0 && STATIC_PAGES.find(([pattern]) => pattern.test(path))?.[1]);
+  return (reader || readWurftabelle)(page);
 }
 
 export function readGameData(url: string, name: string, parents: string[], html: string): GameData {
   const page = gamePage(url, name, parents, html);
-  const text = readText(html).replaceAll("**", "");
-  return {
-    entry: readEntry(page),
-    publikationen: publikationen(
-      page.grid.get("Publikation(en)") ?? text.split(PUBLIKATIONEN)[1] ?? text.split(PUBLIKATIONEN_OHNE_DOPPELPUNKT)[1],
-      page.unparsed,
-    ),
-    unparsed: page.unparsed,
-  };
+  return { entry: readEntry(page), publikationen: publikationen(page), unparsed: page.unparsed };
 }

@@ -577,7 +577,7 @@ $ mise run db:check     # fails if the schema has changes without a migration, a
 The tests compare the migrated database with `packages/db/test/schema.sql`; update the file and review its diff:
 
 ```sh-session
-$ pnpm exec vitest run -u packages/db/test/schema.test.ts
+$ pnpm exec vitest run packages/db/test/schema.test.ts -u
 ```
 
 The bot applies new migrations when it starts.
@@ -590,7 +590,7 @@ The tests play them and compare the bot's answers with `apps/dsabot/test/__snaps
 When a change to an answer is intended, update the snapshots and review their diff:
 
 ```sh-session
-$ pnpm exec vitest run -u apps/dsabot/test/conversations.test.ts
+$ pnpm exec vitest run apps/dsabot/test/conversations.test.ts -u
 ```
 
 A message must draw exactly the dice listed for it; when a change draws more or fewer, adjust the dice in `conversations.ts`.
@@ -619,7 +619,7 @@ $ mise run wiki
 The crawl reads the pages of the wiki's `sitemap.xml` and the dynamic pages they link to, such as `zauber.html?zauber=Ignifaxius`, and skips Wege der Vereinigungen (18+) and the demo pages of the site's template.
 The wiki finds a dynamic page whatever the case, accents or trailing spaces of its query, so links that differ only there count as one page, under the spelling the crawl finds first.
 `regelwiki` holds each page as the last crawl saw it; `regelwiki_version` keeps the main block of every text a page had.
-A page's text is compared without whitespace, so markup and spacing alone record no new version; a version stored with the hash of an older crawler gets the current hash instead of a new version.
+A page's text is compared without whitespace, so a page that changed only in markup or spacing gets no new version but replaces the HTML of its latest one; a version stored with the hash of an older crawler gets the current hash instead of a new version.
 Pages a crawl no longer finds get `removed_at` and drop out of the bot's search, unless a stored page failed in that crawl after being seen in the last 40 days.
 The crawl also fills typed tables with the game data of each page, read from its main block:
 
@@ -636,11 +636,11 @@ The crawl also fills typed tables with the game data of each page, read from its
 Costs are split into a base, a cost per interval (`8 AsP + 4 AsP pro 5 Minuten`) and a permanent part (`32 KaP, davon 8 permanent`).
 A value that does not parse, such as costs that depend on size (`8 AsP bzw. 16 AsP`), is stored as `null` and listed in the report with its text when its page is new or changed; most such columns have a text column that keeps the original, but for weapons, armour and plants only the page body does.
 An AP value with several costs, a Stufe given as QS and creature stats without a number (`wie Geweihte`) become `null` without being listed.
-The report also lists every value that changed, under the name of its field in `schema.ts` (`aspKostenText` for `asp_kosten_text`), and extensions, attacks, knowledge entries and results that changed.
+The report also lists every value whose text changed (bold marks and spacing alone do not count), under the name of its field in `schema.ts` (`aspKostenText` for `asp_kosten_text`), and extensions, attacks, knowledge entries and results that changed.
 Entries are kept when their page is removed or turns blank.
 A page has at most one entry: when the page is renamed, its entry gets the new name; when it moves to another table or is no longer recognised, its old entry is deleted, and the report lists that as a change of "Tabelle".
 Entries keyed by name keep their `id` when their URL changes; for those keyed by URL a moved page adds a new entry, and the report lists the page as removed and new.
-`mise run wiki -- --reparse` refills these tables from the stored versions without fetching anything; where several pages share a name, the one seen last keeps the entry.
+`mise run wiki -- --reparse` refills these tables from the stored versions without fetching anything; where several pages share a name, the one seen last gets the entry.
 Run it after a change of the parser and read the changed values in its report: they show what the change does to the real pages.
 Node's `fetch` ignores `HTTPS_PROXY` unless `NODE_USE_ENV_PROXY=1` is set.
 
@@ -656,6 +656,12 @@ To run it by hand on the server, or anywhere else with the image:
 ```sh-session
 $ sudo systemctl start dsabot-regelwiki.service
 $ docker run --rm --read-only --cap-drop ALL --tmpfs /tmp -e DATABASE_URL=... -e DISCORD_TOKEN=... -e REGELWIKI_REPORT_CHANNEL=... dsabot node dist/regelwiki.js
+```
+
+New tables and parser changes take effect with the next crawl; to fill them right after a deployment, run once:
+
+```sh-session
+$ docker run --rm --read-only --cap-drop ALL --tmpfs /tmp -e DATABASE_URL=... dsabot node dist/regelwiki.js --reparse
 ```
 
 The bot needs the permissions to view and send messages in the report's channel.

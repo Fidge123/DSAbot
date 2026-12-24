@@ -1,3 +1,4 @@
+import type { AnyPgColumn, PgColumnBuilderBase } from "drizzle-orm/pg-core";
 import { bigint, boolean, integer, pgEnum, pgTable, primaryKey, serial, text, timestamp, unique } from "drizzle-orm/pg-core";
 
 // Timestamps are UTC without a time zone.
@@ -75,22 +76,21 @@ export const publikation = pgTable(
 export const eigenschaft = pgEnum("eigenschaft", ["MU", "KL", "IN", "CH", "FF", "GE", "KO", "KK"]);
 export const steigerungsfaktor = pgEnum("steigerungsfaktor", ["A", "B", "C", "D", "E"]);
 
+const wikiUrl = () =>
+  text()
+    .notNull()
+    .references(() => regelwiki.url);
+
 const gameData = {
   id: serial().primaryKey(),
-  url: text()
-    .notNull()
-    .references(() => regelwiki.url),
+  url: wikiUrl(),
   name: text().notNull(),
 };
 
 // A function, because Drizzle keeps the name of the unique constraint in the column object, so tables cannot share it.
-const gameDataByUrl = () => ({
-  ...gameData,
-  url: text()
-    .notNull()
-    .unique()
-    .references(() => regelwiki.url),
-});
+const gameDataByUrl = () => ({ ...gameData, url: wikiUrl().unique() });
+
+const gameDataByName = () => ({ ...gameData, name: text().notNull().unique() });
 
 const namenUndBeschreibung = {
   alternativeNamen: text("alternative_namen"),
@@ -122,8 +122,23 @@ const spell = {
   anmerkung: text(),
 };
 
+const detailTable = <Name extends string, Columns extends Record<string, PgColumnBuilderBase>>(
+  name: Name,
+  parent: string,
+  parentId: () => AnyPgColumn,
+  columns: Columns,
+) =>
+  pgTable(
+    name,
+    {
+      eintragId: integer(parent).notNull().references(parentId, { onDelete: "cascade" }),
+      nr: integer().notNull(),
+      ...columns,
+    },
+    (table) => [primaryKey({ columns: [table.eintragId, table.nr] })],
+  );
+
 const extension = {
-  nr: integer().notNull(),
   name: text().notNull(),
   fw: integer().notNull(),
   ap: integer().notNull(),
@@ -147,16 +162,7 @@ export const zauber = pgTable(
   (table) => [unique().on(table.art, table.name)],
 );
 
-export const zaubererweiterung = pgTable(
-  "zaubererweiterung",
-  {
-    zauberId: integer("zauber_id")
-      .notNull()
-      .references(() => zauber.id, { onDelete: "cascade" }),
-    ...extension,
-  },
-  (table) => [primaryKey({ columns: [table.zauberId, table.nr] })],
-);
+export const zaubererweiterung = detailTable("zaubererweiterung", "zauber_id", () => zauber.id, extension);
 
 export const liturgie = pgTable(
   "liturgie",
@@ -173,21 +179,11 @@ export const liturgie = pgTable(
   (table) => [unique().on(table.art, table.name)],
 );
 
-export const liturgieerweiterung = pgTable(
-  "liturgieerweiterung",
-  {
-    liturgieId: integer("liturgie_id")
-      .notNull()
-      .references(() => liturgie.id, { onDelete: "cascade" }),
-    ...extension,
-  },
-  (table) => [primaryKey({ columns: [table.liturgieId, table.nr] })],
-);
+export const liturgieerweiterung = detailTable("liturgieerweiterung", "liturgie_id", () => liturgie.id, extension);
 
 export const talent = pgTable("talent", {
-  ...gameData,
+  ...gameDataByName(),
   nameEn: text("name_en"),
-  name: text().notNull().unique(),
   kategorie: text(),
   ...probe,
   anwendungsgebiete: text().array().notNull(),
@@ -202,9 +198,8 @@ export const talent = pgTable("talent", {
 });
 
 export const kampftechnik = pgTable("kampftechnik", {
-  ...gameData,
+  ...gameDataByName(),
   nameEn: text("name_en"),
-  name: text().notNull().unique(),
   kategorie: text(),
   leiteigenschaft: eigenschaft().array(),
   besonderheiten: text(),
@@ -224,8 +219,7 @@ const rezept = {
 };
 
 export const gift = pgTable("gift", {
-  ...gameData,
-  name: text().notNull().unique(),
+  ...gameDataByName(),
   kategorie: text(),
   stufe: integer(),
   stufeText: text("stufe_text"),
@@ -240,8 +234,7 @@ export const gift = pgTable("gift", {
 });
 
 export const krankheit = pgTable("krankheit", {
-  ...gameData,
-  name: text().notNull().unique(),
+  ...gameDataByName(),
   kategorie: text(),
   stufe: integer(),
   widerstand: text(),
@@ -258,8 +251,7 @@ export const krankheit = pgTable("krankheit", {
 });
 
 export const elixier = pgTable("elixier", {
-  ...gameData,
-  name: text().notNull().unique(),
+  ...gameDataByName(),
   wirkung: text(),
   kosten: text(),
   ...rezept,
@@ -267,8 +259,7 @@ export const elixier = pgTable("elixier", {
 });
 
 export const pflanze = pgTable("pflanze", {
-  ...gameData,
-  name: text().notNull().unique(),
+  ...gameDataByName(),
   pflanzentyp: text().array().notNull(),
   ...namenUndBeschreibung,
   verbreitung: text(),
@@ -390,56 +381,32 @@ export const kreatur = pgTable("kreatur", {
   anmerkung: text(),
 });
 
-export const kreaturangriff = pgTable(
-  "kreaturangriff",
-  {
-    kreaturId: integer("kreatur_id")
-      .notNull()
-      .references(() => kreatur.id, { onDelete: "cascade" }),
-    nr: integer().notNull(),
-    name: text().notNull(),
-    at: integer(),
-    pa: integer(),
-    fk: integer(),
-    lz: integer(),
-    tp: text(),
-    rw: text(),
-    text: text().notNull(),
-  },
-  (table) => [primaryKey({ columns: [table.kreaturId, table.nr] })],
-);
+export const kreaturangriff = detailTable("kreaturangriff", "kreatur_id", () => kreatur.id, {
+  name: text().notNull(),
+  at: integer(),
+  pa: integer(),
+  fk: integer(),
+  lz: integer(),
+  tp: text(),
+  rw: text(),
+  text: text().notNull(),
+});
 
-export const kreaturkunde = pgTable(
-  "kreaturkunde",
-  {
-    kreaturId: integer("kreatur_id")
-      .notNull()
-      .references(() => kreatur.id, { onDelete: "cascade" }),
-    nr: integer().notNull(),
-    talent: text().notNull(),
-    qs: integer().notNull(),
-    text: text().notNull(),
-  },
-  (table) => [primaryKey({ columns: [table.kreaturId, table.nr] })],
-);
+export const kreaturkunde = detailTable("kreaturkunde", "kreatur_id", () => kreatur.id, {
+  talent: text().notNull(),
+  qs: integer().notNull(),
+  text: text().notNull(),
+});
 
 export const wurftabelle = pgTable("wurftabelle", {
   ...gameDataByUrl(),
   art: text({ enum: ["patzer", "kritisch"] }).notNull(),
 });
 
-export const wurfergebnis = pgTable(
-  "wurfergebnis",
-  {
-    wurftabelleId: integer("wurftabelle_id")
-      .notNull()
-      .references(() => wurftabelle.id, { onDelete: "cascade" }),
-    nr: integer().notNull(),
-    kategorie: text(),
-    von: integer().notNull(),
-    bis: integer().notNull(),
-    name: text(),
-    text: text().notNull(),
-  },
-  (table) => [primaryKey({ columns: [table.wurftabelleId, table.nr] })],
-);
+export const wurfergebnis = detailTable("wurfergebnis", "wurftabelle_id", () => wurftabelle.id, {
+  kategorie: text(),
+  von: integer().notNull(),
+  bis: integer().notNull(),
+  name: text(),
+  text: text().notNull(),
+});
