@@ -1,43 +1,48 @@
 import type { CrawlReport, Page } from "./crawl.ts";
 import type { WaybackReport } from "./wayback.ts";
 
-const LISTED = 25;
-
-function section(name: string, lines: string[]): string[] {
+function section(name: string, lines: string[], listed = Number.POSITIVE_INFINITY): string[] {
   if (lines.length === 0) return [];
-  const more = lines.length > LISTED ? [`… und ${lines.length - LISTED} weitere`] : [];
-  return ["", `**${name} (${lines.length})**`, ...lines.slice(0, LISTED), ...more];
+  const more = lines.length > listed ? [`… und ${lines.length - listed} weitere`] : [];
+  return ["", `**${name} (${lines.length})**`, ...lines.slice(0, listed), ...more];
 }
 
-const link = ({ title, url }: Page) => `- ${title}: <${url}>`;
+const plain = (value: string) => value.replaceAll("**", "").replace(/\s+/g, " ");
+const short = (line: string) => (line.length > 80 ? `${line.slice(0, 80)}…` : line);
 
-export function formatReport({ date, pages, added, changed, removed, failed, fieldChanges, unparsed }: CrawlReport): string {
-  return [
-    `**Regelwiki-Crawl vom ${date.toISOString().slice(0, 10)}:** ${pages} Seiten, ${added.length} neu, ` +
-      `${changed.length} geändert, ${removed?.length ?? 0} entfernt, ${failed.length} fehlgeschlagen`,
-    ...(removed ? [] : ["Wegen fehlgeschlagener Seiten wurde keine Seite als entfernt markiert."]),
-    ...section("Neu", added.map(link)),
-    ...section("Geändert", changed.map(link)),
-    ...section("Entfernt", (removed ?? []).map(link)),
-    ...section(
-      "Fehlgeschlagen",
-      failed.map(({ url, error }) => `- <${url}>: ${error}`),
-    ),
-    ...section(
-      "Geänderte Werte",
-      fieldChanges.map(({ title, field, before, after }) => `- ${title}: ${field} ${before} → ${after}`),
-    ),
-    ...section(
-      "Nicht erkannt",
-      unparsed.map(({ title, url, field, value }) => `- ${title}, ${field}: ${value} <${url}>`),
-    ),
-  ].join("\n");
+function difference(before: string, after: string): string {
+  let same = 0;
+  while (same < before.length && before[same] === after[same]) same++;
+  const start = same > 60 ? same - 20 : 0;
+  const part = (value: string) => `${start > 0 ? "…" : ""}${short(value.slice(start))}`;
+  return `${part(before)} → ${part(after)}`;
 }
 
 const day = (date: Date) => date.toISOString().slice(0, 10);
+const link = ({ title, url }: Page) => `- ${title}: <${url}>`;
+const failure = ({ url, error }: { url: string; error: string }) => `- <${url}>: ${error}`;
 
-function fullSection(name: string, lines: string[]): string[] {
-  return lines.length === 0 ? [] : ["", `**${name} (${lines.length})**`, ...lines];
+export function formatReport(report: CrawlReport, listed?: number): string {
+  const { date, pages, added, changed, removed, failed, fieldChanges, unparsed } = report;
+  const sections: [name: string, lines: string[]][] = [
+    ["Neu", added.map(link)],
+    ["Geändert", changed.map(link)],
+    ["Entfernt", (removed ?? []).map(link)],
+    ["Fehlgeschlagen", failed.map(failure)],
+    [
+      "Geänderte Werte",
+      fieldChanges
+        .filter(({ before, after }) => plain(before) !== plain(after))
+        .map(({ title, field, before, after }) => `- ${title}: ${field} ${difference(plain(before), plain(after))}`),
+    ],
+    ["Nicht erkannt", unparsed.map(({ title, url, field, value }) => `- ${title}, ${field}: ${short(plain(value))} <${url}>`)],
+  ];
+  return [
+    `**Regelwiki-Crawl vom ${day(date)}:** ${pages} Seiten, ${added.length} neu, ` +
+      `${changed.length} geändert, ${removed?.length ?? 0} entfernt, ${failed.length} fehlgeschlagen`,
+    ...(removed || failed.length === 0 ? [] : ["Wegen fehlgeschlagener Seiten wurde keine Seite als entfernt markiert."]),
+    ...sections.flatMap(([name, lines]) => section(name, lines, listed)),
+  ].join("\n");
 }
 
 export function formatWaybackReport(report: WaybackReport): string {
@@ -46,21 +51,18 @@ export function formatWaybackReport(report: WaybackReport): string {
   return [
     `**Regelwiki-Archiv:** ${pages} Seiten mit Archivkopien vor dem ersten Crawl, ${imported} importiert, ` +
       `${versions} Versionen, ${requests} Archivkopien abgerufen`,
-    ...fullSection(
+    ...section(
       "Nicht zugeordnet",
       unmapped.map(({ url, captures }) => `- <${url}>: ${captures} Kopien`),
     ),
-    ...fullSection(
+    ...section(
       "Änderung beim Wechsel der Website, bitte prüfen",
       eraChanges.map(
         ({ title, url, changedAfter, seenFrom }) => `- ${title}: ${day(changedAfter)} – ${day(seenFrom)} <${url}>`,
       ),
     ),
-    ...fullSection(
-      "Fehlgeschlagen",
-      failed.map(({ url, error }) => `- <${url}>: ${error}`),
-    ),
-    ...fullSection(
+    ...section("Fehlgeschlagen", failed.map(failure)),
+    ...section(
       "Abdeckung",
       archived.map(
         ({ title, url, captures, first, gap }) =>
@@ -68,6 +70,6 @@ export function formatWaybackReport(report: WaybackReport): string {
           `${gap ? `${day(gap[0])} – ${day(gap[1])}` : "–"} <${url}>`,
       ),
     ),
-    ...fullSection("Ohne Archivkopie", coverage.filter((page) => page.captures === 0).map(link)),
+    ...section("Ohne Archivkopie", coverage.filter((page) => page.captures === 0).map(link)),
   ].join("\n");
 }

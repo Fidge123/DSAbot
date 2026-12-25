@@ -30,14 +30,15 @@ test("an empty database migrates to the expected schema", async () => {
     "dsabot",
   ]);
   expect(dump.exitCode, dump.stderr).toBe(0);
-  const expected = readFileSync(new URL("schema.sql", import.meta.url), "utf8");
-  expect(normalize(dump.output)).toBe(normalize(expected));
+  await expect(normalize(dump.output)).toMatchFileSnapshot("schema.sql");
 });
 
 test("the migrations are recorded and running them again changes nothing", async () => {
+  const migrations = () => database.db.execute(sql`SELECT * FROM drizzle.__drizzle_migrations`);
+  const { rows } = await migrations();
+  expect(rows).not.toEqual([]);
   await runMigrations(database.db);
-  const applied = await database.db.execute(sql`SELECT count(*)::int AS n FROM drizzle.__drizzle_migrations`);
-  expect(applied.rows[0]).toEqual({ n: 4 });
+  expect((await migrations()).rows).toEqual(rows);
 });
 
 test("the migrations keep the data of an existing production database", async () => {

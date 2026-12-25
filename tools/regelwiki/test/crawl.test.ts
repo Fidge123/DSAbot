@@ -3,12 +3,29 @@ import type { AddressInfo } from "node:net";
 import { schema } from "@dsabot/db";
 import { startDatabase, type TestDatabase } from "@dsabot/db/testing";
 import { asc, eq, sql } from "drizzle-orm";
+import type { PgTable } from "drizzle-orm/pg-core";
 import { afterAll, beforeAll, beforeEach, expect, test } from "vitest";
 import { crawl, fetchPage, reparse } from "../src/crawl.ts";
 import { DEFAULT_BASE as BASE } from "../src/parse.ts";
-import { INDEX, index, page, RULE, rule, SPELL, sitemap, spell } from "./pages.ts";
+import { formatReport } from "../src/report.ts";
+import {
+  BOTCH,
+  botch,
+  CREATURE,
+  creature,
+  INDEX,
+  index,
+  POISON,
+  page,
+  poison,
+  RULE,
+  rule,
+  SPELL,
+  sitemap,
+  spell,
+} from "./pages.ts";
 
-const { regelwiki, regelwikiVersion, publikation, zauber, zaubererweiterung } = schema;
+const { regelwiki, regelwikiVersion, publikation, zauber, zaubererweiterung, gift, kreatur } = schema;
 const WDV = `${BASE}wdv.html`;
 const SITEMAP = `${BASE}sitemap.xml`;
 const BROKEN = `${BASE}kaputt.html`;
@@ -69,12 +86,12 @@ test("visits a dynamic page once when its links differ in case, accents or trail
 
 test("reports changed values, and values it cannot read on new or changed pages", async () => {
   await run();
-  const [before] = await database.db.select().from(zauber);
   site.set(SPELL, spell("6 AsP"));
   expect((await run()).fieldChanges).toEqual([
-    { title: "Funkenflug", url: SPELL, field: "AsP-Kosten", before: "8", after: "6" },
+    { title: "Funkenflug", url: SPELL, field: "aspKostenText", before: "8 AsP", after: "6 AsP" },
+    { title: "Funkenflug", url: SPELL, field: "aspKosten", before: "8", after: "6" },
   ]);
-  expect(await database.db.select().from(zauber)).toMatchObject([{ id: before?.id, aspKosten: 6 }]);
+  expect(await database.db.select().from(zauber)).toMatchObject([{ id: 1, aspKosten: 6 }]);
 
   site.set(SPELL, spell("6 AsP je Funke"));
   const unparsed = [{ title: "Funkenflug", url: SPELL, field: "AsP-Kosten", value: "6 AsP je Funke" }];
@@ -83,29 +100,152 @@ test("reports changed values, and values it cannot read on new or changed pages"
   expect(await reparse(database.db)).toMatchObject({ fieldChanges: [], unparsed });
 });
 
-test("reports the entry a renamed page leaves behind", async () => {
+test("replaces the entry of a renamed page", async () => {
   await run();
   site.set(SPELL, spell().replace('class="header">Funkenflug', 'class="header">Funkenfeuer'));
   expect((await run()).fieldChanges).toEqual([
-    { title: "Funkenfeuer", url: SPELL, field: "Name", before: "Funkenflug", after: "Funkenfeuer" },
+    { title: "Funkenfeuer", url: SPELL, field: "name", before: "Funkenflug", after: "Funkenfeuer" },
+  ]);
+  expect(await database.db.select().from(zauber)).toMatchObject([{ id: 1, name: "Funkenfeuer" }]);
+});
+
+test("gives a renamed page the entry that already has its new name", async () => {
+  const other = `${BASE}funkengift.html`;
+  site.set(SITEMAP, sitemap(BASE, POISON, other)).set(POISON, poison("2"));
+  site.set(other, poison("5").replaceAll("Funkenkäfergift", "Funkengift"));
+  await run();
+  site.set(SITEMAP, sitemap(BASE, POISON)).set(POISON, poison("3").replaceAll("Funkenkäfergift", "Funkengift"));
+  site.delete(other);
+  expect(await run()).toMatchObject({ failed: [], removed: [{ url: other }] });
+  expect(await database.db.select().from(gift)).toMatchObject([{ name: "Funkengift", url: POISON, stufe: 3 }]);
+});
+
+test("shows where a long value changed, without bold marks", async () => {
+  const wolf = (end: string) => creature().replace("bei Regen", `${"bei <strong>Regen</strong>, ".repeat(9)}${end}`);
+  site.set(SITEMAP, sitemap(BASE, CREATURE)).set(CREATURE, wolf("im Schnee"));
+  await run();
+  site.set(CREATURE, wolf("im Sturm"));
+  expect(formatReport(await run())).toMatch(/^- Funkenwolf: flucht …[^*]*im Schnee → …[^*]*im Sturm$/m);
+  site.set(CREATURE, wolf("im Sturm").replaceAll("<strong>Regen</strong>", "Regen"));
+  expect(formatReport(await run())).not.toContain("Geänderte Werte");
+});
+
+test("reports lost values, and attacks that changed or are gone", async () => {
+  site.set(SITEMAP, sitemap(BASE, CREATURE)).set(CREATURE, creature());
+  await run();
+  const [first] = await database.db.select().from(schema.kreaturangriff).where(eq(schema.kreaturangriff.nr, 1));
+  expect(first).toMatchObject({ name: "Biss" });
+  site.set(
+    CREATURE,
+    creature()
+      .replace(/<strong>Flucht:.*/, "")
+      .replace(/<p><strong>Waffenlos:.*/, "")
+      .replace("AT</strong> 13", "AT</strong> 9"),
+  );
+  expect((await run()).fieldChanges).toEqual([
+    { title: "Funkenwolf", url: CREATURE, field: "flucht", before: "bei Regen", after: "–" },
+    {
+      title: "Funkenwolf",
+      url: CREATURE,
+      field: "kreaturangriff",
+      before: expect.stringMatching(/^name Biss at 13 .*, name Waffenlos at 10 .*, name Funkenhauch fk 12 /),
+      after: expect.stringMatching(/^name Biss at 9 [^,]*$/),
+    },
   ]);
 });
 
-test("refills the game data from the stored versions as a crawl does", async () => {
+test("keeps the values of an entry when its page turns blank or is refilled after a move", async () => {
+  const oldPage = `${BASE}z-funkengift.html`;
+  site.set(SITEMAP, sitemap(RULE, oldPage)).set(oldPage, poison("2"));
   await run();
-  const tables = async () => ({
-    zauber: await database.db.select().from(zauber),
-    erweiterungen: await database.db.select().from(zaubererweiterung),
-    publikationen: await database.db.select().from(publikation).orderBy(asc(publikation.buch)),
-  });
+  site.set(SITEMAP, sitemap(RULE, POISON)).set(POISON, poison("5"));
+  site.delete(oldPage);
+  site.delete(RULE);
+  expect(await run()).toMatchObject({ removed: null });
+  expect(await reparse(database.db)).toMatchObject({ fieldChanges: [] });
+  expect(await database.db.select().from(gift)).toMatchObject([{ url: POISON, stufe: 5 }]);
+  site.set(POISON, page(["Gifte und Krankheiten", "Gifte", "Tierische Gifte", "Funkenkäfergift"], ""));
+  await run();
+  await reparse(database.db);
+  expect(await database.db.select().from(gift)).toMatchObject([{ url: POISON, stufe: 5 }]);
+  expect(await database.db.select().from(publikation).where(eq(publikation.url, POISON))).toHaveLength(1);
+});
+
+test("removes the second entry that older versions kept for a renamed page", async () => {
+  await run();
+  for (const { id: _, ...old } of await database.db.update(zauber).set({ name: "Funke" }).returning())
+    await database.db.insert(zauber).values({ ...old, name: "Funkenflug" });
+  expect(await run()).toMatchObject({ failed: [] });
+  expect(await database.db.select().from(zauber)).toMatchObject([{ name: "Funkenflug" }]);
+});
+
+test("lets a spell take over the entry of a removed page with the same name and kind", async () => {
+  const [curse, dance] = [`${BASE}fluch.html`, `${BASE}tanz.html`];
+  const trick = (kind: string) =>
+    page(["Magie", "Magische Handlungen", kind, "Funkentanz"], "<p><strong>Wirkung:</strong> Funken</p>");
+  site.set(SITEMAP, sitemap(curse, dance)).set(curse, trick("Flüche")).set(dance, trick("Tänze"));
+  await run();
+  site.set(SITEMAP, sitemap(curse)).set(curse, trick("Tänze")).delete(dance);
+  expect(await run()).toMatchObject({ failed: [] });
+  expect(await database.db.select().from(zauber)).toMatchObject([{ url: curse, art: "tänze" }]);
+});
+
+test("gives an entry to the page seen last when a new parser recognises it, and keeps it there", async () => {
+  const moved = `${BASE}z-funkengift.html`;
+  site.set(SITEMAP, sitemap(BASE, POISON)).set(POISON, poison("2"));
+  await run();
+  site.set(SITEMAP, sitemap(BASE, moved)).set(moved, poison("5").replace("<li>Gifte</li>", "<li>Neue Gifte</li>"));
+  site.delete(POISON);
+  await run();
+  expect(await database.db.select().from(gift)).toMatchObject([{ url: POISON, stufe: 2 }]);
+  const [old] = await database.db.select().from(regelwiki).where(eq(regelwiki.url, POISON));
+  await database.db.update(regelwiki).set({ parents: old?.parents }).where(eq(regelwiki.url, moved));
+  await reparse(database.db);
+  expect(await database.db.select().from(gift)).toMatchObject([{ url: moved, stufe: 5 }]);
+  expect(await reparse(database.db)).toMatchObject({ fieldChanges: [] });
+});
+
+test("deletes and reports the entry of a page that moved to a category without a table", async () => {
+  site.set(SITEMAP, sitemap(BASE, CREATURE)).set(CREATURE, creature());
+  await run();
+  site.set(CREATURE, creature().replace("<li>Bestiarium</li>", "<li>Legenden</li>"));
+  expect((await run()).fieldChanges).toEqual([
+    { title: "Funkenwolf", url: CREATURE, field: "Tabelle", before: "kreatur", after: "–" },
+  ]);
+  expect(await database.db.select().from(kreatur)).toEqual([]);
+});
+
+test("moves the entry of a page to its new table, and replaces its publications", async () => {
+  site.set(SITEMAP, sitemap(BASE, POISON)).set(POISON, poison());
+  await run();
+  site.set(POISON, poison().replace("<li>Gifte</li>", "<li>Krankheiten</li>").replace("Seite 12", "Seite 13"));
+  expect((await run()).fieldChanges).toMatchObject([
+    { field: "publikation", before: expect.stringMatching(/seite 12$/), after: expect.stringMatching(/seite 13$/) },
+    { title: "Funkenkäfergift", url: POISON, field: "Tabelle", before: "gift", after: "krankheit" },
+  ]);
+  expect(await database.db.select().from(gift)).toEqual([]);
+  expect(await database.db.select().from(publikation)).toMatchObject([{ seite: "13" }]);
+});
+
+test("refills the game data from the stored versions as a crawl does", async () => {
+  const otherCreature = `${BASE}funkenwolf.html`;
+  site.set(SITEMAP, sitemap(RULE, INDEX, POISON, CREATURE, otherCreature, BOTCH));
+  site.set(POISON, poison());
+  site.set(CREATURE, creature().replace("Wolfsbuch", "Wolfsbuch (1. Auflage), Seite 7<br>Wolfsbuch (2. Auflage)"));
+  site.set(otherCreature, creature("40").replace("Biss", "Tritt"));
+  site.set(BOTCH, botch());
+  await run();
+  const rows = async (table: PgTable) => {
+    const stored = await database.db.select().from(table);
+    return stored.map((row) => JSON.stringify({ ...row, id: undefined, eintragId: undefined })).sort();
+  };
+  const entries = [zauber, gift, kreatur, schema.wurftabelle, publikation];
+  const details = [zaubererweiterung, schema.kreaturangriff, schema.kreaturkunde, schema.wurfergebnis];
+  const tables = () => Promise.all([...entries, ...details].map(rows));
   const crawled = await tables();
-  await database.db.delete(zaubererweiterung);
-  await database.db.delete(publikation);
-  await database.db.delete(zauber);
-  await database.db.execute(sql`ALTER SEQUENCE zauber_id_seq RESTART`);
-  fetched = [];
-  expect(await reparse(database.db)).toMatchObject({ pages: 3, unparsed: [] });
-  expect(fetched).toEqual([]);
+  expect(crawled.map((stored) => stored.length)).toEqual([1, 1, 2, 1, 9, 1, 6, 6, 6]);
+  for (const table of entries) await database.db.execute(sql`TRUNCATE ${table} RESTART IDENTITY CASCADE`);
+  expect(await reparse(database.db)).toMatchObject({ pages: 7, unparsed: [] });
   expect(await tables()).toEqual(crawled);
 });
 
@@ -113,6 +253,7 @@ test("records a new version only when the text changed", async () => {
   await run();
   site.set(RULE, rule().replace("<h1>", '<h1 class="neu">').replace("Seite 250<br>", "Seite 250<br>\n"));
   expect(await run()).toMatchObject({ added: [], changed: [], removed: [] });
+  expect(await versions(RULE)).toMatchObject([{ html: expect.stringContaining('class="neu"') }]);
 
   const before = (await pages()).find((p) => p.url === RULE);
   site.set(RULE, rule("stark erschwert"));
@@ -121,6 +262,10 @@ test("records a new version only when the text changed", async () => {
   expect(first?.changedAfter).toBeNull();
   expect(second?.changedAfter).toEqual(before?.lastSeen);
   expect(second?.html).toContain("stark erschwert");
+
+  site.set(RULE, rule("stark erschwert").replace("<h1>", '<h1 class="neu">'));
+  await run();
+  expect((await versions(RULE))[0]).toEqual(first);
 });
 
 test("records no new version for a text stored with a hash of an older crawler, and updates the hash", async () => {

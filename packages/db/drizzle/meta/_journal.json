@@ -29,6 +29,13 @@
       "when": 1797594746781,
       "tag": "0003_regelwiki_wayback",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1798225170043,
+      "tag": "0004_regelwiki_typed_tables",
+      "breakpoints": true
     }
   ]
 }

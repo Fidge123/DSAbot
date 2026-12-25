@@ -577,6 +577,12 @@ $ mise run db:generate  # adds a migration to packages/db/drizzle
 $ mise run db:check     # fails if the schema has changes without a migration, as in CI
 ```
 
+The tests compare the migrated database with `packages/db/test/schema.sql`; update the file and review its diff:
+
+```sh-session
+$ pnpm exec vitest run packages/db/test/schema.test.ts -u
+```
+
 The bot applies new migrations when it starts.
 
 ## Conversation snapshots
@@ -587,7 +593,7 @@ The tests play them and compare the bot's answers with `apps/dsabot/test/__snaps
 When a change to an answer is intended, update the snapshots and review their diff:
 
 ```sh-session
-$ pnpm exec vitest run -u apps/dsabot/test/conversations.test.ts
+$ pnpm exec vitest run apps/dsabot/test/conversations.test.ts -u
 ```
 
 A message must draw exactly the dice listed for it; when a change draws more or fewer, adjust the dice in `conversations.ts`.
@@ -622,18 +628,36 @@ $ mise run wiki
 The crawl reads the pages of the wiki's `sitemap.xml` and the dynamic pages they link to, such as `zauber.html?zauber=Ignifaxius`, and skips Wege der Vereinigungen (18+) and the demo pages of the site's template.
 The wiki finds a dynamic page whatever the case, accents or trailing spaces of its query, so links that differ only there count as one page, under the spelling the crawl finds first.
 `regelwiki` holds each page as the last crawl saw it; `regelwiki_version` keeps the main block of every text a page had.
-A page's text is compared without whitespace, so markup and spacing alone record no new version; a version stored with the hash of an older crawler gets the current hash instead of a new version.
+A page's text is compared without whitespace, so a page that changed only in markup or spacing gets no new version but replaces the HTML of its latest one; a version stored with the hash of an older crawler gets the current hash instead of a new version.
 Pages a crawl no longer finds get `removed_at` and drop out of the bot's search, unless a stored page failed in that crawl after being seen in the last 40 days.
-The crawl also fills typed tables with the game data of each page, read from its main block: `publikation` for every page, `zauber` (spells and rituals) and `liturgie` (liturgies and ceremonies) with their extensions, `talent` and `kampftechnik`.
+The crawl also fills typed tables with the game data of each page, read from its main block; entries are keyed by the URL of their page unless noted:
+
+- `publikation`: the books a page names in lines such as `Regelwerk, Seite 12`
+- `zauber` (spells, rituals, cantrips and magical actions such as curses and elven songs) and `liturgie` (liturgies, ceremonies and blessings), keyed by `art` and name, with their extensions in `zaubererweiterung` and `liturgieerweiterung`
+- `talent`, `kampftechnik`, `gift`, `krankheit`, `elixier` and `pflanze` (Herbarium plants), keyed by name
+- `rauschmittel` (intoxicants) and `pflanzenzubereitung` (plant-based aids, whose effect is usually part of `beschreibung`, and the effects of preserved plants)
+- `waffe` and `ruestung` (with helmets and armour parts); a page with several variants gives the first
+- `ausruestung` (equipment, equipment packs, ammunition and accessories for weapons and armour), with a row in `gegenstand` for each item in the page's table
+- `artefakt` (artefacts and talismans), `buch` (books) and `material`; `materialverwendung` holds what a material does when used for weapons, armour, artefacts, golems or alchemy
+- `sonderfertigkeit` (profane, magical, karmal and animal special abilities). Over 300 names have several pages, usually one of them without `kategorie`, so prefer the row that has one; `traditionsgegenstand` names the item an ability belongs to, such as `Magierstab`
+- `vorteil` (advantages and disadvantages)
+- `kreatur` (the Bestiarium, where several pages share a name), with its attacks (`kreaturangriff`) and what a knowledge check reveals per QS (`kreaturkunde`); a page with several variants gives the numbers and attacks of the first, and `werte` keeps the stat lines as written
+- `wurftabelle` (botch and critical success tables), with their results (`wurfergebnis`): the 2W6 table and the 1W20 tables that detail a result
+
 Costs are split into a base, a cost per interval (`8 AsP + 4 AsP pro 5 Minuten`) and a permanent part (`32 KaP, davon 8 permanent`).
-A value that does not parse, such as costs that depend on size (`8 AsP bzw. 16 AsP`), is stored as `null` next to its original text and listed in the report when its page is new or changed; changes of typed values are listed as well.
-Entries are kept when their page is removed, and keep their `id` when their URL changes.
-`mise run wiki -- --reparse` refills these tables from the stored versions without fetching anything.
+A value that does not parse, such as costs that depend on size (`8 AsP bzw. 16 AsP`), is stored as `null` and listed in the report with its text when its page is new or changed; most such columns have a text column that keeps the original, but for some, such as weapons, armour and plants, only the page body does.
+An AP value with several costs, a Stufe given as QS and creature stats without a number (`wie Geweihte`) become `null` without being listed.
+The report also lists every value whose text changed (bold marks and spacing alone do not count), under the name of its field in `schema.ts` (`aspKostenText` for `asp_kosten_text`), and the rows of tables such as `publikation` or `kreaturangriff` that changed.
+Entries are kept when their page is removed or turns blank.
+A page has at most one entry: when the page is renamed, its entry gets the new name; when it moves to another table or is no longer recognised, its old entry is deleted, and the report lists that as a change of "Tabelle".
+Entries keyed by name keep their `id` when their URL changes; for those keyed by URL a moved page adds a new entry, and the report lists the page as removed and new.
+`mise run wiki -- --reparse` refills these tables from the stored versions without fetching anything; where several pages share a name, the one seen last gets the entry.
+Run it after a change of the parser and read the changed values in its report: they show what the change does to the real pages.
 Node's `fetch` ignores `HTTPS_PROXY` unless `NODE_USE_ENV_PROXY=1` is set.
 
 Every 500 pages the crawl prints how many pages it has visited and how many are new, changed or failed so far.
-At the end it prints its report: new, changed, removed and failed pages and the changes of typed values.
-With `REGELWIKI_REPORT_CHANNEL` set to the ID of a channel, it also posts the report there with `DISCORD_TOKEN`, through Discord's REST API, without logging in like the bot, so a running bot is not disturbed.
+At the end it prints its report: new, changed, removed and failed pages and the changed values.
+With `REGELWIKI_REPORT_CHANNEL` set to the ID of a channel, it also posts the report there, with at most 25 lines per section, with `DISCORD_TOKEN`, through Discord's REST API, without logging in like the bot, so a running bot is not disturbed.
 It exits non-zero when the crawl itself fails, such as when the sitemap cannot be read; failed pages alone do not fail it, they are in the report.
 
 On the server, a monthly systemd timer runs the crawl from the bot's image as the service `regelwiki` of the dsabot stack, with the bot's env file and confinement (`Fidge123/nix`, `stacks/dsabot/compose.yaml` and `modules/services/dsabot.nix`).
@@ -644,6 +668,8 @@ To run it by hand on the server, or anywhere else with the image:
 $ sudo systemctl start dsabot-regelwiki.service
 $ docker run --rm --read-only --cap-drop ALL --tmpfs /tmp -e DATABASE_URL=... -e DISCORD_TOKEN=... -e REGELWIKI_REPORT_CHANNEL=... dsabot node dist/regelwiki.js
 ```
+
+New tables and parser changes take effect with the next crawl; to fill them right after a deployment, run the second command once with `--reparse`.
 
 The bot needs the permissions to view and send messages in the report's channel.
 
