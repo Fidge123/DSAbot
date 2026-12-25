@@ -302,7 +302,7 @@ const LABEL_WITHIN_LINE = new RegExp(` (${CREATURE_LABEL}): `, "g");
 const LABEL = [
   "AP-Wert|Anmerkung|Art|Beginn|Behandlung|Dauer|Gegenmittel|Inkubationszeit|Kampftechniken|Merkmal|Preis|Rezepte",
   "Publikation(?:en)?(?:\\(en\\))?|Regel|Schaden|Stufe|Typische Ingredienzien|Überdosierung|Ursachen|Verlauf|Volumen|Voraussetzung(?:en)?",
-  "Waffennachteil|Widerstand|Wirkung",
+  "Beschreibung|Waffennachteil|Widerstand|Wirkung",
   "Anrufungsschwierigkeit|Jagd|Sphärenkunde",
   CREATURE_LABEL,
 ].join("|");

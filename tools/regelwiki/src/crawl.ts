@@ -123,16 +123,14 @@ function hasName({ table, values }: Entry, name: string): SQL | undefined {
   return TABLES[table].url.isUnique ? undefined : eq(TABLES[table].name, name);
 }
 
-type Difference = [before: string[], after: string[]];
-
 const withoutKeys = (row: object) =>
   Object.entries(row)
     .filter(([key, value]) => value !== null && key !== "nr" && key !== "eintragId")
-    .map(([, value]) => value)
+    .map(([key, value]) => `${key} ${value}`)
     .join(" ");
 
 async function saveDetails(tx: Transaction, id: number, details: Record<string, object[]>) {
-  const differences: Record<string, Difference> = {};
+  const differences: Record<string, [before: string[], after: string[]]> = {};
   for (const [name, rows] of Object.entries(details)) {
     const table: PgTable & { eintragId: PgColumn } = schema[name as DetailTable];
     const before = (await tx.delete(table).where(eq(table.eintragId, id)).returning()).map(withoutKeys);
@@ -143,7 +141,7 @@ async function saveDetails(tx: Transaction, id: number, details: Record<string, 
   return differences;
 }
 
-async function deleteOtherEntries(tx: Transaction, url: string, saved?: { table: string; id: number }) {
+async function otherEntries(tx: Transaction, url: string, saved?: { table: string; id: number }) {
   const { rows } = await tx.execute<{ table: Entry["table"]; id: number; name: string }>(
     sql.join(
       Object.entries(TABLES).map(
@@ -153,9 +151,7 @@ async function deleteOtherEntries(tx: Transaction, url: string, saved?: { table:
       sql` UNION ALL `,
     ),
   );
-  const others = rows.filter(({ table, id }) => table !== saved?.table || id !== saved.id);
-  for (const { table, id } of others) await tx.delete(TABLES[table]).where(eq(TABLES[table].id, id));
-  return others;
+  return rows.filter(({ table, id }) => table !== saved?.table || id !== saved.id);
 }
 
 async function saveGameData(
@@ -176,7 +172,8 @@ async function saveGameData(
       report.fieldChanges.push({ title, url, field, before: format(before), after: format(after) });
   };
   const deleteOthers = async (saved?: { table: string; id: number }) => {
-    for (const { table, name } of await deleteOtherEntries(tx, url, saved)) {
+    for (const { table, id, name } of await otherEntries(tx, url, saved)) {
+      await tx.delete(TABLES[table]).where(eq(TABLES[table].id, id));
       if (table === saved?.table) reportChange("name", name, title);
       else reportChange("Tabelle", table, saved?.table);
     }
@@ -190,7 +187,7 @@ async function saveGameData(
     .select()
     .from(table)
     .where(or(eq(table.url, url), hasName(entry, title)));
-  const before = known.find(({ name }) => name === title) ?? known[0];
+  const before = known.find((row) => row.url !== url) ?? known[0];
   if (before && before.url !== url && alreadyRead?.has(before.url)) return deleteOthers();
   const [saved] = before
     ? await tx.update(table).set(values).where(eq(table.id, before.id)).returning({ id: table.id })
@@ -199,7 +196,7 @@ async function saveGameData(
   const differences = await saveDetails(tx, saved.id, details);
   await deleteOthers({ table: tableName, id: saved.id });
   if (!before) return;
-  for (const [key, value] of Object.entries(values)) reportChange(key, before[key], value);
+  for (const [key, value] of Object.entries(values)) if (key in before) reportChange(key, before[key], value);
   for (const [name, difference] of Object.entries(differences)) reportChange(name, ...difference);
 }
 

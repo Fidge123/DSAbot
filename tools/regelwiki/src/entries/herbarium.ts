@@ -1,6 +1,5 @@
-import { abenteuerpunkte } from "./ability.ts";
 import type { EntryOf } from "./entry.ts";
-import { columns, type GamePage, joined, list, namenUndBeschreibung } from "./page.ts";
+import { abenteuerpunkte, columns, type GamePage, joined, list, namenUndBeschreibung } from "./page.ts";
 
 const SUCHSCHWIERIGKEIT = /Suchschwierigkeit:_? (\S+)/;
 const ANWENDUNGEN = /^\d+(?:\/\d+){5}(?!.)/;

@@ -637,7 +637,7 @@ The crawl also fills typed tables with the game data of each page, read from its
 - `wurftabelle` (botch and critical success tables), keyed by URL, with their results (`wurfergebnis`): the 2W6 table and the 1W20 tables that detail a result
 
 Costs are split into a base, a cost per interval (`8 AsP + 4 AsP pro 5 Minuten`) and a permanent part (`32 KaP, davon 8 permanent`).
-A value that does not parse, such as costs that depend on size (`8 AsP bzw. 16 AsP`), is stored as `null` and listed in the report with its text when its page is new or changed; most such columns have a text column that keeps the original, but for weapons, armour, plants and plant-based aids only the page body does.
+A value that does not parse, such as costs that depend on size (`8 AsP bzw. 16 AsP`), is stored as `null` and listed in the report with its text when its page is new or changed; most such columns have a text column that keeps the original, but for some, such as weapons, armour and plants, only the page body does.
 An AP value with several costs, a Stufe given as QS and creature stats without a number (`wie Geweihte`) become `null` without being listed.
 The report also lists every value whose text changed (bold marks and spacing alone do not count), under the name of its field in `schema.ts` (`aspKostenText` for `asp_kosten_text`), and the rows of tables such as `kreaturangriff` or `gegenstand` that changed.
 Entries are kept when their page is removed or turns blank.

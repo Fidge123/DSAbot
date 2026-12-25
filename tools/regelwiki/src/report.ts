@@ -18,7 +18,9 @@ function difference(before: string, after: string): string {
   return `${part(before)} → ${part(after)}`;
 }
 
+const day = (date: Date) => date.toISOString().slice(0, 10);
 const link = ({ title, url }: Page) => `- ${title}: <${url}>`;
+const failure = ({ url, error }: { url: string; error: string }) => `- <${url}>: ${error}`;
 
 export function formatReport(report: CrawlReport, listed?: number): string {
   const { date, pages, added, changed, removed, failed, fieldChanges, unparsed } = report;
@@ -26,7 +28,7 @@ export function formatReport(report: CrawlReport, listed?: number): string {
     ["Neu", added.map(link)],
     ["Geändert", changed.map(link)],
     ["Entfernt", (removed ?? []).map(link)],
-    ["Fehlgeschlagen", failed.map(({ url, error }) => `- <${url}>: ${error}`)],
+    ["Fehlgeschlagen", failed.map(failure)],
     [
       "Geänderte Werte",
       fieldChanges
@@ -36,14 +38,12 @@ export function formatReport(report: CrawlReport, listed?: number): string {
     ["Nicht erkannt", unparsed.map(({ title, url, field, value }) => `- ${title}, ${field}: ${short(plain(value))} <${url}>`)],
   ];
   return [
-    `**Regelwiki-Crawl vom ${date.toISOString().slice(0, 10)}:** ${pages} Seiten, ${added.length} neu, ` +
+    `**Regelwiki-Crawl vom ${day(date)}:** ${pages} Seiten, ${added.length} neu, ` +
       `${changed.length} geändert, ${removed?.length ?? 0} entfernt, ${failed.length} fehlgeschlagen`,
     ...(removed || failed.length === 0 ? [] : ["Wegen fehlgeschlagener Seiten wurde keine Seite als entfernt markiert."]),
     ...sections.flatMap(([name, lines]) => section(name, lines, listed)),
   ].join("\n");
 }
-
-const day = (date: Date) => date.toISOString().slice(0, 10);
 
 export function formatWaybackReport(report: WaybackReport): string {
   const { pages, imported, versions, requests, unmapped, eraChanges, failed, coverage } = report;
@@ -61,10 +61,7 @@ export function formatWaybackReport(report: WaybackReport): string {
         ({ title, url, changedAfter, seenFrom }) => `- ${title}: ${day(changedAfter)} – ${day(seenFrom)} <${url}>`,
       ),
     ),
-    ...section(
-      "Fehlgeschlagen",
-      failed.map(({ url, error }) => `- <${url}>: ${error}`),
-    ),
+    ...section("Fehlgeschlagen", failed.map(failure)),
     ...section(
       "Abdeckung",
       archived.map(

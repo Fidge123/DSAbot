@@ -7,6 +7,7 @@ export interface Unparsed {
 
 export const ATTRIBUTE = "(MU|KL|IN|CH|FF|GE|KO|KK)";
 const NUMBER = /^(?:\+\/- ?)?([+-]?\d{1,6}(?:\.\d{3})*)(?![\dW]|,\d| x |\+\(?LA)/i;
+const ABENTEUERPUNKTE = /[+-]?\d+(?= (?:Abenteuerpunk|AP\b)|$)/g;
 const SEVERAL_NUMBERS = /^[+–-]?\d+\/[+–-]?\d/;
 
 export type GamePage = ReturnType<typeof gamePage>;
@@ -66,6 +67,12 @@ export function namenUndBeschreibung({ name, text, textStarting }: GamePage) {
 export const withHyphens = (value: string) => value.replace(/[–−]/g, "-");
 
 export const toNumber = (value: string | undefined) => (value === undefined ? null : Number(value));
+
+export function abenteuerpunkte(apWertText: string | null) {
+  const ap = withHyphens(apWertText ?? "");
+  const [wert = "", ...weitere] = new Set(ap.replace(/\([^)]*\)/g, "").match(ABENTEUERPUNKTE));
+  return { apWert: wert && weitere.length === 0 && ap.startsWith(wert) ? Number(wert) : null, apWertText };
+}
 
 export function list(value: string | null | undefined): string[] {
   return (value ?? "")

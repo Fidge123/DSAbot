@@ -23,7 +23,7 @@ export interface GameData {
 
 const PUBLIKATIONEN = /^Publik\w*ion[()en]*(?::\)?|$)/m;
 const PUBLIKATION =
-  /^(.+?)(?: \((\d+)[.,]? ?(?:über\S* )?Aufl\S*\))?,? (?:(?:PDF-)?(?:Seiten?|S\.),? ?|(?=(?:hinterer |vorne )?Umschlag))(.+)$/;
+  /^(.+?)(?:(?:, | \()(?:\d{4}, )?(\d+)[.,]? ?(?:über\S* )?(?:Aufl|Edition)[^\s,)]*\)?)?,? (?:(?:PDF-)?(?:Seiten?|S\.),? ?|(?=(?:hinterer |vorne )?Umschlag))(.+)$/;
 
 function publikationen({ flatMarkdown, unparsed }: GamePage): GameData["publikationen"] {
   const result: GameData["publikationen"] = [];

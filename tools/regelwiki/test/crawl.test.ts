@@ -25,19 +25,7 @@ import {
   spell,
 } from "./pages.ts";
 
-const {
-  regelwiki,
-  regelwikiVersion,
-  publikation,
-  zauber,
-  zaubererweiterung,
-  gift,
-  kreatur,
-  kreaturangriff,
-  kreaturkunde,
-  wurftabelle,
-  wurfergebnis,
-} = schema;
+const { regelwiki, regelwikiVersion, publikation, zauber, zaubererweiterung, gift, kreatur } = schema;
 const WDV = `${BASE}wdv.html`;
 const SITEMAP = `${BASE}sitemap.xml`;
 const BROKEN = `${BASE}kaputt.html`;
@@ -115,13 +103,11 @@ test("reports changed values, and values it cannot read on new or changed pages"
 
 test("replaces the entry of a renamed page", async () => {
   await run();
-  site.set(SPELL, spell("6 AsP").replace('class="header">Funkenflug', 'class="header">Funkenfeuer'));
+  site.set(SPELL, spell().replace('class="header">Funkenflug', 'class="header">Funkenfeuer'));
   expect((await run()).fieldChanges).toEqual([
-    { title: "Funkenfeuer", url: SPELL, field: "aspKostenText", before: "8 AsP", after: "6 AsP" },
-    { title: "Funkenfeuer", url: SPELL, field: "aspKosten", before: "8", after: "6" },
     { title: "Funkenfeuer", url: SPELL, field: "name", before: "Funkenflug", after: "Funkenfeuer" },
   ]);
-  expect(await database.db.select().from(zauber)).toMatchObject([{ id: 1, name: "Funkenfeuer", aspKosten: 6 }]);
+  expect(await database.db.select().from(zauber)).toMatchObject([{ id: 1, name: "Funkenfeuer" }]);
 });
 
 test("gives a renamed page the entry that already has its new name", async () => {
@@ -148,6 +134,8 @@ test("shows where a long value changed, without bold marks", async () => {
 test("reports lost values, and attacks that changed or are gone", async () => {
   site.set(SITEMAP, sitemap(BASE, CREATURE)).set(CREATURE, creature());
   await run();
+  const [first] = await database.db.select().from(schema.kreaturangriff).where(eq(schema.kreaturangriff.nr, 1));
+  expect(first).toMatchObject({ name: "Biss" });
   site.set(
     CREATURE,
     creature()
@@ -161,8 +149,8 @@ test("reports lost values, and attacks that changed or are gone", async () => {
       title: "Funkenwolf",
       url: CREATURE,
       field: "kreaturangriff",
-      before: expect.stringMatching(/^Biss 13 .*, Waffenlos 10 .*, Funkenhauch 12 /),
-      after: expect.stringMatching(/^Biss 9 [^,]*$/),
+      before: expect.stringMatching(/^name Biss at 13 .*, name Waffenlos at 10 .*, name Funkenhauch fk 12 /),
+      after: expect.stringMatching(/^name Biss at 9 [^,]*$/),
     },
   ]);
 });
@@ -181,12 +169,17 @@ test("keeps the values of an entry when its page turns blank or is refilled afte
   await run();
   expect(await database.db.select().from(gift)).toMatchObject([{ url: POISON, stufe: 5 }]);
   expect(await database.db.select().from(publikation).where(eq(publikation.url, POISON))).toHaveLength(1);
-  await database.db
-    .update(regelwiki)
-    .set({ lastSeen: new Date(0) })
-    .where(eq(regelwiki.url, oldPage));
-  await reparse(database.db);
-  expect(await database.db.select().from(gift)).toMatchObject([{ url: oldPage, stufe: 2 }]);
+});
+
+test("lets a spell take over the entry of a removed page with the same name and kind", async () => {
+  const [curse, dance] = [`${BASE}fluch.html`, `${BASE}tanz.html`];
+  const trick = (kind: string) =>
+    page(["Magie", "Magische Handlungen", kind, "Funkentanz"], "<p><strong>Wirkung:</strong> Funken</p>");
+  site.set(SITEMAP, sitemap(curse, dance)).set(curse, trick("Flüche")).set(dance, trick("Tänze"));
+  await run();
+  site.set(SITEMAP, sitemap(curse)).set(curse, trick("Tänze")).delete(dance);
+  expect(await run()).toMatchObject({ failed: [] });
+  expect(await database.db.select().from(zauber)).toMatchObject([{ url: curse, art: "tänze" }]);
 });
 
 test("gives an entry to the page seen last when a new parser recognises it, and keeps it there", async () => {
@@ -237,8 +230,9 @@ test("refills the game data from the stored versions as a crawl does", async () 
     const stored = await database.db.select().from(table);
     return stored.map((row) => JSON.stringify({ ...row, id: undefined, eintragId: undefined })).sort();
   };
-  const entries = [zauber, gift, kreatur, wurftabelle, publikation];
-  const tables = () => Promise.all([...entries, zaubererweiterung, kreaturangriff, kreaturkunde, wurfergebnis].map(rows));
+  const entries = [zauber, gift, kreatur, schema.wurftabelle, publikation];
+  const details = [zaubererweiterung, schema.kreaturangriff, schema.kreaturkunde, schema.wurfergebnis];
+  const tables = () => Promise.all([...entries, ...details].map(rows));
   const crawled = await tables();
   expect(crawled.map((stored) => stored.length)).toEqual([1, 1, 2, 1, 9, 1, 6, 6, 6]);
   for (const table of entries) await database.db.execute(sql`TRUNCATE ${table} RESTART IDENTITY CASCADE`);

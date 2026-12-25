@@ -1,16 +1,13 @@
-import { abenteuerpunkte } from "./ability.ts";
-import type { Detail, Eigenschaft, EntryOf } from "./entry.ts";
-import { ATTRIBUTE, columns, type GamePage, joined, toNumber, withHyphens } from "./page.ts";
+import type { Detail, Eigenschaft, Entry, EntryOf } from "./entry.ts";
+import { ATTRIBUTE, abenteuerpunkte, columns, type GamePage, joined, toNumber, withHyphens } from "./page.ts";
 
 const LEIT_SCHWELLE = new RegExp(`^(${ATTRIBUTE}(?:/${ATTRIBUTE})?) (\\d+)$`);
-const VERWENDUNG =
-  /^\*\*((?:Waffen|Rüstungs|Golem)herstellung[^*|]*|Veredelung von[^*|]*|Material für[^*|]*|Alchimistische Grundzutat)\*\*\n+([\s\S]*?)(?=\n+[➤↑])/gm;
-const LABELLED = /^(?:\*\*[^*|]+(?::\*\*|\*\*:)|➤|(?:Regeltechnik|Wirkung):)/;
+const VERWENDUNG = /^\*\*([^*|]*(?:herstellung|Veredelung|Material für|Grundzutat)[^*|]*)\*\*\n+(.*?)(?=\n+[➤↑])/gms;
+const LABELLED = /^(?:\*\*[^*|]+(?::\*\*|\*\*:)|➤|(?:Beschreibung|Regeltechnik|Wirkung):)/m;
 const STATS = /^(?:Preis|Gewicht|Strukturpunkte)\b|^(?:Name|Gegenstand) \|/m;
 const REGELTECHNIK =
-  /^\**Regeltechnik:\**\s*([\s\S]+?)\n\n(?:\*\*(?:Art|Besonderheiten|Legalität|Preismultiplikator|Publik|Studium|Verfügbarkeit|Wert)|➤)/m;
-const STUDIUM = /^Studiums?-?voraussetzung: (.+?)\.(?: |$)/i;
-const BELOW_VALUE = /\n\n(?!- )([\s\S]+)/;
+  /^\**Regeltechnik:\**\s*(.+?)\n\n(?:\*\*(?:Anmerkung|Art|Besonderheiten|Legalität|Preismultiplikator|Publik|Studium|Verfügbarkeit|Wert)|➤)/ms;
+const STUDIUM = /^Studiums?-?voraussetzung: ([^.]+)/i;
 
 type Stat = (name: string) => string | null;
 
@@ -26,9 +23,7 @@ function readStats(lines: string[]): Stat {
   };
 }
 
-export function readRuestkammer(
-  page: GamePage,
-): EntryOf<"waffe" | "ruestung" | "ausruestung" | "artefakt" | "buch" | "material"> | null {
+export function readRuestkammer(page: GamePage): Entry | null {
   const { parents, fields, markdown } = page;
   const lines = markdown.replaceAll("**", "").split("\n");
   const stat = readStats(lines);
@@ -102,9 +97,8 @@ function ruestung(page: GamePage, stat: Stat): EntryOf<"ruestung"> {
 
 /** Without a label, below the title or below the stats. */
 function beschreibung({ markdown, text }: GamePage) {
-  const parts = markdown.split("\n\n");
-  const end = parts.findIndex((part) => LABELLED.test(part));
-  const unlabelled = parts.slice(0, end < 0 ? undefined : end).filter((part) => !part.startsWith("**") && !STATS.test(part));
+  const [kopf = ""] = markdown.split(LABELLED);
+  const unlabelled = kopf.split("\n\n").filter((part) => !part.startsWith("**") && !STATS.test(part));
   return joined(...unlabelled, text("Beschreibung"));
 }
 
@@ -119,8 +113,8 @@ const gegenstand = (name: string, stat: Stat): Detail<"gegenstand"> => ({
 function gegenstaende(name: string, lines: string[], stat: Stat): Detail<"gegenstand">[] {
   const start = lines.findIndex((line) => cells(line).includes("Preis"));
   if (start < 0) return [gegenstand(stat("Gegenstand") ?? name, stat)].filter(({ gewicht, preis }) => gewicht || preis);
-  const [header = [], ...rows] = lines.slice(start, lines.indexOf("", start)).map(cells);
-  return rows.map((row) => gegenstand(row[0] ?? name, (label) => row[header.indexOf(label)] || null));
+  const [header = "", ...rows] = lines.slice(start, lines.indexOf("", start));
+  return rows.map((row) => gegenstand(cells(row)[0] ?? name, readStats([header, row])));
 }
 
 function ausruestung(page: GamePage, lines: string[], stat: Stat): EntryOf<"ausruestung"> {
@@ -149,7 +143,7 @@ export function readArtefakt(page: GamePage): EntryOf<"artefakt"> {
       wirkung: text("Wirkung") ?? text("Regeltechnik"),
       tradition: text("Tradition/Kirche"),
       aktivierung: text("Aktivierung") ?? text("Auslöser"),
-      preis: text("Preis") ?? text("Wert"),
+      preis: (text("Preis") ?? text("Wert"))?.split("\n")[0] ?? null,
       ...abenteuerpunkte(text("Berufsgeheimnis")),
       anmerkung: textStarting("Anmerkung"),
     },
@@ -158,10 +152,11 @@ export function readArtefakt(page: GamePage): EntryOf<"artefakt"> {
 
 function buch(page: GamePage, stat: Stat): EntryOf<"buch"> {
   const { markdown, text, textStarting, sections } = page;
-  const withDescription = (label: string) => text(label)?.split(BELOW_VALUE) ?? [];
-  const [verfuegbarkeit = null, belowVerfuegbarkeit = null] = withDescription("Verfügbarkeit");
-  const [besonderheiten = null, belowBesonderheiten = null] = withDescription("Besonderheiten");
-  const [voraussetzungen, belowVoraussetzungen = null] = withDescription("Studium-Voraussetzung");
+  const paragraphs = (label: string) => text(label)?.split(/\n\n(?!- )/) ?? [];
+  const [verfuegbarkeit = null, ...belowVerfuegbarkeit] = paragraphs("Verfügbarkeit");
+  const [besonderheiten = null, ...belowBesonderheiten] = paragraphs("Besonderheiten");
+  const [voraussetzungen, ...belowVoraussetzungen] = paragraphs("Studium-Voraussetzung");
+  const below = [...belowVerfuegbarkeit, ...belowBesonderheiten, ...belowVoraussetzungen];
   return {
     table: "buch",
     values: {
@@ -176,7 +171,7 @@ function buch(page: GamePage, stat: Stat): EntryOf<"buch"> {
       ...columns(stat, "Gewicht", "Strukturpunkte"),
       preis: text("Wert") ?? stat("Preis"),
       komplexitaet: stat("Komplexität"),
-      beschreibung: joined(beschreibung(page), text("Inhalt"), belowVerfuegbarkeit, belowBesonderheiten, belowVoraussetzungen),
+      beschreibung: joined(beschreibung(page), text("Inhalt"), ...below),
       voraussetzungen: voraussetzungen ?? STUDIUM.exec(besonderheiten ?? "")?.[1] ?? null,
       regel: REGELTECHNIK.exec(markdown)?.[1] ?? null,
       anmerkung: joined(textStarting("Anmerkung"), sections("Überlieferung")),
@@ -188,7 +183,8 @@ function material({ markdown }: GamePage, stat: Stat): EntryOf<"material"> {
   const verwendungen = [...markdown.matchAll(VERWENDUNG)].map(([, verwendung = "", text = ""]) => ({ verwendung, text }));
   const [kopf = ""] = markdown.split(VERWENDUNG);
   const notes = kopf.split("\n\n").filter((part) => LABELLED.test(part));
-  const [, einheit = "", preis = null] = /^Preis( pro [^:]+)?: (.+)$/m.exec(kopf) ?? [];
+  const [, einheit = ""] = /\bPreis( pro [^:|]+?)(?=:| \|)/.exec(kopf) ?? [];
+  const preis = stat(`Preis${einheit}`);
   return {
     table: "material",
     values: {

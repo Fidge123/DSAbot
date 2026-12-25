@@ -115,6 +115,7 @@ const spell = {
   zielkategorie: text().array().notNull(),
   verbreitung: text().array().notNull(),
   steigerungsfaktor: steigerungsfaktor(),
+  kostenModifizierbar: boolean("kosten_modifizierbar"),
   anmerkung: text(),
 };
 
@@ -151,7 +152,6 @@ export const zauber = pgTable(
     aspKostenPro: integer("asp_kosten_pro"),
     aspKostenIntervall: text("asp_kosten_intervall"),
     aspKostenPermanent: integer("asp_kosten_permanent"),
-    kostenModifizierbar: boolean("kosten_modifizierbar"),
     merkmal: text().array().notNull(),
     talent: text(),
     voraussetzungen: text(),
@@ -172,7 +172,6 @@ export const liturgie = pgTable(
     kapKostenPro: integer("kap_kosten_pro"),
     kapKostenIntervall: text("kap_kosten_intervall"),
     kapKostenPermanent: integer("kap_kosten_permanent"),
-    kostenModifizierbar: boolean("kosten_modifizierbar"),
   },
   (table) => [unique().on(table.art, table.name)],
 );

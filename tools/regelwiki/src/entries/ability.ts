@@ -1,8 +1,7 @@
 import type { schema } from "@dsabot/db";
 import type { EntryOf } from "./entry.ts";
-import { columns, type GamePage, joined, list, withHyphens } from "./page.ts";
+import { abenteuerpunkte, columns, type GamePage, joined, list } from "./page.ts";
 
-const ABENTEUERPUNKTE = /[+-]?\d+(?= (?:Abenteuerpunk|AP\b)|$)/g;
 const AP_ZEILE = /^\*\*([^*]*\bAP)\*\* ·/gm;
 const ERWEITERT = ["Kampf", "Zauber", "Liturgie", "Talent"].map((art) => `Erweiterte ${art}sonderfertigkeiten`);
 const LISTENZEICHEN = /^- |(?<!Aspekt|Elemente): | \| /gm;
@@ -13,12 +12,6 @@ const SONDERFERTIGKEIT_ART: Record<string, typeof schema.sonderfertigkeit.$infer
   "Karmale Sonderfertigkeiten": "karmal",
   "Tierische Sonderfertigkeiten": "tierisch",
 };
-
-export function abenteuerpunkte(apWertText: string | null) {
-  const ap = withHyphens(apWertText ?? "");
-  const [wert = "", ...weitere] = new Set(ap.replace(/\([^)]*\)/g, "").match(ABENTEUERPUNKTE));
-  return { apWert: wert && weitere.length === 0 && ap.startsWith(wert) ? Number(wert) : null, apWertText };
-}
 
 export function readSonderfertigkeit(page: GamePage): EntryOf<"sonderfertigkeit"> | null {
   const { name, parents, markdown, fields, text, textStarting, sections, singleNumberFrom } = page;

@@ -1,5 +1,5 @@
 {
-  "id": "a1961076-9751-40e9-a7ca-393f2d4d9c53",
+  "id": "17686e2a-d395-429a-b163-8d92dfd12b30",
   "prevId": "8bd71825-8c7d-4a4d-93f8-469e5eec5513",
   "version": "7",
   "dialect": "postgresql",
@@ -1580,6 +1580,12 @@
           "primaryKey": false,
           "notNull": false
         },
+        "kosten_modifizierbar": {
+          "name": "kosten_modifizierbar",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": false
+        },
         "anmerkung": {
           "name": "anmerkung",
           "type": "text",
@@ -1619,12 +1625,6 @@
         "kap_kosten_permanent": {
           "name": "kap_kosten_permanent",
           "type": "integer",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "kosten_modifizierbar": {
-          "name": "kosten_modifizierbar",
-          "type": "boolean",
           "primaryKey": false,
           "notNull": false
         }
@@ -3512,6 +3512,12 @@
           "primaryKey": false,
           "notNull": false
         },
+        "kosten_modifizierbar": {
+          "name": "kosten_modifizierbar",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": false
+        },
         "anmerkung": {
           "name": "anmerkung",
           "type": "text",
@@ -3551,12 +3557,6 @@
         "asp_kosten_permanent": {
           "name": "asp_kosten_permanent",
           "type": "integer",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "kosten_modifizierbar": {
-          "name": "kosten_modifizierbar",
-          "type": "boolean",
           "primaryKey": false,
           "notNull": false
         },
