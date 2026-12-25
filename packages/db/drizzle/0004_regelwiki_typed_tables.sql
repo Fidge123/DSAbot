@@ -62,7 +62,7 @@ CREATE TABLE "elixier" (
 	"url" text NOT NULL,
 	"name" text NOT NULL,
 	"wirkung" text,
-	"kosten" text,
+	"preis" text,
 	"rezepttyp" text[] NOT NULL,
 	"alternative_namen" text,
 	"beschreibung" text,
@@ -101,7 +101,7 @@ CREATE TABLE "gift" (
 	"wirkung" text,
 	"beginn" text,
 	"dauer" text,
-	"kosten" text,
+	"preis" text,
 	"anmerkung" text,
 	"rezepttyp" text[] NOT NULL,
 	"alternative_namen" text,
@@ -255,7 +255,6 @@ CREATE TABLE "pflanzenzubereitung" (
 	"name" text NOT NULL,
 	"kategorie" text,
 	"rezepttyp" text[] NOT NULL,
-	"alternative_namen" text,
 	"beschreibung" text,
 	"zutaten" text,
 	"hilfsmittel" text,
@@ -279,7 +278,7 @@ CREATE TABLE "rauschmittel" (
 	"wirkung" text,
 	"beginn" text,
 	"dauer" text,
-	"kosten" text,
+	"preis" text,
 	"anmerkung" text,
 	"rezepttyp" text[] NOT NULL,
 	"alternative_namen" text,
@@ -329,6 +328,7 @@ CREATE TABLE "sonderfertigkeit" (
 	"erweiterte_sonderfertigkeiten" text[] NOT NULL,
 	"kampftechniken" text[] NOT NULL,
 	"erschwernis" text,
+	"traditionsgegenstand" text,
 	"asp_kosten_text" text,
 	"merkmal" text[] NOT NULL,
 	"volumen" integer,
@@ -400,6 +400,7 @@ ALTER TABLE "liturgieerweiterung" DROP CONSTRAINT "liturgieerweiterung_liturgie_
 --> statement-breakpoint
 ALTER TABLE "zaubererweiterung" DROP CONSTRAINT "zaubererweiterung_zauber_id_zauber_id_fk";
 --> statement-breakpoint
+ALTER TABLE "publikation" DROP CONSTRAINT "publikation_url_buch_seite_pk";--> statement-breakpoint
 ALTER TABLE "zauber" ADD COLUMN "talent" text;--> statement-breakpoint
 ALTER TABLE "zauber" ADD COLUMN "voraussetzungen" text;--> statement-breakpoint
 ALTER TABLE "artefakt" ADD CONSTRAINT "artefakt_url_regelwiki_url_fk" FOREIGN KEY ("url") REFERENCES "public"."regelwiki"("url") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
@@ -424,4 +425,5 @@ ALTER TABLE "waffe" ADD CONSTRAINT "waffe_url_regelwiki_url_fk" FOREIGN KEY ("ur
 ALTER TABLE "wurfergebnis" ADD CONSTRAINT "wurfergebnis_wurftabelle_id_wurftabelle_id_fk" FOREIGN KEY ("wurftabelle_id") REFERENCES "public"."wurftabelle"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "wurftabelle" ADD CONSTRAINT "wurftabelle_url_regelwiki_url_fk" FOREIGN KEY ("url") REFERENCES "public"."regelwiki"("url") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "liturgieerweiterung" ADD CONSTRAINT "liturgieerweiterung_liturgie_id_liturgie_id_fk" FOREIGN KEY ("liturgie_id") REFERENCES "public"."liturgie"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
-ALTER TABLE "zaubererweiterung" ADD CONSTRAINT "zaubererweiterung_zauber_id_zauber_id_fk" FOREIGN KEY ("zauber_id") REFERENCES "public"."zauber"("id") ON DELETE cascade ON UPDATE no action;
+ALTER TABLE "zaubererweiterung" ADD CONSTRAINT "zaubererweiterung_zauber_id_zauber_id_fk" FOREIGN KEY ("zauber_id") REFERENCES "public"."zauber"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "publikation" ADD CONSTRAINT "publikation_url_buch_auflage_seite_unique" UNIQUE NULLS NOT DISTINCT("url","buch","auflage","seite");

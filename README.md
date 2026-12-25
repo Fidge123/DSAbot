@@ -627,19 +627,19 @@ The crawl also fills typed tables with the game data of each page, read from its
 - `zauber` (spells, rituals, cantrips and magical actions such as curses and elven songs) and `liturgie` (liturgies, ceremonies and blessings), keyed by `art` and name, with their extensions in `zaubererweiterung` and `liturgieerweiterung`
 - `talent` and `kampftechnik`, keyed by name
 - `gift`, `krankheit`, `elixier` and `pflanze` (Herbarium plants), keyed by name
-- `rauschmittel` (intoxicants) and `pflanzenzubereitung` (plant-based aids and the effects of preserved plants), keyed by URL
+- `rauschmittel` (intoxicants) and `pflanzenzubereitung` (plant-based aids, whose effect is usually part of `beschreibung`, and the effects of preserved plants), keyed by URL
 - `waffe` and `ruestung` (with helmets and armour parts), keyed by URL; a page with several variants gives the first
 - `ausruestung` (equipment, equipment packs, ammunition and accessories for weapons and armour), keyed by URL, with a row in `gegenstand` for each item in the page's table
 - `artefakt` (artefacts and talismans), `buch` (books) and `material`, keyed by URL; `materialverwendung` holds what a material does when used for weapons, armour, artefacts, golems or alchemy
-- `sonderfertigkeit` (profane, magical, karmal and animal special abilities), keyed by URL. Over 300 names have several pages, usually one of them without `kategorie`, so prefer the row that has one
+- `sonderfertigkeit` (profane, magical, karmal and animal special abilities), keyed by URL. Over 300 names have several pages, usually one of them without `kategorie`, so prefer the row that has one; `traditionsgegenstand` names the item an ability belongs to, such as `Magierstab`
 - `vorteil` (advantages and disadvantages), keyed by URL
 - `kreatur` (the Bestiarium), keyed by URL because several pages share a name, with its attacks (`kreaturangriff`) and what a knowledge check reveals per QS (`kreaturkunde`); a page with several variants gives the numbers and attacks of the first, and `werte` keeps the stat lines as written
 - `wurftabelle` (botch and critical success tables), keyed by URL, with their results (`wurfergebnis`): the 2W6 table and the 1W20 tables that detail a result
 
 Costs are split into a base, a cost per interval (`8 AsP + 4 AsP pro 5 Minuten`) and a permanent part (`32 KaP, davon 8 permanent`).
-A value that does not parse, such as costs that depend on size (`8 AsP bzw. 16 AsP`), is stored as `null` and listed in the report with its text when its page is new or changed; most such columns have a text column that keeps the original, but for weapons, armour and plants only the page body does.
+A value that does not parse, such as costs that depend on size (`8 AsP bzw. 16 AsP`), is stored as `null` and listed in the report with its text when its page is new or changed; most such columns have a text column that keeps the original, but for weapons, armour, plants and plant-based aids only the page body does.
 An AP value with several costs, a Stufe given as QS and creature stats without a number (`wie Geweihte`) become `null` without being listed.
-The report also lists every value whose text changed (bold marks and spacing alone do not count), under the name of its field in `schema.ts` (`aspKostenText` for `asp_kosten_text`), and extensions, attacks, knowledge entries and results that changed.
+The report also lists every value whose text changed (bold marks and spacing alone do not count), under the name of its field in `schema.ts` (`aspKostenText` for `asp_kosten_text`), and the rows of tables such as `kreaturangriff` or `gegenstand` that changed.
 Entries are kept when their page is removed or turns blank.
 A page has at most one entry: when the page is renamed, its entry gets the new name; when it moves to another table or is no longer recognised, its old entry is deleted, and the report lists that as a change of "Tabelle".
 Entries keyed by name keep their `id` when their URL changes; for those keyed by URL a moved page adds a new entry, and the report lists the page as removed and new.

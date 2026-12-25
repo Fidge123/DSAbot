@@ -2,13 +2,6 @@ import { schema } from "@dsabot/db";
 
 export type Eigenschaft = (typeof schema.eigenschaft.enumValues)[number];
 
-export type Erweiterung = Omit<typeof schema.zaubererweiterung.$inferInsert, "eintragId" | "nr">;
-export type Angriff = Omit<typeof schema.kreaturangriff.$inferInsert, "eintragId" | "nr">;
-export type Kunde = Omit<typeof schema.kreaturkunde.$inferInsert, "eintragId" | "nr">;
-export type Gegenstand = Omit<typeof schema.gegenstand.$inferInsert, "eintragId" | "nr">;
-export type Materialverwendung = Omit<typeof schema.materialverwendung.$inferInsert, "eintragId" | "nr">;
-export type Wurfergebnis = Omit<typeof schema.wurfergebnis.$inferInsert, "eintragId" | "nr">;
-
 export const TABLES = {
   zauber: schema.zauber,
   liturgie: schema.liturgie,
@@ -32,19 +25,24 @@ export const TABLES = {
   wurftabelle: schema.wurftabelle,
 };
 
-interface Parts {
-  zauber: { erweiterungen: Erweiterung[] };
-  liturgie: { erweiterungen: Erweiterung[] };
-  kreatur: { angriffe: Angriff[]; kunde: Kunde[] };
-  ausruestung: { gegenstaende: Gegenstand[] };
-  material: { verwendungen: Materialverwendung[] };
-  wurftabelle: { ergebnisse: Wurfergebnis[] };
+interface Details {
+  zauber: "zaubererweiterung";
+  liturgie: "liturgieerweiterung";
+  kreatur: "kreaturangriff" | "kreaturkunde";
+  ausruestung: "gegenstand";
+  material: "materialverwendung";
+  wurftabelle: "wurfergebnis";
 }
+
+export type DetailTable = Details[keyof Details];
+export type Detail<Name extends DetailTable> = Omit<(typeof schema)[Name]["$inferInsert"], "eintragId" | "nr">;
 
 type Table = keyof typeof TABLES;
 type Values<Name extends Table> = Required<Omit<(typeof TABLES)[Name]["$inferInsert"], "id" | "url" | "name" | "nameEn">>;
 
 export type EntryOf<Name extends Table> = {
-  [Key in Name]: { table: Key; values: Values<Key> } & (Key extends keyof Parts ? Parts[Key] : unknown);
+  [Key in Name]: { table: Key; values: Values<Key> } & (Key extends keyof Details
+    ? { [Name in Details[Key]]: Detail<Name>[] }
+    : unknown);
 }[Name];
 export type Entry = EntryOf<Table>;

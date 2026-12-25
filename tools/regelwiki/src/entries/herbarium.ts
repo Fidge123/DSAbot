@@ -15,11 +15,9 @@ function qualitaetsstufen({ markdown, text, unparsed }: GamePage): string[] | nu
 
 function rezept(page: GamePage) {
   const { text, textStarting, singleNumberFrom } = page;
-  const names = namenUndBeschreibung(page);
   return {
     rezepttyp: list(text("Rezepttyp")),
-    ...names,
-    beschreibung: text("Rezeptbeschreibung") ?? names.beschreibung,
+    ...namenUndBeschreibung(page),
     ingredienzien: textStarting("Typische Ingred", "Zutaten"),
     ingredienzienKosten: textStarting("Kosten der Ingred"),
     labor: text("Labor"),
@@ -46,7 +44,7 @@ function giftwerte(page: GamePage) {
     wirkung: text("Wirkung") ?? text("Typische Wirkung") ?? sections("Berührung", "Einatmung", "Verzehr"),
     anmerkung: joined(text("Anmerkung"), besonderheiten(page)),
     ...recipe,
-    kosten: recipe.beschreibung ? kosten : preis,
+    preis: recipe.beschreibung ? kosten : preis,
     beschreibung: recipe.beschreibung ?? joined(...notes),
   };
 }
@@ -70,14 +68,12 @@ export function readRauschmittel(page: GamePage): EntryOf<"rauschmittel"> {
 
 export function readPflanzenzubereitung(page: GamePage): EntryOf<"pflanzenzubereitung"> {
   const { parents, text, textStarting, singleNumberFrom } = page;
-  const names = namenUndBeschreibung(page);
   return {
     table: "pflanzenzubereitung",
     values: {
       kategorie: parents.at(-1) ?? null,
       rezepttyp: list(text("Rezepttyp")),
-      ...names,
-      beschreibung: text("Rezeptbeschreibung") ?? names.beschreibung,
+      beschreibung: namenUndBeschreibung(page).beschreibung,
       zutaten: textStarting("Zutat"),
       hilfsmittel: text("Typische Hilfsmittel"),
       verarbeitungsschwierigkeit: singleNumberFrom("Verarbeitungsschwierigkeit", text("Verarbeitungsschwierigkeit")),
@@ -109,7 +105,7 @@ export function readElixier(page: GamePage): EntryOf<"elixier"> {
     table: "elixier",
     values: {
       wirkung: joined(text("Wirkung"), besonderheiten(page)),
-      kosten: textStarting("Kaufpreis", "Einkaufspreis"),
+      preis: textStarting("Kaufpreis", "Einkaufspreis"),
       ...rezept(page),
       qualitaetsstufen: qualitaetsstufen(page),
     },

@@ -1,8 +1,8 @@
 import { setTimeout } from "node:timers/promises";
 import { type Database, schema } from "@dsabot/db";
 import { and, desc, eq, gt, inArray, isNull, lt, or, type SQL, sql } from "drizzle-orm";
-import type { PgColumn, PgInsertValue, PgTable } from "drizzle-orm/pg-core";
-import { type Entry, TABLES } from "./entries/entry.ts";
+import type { PgColumn, PgTable } from "drizzle-orm/pg-core";
+import { type DetailTable, type Entry, TABLES } from "./entries/entry.ts";
 import type { Unparsed } from "./entries/page.ts";
 import { readGameData } from "./gamedata.ts";
 import { DEFAULT_BASE, type ParsedPage, parsePage, readText, sitemapUrls, textHash } from "./parse.ts";
@@ -131,38 +131,16 @@ const withoutKeys = (row: object) =>
     .map(([, value]) => value)
     .join(" ");
 
-async function replaceRows<Table extends PgTable & { eintragId: PgColumn }>(
-  tx: Transaction,
-  table: Table,
-  id: number,
-  rows: Omit<Table["$inferInsert"], "eintragId" | "nr">[],
-): Promise<Difference> {
-  const before = (await tx.delete(table).where(eq(table.eintragId, id)).returning()).map(withoutKeys);
-  const values = rows.map((row, i) => ({ ...row, eintragId: id, nr: i + 1 })) as PgInsertValue<Table>[];
-  const after = values.length > 0 ? (await tx.insert(table).values(values).returning()).map(withoutKeys) : [];
-  return [before.filter((row) => !after.includes(row)), after.filter((row) => !before.includes(row))];
-}
-
-async function saveParts(tx: Transaction, entry: Entry, id: number): Promise<Record<string, Difference>> {
-  switch (entry.table) {
-    case "zauber":
-      return { Erweiterungen: await replaceRows(tx, schema.zaubererweiterung, id, entry.erweiterungen) };
-    case "liturgie":
-      return { Erweiterungen: await replaceRows(tx, schema.liturgieerweiterung, id, entry.erweiterungen) };
-    case "kreatur":
-      return {
-        Angriffe: await replaceRows(tx, schema.kreaturangriff, id, entry.angriffe),
-        Kunde: await replaceRows(tx, schema.kreaturkunde, id, entry.kunde),
-      };
-    case "ausruestung":
-      return { Gegenstände: await replaceRows(tx, schema.gegenstand, id, entry.gegenstaende) };
-    case "material":
-      return { Verwendungen: await replaceRows(tx, schema.materialverwendung, id, entry.verwendungen) };
-    case "wurftabelle":
-      return { Ergebnisse: await replaceRows(tx, schema.wurfergebnis, id, entry.ergebnisse) };
-    default:
-      return {};
+async function saveDetails(tx: Transaction, id: number, details: Record<string, object[]>) {
+  const differences: Record<string, Difference> = {};
+  for (const [name, rows] of Object.entries(details)) {
+    const table: PgTable & { eintragId: PgColumn } = schema[name as DetailTable];
+    const before = (await tx.delete(table).where(eq(table.eintragId, id)).returning()).map(withoutKeys);
+    const values = rows.map((row, i) => ({ ...row, eintragId: id, nr: i + 1 }));
+    const after = values.length > 0 ? (await tx.insert(table).values(values).returning()).map(withoutKeys) : [];
+    differences[name] = [before.filter((row) => !after.includes(row)), after.filter((row) => !before.includes(row))];
   }
+  return differences;
 }
 
 async function deleteOtherEntries(tx: Transaction, url: string, saved?: { table: string; id: number }) {
@@ -205,8 +183,9 @@ async function saveGameData(
   };
 
   if (!entry) return deleteOthers();
-  const table = TABLES[entry.table];
-  const values = { ...entry.values, url, name: title };
+  const { table: tableName, values: columns, ...details } = entry;
+  const table = TABLES[tableName];
+  const values = { ...columns, url, name: title };
   const known: (Record<string, unknown> & { id: number; url: string })[] = await tx
     .select()
     .from(table)
@@ -217,11 +196,11 @@ async function saveGameData(
     ? await tx.update(table).set(values).where(eq(table.id, before.id)).returning({ id: table.id })
     : await tx.insert(table).values(values).returning({ id: table.id });
   if (!saved) throw new Error(`${title} was not stored`);
-  const parts = await saveParts(tx, entry, saved.id);
-  await deleteOthers({ table: entry.table, id: saved.id });
+  const differences = await saveDetails(tx, saved.id, details);
+  await deleteOthers({ table: tableName, id: saved.id });
   if (!before) return;
   for (const [key, value] of Object.entries(values)) reportChange(key, before[key], value);
-  for (const [part, difference] of Object.entries(parts)) reportChange(part, ...difference);
+  for (const [name, difference] of Object.entries(differences)) reportChange(name, ...difference);
 }
 
 async function store(db: Database, url: string, page: ParsedPage, report: CrawlReport): Promise<"added" | "changed" | null> {

@@ -245,7 +245,7 @@ CREATE TABLE public.elixier (
     url text NOT NULL,
     name text NOT NULL,
     wirkung text,
-    kosten text,
+    preis text,
     rezepttyp text[] NOT NULL,
     alternative_namen text,
     beschreibung text,
@@ -318,7 +318,7 @@ CREATE TABLE public.gift (
     wirkung text,
     beginn text,
     dauer text,
-    kosten text,
+    preis text,
     anmerkung text,
     rezepttyp text[] NOT NULL,
     alternative_namen text,
@@ -755,7 +755,6 @@ CREATE TABLE public.pflanzenzubereitung (
     name text NOT NULL,
     kategorie text,
     rezepttyp text[] NOT NULL,
-    alternative_namen text,
     beschreibung text,
     zutaten text,
     hilfsmittel text,
@@ -821,7 +820,7 @@ CREATE TABLE public.rauschmittel (
     wirkung text,
     beginn text,
     dauer text,
-    kosten text,
+    preis text,
     anmerkung text,
     rezepttyp text[] NOT NULL,
     alternative_namen text,
@@ -960,6 +959,7 @@ CREATE TABLE public.sonderfertigkeit (
     erweiterte_sonderfertigkeiten text[] NOT NULL,
     kampftechniken text[] NOT NULL,
     erschwernis text,
+    traditionsgegenstand text,
     asp_kosten_text text,
     merkmal text[] NOT NULL,
     volumen integer,
@@ -1699,11 +1699,11 @@ ALTER TABLE ONLY public.pflanzenzubereitung
 
 
 --
--- Name: publikation publikation_url_buch_seite_pk; Type: CONSTRAINT; Schema: public; Owner: dsabot
+-- Name: publikation publikation_url_buch_auflage_seite_unique; Type: CONSTRAINT; Schema: public; Owner: dsabot
 --
 
 ALTER TABLE ONLY public.publikation
-    ADD CONSTRAINT publikation_url_buch_seite_pk PRIMARY KEY (url, buch, seite);
+    ADD CONSTRAINT publikation_url_buch_auflage_seite_unique UNIQUE NULLS NOT DISTINCT (url, buch, auflage, seite);
 
 
 --

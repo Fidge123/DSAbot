@@ -1,5 +1,5 @@
 import type { schema } from "@dsabot/db";
-import type { Eigenschaft, EntryOf, Erweiterung } from "./entry.ts";
+import type { Detail, Eigenschaft, EntryOf } from "./entry.ts";
 import { ATTRIBUTE, columns, type GamePage, list, toNumber } from "./page.ts";
 
 type Steigerungsfaktor = (typeof schema.steigerungsfaktor.enumValues)[number];
@@ -26,8 +26,8 @@ const KOSTEN_PERMANENT = /^(?<base>\d+) (?:AsP|KaP),? \(?davon (?<permanent>\d+)
 const TRADITIONEN = /^\*\*Verbreitung\*\*: (.+)/;
 const ERWEITERUNG = /^- _?(.+?)_? \(FW (\d+), (\d+) AP\):?$/;
 
-function erweiterungen(value: string | null): Erweiterung[] {
-  const result: Erweiterung[] = [];
+function erweiterungen(value: string | null): Detail<"zaubererweiterung">[] {
+  const result: Detail<"zaubererweiterung">[] = [];
   for (const section of (value ?? "").split("\n\n")) {
     const [first = "", ...rest] = section.split("\n");
     const [, name, fw, ap] = ERWEITERUNG.exec(first) ?? [];
@@ -103,7 +103,7 @@ export function readZauber(page: GamePage, art: string): EntryOf<"zauber"> {
       voraussetzungen: textStarting("Voraussetzung"),
       reversalis: text("Reversalis"),
     },
-    erweiterungen: erweiterungen(text("Zaubererweiterungen")),
+    zaubererweiterung: erweiterungen(text("Zaubererweiterungen")),
   };
 }
 
@@ -123,7 +123,7 @@ export function readLiturgie(page: GamePage, art: string): EntryOf<"liturgie"> {
       kapKostenPermanent: kap.permanent,
       kostenModifizierbar: kap.modifizierbar,
     },
-    erweiterungen: erweiterungen(text("Liturgieerweiterungen")),
+    liturgieerweiterung: erweiterungen(text("Liturgieerweiterungen")),
   };
 }
 

@@ -1,14 +1,14 @@
-import type { EntryOf, Wurfergebnis } from "./entry.ts";
+import type { Detail, EntryOf } from "./entry.ts";
 import type { GamePage } from "./page.ts";
 
 const WURF_KATEGORIE = /^\*\*(.+?) \(1W20\)\*\*$/;
 const WURF_ERGEBNIS = /^(?<von>\d+)(?: (?<name>[^:]+))?: (?<text>.+)$/;
 const WURF_BEREICH = /^(?<von>\d+)-(?<bis>\d+)\):? ?(?<text>.+)$/;
 
-function wurfergebnisse(markdown: string): Wurfergebnis[] {
-  const result: Wurfergebnis[] = [];
+function wurfergebnisse(markdown: string): Detail<"wurfergebnis">[] {
+  const result: Detail<"wurfergebnis">[] = [];
   let kategorie: string | null = null;
-  let last: Wurfergebnis | undefined;
+  let last: Detail<"wurfergebnis"> | undefined;
   for (const line of markdown.split("\n")) {
     const header = WURF_KATEGORIE.exec(line)?.[1];
     const row = (kategorie === null ? WURF_ERGEBNIS : WURF_BEREICH).exec(line)?.groups;
@@ -28,5 +28,5 @@ export function readWurftabelle({ name, parents, markdown, unparsed }: GamePage)
   if (!art) return null;
   const ergebnisse = wurfergebnisse(markdown);
   if (ergebnisse.length === 0) unparsed.push({ field: "Ergebnis (2W6)", value: "" });
-  return { table: "wurftabelle", values: { art }, ergebnisse };
+  return { table: "wurftabelle", values: { art }, wurfergebnis: ergebnisse };
 }

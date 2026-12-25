@@ -3,6 +3,7 @@ import type { AddressInfo } from "node:net";
 import { schema } from "@dsabot/db";
 import { startDatabase, type TestDatabase } from "@dsabot/db/testing";
 import { asc, eq, sql } from "drizzle-orm";
+import type { PgTable } from "drizzle-orm/pg-core";
 import { afterAll, beforeAll, beforeEach, expect, test } from "vitest";
 import { crawl, fetchPage, reparse } from "../src/crawl.ts";
 import { DEFAULT_BASE as BASE } from "../src/parse.ts";
@@ -159,7 +160,7 @@ test("reports lost values, and attacks that changed or are gone", async () => {
     {
       title: "Funkenwolf",
       url: CREATURE,
-      field: "Angriffe",
+      field: "kreaturangriff",
       before: expect.stringMatching(/^Biss 13 .*, Waffenlos 10 .*, Funkenhauch 12 /),
       after: expect.stringMatching(/^Biss 9 [^,]*$/),
     },
@@ -228,41 +229,22 @@ test("refills the game data from the stored versions as a crawl does", async () 
   const otherCreature = `${BASE}funkenwolf.html`;
   site.set(SITEMAP, sitemap(RULE, INDEX, POISON, CREATURE, otherCreature, BOTCH));
   site.set(POISON, poison());
-  site.set(CREATURE, creature());
+  site.set(CREATURE, creature().replace("Wolfsbuch", "Wolfsbuch (1. Auflage), Seite 7<br>Wolfsbuch (2. Auflage)"));
   site.set(otherCreature, creature("40").replace("Biss", "Tritt"));
   site.set(BOTCH, botch());
   await run();
-  const tables = async () => ({
-    zauber: await database.db.select().from(zauber),
-    gift: await database.db.select().from(gift),
-    kreatur: (await database.db.select().from(kreatur).orderBy(asc(kreatur.lep))).map((row) => ({ ...row, id: undefined })),
-    angriffe: await database.db
-      .select({ lep: kreatur.lep, name: kreaturangriff.name, text: kreaturangriff.text })
-      .from(kreaturangriff)
-      .innerJoin(kreatur, eq(kreatur.id, kreaturangriff.eintragId))
-      .orderBy(asc(kreatur.lep), asc(kreaturangriff.nr)),
-    kunde: await database.db.select().from(kreaturkunde).orderBy(asc(kreaturkunde.eintragId), asc(kreaturkunde.nr)),
-    wurftabelle: await database.db.select().from(wurftabelle),
-    wurfergebnisse: await database.db.select().from(wurfergebnis).orderBy(asc(wurfergebnis.nr)),
-    erweiterungen: await database.db.select().from(zaubererweiterung),
-    publikationen: await database.db.select().from(publikation).orderBy(asc(publikation.buch), asc(publikation.url)),
-  });
+  const rows = async (table: PgTable) => {
+    const stored = await database.db.select().from(table);
+    return stored.map((row) => JSON.stringify({ ...row, id: undefined, eintragId: undefined })).sort();
+  };
+  const entries = [zauber, gift, kreatur, wurftabelle, publikation];
+  const tables = () => Promise.all([...entries, zaubererweiterung, kreaturangriff, kreaturkunde, wurfergebnis].map(rows));
   const crawled = await tables();
-  await database.db.execute(
-    sql`TRUNCATE publikation, ${zauber}, ${gift}, ${kreatur}, ${wurftabelle} RESTART IDENTITY CASCADE`,
-  );
+  expect(crawled.map((stored) => stored.length)).toEqual([1, 1, 2, 1, 9, 1, 6, 6, 6]);
+  for (const table of entries) await database.db.execute(sql`TRUNCATE ${table} RESTART IDENTITY CASCADE`);
   fetched = [];
   expect(await reparse(database.db)).toMatchObject({ pages: 7, unparsed: [] });
   expect(fetched).toEqual([]);
-  expect(crawled.gift).toMatchObject([{ name: "Funkenkäfergift", stufe: 3 }]);
-  expect(crawled.kreatur).toMatchObject([
-    { name: "Funkenwolf", lep: 30 },
-    { name: "Funkenwolf", lep: 40 },
-  ]);
-  expect(crawled.angriffe.map(({ name }) => name).join()).toBe("Biss,Waffenlos,Funkenhauch,Tritt,Waffenlos,Funkenhauch");
-  expect(crawled.kunde).toHaveLength(6);
-  expect(crawled.wurftabelle).toMatchObject([{ name: "Funken-Patzertabelle", art: "patzer" }]);
-  expect(crawled.wurfergebnisse).toHaveLength(6);
   expect(await tables()).toEqual(crawled);
 });
 

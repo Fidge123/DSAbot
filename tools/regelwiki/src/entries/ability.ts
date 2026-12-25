@@ -46,6 +46,7 @@ export function readSonderfertigkeit(page: GamePage): EntryOf<"sonderfertigkeit"
       erweiterteSonderfertigkeiten: list(textStarting(...ERWEITERT)?.replace(LISTENZEICHEN, "\n")),
       kampftechniken: list(textStarting("Kampftechnik")),
       ...columns(text, "Erschwernis", "Aspekt"),
+      traditionsgegenstand: text("Traditionsartefakt") ?? text("Zeremonialgegenstand"),
       aspKostenText: text("AsP-Kosten"),
       merkmal: list(merkmal),
       volumen: singleNumberFrom("Volumen", text("Volumen")),

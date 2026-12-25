@@ -1,13 +1,16 @@
 import { abenteuerpunkte } from "./ability.ts";
-import type { Eigenschaft, EntryOf, Gegenstand } from "./entry.ts";
+import type { Detail, Eigenschaft, EntryOf } from "./entry.ts";
 import { ATTRIBUTE, columns, type GamePage, joined, toNumber, withHyphens } from "./page.ts";
 
 const LEIT_SCHWELLE = new RegExp(`^(${ATTRIBUTE}(?:/${ATTRIBUTE})?) (\\d+)$`);
 const VERWENDUNG =
   /^\*\*((?:Waffen|Rüstungs|Golem)herstellung[^*|]*|Veredelung von[^*|]*|Material für[^*|]*|Alchimistische Grundzutat)\*\*\n+([\s\S]*?)(?=\n+[➤↑])/gm;
-const LABELLED = /^(?:\[?\*\*[^*|]+(?::\*\*|\*\*:)|➤|Regeltechnik:)/;
+const LABELLED = /^(?:\*\*[^*|]+(?::\*\*|\*\*:)|➤|(?:Regeltechnik|Wirkung):)/;
 const STATS = /^(?:Preis|Gewicht|Strukturpunkte)\b|^(?:Name|Gegenstand) \|/m;
-const REGELTECHNIK = /^\**Regeltechnik:\**\s*([\s\S]+?)\n\n(?:\*\*(?:Anmerkung|Preismultiplikator|Publik)|➤)/m;
+const REGELTECHNIK =
+  /^\**Regeltechnik:\**\s*([\s\S]+?)\n\n(?:\*\*(?:Art|Besonderheiten|Legalität|Preismultiplikator|Publik|Studium|Verfügbarkeit|Wert)|➤)/m;
+const STUDIUM = /^Studiums?-?voraussetzung: (.+?)\.(?: |$)/i;
+const BELOW_VALUE = /\n\n(?!- )([\s\S]+)/;
 
 type Stat = (name: string) => string | null;
 
@@ -44,17 +47,14 @@ export function readRuestkammer(
       return stat("Preis") ? buch(page, stat) : null;
     case "Materialien":
       return stat("Material") ? material(page, stat) : null;
-    case undefined:
-    case "Ausrüstung":
-    case "Ausrüstungspakete":
-    case "Rüstungsausstattung":
-    case "Waffenausrüstung":
+    default:
       if (fields.has("Auslöser")) return readArtefakt(page);
       return stat("Rüstungsschutz") ? ruestung(page, stat) : ausruestung(page, lines, stat);
-    default:
-      return null;
   }
 }
+
+const anmerkung = ({ textStarting, sections }: GamePage) =>
+  joined(textStarting("Anmerkung"), sections("Zustand", "Sammlerwert"));
 
 function waffe(page: GamePage, stat: Stat): EntryOf<"waffe"> {
   const { parents, unparsed, textStarting, numberFrom, singleNumberFrom } = page;
@@ -77,13 +77,13 @@ function waffe(page: GamePage, stat: Stat): EntryOf<"waffe"> {
       komplexitaet: stat("Komplexität"),
       vorteil: textStarting("Waffenvorteil"),
       nachteil: textStarting("Waffennachteil"),
-      anmerkung: textStarting("Anmerkung"),
+      anmerkung: anmerkung(page),
     },
   };
 }
 
 function ruestung(page: GamePage, stat: Stat): EntryOf<"ruestung"> {
-  const { name, parents, text, textStarting, numberFrom } = page;
+  const { name, parents, textStarting, numberFrom } = page;
   return {
     table: "ruestung",
     values: {
@@ -95,7 +95,7 @@ function ruestung(page: GamePage, stat: Stat): EntryOf<"ruestung"> {
       komplexitaet: stat("Komplexität"),
       vorteil: textStarting("Rüstungsvorteil", "Waffenvorteil", "Helmvorteil"),
       nachteil: textStarting("Rüstungsnachteil", "Waffennachteil", "Helmnachteil"),
-      anmerkung: text("Anmerkung"),
+      anmerkung: anmerkung(page),
     },
   };
 }
@@ -108,26 +108,19 @@ function beschreibung({ markdown, text }: GamePage) {
   return joined(...unlabelled, text("Beschreibung"));
 }
 
-function gegenstaende(name: string, lines: string[], stat: Stat): Gegenstand[] {
+const gegenstand = (name: string, stat: Stat): Detail<"gegenstand"> => ({
+  name,
+  gewicht: stat("Gewicht"),
+  strukturpunkte: stat("Strukturpunkte") ?? stat("StP"),
+  preis: stat("Preis") ?? stat("Kosten") ?? stat("Preismultiplikator"),
+  komplexitaet: stat("Komplexität"),
+});
+
+function gegenstaende(name: string, lines: string[], stat: Stat): Detail<"gegenstand">[] {
   const start = lines.findIndex((line) => cells(line).includes("Preis"));
-  if (start < 0) {
-    const preis = stat("Preis") ?? stat("Kosten") ?? stat("Preismultiplikator");
-    const gewicht = stat("Gewicht");
-    if (!preis && !gewicht) return [];
-    const strukturpunkte = stat("Strukturpunkte");
-    return [{ name: stat("Gegenstand") ?? name, gewicht, strukturpunkte, preis, komplexitaet: stat("Komplexität") }];
-  }
-  const header = cells(lines[start]);
-  const rows = lines.slice(start + 1, lines.indexOf("", start)).map(cells);
-  return rows.map((row) => {
-    const cell = (...names: string[]) => row[header.findIndex((label) => names.includes(label))] || null;
-    return {
-      name: row[0] ?? name,
-      ...columns(cell, "Gewicht", "Preis"),
-      strukturpunkte: cell("Strukturpunkte", "StP"),
-      komplexitaet: cell("Komplexität"),
-    };
-  });
+  if (start < 0) return [gegenstand(stat("Gegenstand") ?? name, stat)].filter(({ gewicht, preis }) => gewicht || preis);
+  const [header = [], ...rows] = lines.slice(start, lines.indexOf("", start)).map(cells);
+  return rows.map((row) => gegenstand(row[0] ?? name, (label) => row[header.indexOf(label)] || null));
 }
 
 function ausruestung(page: GamePage, lines: string[], stat: Stat): EntryOf<"ausruestung"> {
@@ -137,11 +130,11 @@ function ausruestung(page: GamePage, lines: string[], stat: Stat): EntryOf<"ausr
     values: {
       kategorie: parents.at(-1) ?? null,
       beschreibung: beschreibung(page),
-      regel: REGELTECHNIK.exec(markdown)?.[1] ?? text("Regel") ?? text("Wirkung"),
+      regel: REGELTECHNIK.exec(markdown)?.[1] ?? text("Regel"),
       geeignetFuer: text("Waffen") ?? text("Waffe") ?? text("Rüstungen"),
       anmerkung: textStarting("Anmerkung"),
     },
-    gegenstaende: gegenstaende(name, lines, stat),
+    gegenstand: gegenstaende(name, lines, stat),
   };
 }
 
@@ -164,24 +157,29 @@ export function readArtefakt(page: GamePage): EntryOf<"artefakt"> {
 }
 
 function buch(page: GamePage, stat: Stat): EntryOf<"buch"> {
-  const { text, textStarting, sections } = page;
+  const { markdown, text, textStarting, sections } = page;
+  const withDescription = (label: string) => text(label)?.split(BELOW_VALUE) ?? [];
+  const [verfuegbarkeit = null, belowVerfuegbarkeit = null] = withDescription("Verfügbarkeit");
+  const [besonderheiten = null, belowBesonderheiten = null] = withDescription("Besonderheiten");
+  const [voraussetzungen, belowVoraussetzungen = null] = withDescription("Studium-Voraussetzung");
   return {
     table: "buch",
     values: {
-      ...columns(text, "Alternativtitel", "Art", "Format", "Erscheinungsdatum", "Exemplare", "Aufbewahrung", "Besonderheiten"),
+      ...columns(text, "Alternativtitel", "Art", "Format", "Erscheinungsdatum", "Exemplare", "Aufbewahrung"),
+      besonderheiten,
       autor: textStarting("Autor"),
       seitenzahl: text("Seitenzahl") ?? text("Umfang"),
-      verfuegbarkeit: text("Verfügbarkeit"),
+      verfuegbarkeit,
       sprache: text("Sprache und Schrift"),
       inhaltsqualitaet: text("Inhaltsqualität"),
       legalitaet: text("Legalität"),
       ...columns(stat, "Gewicht", "Strukturpunkte"),
       preis: text("Wert") ?? stat("Preis"),
       komplexitaet: stat("Komplexität"),
-      beschreibung: joined(beschreibung(page), text("Inhalt")),
-      voraussetzungen: text("Studium-Voraussetzung"),
-      regel: text("Regeltechnik"),
-      anmerkung: joined(textStarting("Anmerkung", "Hinweis"), sections("Rekonstruktion", "Überlieferung")),
+      beschreibung: joined(beschreibung(page), text("Inhalt"), belowVerfuegbarkeit, belowBesonderheiten, belowVoraussetzungen),
+      voraussetzungen: voraussetzungen ?? STUDIUM.exec(besonderheiten ?? "")?.[1] ?? null,
+      regel: REGELTECHNIK.exec(markdown)?.[1] ?? null,
+      anmerkung: joined(textStarting("Anmerkung"), sections("Überlieferung")),
     },
   };
 }
@@ -200,6 +198,6 @@ function material({ markdown }: GamePage, stat: Stat): EntryOf<"material"> {
       talent: stat("Talent"),
       anmerkung: joined(...notes)?.replace("**Anmerkung:** ", "") ?? null,
     },
-    verwendungen,
+    materialverwendung: verwendungen,
   };
 }

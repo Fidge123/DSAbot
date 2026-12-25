@@ -1,4 +1,4 @@
-import type { Angriff, EntryOf, Kunde } from "./entry.ts";
+import type { Detail, EntryOf } from "./entry.ts";
 import { columns, type GamePage, joined, namenUndBeschreibung, toNumber, withHyphens } from "./page.ts";
 
 interface Attack {
@@ -60,7 +60,7 @@ function firstVariant(attacks: Attack[]): Attack[] {
   return repeated < 0 ? attacks : attacks.slice(0, repeated);
 }
 
-function angriffe(markdown: string, numberFrom: GamePage["numberFrom"]): Angriff[] {
+function angriffe(markdown: string, numberFrom: GamePage["numberFrom"]): Detail<"kreaturangriff">[] {
   const attacks = markdown.replace(ANGRIFF_UMBRUCH, " ").split("\n").flatMap(attacksInLine);
   return firstVariant(attacks).map(({ name, values }) => {
     const { TP, SP } = values;
@@ -74,8 +74,8 @@ function angriffe(markdown: string, numberFrom: GamePage["numberFrom"]): Angriff
   });
 }
 
-function kunde(markdown: string): Kunde[] {
-  const result: Kunde[] = [];
+function kunde(markdown: string): Detail<"kreaturkunde">[] {
+  const result: Detail<"kreaturkunde">[] = [];
   let talent: string | undefined;
   for (const line of markdown.replaceAll("**", "").split("\n")) {
     const [, named, sameLine = ""] = KUNDE.exec(line.replaceAll("_", "")) ?? [];
@@ -130,7 +130,7 @@ export function readKreatur(page: GamePage): EntryOf<"kreatur"> | null {
       sonderregeln: textStarting("Sonderregel"),
       anmerkung: joined(textStarting("Anmerkung"), sections("Erfahren", "Kompetent", "Meisterlich", "Brillant")),
     },
-    angriffe: angriffe(lines, numberFrom),
-    kunde: kunde(lines),
+    kreaturangriff: angriffe(lines, numberFrom),
+    kreaturkunde: kunde(lines),
   };
 }

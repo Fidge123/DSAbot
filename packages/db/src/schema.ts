@@ -71,7 +71,7 @@ export const publikation = pgTable(
     auflage: integer(),
     seite: text().notNull(),
   },
-  (table) => [primaryKey({ columns: [table.url, table.buch, table.seite] })],
+  (table) => [unique().on(table.url, table.buch, table.auflage, table.seite).nullsNotDistinct()],
 );
 
 export const eigenschaft = pgEnum("eigenschaft", ["MU", "KL", "IN", "CH", "FF", "GE", "KO", "KK"]);
@@ -225,7 +225,7 @@ const giftwerte = {
   wirkung: text(),
   beginn: text(),
   dauer: text(),
-  kosten: text(),
+  preis: text(),
   anmerkung: text(),
   ...rezept,
 };
@@ -262,7 +262,7 @@ export const krankheit = pgTable("krankheit", {
 export const elixier = pgTable("elixier", {
   ...gameDataByName(),
   wirkung: text(),
-  kosten: text(),
+  preis: text(),
   ...rezept,
   qualitaetsstufen: text().array(),
 });
@@ -289,7 +289,7 @@ export const pflanzenzubereitung = pgTable("pflanzenzubereitung", {
   ...gameDataByUrl(),
   kategorie: text(),
   rezepttyp: text().array().notNull(),
-  ...namenUndBeschreibung,
+  beschreibung: text(),
   zutaten: text(),
   hilfsmittel: text(),
   verarbeitungsschwierigkeit: integer(),
@@ -309,6 +309,7 @@ export const sonderfertigkeit = pgTable("sonderfertigkeit", {
   erweiterteSonderfertigkeiten: text("erweiterte_sonderfertigkeiten").array().notNull(),
   kampftechniken: text().array().notNull(),
   erschwernis: text(),
+  traditionsgegenstand: text(),
   aspKostenText: text("asp_kosten_text"),
   merkmal: text().array().notNull(),
   volumen: integer(),

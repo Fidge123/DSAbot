@@ -60,7 +60,7 @@ export const joined = (...texts: (string | false | null)[]) => texts.filter(Bool
 /** The description of an entry stands below its title or below its alternative names. */
 export function namenUndBeschreibung({ name, text, textStarting }: GamePage) {
   const [namen = null, ...rest] = textStarting("Alternative Name", "Alternativer Name", "Alternativname")?.split("\n\n") ?? [];
-  return { alternativeNamen: namen, beschreibung: text(name) ?? joined(...rest) };
+  return { alternativeNamen: namen, beschreibung: text("Rezeptbeschreibung") ?? text(name) ?? joined(...rest) };
 }
 
 export const withHyphens = (value: string) => value.replace(/[–−]/g, "-");

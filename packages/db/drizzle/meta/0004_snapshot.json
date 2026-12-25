@@ -1,5 +1,5 @@
 {
-  "id": "a9009d20-46ab-41e7-a37d-45b0d68bf3df",
+  "id": "a1961076-9751-40e9-a7ca-393f2d4d9c53",
   "prevId": "8bd71825-8c7d-4a4d-93f8-469e5eec5513",
   "version": "7",
   "dialect": "postgresql",
@@ -456,8 +456,8 @@
           "primaryKey": false,
           "notNull": false
         },
-        "kosten": {
-          "name": "kosten",
+        "preis": {
+          "name": "preis",
           "type": "text",
           "primaryKey": false,
           "notNull": false
@@ -712,8 +712,8 @@
           "primaryKey": false,
           "notNull": false
         },
-        "kosten": {
-          "name": "kosten",
+        "preis": {
+          "name": "preis",
           "type": "text",
           "primaryKey": false,
           "notNull": false
@@ -2101,12 +2101,6 @@
           "primaryKey": false,
           "notNull": true
         },
-        "alternative_namen": {
-          "name": "alternative_namen",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
         "beschreibung": {
           "name": "beschreibung",
           "type": "text",
@@ -2231,17 +2225,19 @@
           "onUpdate": "no action"
         }
       },
-      "compositePrimaryKeys": {
-        "publikation_url_buch_seite_pk": {
-          "name": "publikation_url_buch_seite_pk",
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "publikation_url_buch_auflage_seite_unique": {
+          "name": "publikation_url_buch_auflage_seite_unique",
+          "nullsNotDistinct": true,
           "columns": [
             "url",
             "buch",
+            "auflage",
             "seite"
           ]
         }
       },
-      "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {},
       "isRLSEnabled": false
@@ -2316,8 +2312,8 @@
           "primaryKey": false,
           "notNull": false
         },
-        "kosten": {
-          "name": "kosten",
+        "preis": {
+          "name": "preis",
           "type": "text",
           "primaryKey": false,
           "notNull": false
@@ -2762,6 +2758,12 @@
         },
         "erschwernis": {
           "name": "erschwernis",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "traditionsgegenstand": {
+          "name": "traditionsgegenstand",
           "type": "text",
           "primaryKey": false,
           "notNull": false
