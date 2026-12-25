@@ -255,19 +255,19 @@ const emptyReport = (): CrawlReport => ({
 export async function reparse(db: Database): Promise<CrawlReport> {
   const report = emptyReport();
   const pages = await db
-    .selectDistinctOn([regelwikiVersion.url], {
-      url: regelwikiVersion.url,
-      title: regelwiki.title,
-      parents: regelwiki.parents,
-      html: regelwikiVersion.html,
-      lastSeen: regelwiki.lastSeen,
-    })
-    .from(regelwikiVersion)
-    .innerJoin(regelwiki, eq(regelwiki.url, regelwikiVersion.url))
-    .orderBy(regelwikiVersion.url, desc(regelwikiVersion.seenFrom));
+    .select({ url: regelwiki.url, title: regelwiki.title, parents: regelwiki.parents, lastSeen: regelwiki.lastSeen })
+    .from(regelwiki)
+    .orderBy(regelwiki.url);
   for (const page of pages) {
     try {
-      await db.transaction((tx) => saveGameData(tx, page, report, { reportUnparsed: true }));
+      const [latest] = await db
+        .select({ html: regelwikiVersion.html })
+        .from(regelwikiVersion)
+        .where(eq(regelwikiVersion.url, page.url))
+        .orderBy(desc(regelwikiVersion.seenFrom))
+        .limit(1);
+      if (!latest) continue;
+      await db.transaction((tx) => saveGameData(tx, { ...page, ...latest }, report, { reportUnparsed: true }));
       report.pages++;
     } catch (error) {
       report.failed.push({ url: page.url, error: errorMessage(error) });
