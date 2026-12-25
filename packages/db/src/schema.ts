@@ -1,4 +1,5 @@
-import type { AnyPgColumn, PgColumnBuilderBase } from "drizzle-orm/pg-core";
+import { getTableName } from "drizzle-orm";
+import type { PgColumn, PgColumnBuilderBase, PgTable } from "drizzle-orm/pg-core";
 import { bigint, boolean, integer, pgEnum, pgTable, primaryKey, serial, text, timestamp, unique } from "drizzle-orm/pg-core";
 
 // Timestamps are UTC without a time zone.
@@ -121,14 +122,15 @@ const spell = {
 
 const detailTable = <Name extends string, Columns extends Record<string, PgColumnBuilderBase>>(
   name: Name,
-  parent: string,
-  parentId: () => AnyPgColumn,
+  parent: PgTable & { id: PgColumn },
   columns: Columns,
 ) =>
   pgTable(
     name,
     {
-      eintragId: integer(parent).notNull().references(parentId, { onDelete: "cascade" }),
+      eintragId: integer(`${getTableName(parent)}_id`)
+        .notNull()
+        .references(() => parent.id, { onDelete: "cascade" }),
       nr: integer().notNull(),
       ...columns,
     },
@@ -160,7 +162,7 @@ export const zauber = pgTable(
   (table) => [unique().on(table.art, table.name)],
 );
 
-export const zaubererweiterung = detailTable("zaubererweiterung", "zauber_id", () => zauber.id, extension);
+export const zaubererweiterung = detailTable("zaubererweiterung", zauber, extension);
 
 export const liturgie = pgTable(
   "liturgie",
@@ -176,7 +178,7 @@ export const liturgie = pgTable(
   (table) => [unique().on(table.art, table.name)],
 );
 
-export const liturgieerweiterung = detailTable("liturgieerweiterung", "liturgie_id", () => liturgie.id, extension);
+export const liturgieerweiterung = detailTable("liturgieerweiterung", liturgie, extension);
 
 export const talent = pgTable("talent", {
   ...gameDataByName(),
@@ -371,7 +373,7 @@ export const ausruestung = pgTable("ausruestung", {
   anmerkung: text(),
 });
 
-export const gegenstand = detailTable("gegenstand", "ausruestung_id", () => ausruestung.id, {
+export const gegenstand = detailTable("gegenstand", ausruestung, {
   name: text().notNull(),
   gewicht: text(),
   strukturpunkte: text(),
@@ -428,7 +430,7 @@ export const material = pgTable("material", {
   anmerkung: text(),
 });
 
-export const materialverwendung = detailTable("materialverwendung", "material_id", () => material.id, {
+export const materialverwendung = detailTable("materialverwendung", material, {
   verwendung: text().notNull(),
   text: text().notNull(),
 });
@@ -475,7 +477,7 @@ export const kreatur = pgTable("kreatur", {
   anmerkung: text(),
 });
 
-export const kreaturangriff = detailTable("kreaturangriff", "kreatur_id", () => kreatur.id, {
+export const kreaturangriff = detailTable("kreaturangriff", kreatur, {
   name: text().notNull(),
   at: integer(),
   pa: integer(),
@@ -486,7 +488,7 @@ export const kreaturangriff = detailTable("kreaturangriff", "kreatur_id", () => 
   text: text().notNull(),
 });
 
-export const kreaturkunde = detailTable("kreaturkunde", "kreatur_id", () => kreatur.id, {
+export const kreaturkunde = detailTable("kreaturkunde", kreatur, {
   talent: text().notNull(),
   qs: integer().notNull(),
   text: text().notNull(),
@@ -497,7 +499,7 @@ export const wurftabelle = pgTable("wurftabelle", {
   art: text({ enum: ["patzer", "kritisch"] }).notNull(),
 });
 
-export const wurfergebnis = detailTable("wurfergebnis", "wurftabelle_id", () => wurftabelle.id, {
+export const wurfergebnis = detailTable("wurfergebnis", wurftabelle, {
   kategorie: text(),
   von: integer().notNull(),
   bis: integer().notNull(),

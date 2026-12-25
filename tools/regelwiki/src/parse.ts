@@ -124,14 +124,12 @@ function table($: CheerioAPI, rows: Element[][], headed: boolean): string[] {
 }
 
 function htmlTable($: CheerioAPI, element: Element): string[] {
-  const rows = $(element).find("tr").toArray();
-  const [first] = rows;
-  const headed = first !== undefined && $(first).children("td").length === 0 && $(first).children("th").length > 1;
-  return table(
-    $,
-    rows.map((row) => $(row).children("th, td").toArray()),
-    headed,
-  );
+  const rows = $(element)
+    .find("tr")
+    .toArray()
+    .map((row) => $(row).children("th, td").toArray());
+  const [first = []] = rows;
+  return table($, rows, first.length > 1 && first.every((cell) => cell.name === "th"));
 }
 
 function collection($: CheerioAPI, element: Element): string[] {
@@ -302,7 +300,7 @@ const LABEL_WITHIN_LINE = new RegExp(` (${CREATURE_LABEL}): `, "g");
 const LABEL = [
   "AP-Wert|Anmerkung|Art|Beginn|Behandlung|Dauer|Gegenmittel|Inkubationszeit|Kampftechniken|Merkmal|Preis|Rezepte",
   "Publikation(?:en)?(?:\\(en\\))?|Regel|Schaden|Stufe|Typische Ingredienzien|Überdosierung|Ursachen|Verlauf|Volumen|Voraussetzung(?:en)?",
-  "Beschreibung|Waffennachteil|Widerstand|Wirkung",
+  "Beschreibung|Kosten|Waffennachteil|Widerstand|Wirkung",
   "Anrufungsschwierigkeit|Jagd|Sphärenkunde",
   CREATURE_LABEL,
 ].join("|");

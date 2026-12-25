@@ -11,7 +11,7 @@ import {
   readPflanzenzubereitung,
   readRauschmittel,
 } from "./entries/herbarium.ts";
-import { type GamePage, gamePage, type Unparsed } from "./entries/page.ts";
+import { type GamePage, gamePage, toNumber, type Unparsed } from "./entries/page.ts";
 import { readWurftabelle } from "./entries/rolltable.ts";
 import { readKampftechnik, readLiturgie, readTalent, readZauber } from "./entries/skill.ts";
 
@@ -22,8 +22,8 @@ export interface GameData {
 }
 
 const PUBLIKATIONEN = /^Publik\w*ion[()en]*(?::\)?|$)/m;
-const PUBLIKATION =
-  /^(.+?)(?:(?:, | \()(?:\d{4}, )?(\d+)[.,]? ?(?:über\S* )?(?:Aufl|Edition)[^\s,)]*\)?)?,? (?:(?:PDF-)?(?:Seiten?|S\.),? ?|(?=(?:hinterer |vorne )?Umschlag))(.+)$/;
+const PUBLIKATION = /^(.+?),? (?:(?:PDF-)?(?:Seiten?|S\.),? ?|(?=(?:hinterer |vorne )?Umschlag))(.+)$/;
+const AUFLAGE = /(?:, | \()(?:\d{4}, )?(\d+)[.,]? ?(?:über\S* )?(?:Aufl|Edition)[^\s,)]*\)?$/;
 
 function publikationen({ flatMarkdown, unparsed }: GamePage): GameData["publikationen"] {
   const result: GameData["publikationen"] = [];
@@ -31,8 +31,9 @@ function publikationen({ flatMarkdown, unparsed }: GamePage): GameData["publikat
   if (text === undefined) return result;
   for (const value of text.trim().split(/\s*[\n·]\s*/)) {
     if (value.endsWith(":") || /^(?:➤|Errata(?: \(.*\))?:)/.test(value)) break;
-    const [, buch, auflage, seite] = PUBLIKATION.exec(value) ?? [];
-    if (buch && seite) result.push({ buch, auflage: auflage ? Number(auflage) : null, seite });
+    const [, quelle, seite] = PUBLIKATION.exec(value) ?? [];
+    const [buch, auflage] = quelle?.split(AUFLAGE) ?? [];
+    if (buch && seite) result.push({ buch, auflage: toNumber(auflage), seite });
     else unparsed.push({ field: "Publikation", value });
   }
   return result;

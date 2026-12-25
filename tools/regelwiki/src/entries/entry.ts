@@ -35,7 +35,7 @@ interface Details {
 }
 
 export type DetailTable = Details[keyof Details];
-export type Detail<Name extends DetailTable> = Omit<(typeof schema)[Name]["$inferInsert"], "eintragId" | "nr">;
+export type Detail<Name extends DetailTable> = Required<Omit<(typeof schema)[Name]["$inferInsert"], "eintragId" | "nr">>;
 
 type Table = keyof typeof TABLES;
 type Values<Name extends Table> = Required<Omit<(typeof TABLES)[Name]["$inferInsert"], "id" | "url" | "name" | "nameEn">>;

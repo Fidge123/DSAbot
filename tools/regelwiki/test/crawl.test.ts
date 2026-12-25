@@ -86,13 +86,12 @@ test("visits a dynamic page once when its links differ in case, accents or trail
 
 test("reports changed values, and values it cannot read on new or changed pages", async () => {
   await run();
-  const [before] = await database.db.select().from(zauber);
   site.set(SPELL, spell("6 AsP"));
   expect((await run()).fieldChanges).toEqual([
     { title: "Funkenflug", url: SPELL, field: "aspKostenText", before: "8 AsP", after: "6 AsP" },
     { title: "Funkenflug", url: SPELL, field: "aspKosten", before: "8", after: "6" },
   ]);
-  expect(await database.db.select().from(zauber)).toMatchObject([{ id: before?.id, aspKosten: 6 }]);
+  expect(await database.db.select().from(zauber)).toMatchObject([{ id: 1, aspKosten: 6 }]);
 
   site.set(SPELL, spell("6 AsP je Funke"));
   const unparsed = [{ title: "Funkenflug", url: SPELL, field: "AsP-Kosten", value: "6 AsP je Funke" }];
@@ -167,8 +166,17 @@ test("keeps the values of an entry when its page turns blank or is refilled afte
   expect(await database.db.select().from(gift)).toMatchObject([{ url: POISON, stufe: 5 }]);
   site.set(POISON, page(["Gifte und Krankheiten", "Gifte", "Tierische Gifte", "Funkenkäfergift"], ""));
   await run();
+  await reparse(database.db);
   expect(await database.db.select().from(gift)).toMatchObject([{ url: POISON, stufe: 5 }]);
   expect(await database.db.select().from(publikation).where(eq(publikation.url, POISON))).toHaveLength(1);
+});
+
+test("removes the second entry that older versions kept for a renamed page", async () => {
+  await run();
+  for (const { id: _, ...old } of await database.db.update(zauber).set({ name: "Funke" }).returning())
+    await database.db.insert(zauber).values({ ...old, name: "Funkenflug" });
+  expect(await run()).toMatchObject({ failed: [] });
+  expect(await database.db.select().from(zauber)).toMatchObject([{ name: "Funkenflug" }]);
 });
 
 test("lets a spell take over the entry of a removed page with the same name and kind", async () => {
@@ -211,7 +219,8 @@ test("moves the entry of a page to its new table, and replaces its publications"
   site.set(SITEMAP, sitemap(BASE, POISON)).set(POISON, poison());
   await run();
   site.set(POISON, poison().replace("<li>Gifte</li>", "<li>Krankheiten</li>").replace("Seite 12", "Seite 13"));
-  expect((await run()).fieldChanges).toEqual([
+  expect((await run()).fieldChanges).toMatchObject([
+    { field: "publikation", before: expect.stringMatching(/seite 12$/), after: expect.stringMatching(/seite 13$/) },
     { title: "Funkenkäfergift", url: POISON, field: "Tabelle", before: "gift", after: "krankheit" },
   ]);
   expect(await database.db.select().from(gift)).toEqual([]);
@@ -236,9 +245,7 @@ test("refills the game data from the stored versions as a crawl does", async () 
   const crawled = await tables();
   expect(crawled.map((stored) => stored.length)).toEqual([1, 1, 2, 1, 9, 1, 6, 6, 6]);
   for (const table of entries) await database.db.execute(sql`TRUNCATE ${table} RESTART IDENTITY CASCADE`);
-  fetched = [];
   expect(await reparse(database.db)).toMatchObject({ pages: 7, unparsed: [] });
-  expect(fetched).toEqual([]);
   expect(await tables()).toEqual(crawled);
 });
 

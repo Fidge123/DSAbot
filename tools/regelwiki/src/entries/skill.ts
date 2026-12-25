@@ -99,9 +99,8 @@ export function readZauber(page: GamePage, art: string): EntryOf<"zauber"> {
       aspKostenPermanent: asp.permanent,
       kostenModifizierbar: art === "zauberspruch" || art === "ritual" ? asp.modifizierbar : null,
       merkmal: list(text("Merkmal")),
-      talent: text("Talent"),
+      ...columns(text, "Talent", "Reversalis"),
       voraussetzungen: textStarting("Voraussetzung"),
-      reversalis: text("Reversalis"),
     },
     zaubererweiterung: erweiterungen(text("Zaubererweiterungen")),
   };

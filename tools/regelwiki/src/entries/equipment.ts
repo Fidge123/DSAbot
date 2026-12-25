@@ -7,7 +7,8 @@ const LABELLED = /^(?:\*\*[^*|]+(?::\*\*|\*\*:)|➤|(?:Beschreibung|Regeltechnik
 const STATS = /^(?:Preis|Gewicht|Strukturpunkte)\b|^(?:Name|Gegenstand) \|/m;
 const REGELTECHNIK =
   /^\**Regeltechnik:\**\s*(.+?)\n\n(?:\*\*(?:Anmerkung|Art|Besonderheiten|Legalität|Preismultiplikator|Publik|Studium|Verfügbarkeit|Wert)|➤)/ms;
-const STUDIUM = /^Studiums?-?voraussetzung: ([^.]+)/i;
+const STUDIUM =
+  /^(?:Studiums?-?voraussetzung:|(?:Für das|Zum) Studium (?:ist|sind|erforderlich:)) ([^.]+?)(?: erforderlich)?(?:\.|$)/i;
 
 type Stat = (name: string) => string | null;
 
@@ -98,7 +99,10 @@ function ruestung(page: GamePage, stat: Stat): EntryOf<"ruestung"> {
 /** Without a label, below the title or below the stats. */
 function beschreibung({ markdown, text }: GamePage) {
   const [kopf = ""] = markdown.split(LABELLED);
-  const unlabelled = kopf.split("\n\n").filter((part) => !part.startsWith("**") && !STATS.test(part));
+  const unlabelled = kopf
+    .trim()
+    .split("\n\n")
+    .filter((part) => !part.startsWith("**") && !STATS.test(part));
   return joined(...unlabelled, text("Beschreibung"));
 }
 
@@ -180,10 +184,9 @@ function buch(page: GamePage, stat: Stat): EntryOf<"buch"> {
 }
 
 function material({ markdown }: GamePage, stat: Stat): EntryOf<"material"> {
-  const verwendungen = [...markdown.matchAll(VERWENDUNG)].map(([, verwendung = "", text = ""]) => ({ verwendung, text }));
   const [kopf = ""] = markdown.split(VERWENDUNG);
   const notes = kopf.split("\n\n").filter((part) => LABELLED.test(part));
-  const [, einheit = ""] = /\bPreis( pro [^:|]+?)(?=:| \|)/.exec(kopf) ?? [];
+  const [, einheit = ""] = /^(?:.*\| )?Preis( pro [^:|\n]+?)(?=:| \|)/m.exec(kopf) ?? [];
   const preis = stat(`Preis${einheit}`);
   return {
     table: "material",
@@ -194,6 +197,6 @@ function material({ markdown }: GamePage, stat: Stat): EntryOf<"material"> {
       talent: stat("Talent"),
       anmerkung: joined(...notes)?.replace("**Anmerkung:** ", "") ?? null,
     },
-    materialverwendung: verwendungen,
+    materialverwendung: [...markdown.matchAll(VERWENDUNG)].map(([, verwendung = "", text = ""]) => ({ verwendung, text })),
   };
 }

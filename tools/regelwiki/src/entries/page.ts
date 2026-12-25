@@ -17,8 +17,6 @@ export function gamePage(url: string, name: string, parents: string[], html: str
   const grid = readGrid(html);
   const fields = grid.size > 0 ? grid : readLabels(markdown);
   const unparsed: Unparsed[] = [];
-  const textStarting = (...prefixes: string[]) =>
-    [...fields].find(([label]) => prefixes.some((prefix) => label.startsWith(prefix)))?.[1] ?? null;
   const numberFrom = (field: string, text: string | null | undefined): number | null => {
     const value = withHyphens(text ?? "");
     const [, number] = NUMBER.exec(value) ?? [];
@@ -34,7 +32,8 @@ export function gamePage(url: string, name: string, parents: string[], html: str
     fields,
     unparsed,
     text: (label: string) => fields.get(label) ?? null,
-    textStarting,
+    textStarting: (...prefixes: string[]) =>
+      [...fields].find(([label]) => prefixes.some((prefix) => label.startsWith(prefix)))?.[1] ?? null,
     sections: (...labels: string[]) =>
       joined(...labels.map((label) => fields.has(label) && `**${label}:** ${fields.get(label)}`)),
     parse: <T>(label: string, parser: (value: string) => T | null): T | null => {
@@ -61,7 +60,10 @@ export const joined = (...texts: (string | false | null)[]) => texts.filter(Bool
 /** The description of an entry stands below its title or below its alternative names. */
 export function namenUndBeschreibung({ name, text, textStarting }: GamePage) {
   const [namen = null, ...rest] = textStarting("Alternative Name", "Alternativer Name", "Alternativname")?.split("\n\n") ?? [];
-  return { alternativeNamen: namen, beschreibung: text("Rezeptbeschreibung") ?? text(name) ?? joined(...rest) };
+  return {
+    alternativeNamen: namen,
+    beschreibung: text("Rezeptbeschreibung") ?? text("Beschreibung") ?? text(name) ?? joined(...rest),
+  };
 }
 
 export const withHyphens = (value: string) => value.replace(/[–−]/g, "-");

@@ -1,6 +1,6 @@
 import { setTimeout } from "node:timers/promises";
 import { type Database, schema } from "@dsabot/db";
-import { and, desc, eq, gt, inArray, isNull, lt, or, type SQL, sql } from "drizzle-orm";
+import { and, desc, eq, getTableColumns, gt, inArray, isNull, lt, or, type SQL, sql } from "drizzle-orm";
 import type { PgColumn, PgTable } from "drizzle-orm/pg-core";
 import { type DetailTable, type Entry, TABLES } from "./entries/entry.ts";
 import type { Unparsed } from "./entries/page.ts";
@@ -18,10 +18,7 @@ export interface Page {
   url: string;
 }
 
-interface StoredPage extends Page {
-  parents: string[];
-  html: string;
-}
+type StoredPage = Page & Pick<ParsedPage, "parents" | "html"> & { lastSeen: Date };
 
 export interface CrawlReport {
   date: Date;
@@ -123,25 +120,30 @@ function hasName({ table, values }: Entry, name: string): SQL | undefined {
   return TABLES[table].url.isUnique ? undefined : eq(TABLES[table].name, name);
 }
 
-const withoutKeys = (row: object) =>
+const rowText = (row: object) =>
   Object.entries(row)
-    .filter(([key, value]) => value !== null && key !== "nr" && key !== "eintragId")
+    .filter(([key, value]) => value !== null && !["nr", "eintragId", "url"].includes(key))
     .map(([key, value]) => `${key} ${value}`)
     .join(" ");
 
+function difference(rowsBefore: object[], rowsAfter: object[]): [before: string[], after: string[]] {
+  const [before, after] = [rowsBefore.map(rowText), rowsAfter.map(rowText)];
+  return [before.filter((row) => !after.includes(row)), after.filter((row) => !before.includes(row))];
+}
+
 async function saveDetails(tx: Transaction, id: number, details: Record<string, object[]>) {
-  const differences: Record<string, [before: string[], after: string[]]> = {};
+  const differences: Record<string, ReturnType<typeof difference>> = {};
   for (const [name, rows] of Object.entries(details)) {
     const table: PgTable & { eintragId: PgColumn } = schema[name as DetailTable];
-    const before = (await tx.delete(table).where(eq(table.eintragId, id)).returning()).map(withoutKeys);
+    const before = await tx.delete(table).where(eq(table.eintragId, id)).returning();
     const values = rows.map((row, i) => ({ ...row, eintragId: id, nr: i + 1 }));
-    const after = values.length > 0 ? (await tx.insert(table).values(values).returning()).map(withoutKeys) : [];
-    differences[name] = [before.filter((row) => !after.includes(row)), after.filter((row) => !before.includes(row))];
+    const after = values.length > 0 ? await tx.insert(table).values(values).returning() : [];
+    differences[name] = difference(before, after);
   }
   return differences;
 }
 
-async function otherEntries(tx: Transaction, url: string, saved?: { table: string; id: number }) {
+async function entriesOf(tx: Transaction, url: string) {
   const { rows } = await tx.execute<{ table: Entry["table"]; id: number; name: string }>(
     sql.join(
       Object.entries(TABLES).map(
@@ -151,52 +153,58 @@ async function otherEntries(tx: Transaction, url: string, saved?: { table: strin
       sql` UNION ALL `,
     ),
   );
-  return rows.filter(({ table, id }) => table !== saved?.table || id !== saved.id);
+  return rows;
+}
+
+async function storedEntry(tx: Transaction, entry: Entry, { title, url }: Page) {
+  const table = TABLES[entry.table];
+  const known: (Record<string, unknown> & { id: number; url: string; lastSeen: Date })[] = await tx
+    .select({ ...getTableColumns(table), lastSeen: regelwiki.lastSeen })
+    .from(table)
+    .innerJoin(regelwiki, eq(regelwiki.url, table.url))
+    .where(or(eq(table.url, url), hasName(entry, title)));
+  return known.find((row) => row.url !== url) ?? known[0];
 }
 
 async function saveGameData(
   tx: Transaction,
-  { title, url, parents, html }: StoredPage,
+  { title, url, parents, html, lastSeen }: StoredPage,
   report: CrawlReport,
-  { reportUnparsed, alreadyRead }: { reportUnparsed: boolean; alreadyRead?: Set<string> },
+  { reportUnparsed }: { reportUnparsed: boolean },
 ) {
   if (readText(html) === "") return;
-  alreadyRead?.add(url);
   const { entry, publikationen, unparsed } = readGameData(url, title, parents, html);
-  await tx.delete(publikation).where(eq(publikation.url, url));
-  const books = publikationen.map((p) => ({ ...p, url }));
-  if (books.length > 0) await tx.insert(publikation).values(books).onConflictDoNothing();
   if (reportUnparsed) report.unparsed.push(...unparsed.map((u) => ({ title, url, ...u })));
   const reportChange = (field: string, before: unknown, after: unknown) => {
     if (format(before) !== format(after))
       report.fieldChanges.push({ title, url, field, before: format(before), after: format(after) });
   };
-  const deleteOthers = async (saved?: { table: string; id: number }) => {
-    for (const { table, id, name } of await otherEntries(tx, url, saved)) {
-      await tx.delete(TABLES[table]).where(eq(TABLES[table].id, id));
-      if (table === saved?.table) reportChange("name", name, title);
-      else reportChange("Tabelle", table, saved?.table);
-    }
-  };
 
-  if (!entry) return deleteOthers();
-  const { table: tableName, values: columns, ...details } = entry;
+  const oldBooks = await tx.delete(publikation).where(eq(publikation.url, url)).returning();
+  const books = publikationen.map((p) => ({ ...p, url }));
+  if (books.length > 0) await tx.insert(publikation).values(books).onConflictDoNothing();
+  if (oldBooks.length > 0) reportChange("publikation", ...difference(oldBooks, books));
+
+  const before = entry && (await storedEntry(tx, entry, { title, url }));
+  const current = before && before.lastSeen > lastSeen ? null : entry;
+  for (const { table, id, name } of await entriesOf(tx, url)) {
+    if (table === current?.table && id === before?.id) continue;
+    await tx.delete(TABLES[table]).where(eq(TABLES[table].id, id));
+    if (table === current?.table) reportChange("name", name, title);
+    else reportChange("Tabelle", table, current?.table);
+  }
+  if (!current) return;
+
+  const { table: tableName, values: columns, ...details } = current;
   const table = TABLES[tableName];
   const values = { ...columns, url, name: title };
-  const known: (Record<string, unknown> & { id: number; url: string })[] = await tx
-    .select()
-    .from(table)
-    .where(or(eq(table.url, url), hasName(entry, title)));
-  const before = known.find((row) => row.url !== url) ?? known[0];
-  if (before && before.url !== url && alreadyRead?.has(before.url)) return deleteOthers();
   const [saved] = before
     ? await tx.update(table).set(values).where(eq(table.id, before.id)).returning({ id: table.id })
     : await tx.insert(table).values(values).returning({ id: table.id });
   if (!saved) throw new Error(`${title} was not stored`);
   const differences = await saveDetails(tx, saved.id, details);
-  await deleteOthers({ table: tableName, id: saved.id });
   if (!before) return;
-  for (const [key, value] of Object.entries(values)) if (key in before) reportChange(key, before[key], value);
+  for (const [key, value] of Object.entries(values)) reportChange(key, before[key], value);
   for (const [name, difference] of Object.entries(differences)) reportChange(name, ...difference);
 }
 
@@ -216,20 +224,18 @@ async function store(db: Database, url: string, page: ParsedPage, report: CrawlR
       .values({ url, ...values })
       .onConflictDoUpdate({ target: regelwiki.url, set: values });
 
-    const outdated =
-      latest && latest.textHash !== page.textHash && textHash(stored?.title ?? "", latest.html) === page.textHash;
-    const changed = latest?.textHash !== page.textHash && !outdated;
+    const changed = !latest || textHash(stored?.title ?? "", latest.html) !== page.textHash;
     if (changed) {
       const version = { url, seenFrom: now, changedAfter: stored?.lastSeen ?? null, textHash: page.textHash, html: page.html };
       await tx.insert(regelwikiVersion).values(version);
-    } else if (latest && (outdated || latest.html !== page.html)) {
+    } else if (latest.textHash !== page.textHash || latest.html !== page.html) {
       await tx
         .update(regelwikiVersion)
         .set({ textHash: page.textHash, html: page.html })
         .where(and(eq(regelwikiVersion.url, url), eq(regelwikiVersion.seenFrom, latest.seenFrom)));
     }
     const moved = stored !== undefined && stored.parents.join() !== page.parents.join();
-    await saveGameData(tx, { ...page, url }, report, { reportUnparsed: changed || moved });
+    await saveGameData(tx, { ...page, url, lastSeen: now }, report, { reportUnparsed: changed || moved });
     if (!stored || stored.removedAt) return "added";
     return changed ? "changed" : null;
   });
@@ -259,11 +265,9 @@ export async function reparse(db: Database): Promise<CrawlReport> {
     .from(regelwikiVersion)
     .innerJoin(regelwiki, eq(regelwiki.url, regelwikiVersion.url))
     .orderBy(regelwikiVersion.url, desc(regelwikiVersion.seenFrom));
-  pages.sort((a, b) => b.lastSeen.getTime() - a.lastSeen.getTime());
-  const alreadyRead = new Set<string>();
   for (const page of pages) {
     try {
-      await db.transaction((tx) => saveGameData(tx, page, report, { reportUnparsed: true, alreadyRead }));
+      await db.transaction((tx) => saveGameData(tx, page, report, { reportUnparsed: true }));
       report.pages++;
     } catch (error) {
       report.failed.push({ url: page.url, error: errorMessage(error) });
