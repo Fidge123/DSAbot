@@ -509,11 +509,12 @@ test("reads equipment with a row per item, and its rules in several paragraphs",
   });
   const single = page(
     ["Rüstkammer", "Waffenausrüstung", "Funkenfett"],
-    "<h1>Funkenfett</h1><p>Preis: 3 S</p><p><strong>Waffen:</strong> Schwerter</p>",
+    `<h1>Funkenfett</h1><p><strong>Waffen:</strong> Schwerter</p><p><strong>Regeltechnik:</strong> Es glimmt.</p>
+    <p><strong>Preismultiplikator:</strong> Preis x 3</p>`,
   );
   expect(read(single).entry).toMatchObject({
-    values: { beschreibung: null, geeignetFuer: "Schwerter" },
-    gegenstaende: [{ ...item, name: "Funkenfett", gewicht: null, preis: "3 S" }],
+    values: { beschreibung: null, geeignetFuer: "Schwerter", regel: "Es glimmt." },
+    gegenstaende: [{ ...item, name: "Funkenfett", gewicht: null, preis: "Preis x 3" }],
   });
 });
 

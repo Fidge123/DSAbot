@@ -7,7 +7,7 @@ const VERWENDUNG =
   /^\*\*((?:Waffen|Rüstungs|Golem)herstellung[^*|]*|Veredelung von[^*|]*|Material für[^*|]*|Alchimistische Grundzutat)\*\*\n+([\s\S]*?)(?=\n+[➤↑])/gm;
 const LABELLED = /^(?:\[?\*\*[^*|]+(?::\*\*|\*\*:)|➤|Regeltechnik:)/;
 const STATS = /^(?:Preis|Gewicht|Strukturpunkte)\b|^(?:Name|Gegenstand) \|/m;
-const REGELTECHNIK = /^\**Regeltechnik:\**\s*([\s\S]+?)(?=\n\n(?:\[?\*\*(?:Anmerkung|Publik)|➤)|(?![\s\S]))/m;
+const REGELTECHNIK = /^\**Regeltechnik:\**\s*([\s\S]+?)\n\n(?:\*\*(?:Anmerkung|Preismultiplikator|Publik)|➤)/m;
 
 type Stat = (name: string) => string | null;
 
