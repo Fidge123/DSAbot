@@ -11,6 +11,7 @@ html {
   user-select: none;
 
   justify-content: flex-end;
+  gap: 0.5rem;
   margin-top: 1rem;
   padding-top: 1rem;
   border-top: 1px solid #000;
@@ -22,6 +23,7 @@ code {
   background-color: #f3f3f3;
   padding: 0.5rem;
   line-height: 1.5rem;
+  overflow-wrap: anywhere;
   border: 2px solid #444;
   border-radius: 4px;
   -webkit-user-select: all;
@@ -69,6 +71,20 @@ textarea {
   box-sizing: border-box;
 }
 
+button,
+select {
+  height: 2rem;
+  padding-block: 0;
+}
+
+button {
+  padding-right: 0.5rem;
+}
+
+button[aria-disabled="true"] {
+  opacity: 0.5;
+}
+
 h2 {
   margin-top: 0;
 }
@@ -102,4 +118,17 @@ input[type="radio"]:first-child {
   column-gap: 2rem;
   row-gap: 2rem;
   grid: auto-flow / repeat(auto-fill, minmax(25rem, 1fr));
+}
+
+.account {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 0.5rem;
+  padding-top: 1rem;
+}
+
+.account img {
+  border-radius: 50%;
 }

@@ -1,5 +1,5 @@
 import { MemoryStore } from "@dsabot/db/memory";
-import { DiscordAPIError, type Interaction, type Message, MessageFlags } from "discord.js";
+import { type Client, DiscordAPIError, type Interaction, type Message, MessageFlags, PermissionFlagsBits } from "discord.js";
 import { describe, expect, test, vi } from "vitest";
 import { Dispatcher } from "../src/bot/dispatch.ts";
 import {
@@ -15,6 +15,7 @@ import {
   schipsCommand,
   toIncoming,
   userTag,
+  WebCommands,
 } from "../src/discord.ts";
 
 function recorder(): Delivery & { calls: string[] } {
@@ -24,6 +25,12 @@ function recorder(): Delivery & { calls: string[] } {
     react: async (emoji) => calls.push(`react ${emoji}`),
     send: async (text) => calls.push(`send ${text}`),
   };
+}
+
+function dispatcherWith(int: () => number, isOwner = false): Dispatcher {
+  const store = new MemoryStore();
+  void store.addChannel({ id: "4711", server: "1", addedAt: new Date(), addedBy: "alrik" });
+  return new Dispatcher({ store, wiki: null, rng: { int }, now: () => new Date(), isOwner: async () => isOwner });
 }
 
 describe("userTag", () => {
@@ -80,7 +87,7 @@ describe("deliveryFor", () => {
   });
 
   test("refuses channels it cannot send in", async () => {
-    const message = { author: { id: "42" }, channelId: "4711", channel: { isSendable: () => false } } as unknown as Message;
+    const message = { author: { id: "42" }, channel: { id: "4711", isSendable: () => false } } as unknown as Message;
     await expect(deliveryFor(message, new LastChecks(vi.fn())).send("x")).rejects.toThrow("cannot send in channel 4711");
   });
 });
@@ -125,17 +132,7 @@ describe("onMessage", () => {
     fromSelf: false,
     addressed: true,
   });
-  const dispatcher = (isOwner: boolean) => {
-    const store = new MemoryStore();
-    void store.addChannel({ id: "4711", server: "1", addedAt: new Date(), addedBy: "alrik" });
-    return new Dispatcher({
-      store,
-      wiki: null,
-      rng: { int: () => 1 },
-      now: () => new Date(),
-      isOwner: async () => isOwner,
-    });
-  };
+  const dispatcher = (isOwner: boolean) => dispatcherWith(() => 1, isOwner);
 
   test("shuts down on the owner's DIE", async () => {
     const shutdown = vi.fn();
@@ -197,19 +194,11 @@ test("schipsCommand rerolls the selected dice", () => {
 
 describe("onInteraction", () => {
   async function table() {
-    const store = new MemoryStore();
-    await store.addChannel({ id: "4711", server: "1", addedAt: new Date(), addedBy: "alrik" });
     const dice = [5, 18, 16, 20, 1, 18, 3, 15];
-    const dispatcher = new Dispatcher({
-      store,
-      wiki: null,
-      rng: { int: () => dice.shift() ?? 10 },
-      now: () => new Date(),
-      isOwner: async () => false,
-    });
+    const dispatcher = dispatcherWith(() => dice.shift() ?? 10);
     let id = 0;
     const send = vi.fn(async (_options: { content: string; components: unknown[] }) => ({ id: String(++id) }));
-    const channel = { isSendable: () => true, send };
+    const channel = { id: "4711", guildId: "1", isDMBased: () => false, isSendable: () => true, send };
     const clear = vi.fn(async (_posted: Posted) => undefined);
     const lastChecks = new LastChecks(clear);
     const say = (content: string) => {
@@ -270,5 +259,57 @@ describe("onInteraction", () => {
     const interaction = await click("force", userId, messageId);
     expect(interaction.reply).toHaveBeenCalledWith({ content: NOT_YOUR_CHECK, flags: MessageFlags.Ephemeral });
     expect(send).toHaveBeenCalledTimes(sent);
+  });
+});
+
+describe("WebCommands", () => {
+  async function run({ missing = 0n, voice = false, timedOut = false, pending = false, thread = false, times = 1 }) {
+    const send = vi.fn(async (_options: { content: string }) => ({ id: "1" }));
+    const member = {
+      user: { id: "42", username: "alrik", discriminator: "0" },
+      pending,
+      isCommunicationDisabled: () => timedOut,
+    };
+    const fetchMember = vi.fn(async () => member);
+    const channel = {
+      id: "4711",
+      isTextBased: () => true,
+      isDMBased: () => false,
+      isThread: () => thread,
+      isVoiceBased: () => voice,
+      isSendable: () => true,
+      guildId: "1",
+      guild: { members: { fetch: fetchMember } },
+      permissionsFor: () => ({ has: (required: bigint[]) => !required.includes(missing) }),
+      send,
+    };
+    const client = { channels: { fetch: async () => channel } } as unknown as Client;
+    const commands = new WebCommands(
+      dispatcherWith(() => 4),
+      new LastChecks(vi.fn()),
+      client,
+    );
+    for (let i = 0; i < times; i++) await commands.run({ userId: "42", channelId: "4711", content: "1d6" });
+    return { send, fetchMember };
+  }
+
+  test("quotes the command above the answer", async () => {
+    expect((await run({})).send.mock.lastCall?.[0].content).toBe("> 1d6\n<@42> \n1d6: [4]\nErgebnis: **4**");
+  });
+
+  test.each([
+    ["users who may not write in the channel", { missing: PermissionFlagsBits.SendMessages }],
+    ["users locked out of a voice channel", { missing: PermissionFlagsBits.Connect, voice: true }],
+    ["timed-out users", { timedOut: true }],
+    ["users who have not accepted the server's rules", { pending: true }],
+    ["threads", { thread: true }],
+  ])("ignores %s", async (_name, options) => {
+    expect((await run(options)).send).not.toHaveBeenCalled();
+  });
+
+  test("ignores commands sent too quickly before asking Discord for the member", async () => {
+    const { send, fetchMember } = await run({ times: 2 });
+    expect(send).toHaveBeenCalledOnce();
+    expect(fetchMember).toHaveBeenCalledOnce();
   });
 });

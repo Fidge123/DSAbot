@@ -1177,6 +1177,22 @@ ALTER SEQUENCE public.waffe_id_seq OWNED BY public.waffe.id;
 
 
 --
+-- Name: web_session; Type: TABLE; Schema: public; Owner: dsabot
+--
+
+CREATE TABLE public.web_session (
+    id text NOT NULL,
+    user_id text NOT NULL,
+    name text NOT NULL,
+    avatar text,
+    servers jsonb NOT NULL,
+    expires_at timestamp without time zone NOT NULL
+);
+
+
+ALTER TABLE public.web_session OWNER TO dsabot;
+
+--
 -- Name: wurfergebnis; Type: TABLE; Schema: public; Owner: dsabot
 --
 
@@ -1824,6 +1840,14 @@ ALTER TABLE ONLY public.waffe
 
 ALTER TABLE ONLY public.waffe
     ADD CONSTRAINT waffe_url_unique UNIQUE (url);
+
+
+--
+-- Name: web_session web_session_pkey; Type: CONSTRAINT; Schema: public; Owner: dsabot
+--
+
+ALTER TABLE ONLY public.web_session
+    ADD CONSTRAINT web_session_pkey PRIMARY KEY (id);
 
 
 --
