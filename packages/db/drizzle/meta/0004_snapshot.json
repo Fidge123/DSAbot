@@ -1,9 +1,396 @@
 {
-  "id": "6bcb7d02-aca1-4012-ae21-e0cc5eebb2b1",
+  "id": "17686e2a-d395-429a-b163-8d92dfd12b30",
   "prevId": "8bd71825-8c7d-4a4d-93f8-469e5eec5513",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
+    "public.artefakt": {
+      "name": "artefakt",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "url": {
+          "name": "url",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "kategorie": {
+          "name": "kategorie",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "beschreibung": {
+          "name": "beschreibung",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "art": {
+          "name": "art",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "tradition": {
+          "name": "tradition",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "wirkung": {
+          "name": "wirkung",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "aktivierung": {
+          "name": "aktivierung",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "aufbewahrungsort": {
+          "name": "aufbewahrungsort",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "kosten": {
+          "name": "kosten",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "preis": {
+          "name": "preis",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "ap_wert": {
+          "name": "ap_wert",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "ap_wert_text": {
+          "name": "ap_wert_text",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "anmerkung": {
+          "name": "anmerkung",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "artefakt_url_regelwiki_url_fk": {
+          "name": "artefakt_url_regelwiki_url_fk",
+          "tableFrom": "artefakt",
+          "tableTo": "regelwiki",
+          "columnsFrom": [
+            "url"
+          ],
+          "columnsTo": [
+            "url"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "artefakt_url_unique": {
+          "name": "artefakt_url_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "url"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.ausruestung": {
+      "name": "ausruestung",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "url": {
+          "name": "url",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "kategorie": {
+          "name": "kategorie",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "beschreibung": {
+          "name": "beschreibung",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "regel": {
+          "name": "regel",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "geeignet_fuer": {
+          "name": "geeignet_fuer",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "anmerkung": {
+          "name": "anmerkung",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "ausruestung_url_regelwiki_url_fk": {
+          "name": "ausruestung_url_regelwiki_url_fk",
+          "tableFrom": "ausruestung",
+          "tableTo": "regelwiki",
+          "columnsFrom": [
+            "url"
+          ],
+          "columnsTo": [
+            "url"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "ausruestung_url_unique": {
+          "name": "ausruestung_url_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "url"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.buch": {
+      "name": "buch",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "url": {
+          "name": "url",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "alternativtitel": {
+          "name": "alternativtitel",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "art": {
+          "name": "art",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "autor": {
+          "name": "autor",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "format": {
+          "name": "format",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "seitenzahl": {
+          "name": "seitenzahl",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "erscheinungsdatum": {
+          "name": "erscheinungsdatum",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "exemplare": {
+          "name": "exemplare",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "aufbewahrung": {
+          "name": "aufbewahrung",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "verfuegbarkeit": {
+          "name": "verfuegbarkeit",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "sprache": {
+          "name": "sprache",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "inhaltsqualitaet": {
+          "name": "inhaltsqualitaet",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "legalitaet": {
+          "name": "legalitaet",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "gewicht": {
+          "name": "gewicht",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "strukturpunkte": {
+          "name": "strukturpunkte",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "preis": {
+          "name": "preis",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "komplexitaet": {
+          "name": "komplexitaet",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "beschreibung": {
+          "name": "beschreibung",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "voraussetzungen": {
+          "name": "voraussetzungen",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "regel": {
+          "name": "regel",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "besonderheiten": {
+          "name": "besonderheiten",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "anmerkung": {
+          "name": "anmerkung",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "buch_url_regelwiki_url_fk": {
+          "name": "buch_url_regelwiki_url_fk",
+          "tableFrom": "buch",
+          "tableTo": "regelwiki",
+          "columnsFrom": [
+            "url"
+          ],
+          "columnsTo": [
+            "url"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "buch_url_unique": {
+          "name": "buch_url_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "url"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
     "public.channel": {
       "name": "channel",
       "schema": "",
@@ -37,6 +424,399 @@
       "foreignKeys": {},
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.elixier": {
+      "name": "elixier",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "url": {
+          "name": "url",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "wirkung": {
+          "name": "wirkung",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "preis": {
+          "name": "preis",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "rezepttyp": {
+          "name": "rezepttyp",
+          "type": "text[]",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "alternative_namen": {
+          "name": "alternative_namen",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "beschreibung": {
+          "name": "beschreibung",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "ingredienzien": {
+          "name": "ingredienzien",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "ingredienzien_kosten": {
+          "name": "ingredienzien_kosten",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "labor": {
+          "name": "labor",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "brauschwierigkeit": {
+          "name": "brauschwierigkeit",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "brauvoraussetzungen": {
+          "name": "brauvoraussetzungen",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "ap_wert": {
+          "name": "ap_wert",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "ap_wert_text": {
+          "name": "ap_wert_text",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "hyperpotente_wirkung": {
+          "name": "hyperpotente_wirkung",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "qualitaetsstufen": {
+          "name": "qualitaetsstufen",
+          "type": "text[]",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "elixier_url_regelwiki_url_fk": {
+          "name": "elixier_url_regelwiki_url_fk",
+          "tableFrom": "elixier",
+          "tableTo": "regelwiki",
+          "columnsFrom": [
+            "url"
+          ],
+          "columnsTo": [
+            "url"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "elixier_name_unique": {
+          "name": "elixier_name_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "name"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.gegenstand": {
+      "name": "gegenstand",
+      "schema": "",
+      "columns": {
+        "ausruestung_id": {
+          "name": "ausruestung_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "nr": {
+          "name": "nr",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "gewicht": {
+          "name": "gewicht",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "strukturpunkte": {
+          "name": "strukturpunkte",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "preis": {
+          "name": "preis",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "komplexitaet": {
+          "name": "komplexitaet",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "gegenstand_ausruestung_id_ausruestung_id_fk": {
+          "name": "gegenstand_ausruestung_id_ausruestung_id_fk",
+          "tableFrom": "gegenstand",
+          "tableTo": "ausruestung",
+          "columnsFrom": [
+            "ausruestung_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "gegenstand_ausruestung_id_nr_pk": {
+          "name": "gegenstand_ausruestung_id_nr_pk",
+          "columns": [
+            "ausruestung_id",
+            "nr"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.gift": {
+      "name": "gift",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "url": {
+          "name": "url",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "kategorie": {
+          "name": "kategorie",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "stufe": {
+          "name": "stufe",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "stufe_text": {
+          "name": "stufe_text",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "art": {
+          "name": "art",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "widerstand": {
+          "name": "widerstand",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "wirkung": {
+          "name": "wirkung",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "beginn": {
+          "name": "beginn",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "dauer": {
+          "name": "dauer",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "preis": {
+          "name": "preis",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "anmerkung": {
+          "name": "anmerkung",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "rezepttyp": {
+          "name": "rezepttyp",
+          "type": "text[]",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "alternative_namen": {
+          "name": "alternative_namen",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "beschreibung": {
+          "name": "beschreibung",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "ingredienzien": {
+          "name": "ingredienzien",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "ingredienzien_kosten": {
+          "name": "ingredienzien_kosten",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "labor": {
+          "name": "labor",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "brauschwierigkeit": {
+          "name": "brauschwierigkeit",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "brauvoraussetzungen": {
+          "name": "brauvoraussetzungen",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "ap_wert": {
+          "name": "ap_wert",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "ap_wert_text": {
+          "name": "ap_wert_text",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "hyperpotente_wirkung": {
+          "name": "hyperpotente_wirkung",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "gift_url_regelwiki_url_fk": {
+          "name": "gift_url_regelwiki_url_fk",
+          "tableFrom": "gift",
+          "tableTo": "regelwiki",
+          "columnsFrom": [
+            "url"
+          ],
+          "columnsTo": [
+            "url"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "gift_name_unique": {
+          "name": "gift_name_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "name"
+          ]
+        }
+      },
       "policies": {},
       "checkConstraints": {},
       "isRLSEnabled": false
@@ -122,6 +902,590 @@
           ]
         }
       },
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.krankheit": {
+      "name": "krankheit",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "url": {
+          "name": "url",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "kategorie": {
+          "name": "kategorie",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "stufe": {
+          "name": "stufe",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "widerstand": {
+          "name": "widerstand",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "verlauf": {
+          "name": "verlauf",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "inkubationszeit": {
+          "name": "inkubationszeit",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "schaden": {
+          "name": "schaden",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "dauer": {
+          "name": "dauer",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "ursachen": {
+          "name": "ursachen",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "behandlung": {
+          "name": "behandlung",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "gegenmittel": {
+          "name": "gegenmittel",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "alternative_namen": {
+          "name": "alternative_namen",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "beschreibung": {
+          "name": "beschreibung",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "anmerkung": {
+          "name": "anmerkung",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "ap_wert": {
+          "name": "ap_wert",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "ap_wert_text": {
+          "name": "ap_wert_text",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "krankheit_url_regelwiki_url_fk": {
+          "name": "krankheit_url_regelwiki_url_fk",
+          "tableFrom": "krankheit",
+          "tableTo": "regelwiki",
+          "columnsFrom": [
+            "url"
+          ],
+          "columnsTo": [
+            "url"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "krankheit_name_unique": {
+          "name": "krankheit_name_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "name"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.kreatur": {
+      "name": "kreatur",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "url": {
+          "name": "url",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "kategorie": {
+          "name": "kategorie",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "alternative_namen": {
+          "name": "alternative_namen",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "groesse": {
+          "name": "groesse",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "gewicht": {
+          "name": "gewicht",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "werte": {
+          "name": "werte",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "mu": {
+          "name": "mu",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "kl": {
+          "name": "kl",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "in": {
+          "name": "in",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "ch": {
+          "name": "ch",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "ff": {
+          "name": "ff",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "ge": {
+          "name": "ge",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "ko": {
+          "name": "ko",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "kk": {
+          "name": "kk",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "lep": {
+          "name": "lep",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "asp": {
+          "name": "asp",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "kap": {
+          "name": "kap",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "ini": {
+          "name": "ini",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "vw": {
+          "name": "vw",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "sk": {
+          "name": "sk",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "zk": {
+          "name": "zk",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "gs": {
+          "name": "gs",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "gs_text": {
+          "name": "gs_text",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "rs": {
+          "name": "rs",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "be": {
+          "name": "be",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "aktionen": {
+          "name": "aktionen",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "vorteile_nachteile": {
+          "name": "vorteile_nachteile",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "sonderfertigkeiten": {
+          "name": "sonderfertigkeiten",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "talente": {
+          "name": "talente",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "zauber_liturgien": {
+          "name": "zauber_liturgien",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "anzahl": {
+          "name": "anzahl",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "groessenkategorie": {
+          "name": "groessenkategorie",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "typus": {
+          "name": "typus",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "beute": {
+          "name": "beute",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "kampfverhalten": {
+          "name": "kampfverhalten",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "flucht": {
+          "name": "flucht",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "schmerz": {
+          "name": "schmerz",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "sonderregeln": {
+          "name": "sonderregeln",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "anmerkung": {
+          "name": "anmerkung",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "kreatur_url_regelwiki_url_fk": {
+          "name": "kreatur_url_regelwiki_url_fk",
+          "tableFrom": "kreatur",
+          "tableTo": "regelwiki",
+          "columnsFrom": [
+            "url"
+          ],
+          "columnsTo": [
+            "url"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "kreatur_url_unique": {
+          "name": "kreatur_url_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "url"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.kreaturangriff": {
+      "name": "kreaturangriff",
+      "schema": "",
+      "columns": {
+        "kreatur_id": {
+          "name": "kreatur_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "nr": {
+          "name": "nr",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "at": {
+          "name": "at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "pa": {
+          "name": "pa",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "fk": {
+          "name": "fk",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "lz": {
+          "name": "lz",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "tp": {
+          "name": "tp",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "rw": {
+          "name": "rw",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "text": {
+          "name": "text",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "kreaturangriff_kreatur_id_kreatur_id_fk": {
+          "name": "kreaturangriff_kreatur_id_kreatur_id_fk",
+          "tableFrom": "kreaturangriff",
+          "tableTo": "kreatur",
+          "columnsFrom": [
+            "kreatur_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "kreaturangriff_kreatur_id_nr_pk": {
+          "name": "kreaturangriff_kreatur_id_nr_pk",
+          "columns": [
+            "kreatur_id",
+            "nr"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.kreaturkunde": {
+      "name": "kreaturkunde",
+      "schema": "",
+      "columns": {
+        "kreatur_id": {
+          "name": "kreatur_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "nr": {
+          "name": "nr",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "talent": {
+          "name": "talent",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "qs": {
+          "name": "qs",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "text": {
+          "name": "text",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "kreaturkunde_kreatur_id_kreatur_id_fk": {
+          "name": "kreaturkunde_kreatur_id_kreatur_id_fk",
+          "tableFrom": "kreaturkunde",
+          "tableTo": "kreatur",
+          "columnsFrom": [
+            "kreatur_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "kreaturkunde_kreatur_id_nr_pk": {
+          "name": "kreaturkunde_kreatur_id_nr_pk",
+          "columns": [
+            "kreatur_id",
+            "nr"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {},
       "isRLSEnabled": false
@@ -216,6 +1580,12 @@
           "primaryKey": false,
           "notNull": false
         },
+        "kosten_modifizierbar": {
+          "name": "kosten_modifizierbar",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": false
+        },
         "anmerkung": {
           "name": "anmerkung",
           "type": "text",
@@ -255,12 +1625,6 @@
         "kap_kosten_permanent": {
           "name": "kap_kosten_permanent",
           "type": "integer",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "kosten_modifizierbar": {
-          "name": "kosten_modifizierbar",
-          "type": "boolean",
           "primaryKey": false,
           "notNull": false
         }
@@ -349,7 +1713,7 @@
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
+          "onDelete": "cascade",
           "onUpdate": "no action"
         }
       },
@@ -358,6 +1722,148 @@
           "name": "liturgieerweiterung_liturgie_id_nr_pk",
           "columns": [
             "liturgie_id",
+            "nr"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.material": {
+      "name": "material",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "url": {
+          "name": "url",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "kategorie": {
+          "name": "kategorie",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "verfuegbarkeit": {
+          "name": "verfuegbarkeit",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "preis": {
+          "name": "preis",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "talent": {
+          "name": "talent",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "anmerkung": {
+          "name": "anmerkung",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "material_url_regelwiki_url_fk": {
+          "name": "material_url_regelwiki_url_fk",
+          "tableFrom": "material",
+          "tableTo": "regelwiki",
+          "columnsFrom": [
+            "url"
+          ],
+          "columnsTo": [
+            "url"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "material_url_unique": {
+          "name": "material_url_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "url"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.materialverwendung": {
+      "name": "materialverwendung",
+      "schema": "",
+      "columns": {
+        "material_id": {
+          "name": "material_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "nr": {
+          "name": "nr",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "verwendung": {
+          "name": "verwendung",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "text": {
+          "name": "text",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "materialverwendung_material_id_material_id_fk": {
+          "name": "materialverwendung_material_id_material_id_fk",
+          "tableFrom": "materialverwendung",
+          "tableTo": "material",
+          "columnsFrom": [
+            "material_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "materialverwendung_material_id_nr_pk": {
+          "name": "materialverwendung_material_id_nr_pk",
+          "columns": [
+            "material_id",
             "nr"
           ]
         }
@@ -418,6 +1924,262 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
+    "public.pflanze": {
+      "name": "pflanze",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "url": {
+          "name": "url",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "pflanzentyp": {
+          "name": "pflanzentyp",
+          "type": "text[]",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "alternative_namen": {
+          "name": "alternative_namen",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "beschreibung": {
+          "name": "beschreibung",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "verbreitung": {
+          "name": "verbreitung",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "haeufigkeit": {
+          "name": "haeufigkeit",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "suchschwierigkeit": {
+          "name": "suchschwierigkeit",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "bestimmungsschwierigkeit": {
+          "name": "bestimmungsschwierigkeit",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "anwendungen": {
+          "name": "anwendungen",
+          "type": "integer[]",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "wirkung": {
+          "name": "wirkung",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "preis": {
+          "name": "preis",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "rezepte": {
+          "name": "rezepte",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "alltagsarzneien": {
+          "name": "alltagsarzneien",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "haltbarkeit": {
+          "name": "haltbarkeit",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "wissen": {
+          "name": "wissen",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "anmerkung": {
+          "name": "anmerkung",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "pflanze_url_regelwiki_url_fk": {
+          "name": "pflanze_url_regelwiki_url_fk",
+          "tableFrom": "pflanze",
+          "tableTo": "regelwiki",
+          "columnsFrom": [
+            "url"
+          ],
+          "columnsTo": [
+            "url"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "pflanze_name_unique": {
+          "name": "pflanze_name_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "name"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.pflanzenzubereitung": {
+      "name": "pflanzenzubereitung",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "url": {
+          "name": "url",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "kategorie": {
+          "name": "kategorie",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "rezepttyp": {
+          "name": "rezepttyp",
+          "type": "text[]",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "beschreibung": {
+          "name": "beschreibung",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "zutaten": {
+          "name": "zutaten",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "hilfsmittel": {
+          "name": "hilfsmittel",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "verarbeitungsschwierigkeit": {
+          "name": "verarbeitungsschwierigkeit",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "zubereitung": {
+          "name": "zubereitung",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "haltbarkeit": {
+          "name": "haltbarkeit",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "wirkung": {
+          "name": "wirkung",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "anmerkung": {
+          "name": "anmerkung",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "pflanzenzubereitung_url_regelwiki_url_fk": {
+          "name": "pflanzenzubereitung_url_regelwiki_url_fk",
+          "tableFrom": "pflanzenzubereitung",
+          "tableTo": "regelwiki",
+          "columnsFrom": [
+            "url"
+          ],
+          "columnsTo": [
+            "url"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "pflanzenzubereitung_url_unique": {
+          "name": "pflanzenzubereitung_url_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "url"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
     "public.publikation": {
       "name": "publikation",
       "schema": "",
@@ -463,17 +2225,228 @@
           "onUpdate": "no action"
         }
       },
-      "compositePrimaryKeys": {
-        "publikation_url_buch_seite_pk": {
-          "name": "publikation_url_buch_seite_pk",
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "publikation_url_buch_auflage_seite_unique": {
+          "name": "publikation_url_buch_auflage_seite_unique",
+          "nullsNotDistinct": true,
           "columns": [
             "url",
             "buch",
+            "auflage",
             "seite"
           ]
         }
       },
-      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.rauschmittel": {
+      "name": "rauschmittel",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "url": {
+          "name": "url",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "kategorie": {
+          "name": "kategorie",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "stufe": {
+          "name": "stufe",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "stufe_text": {
+          "name": "stufe_text",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "art": {
+          "name": "art",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "widerstand": {
+          "name": "widerstand",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "wirkung": {
+          "name": "wirkung",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "beginn": {
+          "name": "beginn",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "dauer": {
+          "name": "dauer",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "preis": {
+          "name": "preis",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "anmerkung": {
+          "name": "anmerkung",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "rezepttyp": {
+          "name": "rezepttyp",
+          "type": "text[]",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "alternative_namen": {
+          "name": "alternative_namen",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "beschreibung": {
+          "name": "beschreibung",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "ingredienzien": {
+          "name": "ingredienzien",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "ingredienzien_kosten": {
+          "name": "ingredienzien_kosten",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "labor": {
+          "name": "labor",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "brauschwierigkeit": {
+          "name": "brauschwierigkeit",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "brauvoraussetzungen": {
+          "name": "brauvoraussetzungen",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "ap_wert": {
+          "name": "ap_wert",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "ap_wert_text": {
+          "name": "ap_wert_text",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "hyperpotente_wirkung": {
+          "name": "hyperpotente_wirkung",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "einnahme": {
+          "name": "einnahme",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "nebenwirkung": {
+          "name": "nebenwirkung",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "ueberdosierung": {
+          "name": "ueberdosierung",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "legalitaet": {
+          "name": "legalitaet",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "sucht": {
+          "name": "sucht",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "rauschmittel_url_regelwiki_url_fk": {
+          "name": "rauschmittel_url_regelwiki_url_fk",
+          "tableFrom": "rauschmittel",
+          "tableTo": "regelwiki",
+          "columnsFrom": [
+            "url"
+          ],
+          "columnsTo": [
+            "url"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "rauschmittel_url_unique": {
+          "name": "rauschmittel_url_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "url"
+          ]
+        }
+      },
       "policies": {},
       "checkConstraints": {},
       "isRLSEnabled": false
@@ -606,18 +2579,18 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.session": {
-      "name": "session",
+    "public.ruestung": {
+      "name": "ruestung",
       "schema": "",
       "columns": {
         "id": {
           "name": "id",
-          "type": "text",
+          "type": "serial",
           "primaryKey": true,
           "notNull": true
         },
-        "user_id": {
-          "name": "user_id",
+        "url": {
+          "name": "url",
           "type": "text",
           "primaryKey": false,
           "notNull": true
@@ -628,29 +2601,248 @@
           "primaryKey": false,
           "notNull": true
         },
-        "avatar": {
-          "name": "avatar",
+        "kategorie": {
+          "name": "kategorie",
           "type": "text",
           "primaryKey": false,
           "notNull": false
         },
-        "servers": {
-          "name": "servers",
-          "type": "jsonb",
+        "rs": {
+          "name": "rs",
+          "type": "integer",
           "primaryKey": false,
-          "notNull": true
+          "notNull": false
         },
-        "expires_at": {
-          "name": "expires_at",
-          "type": "timestamp",
+        "be": {
+          "name": "be",
+          "type": "integer",
           "primaryKey": false,
-          "notNull": true
+          "notNull": false
+        },
+        "abzuege": {
+          "name": "abzuege",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "gewicht": {
+          "name": "gewicht",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "preis": {
+          "name": "preis",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "komplexitaet": {
+          "name": "komplexitaet",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "vorteil": {
+          "name": "vorteil",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "nachteil": {
+          "name": "nachteil",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "anmerkung": {
+          "name": "anmerkung",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
         }
       },
       "indexes": {},
-      "foreignKeys": {},
+      "foreignKeys": {
+        "ruestung_url_regelwiki_url_fk": {
+          "name": "ruestung_url_regelwiki_url_fk",
+          "tableFrom": "ruestung",
+          "tableTo": "regelwiki",
+          "columnsFrom": [
+            "url"
+          ],
+          "columnsTo": [
+            "url"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
       "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
+      "uniqueConstraints": {
+        "ruestung_url_unique": {
+          "name": "ruestung_url_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "url"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.sonderfertigkeit": {
+      "name": "sonderfertigkeit",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "url": {
+          "name": "url",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "art": {
+          "name": "art",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "kategorie": {
+          "name": "kategorie",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "typ": {
+          "name": "typ",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "voraussetzungen": {
+          "name": "voraussetzungen",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "regel": {
+          "name": "regel",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "erweiterte_sonderfertigkeiten": {
+          "name": "erweiterte_sonderfertigkeiten",
+          "type": "text[]",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "kampftechniken": {
+          "name": "kampftechniken",
+          "type": "text[]",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "erschwernis": {
+          "name": "erschwernis",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "traditionsgegenstand": {
+          "name": "traditionsgegenstand",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "asp_kosten_text": {
+          "name": "asp_kosten_text",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "merkmal": {
+          "name": "merkmal",
+          "type": "text[]",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "volumen": {
+          "name": "volumen",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "volumen_text": {
+          "name": "volumen_text",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "aspekt": {
+          "name": "aspekt",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "ap_wert": {
+          "name": "ap_wert",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "ap_wert_text": {
+          "name": "ap_wert_text",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "anmerkung": {
+          "name": "anmerkung",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "sonderfertigkeit_url_regelwiki_url_fk": {
+          "name": "sonderfertigkeit_url_regelwiki_url_fk",
+          "tableFrom": "sonderfertigkeit",
+          "tableTo": "regelwiki",
+          "columnsFrom": [
+            "url"
+          ],
+          "columnsTo": [
+            "url"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "sonderfertigkeit_url_unique": {
+          "name": "sonderfertigkeit_url_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "url"
+          ]
+        }
+      },
       "policies": {},
       "checkConstraints": {},
       "isRLSEnabled": false
@@ -849,6 +3041,387 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
+    "public.vorteil": {
+      "name": "vorteil",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "url": {
+          "name": "url",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "art": {
+          "name": "art",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "tier": {
+          "name": "tier",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "voraussetzungen": {
+          "name": "voraussetzungen",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "regel": {
+          "name": "regel",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "ap_wert": {
+          "name": "ap_wert",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "ap_wert_text": {
+          "name": "ap_wert_text",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "anmerkung": {
+          "name": "anmerkung",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "vorteil_url_regelwiki_url_fk": {
+          "name": "vorteil_url_regelwiki_url_fk",
+          "tableFrom": "vorteil",
+          "tableTo": "regelwiki",
+          "columnsFrom": [
+            "url"
+          ],
+          "columnsTo": [
+            "url"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "vorteil_url_unique": {
+          "name": "vorteil_url_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "url"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.waffe": {
+      "name": "waffe",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "url": {
+          "name": "url",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "kampftechnik": {
+          "name": "kampftechnik",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "tp": {
+          "name": "tp",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "leiteigenschaft": {
+          "name": "leiteigenschaft",
+          "type": "eigenschaft[]",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "schadensschwelle": {
+          "name": "schadensschwelle",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "attacke_mod": {
+          "name": "attacke_mod",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "parade_mod": {
+          "name": "parade_mod",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "reichweite": {
+          "name": "reichweite",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "ladezeit": {
+          "name": "ladezeit",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "munition": {
+          "name": "munition",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "gewicht": {
+          "name": "gewicht",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "laenge": {
+          "name": "laenge",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "preis": {
+          "name": "preis",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "komplexitaet": {
+          "name": "komplexitaet",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "vorteil": {
+          "name": "vorteil",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "nachteil": {
+          "name": "nachteil",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "anmerkung": {
+          "name": "anmerkung",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "waffe_url_regelwiki_url_fk": {
+          "name": "waffe_url_regelwiki_url_fk",
+          "tableFrom": "waffe",
+          "tableTo": "regelwiki",
+          "columnsFrom": [
+            "url"
+          ],
+          "columnsTo": [
+            "url"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "waffe_url_unique": {
+          "name": "waffe_url_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "url"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.wurfergebnis": {
+      "name": "wurfergebnis",
+      "schema": "",
+      "columns": {
+        "wurftabelle_id": {
+          "name": "wurftabelle_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "nr": {
+          "name": "nr",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "kategorie": {
+          "name": "kategorie",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "von": {
+          "name": "von",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "bis": {
+          "name": "bis",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "text": {
+          "name": "text",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "wurfergebnis_wurftabelle_id_wurftabelle_id_fk": {
+          "name": "wurfergebnis_wurftabelle_id_wurftabelle_id_fk",
+          "tableFrom": "wurfergebnis",
+          "tableTo": "wurftabelle",
+          "columnsFrom": [
+            "wurftabelle_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "wurfergebnis_wurftabelle_id_nr_pk": {
+          "name": "wurfergebnis_wurftabelle_id_nr_pk",
+          "columns": [
+            "wurftabelle_id",
+            "nr"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.wurftabelle": {
+      "name": "wurftabelle",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "url": {
+          "name": "url",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "art": {
+          "name": "art",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "wurftabelle_url_regelwiki_url_fk": {
+          "name": "wurftabelle_url_regelwiki_url_fk",
+          "tableFrom": "wurftabelle",
+          "tableTo": "regelwiki",
+          "columnsFrom": [
+            "url"
+          ],
+          "columnsTo": [
+            "url"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "wurftabelle_url_unique": {
+          "name": "wurftabelle_url_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "url"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
     "public.zauber": {
       "name": "zauber",
       "schema": "",
@@ -939,6 +3512,12 @@
           "primaryKey": false,
           "notNull": false
         },
+        "kosten_modifizierbar": {
+          "name": "kosten_modifizierbar",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": false
+        },
         "anmerkung": {
           "name": "anmerkung",
           "type": "text",
@@ -981,17 +3560,23 @@
           "primaryKey": false,
           "notNull": false
         },
-        "kosten_modifizierbar": {
-          "name": "kosten_modifizierbar",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": false
-        },
         "merkmal": {
           "name": "merkmal",
           "type": "text[]",
           "primaryKey": false,
           "notNull": true
+        },
+        "talent": {
+          "name": "talent",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "voraussetzungen": {
+          "name": "voraussetzungen",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
         },
         "reversalis": {
           "name": "reversalis",
@@ -1084,7 +3669,7 @@
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
+          "onDelete": "cascade",
           "onUpdate": "no action"
         }
       },

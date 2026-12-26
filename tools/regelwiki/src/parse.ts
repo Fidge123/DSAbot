@@ -124,14 +124,12 @@ function table($: CheerioAPI, rows: Element[][], headed: boolean): string[] {
 }
 
 function htmlTable($: CheerioAPI, element: Element): string[] {
-  const rows = $(element).find("tr").toArray();
-  const [first] = rows;
-  const headed = first !== undefined && $(first).children("td").length === 0 && $(first).children("th").length > 1;
-  return table(
-    $,
-    rows.map((row) => $(row).children("th, td").toArray()),
-    headed,
-  );
+  const rows = $(element)
+    .find("tr")
+    .toArray()
+    .map((row) => $(row).children("th, td").toArray());
+  const [first = []] = rows;
+  return table($, rows, first.length > 1 && first.every((cell) => cell.name === "th"));
 }
 
 function collection($: CheerioAPI, element: Element): string[] {
@@ -286,11 +284,68 @@ export function sitemapUrls(xml: string): string[] {
     .map((loc) => $(loc).text().trim());
 }
 
+export function readBlocks(html: string): string {
+  const $ = load(html, null, false);
+  return blocks($, $.root().contents().toArray()).join("\n\n");
+}
+
 export function readText(html: string): string {
   return tidy(load(html).root().contents().toArray().map(inline).join(""));
 }
 
-export function readFields(html: string): Map<string, string> {
+const CREATURE_LABEL =
+  "Anzahl|Beute|Flucht|Gewicht|Größe|Größenkategorie|Kampfverhalten|Schmerz \\+1(?: bei)?|Sonderfertigkeiten|Sonderregeln?|Talente|Typus|Vorteile/Nachteile";
+const LABEL_WITHIN_LINE = new RegExp(` (${CREATURE_LABEL}): `, "g");
+// The wiki does not always print these labels in bold.
+const LABEL = [
+  "AP-Wert|Anmerkung|Art|Beginn|Behandlung|Dauer|Gegenmittel|Inkubationszeit|Kampftechniken|Merkmal|Preis|Rezepte",
+  "Publikation(?:en)?(?:\\(en\\))?|Regel|Schaden|Stufe|Typische Ingredienzien|Überdosierung|Ursachen|Verlauf|Volumen|Voraussetzung(?:en)?",
+  "Beschreibung|Kosten|Waffennachteil|Widerstand|Wirkung",
+  "Anrufungsschwierigkeit|Jagd|Sphärenkunde",
+  CREATURE_LABEL,
+].join("|");
+const KNOWN_LABEL = new RegExp(`^(${LABEL})( \\([^)]*\\))?$`);
+const KNOWN_BOLD_LABEL = new RegExp(`^\\*\\*(${LABEL})\\*\\*(?! ?[(:])`);
+const RULE_HEADING = new RegExp(`^\\*\\*(?!(${LABEL}):?\\*\\*)`);
+const LABEL_WITHIN_RULES = /^[*_]*(\d|Stufe|Art|Widerstand|Wirkung|Beginn|Dauer|Kosten|Anmerkung|Hinweis|\p{L}+-Regeln)/u;
+
+const TABLE_HEADER = /^\*\*[^*]* \| [^*]*\*\*$/;
+
+function labelled(line: string): { label: string | null; value: string } | null {
+  if (TABLE_HEADER.test(line)) return null;
+  const text = line.replace(/^\*\*[^*:]+\*\*$/, "$&:").replace(KNOWN_BOLD_LABEL, "**$1:**");
+  const [start = "", ...rest] = text.split(":");
+  const label = start.replace(/\\\*|\*\*|_/g, "").trim();
+  if (rest.length > 0 && (line.startsWith("**") || KNOWN_LABEL.test(label))) {
+    const endsBold = start.split("**").length % 2 === 0;
+    const value = rest.join(":");
+    return { label, value: (endsBold ? value.replace("**", "") : value).replace(/^[:\s]+/, "") };
+  }
+  return /^(\*\*|➤|MU \d)/.test(line) ? { label: null, value: "" } : null;
+}
+
+export function readLabels(markdown: string): Map<string, string> {
+  const fields = new Map<string, string>();
+  let label: string | null = null;
+  for (const block of markdown.split("\n\n")) {
+    let separator = "\n\n";
+    const lines = block.replace(LABEL_WITHIN_LINE, (match, name) => (fields.has(name) ? match : `\n${name}: `)).split("\n");
+    for (const line of lines) {
+      let field = labelled(line);
+      if (label?.startsWith("Sonderregel")) {
+        const headings = (fields.get(label) ?? line).startsWith("**");
+        if (LABEL_WITHIN_RULES.test(line) || (headings && RULE_HEADING.test(line))) field = null;
+      }
+      if (field) label = field.label;
+      const value = field ? field.value : line;
+      if (label !== null && value !== "") fields.set(label, [fields.get(label), value].filter(Boolean).join(separator));
+      separator = "\n";
+    }
+  }
+  return fields;
+}
+
+export function readGrid(html: string): Map<string, string> {
   const $ = load(html);
   const fields = new Map<string, string>();
   let label: string | null = null;

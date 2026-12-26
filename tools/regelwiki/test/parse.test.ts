@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import { DEFAULT_BASE, MAX_SECTION, parsePage } from "../src/parse.ts";
-import { INDEX, index, page, RULE, rule, SPELL, spell } from "./pages.ts";
+import { index, page, RULE, rule, SPELL, spell } from "./pages.ts";
 
 test("reads a static page", () => {
   const parsed = parsePage(rule(), RULE);
@@ -38,11 +38,7 @@ test("reads a dynamic page", () => {
   );
 });
 
-test("collects the links to dynamic pages of the same wiki", () => {
-  expect(parsePage(index, INDEX).links).toEqual([SPELL]);
-});
-
-test("resolves links against the base of the page", () => {
+test("collects the links to dynamic pages of the same wiki, resolved against the base of the page", () => {
   expect(parsePage(index, `${DEFAULT_BASE}magie/zauberauswahl.html`).links).toEqual([SPELL]);
 });
 

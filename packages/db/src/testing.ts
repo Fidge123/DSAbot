@@ -27,9 +27,7 @@ export async function startDatabase(): Promise<TestDatabase> {
     db,
     pool,
     async reset() {
-      await db.execute(
-        sql`TRUNCATE channel, note, statistic, session, regelwiki, regelwiki_version, publikation, zauber, zaubererweiterung, liturgie, liturgieerweiterung, talent, kampftechnik RESTART IDENTITY`,
-      );
+      await db.execute(sql`TRUNCATE channel, note, statistic, session, regelwiki RESTART IDENTITY CASCADE`);
     },
     async stop() {
       await pool.end();

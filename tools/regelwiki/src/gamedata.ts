@@ -1,26 +1,19 @@
 import type { schema } from "@dsabot/db";
-import { readFields, readText } from "./parse.ts";
-
-type Eigenschaft = (typeof schema.eigenschaft.enumValues)[number];
-type Steigerungsfaktor = (typeof schema.steigerungsfaktor.enumValues)[number];
-
-export interface Unparsed {
-  field: string;
-  value: string;
-}
-
-export interface Erweiterung {
-  name: string;
-  fw: number;
-  ap: number;
-  text: string;
-}
-
-export type Entry =
-  | { table: "zauber"; values: typeof schema.zauber.$inferInsert; erweiterungen: Erweiterung[] }
-  | { table: "liturgie"; values: typeof schema.liturgie.$inferInsert; erweiterungen: Erweiterung[] }
-  | { table: "talent"; values: typeof schema.talent.$inferInsert }
-  | { table: "kampftechnik"; values: typeof schema.kampftechnik.$inferInsert };
+import { readSonderfertigkeit, readVorteil } from "./entries/ability.ts";
+import { readKreatur } from "./entries/creature.ts";
+import type { Entry } from "./entries/entry.ts";
+import { readArtefakt, readRuestkammer } from "./entries/equipment.ts";
+import {
+  readElixier,
+  readGift,
+  readKrankheit,
+  readPflanze,
+  readPflanzenzubereitung,
+  readRauschmittel,
+} from "./entries/herbarium.ts";
+import { type GamePage, gamePage, toNumber, type Unparsed } from "./entries/page.ts";
+import { readWurftabelle } from "./entries/rolltable.ts";
+import { readKampftechnik, readLiturgie, readTalent, readZauber } from "./entries/skill.ts";
 
 export interface GameData {
   publikationen: Omit<typeof schema.publikation.$inferInsert, "url">[];
@@ -28,221 +21,59 @@ export interface GameData {
   unparsed: Unparsed[];
 }
 
-const EIGENSCHAFTEN: Record<string, Eigenschaft> = {
-  Mut: "MU",
-  Klugheit: "KL",
-  Intuition: "IN",
-  Charisma: "CH",
-  Fingerfertigkeit: "FF",
-  Gewandtheit: "GE",
-  Gewandheit: "GE",
-  Konstitution: "KO",
-  Körperkraft: "KK",
-};
-const ATTRIBUTE = "(MU|KL|IN|CH|FF|GE|KO|KK)";
-const PROBE = new RegExp(`^${ATTRIBUTE}/${ATTRIBUTE}/${ATTRIBUTE}(.*)$`);
-const MODIFIKATOR = /^\((?:modifiziert durch|erschwert um) (SK|ZK)\)$/;
-const KOSTEN = /^(\d+)(?: (?:AsP|KaP))?$/i;
-const KOSTEN_PRO = /^(\d+) (?:AsP|KaP)(?: \(Aktivierung[^)]*\))?(?:,? \+ ?|, )(\d+)(?: (?:AsP|KaP))? (?:pro|für) ([^,+]+)$/i;
-const NUR_PRO = /^(\d+) (?:AsP|KaP) pro ([^,+]+)$/i;
-const KOSTEN_PERMANENT = /^(\d+) (?:AsP|KaP),? \(?davon (\d+)(?: (?:AsP|KaP))? permanent\)?$/i;
-const ERWEITERUNG = /^- _?(.+?)_? \(FW (\d+), (\d+) AP\):?$/;
-const PUBLIKATION = /^(.+?)(?: \((\d+)\. (?:überarb\. )?Aufl(?:age|\.)\))?,? Seiten? (.+)$/;
+const PUBLIKATIONEN = /^Publik\w*ion[()en]*(?::\)?|$)/m;
+const PUBLIKATION = /^(.+?),? (?:(?:PDF-)?(?:Seiten?|S\.),? ?|(?=(?:hinterer |vorne )?Umschlag))(.+)$/;
+const AUFLAGE = /(?:, | \()(?:\d{4}, )?(\d+)[.,]? ?(?:über\S* )?(?:Aufl|Edition)[^\s,)]*\)?$/;
 
-function list(value: string | undefined): string[] {
-  return (value ?? "")
-    .replace(/\n/g, ", ")
-    .split(/,(?![^(]*\))/)
-    .map((item) => item.trim())
-    .filter((item) => item !== "");
-}
-
-function erweiterungen(value: string | undefined): Erweiterung[] {
-  const result: Erweiterung[] = [];
-  for (const section of (value ?? "").split("\n\n")) {
-    const [first = "", ...rest] = section.split("\n");
-    const [, name, fw, ap] = ERWEITERUNG.exec(first) ?? [];
-    const last = result.at(-1);
-    if (name && fw && ap) result.push({ name, fw: Number(fw), ap: Number(ap), text: rest.join("\n") });
-    else if (last) last.text = [last.text, section].filter(Boolean).join("\n\n");
-  }
-  return result;
-}
-
-function publikationen(text: string | undefined, unparsed: Unparsed[]): GameData["publikationen"] {
+function publikationen({ flatMarkdown, unparsed }: GamePage): GameData["publikationen"] {
   const result: GameData["publikationen"] = [];
+  const text = flatMarkdown.replaceAll("**", "").split(PUBLIKATIONEN)[1];
   if (text === undefined) return result;
-  for (const line of text
-    .split("\n")
-    .map((line) => line.trim())
-    .filter((line) => line !== "")) {
-    if (line.endsWith(":")) break;
-    const [, buch, auflage, seite] = PUBLIKATION.exec(line) ?? [];
-    if (buch && seite) result.push({ buch, auflage: auflage ? Number(auflage) : null, seite });
-    else unparsed.push({ field: "Publikation", value: line });
-  }
-  if (result.length === 0 && !unparsed.some(({ field }) => field === "Publikation")) {
-    unparsed.push({ field: "Publikation", value: text.trim() });
+  for (const value of text.trim().split(/\s*[\n·]\s*/)) {
+    if (value.endsWith(":") || /^(?:➤|Errata(?: \(.*\))?:)/.test(value)) break;
+    const [, quelle, seite] = PUBLIKATION.exec(value) ?? [];
+    const [buch, auflage] = quelle?.split(AUFLAGE) ?? [];
+    if (buch && seite) result.push({ buch, auflage: toNumber(auflage), seite });
+    else unparsed.push({ field: "Publikation", value });
   }
   return result;
 }
 
-export function readGameData(url: string, name: string, html: string): GameData {
-  const fields = readFields(html);
-  const unparsed: Unparsed[] = [];
-  const text = (label: string) => fields.get(label) ?? null;
-  const parse = <T>(label: string, parser: (value: string) => T | null): T | null => {
-    const value = fields.get(label) ?? "";
-    const result = parser(value);
-    if (result === null) unparsed.push({ field: label, value });
-    return result;
-  };
+type Reader = (page: GamePage) => Entry | null;
 
-  const probe = () => {
-    const [, first, second, third, rest = ""] = PROBE.exec(fields.get("Probe") ?? "") ?? [];
-    const modifikator = MODIFIKATOR.exec(rest.trim());
-    if (!first || (rest.trim() !== "" && !modifikator)) unparsed.push({ field: "Probe", value: fields.get("Probe") ?? "" });
-    return {
-      probe: first && second && third ? ([first, second, third] as Eigenschaft[]) : null,
-      probeModifikator: modifikator?.[1] ?? null,
-      probeText: text("Probe"),
-    };
-  };
-  const kosten = (label: string) => {
-    const value = (fields.get(label) ?? "")
-      .replace(/\((?:alle )?Kosten (?:sind )?nicht modifizierbar\)/g, "")
-      .replace(/(\d+) davon permanent/, "davon $1 permanent")
-      .replace(/\*/g, "")
-      .replace(/\s+/g, " ")
-      .trim();
-    const parsed = (base: string | undefined, pro?: string, intervall?: string, permanent?: string) => ({
-      base: Number(base),
-      pro: pro ? Number(pro) : null,
-      intervall: intervall ?? null,
-      permanent: permanent ? Number(permanent) : null,
-    });
-    const plain = KOSTEN.exec(value);
-    const scaling = KOSTEN_PRO.exec(value);
-    const perUnit = NUR_PRO.exec(value);
-    const permanent = KOSTEN_PERMANENT.exec(value);
-    const result =
-      (plain && parsed(plain[1])) ??
-      (scaling && parsed(scaling[1], scaling[2], scaling[3])) ??
-      (perUnit && parsed("0", perUnit[1], perUnit[2])) ??
-      (permanent && parsed(permanent[1], undefined, undefined, permanent[2]));
-    if (!result) unparsed.push({ field: label, value: fields.get(label) ?? "" });
-    return {
-      text: text(label),
-      ...(result ?? { base: null, pro: null, intervall: null, permanent: null }),
-      modifizierbar: fields.has(label) ? !fields.get(label)?.includes("nicht modifizierbar") : null,
-    };
-  };
-  const steigerungsfaktor = () =>
-    parse("Steigerungsfaktor", (value) => (/^[A-E]$/.test(value) ? (value as Steigerungsfaktor) : null));
-  const spell = () => ({
-    url,
-    name,
-    ...probe(),
-    wirkung: text("Wirkung"),
-    reichweite: text("Reichweite"),
-    wirkungsdauer: text("Wirkungsdauer"),
-    zielkategorie: list(fields.get("Zielkategorie")),
-    verbreitung: list(fields.get("Verbreitung")),
-    steigerungsfaktor: steigerungsfaktor(),
-    anmerkung: text("Anmerkung"),
-  });
+const DYNAMIC_PAGES: Record<string, Reader> = {
+  "/zauber.html": (page) => readZauber(page, "zauberspruch"),
+  "/ritual.html": (page) => readZauber(page, "ritual"),
+  "/liturgie.html": (page) => readLiturgie(page, "liturgie"),
+  "/zeremonie.html": (page) => readLiturgie(page, "zeremonie"),
+  "/segen.html": (page) => readLiturgie(page, "segen"),
+  "/talent.html": readTalent,
+  "/kampftechnik.html": readKampftechnik,
+};
+const PAGES_BY_PATH: [path: RegExp, Reader][] = [
+  [/^Magie > (?:Zaubertricks|Magische Handlungen) > /, (page) => readZauber(page, page.parents.at(-1)?.toLowerCase() ?? "")],
+  [/^Götterwirken > Talismane > /, readArtefakt],
+  [/^Gifte und Krankheiten > Gifte > [^>]+$/, readGift],
+  [/^Gifte und Krankheiten > Krankheiten > [^>]+$/, readKrankheit],
+  [/^Herbarium > Pflanzen$/, readPflanze],
+  [/^Herbarium > Rezepte > Alchimistische Rezepte > Elixiere$/, readElixier],
+  [/^Herbarium > Rezepte > .* > (?:Alchimistische|Pflanzliche) Rauschmittel$/, readRauschmittel],
+  [/^Herbarium > Rezepte > (?:.* > Pflanzliche Hilfsmittel|Alternative Wirkungen.*)$/, readPflanzenzubereitung],
+  [/^Sonderfertigkeiten/, readSonderfertigkeit],
+  [/^Vor- und Nachteile/, readVorteil],
+  [/^Rüstkammer/, readRuestkammer],
+  [/^Bestiarium/, readKreatur],
+];
 
-  const entry = (): Entry | null => {
-    const kind = new URL(url).pathname.slice(1).replace(/\.html$/, "");
-    if (kind === "zauber" || kind === "ritual") {
-      const asp = kosten("AsP-Kosten");
-      return {
-        table: "zauber",
-        values: {
-          ...spell(),
-          art: kind === "zauber" ? "zauberspruch" : "ritual",
-          zauberdauer: text(kind === "zauber" ? "Zauberdauer" : "Ritualdauer"),
-          aspKostenText: asp.text,
-          aspKosten: asp.base,
-          aspKostenPro: asp.pro,
-          aspKostenIntervall: asp.intervall,
-          aspKostenPermanent: asp.permanent,
-          kostenModifizierbar: asp.modifizierbar,
-          merkmal: list(fields.get("Merkmal")),
-          reversalis: text("Reversalis"),
-        },
-        erweiterungen: erweiterungen(fields.get("Zaubererweiterungen")),
-      };
-    }
-    if (kind === "liturgie" || kind === "zeremonie") {
-      const kap = kosten("KaP-Kosten");
-      return {
-        table: "liturgie",
-        values: {
-          ...spell(),
-          art: kind,
-          liturgiedauer: text(kind === "liturgie" ? "Liturgiedauer" : "Zeremoniedauer"),
-          kapKostenText: kap.text,
-          kapKosten: kap.base,
-          kapKostenPro: kap.pro,
-          kapKostenIntervall: kap.intervall,
-          kapKostenPermanent: kap.permanent,
-          kostenModifizierbar: kap.modifizierbar,
-        },
-        erweiterungen: erweiterungen(fields.get("Liturgieerweiterungen")),
-      };
-    }
-    if (kind === "talent") {
-      return {
-        table: "talent",
-        values: {
-          url,
-          name,
-          kategorie: text("Talentkategorie"),
-          ...probe(),
-          anwendungsgebiete: list(fields.get("Anwendungsgebiet")),
-          belastung: parse(
-            "Belastung",
-            (value) => /^(ja|nein)$/.exec(value)?.[1] ?? (/^(ja|nein)\b/.test(value) ? "evtl." : null),
-          ),
-          belastungText: text("Belastung"),
-          werkzeuge: text("Werkzeuge"),
-          qualitaet: text("Qualität"),
-          misslungeneProbe: text("Misslungene Probe"),
-          kritischerErfolg: text("Kritischer Erfolg"),
-          patzer: text("Patzer"),
-          steigerungsfaktor: steigerungsfaktor(),
-        },
-      };
-    }
-    if (kind === "kampftechnik") {
-      return {
-        table: "kampftechnik",
-        values: {
-          url,
-          name,
-          kategorie: text("Kampftechnikkategorie"),
-          leiteigenschaft: parse("Leiteigenschaft", (value) => {
-            const names = list(value).map((item) => EIGENSCHAFTEN[item]);
-            return names.length > 0 && names.every((item) => item !== undefined) ? (names as Eigenschaft[]) : null;
-          }),
-          besonderheiten: text("Besonderheiten"),
-          steigerungsfaktor: steigerungsfaktor(),
-        },
-      };
-    }
-    return null;
-  };
+function readEntry(page: GamePage): Entry | null {
+  const path = page.parents.join(" > ");
+  const reader =
+    DYNAMIC_PAGES[new URL(page.url).pathname] ??
+    (page.fields.size > 0 && PAGES_BY_PATH.find(([pattern]) => pattern.test(path))?.[1]);
+  return (reader || readWurftabelle)(page);
+}
 
-  return {
-    entry: entry(),
-    publikationen: publikationen(
-      fields.get("Publikation(en)") ??
-        readText(html)
-          .replaceAll("**", "")
-          .split(/Publikation(?:\(en\)|en)?:/)[1],
-      unparsed,
-    ),
-    unparsed,
-  };
+export function readGameData(url: string, name: string, parents: string[], html: string): GameData {
+  const page = gamePage(url, name, parents, html);
+  return { entry: readEntry(page), publikationen: publikationen(page), unparsed: page.unparsed };
 }
