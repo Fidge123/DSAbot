@@ -13,7 +13,7 @@ import type { PageProps } from "./$types";
 
 let { data }: PageProps = $props();
 $effect.pre(() => {
-  target.channelId = data.channels[0]?.id ?? "";
+  target.channelId = data.channels?.[0]?.id ?? "";
 });
 </script>
 
@@ -25,14 +25,14 @@ $effect.pre(() => {
   {#if data.user}
     <img src={data.user.avatar} alt="" width="32" height="32" />
     <span>{data.user.name}</span>
-    {#if data.channels.length}
+    {#if data.channels?.length}
       <select bind:value={target.channelId} aria-label="Kanal">
         {#each data.channels as channel (channel.id)}
           <option value={channel.id}>{channel.label}</option>
         {/each}
       </select>
     {:else}
-      <span>Kein Kanal, in dem der Bot zuhört</span>
+      <span>{data.channels ? "Kein Kanal, in dem der Bot zuhört" : "Kanäle konnten nicht geladen werden"}</span>
     {/if}
     <form method="POST" action="/logout"><button type="submit">Abmelden</button></form>
   {:else}

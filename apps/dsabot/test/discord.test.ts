@@ -10,12 +10,12 @@ import {
   NOT_YOUR_CHECK,
   onInteraction,
   onMessage,
-  onWebCommand,
   type Posted,
   SKULL,
   schipsCommand,
   toIncoming,
   userTag,
+  WebCommands,
 } from "../src/discord.ts";
 
 function recorder(): Delivery & { calls: string[] } {
@@ -274,8 +274,8 @@ describe("onInteraction", () => {
   });
 });
 
-describe("onWebCommand", () => {
-  async function run(allowed: boolean) {
+describe("WebCommands", () => {
+  async function run({ allowed = true, timedOut = false, thread = false, times = 1 }) {
     const store = new MemoryStore();
     await store.addChannel({ id: "4711", server: "1", addedAt: new Date(), addedBy: "alrik" });
     const dispatcher = new Dispatcher({
@@ -286,10 +286,14 @@ describe("onWebCommand", () => {
       isOwner: async () => false,
     });
     const send = vi.fn(async (_options: { content: string }) => ({ id: "1" }));
-    const member = { user: { id: "42", username: "alrik", discriminator: "0" } };
+    const member = {
+      user: { id: "42", username: "alrik", discriminator: "0" },
+      isCommunicationDisabled: () => timedOut,
+    };
     const channel = {
       isTextBased: () => true,
       isDMBased: () => false,
+      isThread: () => thread,
       isSendable: () => true,
       guildId: "1",
       guild: { members: { fetch: async () => member } },
@@ -297,15 +301,24 @@ describe("onWebCommand", () => {
       send,
     };
     const client = { channels: { fetch: async () => channel } } as unknown as Client;
-    await onWebCommand(dispatcher, new LastChecks(vi.fn()), client, { userId: "42", channelId: "4711", content: "1d6" });
+    const commands = new WebCommands(dispatcher, new LastChecks(vi.fn()), client);
+    for (let i = 0; i < times; i++) await commands.run({ userId: "42", channelId: "4711", content: "1d6" });
     return send;
   }
 
   test("quotes the command above the answer", async () => {
-    expect((await run(true)).mock.lastCall?.[0].content).toBe("> 1d6\n<@42> \n1d6: [4]\nErgebnis: **4**");
+    expect((await run({})).mock.lastCall?.[0].content).toBe("> 1d6\n<@42> \n1d6: [4]\nErgebnis: **4**");
   });
 
-  test("ignores users who may not write in the channel", async () => {
-    expect(await run(false)).not.toHaveBeenCalled();
+  test.each([
+    ["users who may not write in the channel", { allowed: false }],
+    ["timed-out users", { timedOut: true }],
+    ["threads", { thread: true }],
+  ])("ignores %s", async (_name, options) => {
+    expect(await run(options)).not.toHaveBeenCalled();
+  });
+
+  test("ignores commands sent too quickly", async () => {
+    expect(await run({ times: 2 })).toHaveBeenCalledOnce();
   });
 });

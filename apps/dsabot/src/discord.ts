@@ -193,46 +193,73 @@ export async function onInteraction(dispatcher: Dispatcher, lastChecks: LastChec
       action.kind === "schips" && interaction.isModalSubmit()
         ? schipsCommand(action.rolls.length, interaction.fields.getStringSelectValues("dice"))
         : "Force";
-    const reply = await dispatcher.handle({
-      content,
-      author: authorOf(interaction.user),
-      channelId: interaction.channelId,
-      serverId: interaction.guildId,
-      fromSelf: false,
-      addressed: false,
-    });
-    const send = sender(interaction.channel, interaction.channelId, interaction.user.id, lastChecks);
-    await deliver(reply, { react: async () => undefined, send });
+    const { user, channel, channelId, guildId } = interaction;
+    await runAs(dispatcher, lastChecks, user, { channel, channelId, serverId: guildId, content });
   } catch (error) {
     console.error(`Ignoring exception for interaction ${interaction.customId}:`, error);
   }
 }
 
-/** Runs a command from the helper website if its user may write in the channel, and quotes it above the answer. */
-export async function onWebCommand(
+const MIN_WEB_INTERVAL_MS = 2000;
+
+/** Runs commands from the helper website, limited to what their user may do in the channel. */
+export class WebCommands {
+  private readonly dispatcher: Dispatcher;
+  private readonly lastChecks: LastChecks;
+  private readonly client: Client;
+  private readonly lastSent = new Map<string, number>();
+
+  constructor(dispatcher: Dispatcher, lastChecks: LastChecks, client: Client) {
+    this.dispatcher = dispatcher;
+    this.lastChecks = lastChecks;
+    this.client = client;
+  }
+
+  async run({ userId, channelId, content }: WebCommand): Promise<void> {
+    try {
+      const channel = await this.client.channels.fetch(channelId);
+      if (!channel?.isTextBased() || channel.isDMBased() || channel.isThread()) return;
+      const member = await channel.guild.members.fetch(userId);
+      const permissions = channel.permissionsFor(member);
+      if (!permissions.has([PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages])) return;
+      if (member.isCommunicationDisabled() || this.isTooFast(`${userId} ${channelId}`, channel.rateLimitPerUser ?? 0)) return;
+      const quote = `> ${content}\n`;
+      await runAs(
+        this.dispatcher,
+        this.lastChecks,
+        member.user,
+        { channel, channelId, serverId: channel.guildId, content },
+        quote,
+      );
+    } catch (error) {
+      console.error(`Ignoring exception for web command ${JSON.stringify(content)}:`, error);
+    }
+  }
+
+  private isTooFast(key: string, slowmodeSeconds: number): boolean {
+    const now = Date.now();
+    if (now - (this.lastSent.get(key) ?? 0) < Math.max(MIN_WEB_INTERVAL_MS, slowmodeSeconds * 1000)) return true;
+    this.lastSent.set(key, now);
+    return false;
+  }
+}
+
+interface Command {
+  channel: TextBasedChannel | null;
+  channelId: string;
+  serverId: string | null;
+  content: string;
+}
+
+async function runAs(
   dispatcher: Dispatcher,
   lastChecks: LastChecks,
-  client: Client,
-  { userId, channelId, content }: WebCommand,
+  user: User,
+  { channel, channelId, serverId, content }: Command,
+  quote = "",
 ): Promise<void> {
-  try {
-    const channel = await client.channels.fetch(channelId);
-    if (!channel?.isTextBased() || channel.isDMBased()) return;
-    const member = await channel.guild.members.fetch(userId);
-    if (!channel.permissionsFor(member).has([PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages])) return;
-    const reply = await dispatcher.handle({
-      content,
-      author: authorOf(member.user),
-      channelId,
-      serverId: channel.guildId,
-      fromSelf: false,
-      addressed: false,
-    });
-    const [first, ...rest] = reply.send;
-    if (first === undefined) return;
-    const send = sender(channel, channelId, userId, lastChecks);
-    await deliver({ ...reply, send: [`> ${content}\n${first}`, ...rest] }, { react: async () => undefined, send });
-  } catch (error) {
-    console.error(`Ignoring exception for web command ${JSON.stringify(content)}:`, error);
-  }
+  const author = authorOf(user);
+  const reply = await dispatcher.handle({ content, author, channelId, serverId, fromSelf: false, addressed: false });
+  const send = reply.send.map((text, i) => (i === 0 ? quote + text : text));
+  await deliver({ ...reply, send }, { react: async () => undefined, send: sender(channel, channelId, user.id, lastChecks) });
 }

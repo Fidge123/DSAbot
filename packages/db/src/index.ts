@@ -3,12 +3,12 @@ export type { Note, StatisticCount, Store, WikiHit, WikiSearch } from "./model.t
 export * as schema from "./schema.ts";
 export { type Database, PgStore, PgWikiSearch } from "./store.ts";
 export {
-  createSession,
-  deleteSession,
-  findSession,
+  createWebSession,
+  deleteWebSession,
+  findWebSession,
   listenForWebCommands,
   permittedChannels,
-  type Session,
   sendWebCommand,
   type WebCommand,
+  type WebSession,
 } from "./web.ts";

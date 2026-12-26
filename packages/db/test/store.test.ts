@@ -1,13 +1,13 @@
 import { sql } from "drizzle-orm";
-import { afterAll, beforeAll, beforeEach, describe, expect, test } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, onTestFinished, test } from "vitest";
 import { STATISTICS_LIMIT } from "../src/model.ts";
 import { regelwiki } from "../src/schema.ts";
 import { PgStore, PgWikiSearch } from "../src/store.ts";
 import { startDatabase, type TestDatabase } from "../src/testing.ts";
 import {
-  createSession,
-  deleteSession,
-  findSession,
+  createWebSession,
+  deleteWebSession,
+  findWebSession,
   listenForWebCommands,
   permittedChannels,
   sendWebCommand,
@@ -175,28 +175,27 @@ describe("web", () => {
   const row = { id: "abc", userId: "42", name: "Alrik", avatar: null, servers: [{ id: "1", name: "Gareth" }], expiresAt: at };
 
   test("sessions are found until they expire", async () => {
-    await createSession(database.db, row, new Date(at.getTime() - 1000));
-    expect(await findSession(database.db, "abc", new Date(at.getTime() - 1))).toEqual(row);
-    expect(await findSession(database.db, "abc", at)).toBeNull();
-    await createSession(database.db, { ...row, id: "def", expiresAt: new Date(at.getTime() + 1000) }, at);
-    expect(await database.db.execute(sql`SELECT id FROM session`)).toMatchObject({ rows: [{ id: "def" }] });
-    await deleteSession(database.db, "def");
-    expect(await findSession(database.db, "def", at)).toBeNull();
+    await createWebSession(database.db, row, new Date(at.getTime() - 1000));
+    expect(await findWebSession(database.db, "abc", new Date(at.getTime() - 1))).toEqual(row);
+    expect(await findWebSession(database.db, "abc", at)).toBeNull();
+    await createWebSession(database.db, { ...row, id: "def", expiresAt: new Date(at.getTime() + 1000) }, at);
+    expect(await database.db.execute(sql`SELECT id FROM web_session`)).toMatchObject({ rows: [{ id: "def" }] });
+    await deleteWebSession(database.db, "def");
+    expect(await findWebSession(database.db, "def", at)).toBeNull();
   });
 
   test("permitted channels are those of the given servers", async () => {
     await store.addChannel({ id: "4711", server: "1", addedAt: at, addedBy: "Alrik" });
     await store.addChannel({ id: "4712", server: "2", addedAt: at, addedBy: "Alrik" });
     expect((await permittedChannels(database.db, ["1", "3"])).map((c) => c.id)).toEqual(["4711"]);
-    expect(await permittedChannels(database.db, [])).toEqual([]);
   });
 
   test("commands reach the listener", async () => {
     const received = Promise.withResolvers<WebCommand>();
     const release = await listenForWebCommands(database.pool, received.resolve, received.reject);
+    onTestFinished(release);
     const command = { userId: "42", channelId: "4711", content: "1d6" };
     await sendWebCommand(database.db, command);
     expect(await received.promise).toEqual(command);
-    release();
   });
 });

@@ -10,8 +10,8 @@ import {
   NO_MENTIONS,
   onInteraction,
   onMessage,
-  onWebCommand,
   toIncoming,
+  WebCommands,
 } from "./discord.ts";
 import { Health } from "./health.ts";
 
@@ -56,6 +56,7 @@ const dispatcher = new Dispatcher({
 });
 
 const lastChecks = new LastChecks(clearButtons(client));
+const webCommands = new WebCommands(dispatcher, lastChecks, client);
 
 let stopping = false;
 let stopListening = (): void => undefined;
@@ -91,7 +92,7 @@ client.on(Events.InteractionCreate, (interaction) => {
 stopListening = await listenForWebCommands(
   pool,
   (command) => {
-    if (!stopping && client.isReady()) void onWebCommand(dispatcher, lastChecks, client, command);
+    if (!stopping && client.isReady()) void webCommands.run(command);
   },
   (error) => {
     console.error("Lost the connection for commands from the helper website:", error);

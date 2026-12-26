@@ -1,10 +1,10 @@
-import { deleteSession } from "@dsabot/db";
+import { deleteWebSession } from "@dsabot/db";
 import { redirect } from "@sveltejs/kit";
-import { COOKIE_OPTIONS, database, SESSION_COOKIE } from "../../lib/server/env.ts";
+import { database, SESSION_COOKIE } from "../../lib/server/env.ts";
 import type { RequestHandler } from "./$types";
 
-export const POST: RequestHandler = async ({ cookies, locals }) => {
-  if (locals.session) await deleteSession(database(), locals.session.id);
-  cookies.delete(SESSION_COOKIE, COOKIE_OPTIONS);
+export const POST: RequestHandler = async ({ cookies, locals: { session } }) => {
+  if (session) await deleteWebSession(database(), session.id);
+  cookies.delete(SESSION_COOKIE);
   redirect(303, "/");
 };

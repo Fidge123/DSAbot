@@ -1,9 +1,9 @@
-import type { Session } from "@dsabot/db";
+import type { WebSession } from "@dsabot/db";
 
 declare global {
   namespace App {
     interface Locals {
-      session: Session | null;
+      session: WebSession | null;
     }
   }
 }

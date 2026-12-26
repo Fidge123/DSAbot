@@ -46,7 +46,7 @@ export const statistic = pgTable("statistic", {
   createdAt: utc("created_at"),
 });
 
-export const session = pgTable("session", {
+export const webSession = pgTable("web_session", {
   id: text().primaryKey(),
   userId: text("user_id").notNull(),
   name: text().notNull(),

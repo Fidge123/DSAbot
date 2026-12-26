@@ -395,13 +395,6 @@ Würfel:   5
 Bestanden
 ```
 
-## Helper Website
-
-https://dsa.flori-richter.de writes the commands for the bot.
-After logging in with Discord, you can pick a channel where the bot listens, on a server you are a member of, and send a command there with **Senden** instead of copying it.
-The bot runs it as if you had typed it, if you may write in that channel, and quotes the command above its answer.
-A server you join after logging in shows up when you log in again.
-
 ## Attribute Check
 
 No specific rolls are implemented yet. You can use the generic roll as a workaround.
@@ -494,6 +487,14 @@ You can generate a hit zone by using
 > Humanoid (klein): Kopf getroffen
 > Wundeffekt ab KO/2 Schadenspunkte: Eine Stufe Betäubung
 
+## Helper Website
+
+https://dsa.flori-richter.de writes the commands for the bot.
+After logging in with Discord, you can pick a channel where the bot listens, on a server you are a member of, and send a command there with **Senden** instead of copying it.
+The bot runs it as if you had typed it and quotes the command above its answer.
+It ignores the command if you may not write in the channel, or if you send a second one there within two seconds or the channel's slowmode.
+Threads are not supported, and a server you join after logging in shows up when you log in again.
+
 # Development
 
 ## Discord Token
@@ -522,7 +523,6 @@ The helper website also needs `DATABASE_URL` and `DISCORD_TOKEN`, for the names 
 - the redirect `<website>/auth/callback` added under _Redirects_ in the same section, e.g. `http://localhost:5173/auth/callback` for `mise run web:dev`
 - `ORIGIN`, the website's address, e.g. `https://dsa.flori-richter.de`, when it runs behind a reverse proxy
 
-It keeps the sessions in PostgreSQL, in the table the bot's migrations create, and only the session's ID in a cookie.
 Commands sent from the website reach the bot through PostgreSQL's `NOTIFY`, so both need the same database.
 
 ## How to add the bot to your discord server
@@ -633,8 +633,6 @@ The image's health check is the bot's, so the website's service needs its own.
 $ docker run --rm --read-only --tmpfs /tmp -p 3000:3000 -e DATABASE_URL=... -e DISCORD_TOKEN=... \
     -e DISCORD_CLIENT_ID=... -e DISCORD_CLIENT_SECRET=... -e ORIGIN=... dsabot node web/index.js
 ```
-
-Without them, the website still writes commands, but logging in fails.
 
 ## Create local copy of regelwiki
 
