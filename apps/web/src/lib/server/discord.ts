@@ -1,6 +1,7 @@
 import { required } from "./env.ts";
 
 const API = "https://discord.com/api/v10";
+const USER_AGENT = "DiscordBot (https://dsa.flori-richter.de, 1)";
 
 export const redirectUri = (url: URL): string => new URL("/auth/callback", url).href;
 
@@ -25,7 +26,7 @@ export async function accessToken(code: string, url: URL): Promise<string> {
 }
 
 export async function requestDiscord<T>(path: string, authorization: string, init: RequestInit = {}): Promise<T> {
-  const response = await fetch(`${API}${path}`, { ...init, headers: { authorization } });
+  const response = await fetch(`${API}${path}`, { ...init, headers: { authorization, "user-agent": USER_AGENT } });
   if (!response.ok) throw new Error(`Discord answered ${response.status} to ${path}`, { cause: response.status });
   return response.json() as Promise<T>;
 }
