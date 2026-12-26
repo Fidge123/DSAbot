@@ -568,7 +568,7 @@ The workspace has these packages:
 - `apps/dsabot`: the Discord bot
 - `apps/web`: the helper website at https://dsa.flori-richter.de, a SvelteKit app that writes the commands for the bot and sends them to it
 - `tools/regelwiki`: the scraper for the local copy of the regelwiki
-- `tools/e2e`: the driver of the end-to-end test in Discord (`.github/workflows/e2e.yml`)
+- `tools/e2e`: the driver of the end-to-end test of the bot and the website in Discord (`.github/workflows/e2e.yml`)
 
 ## Run the bot and other tasks
 
