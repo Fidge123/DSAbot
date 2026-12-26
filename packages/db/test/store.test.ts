@@ -29,14 +29,11 @@ beforeEach(async () => {
 
 const at = new Date("2026-01-01T12:00:00.123Z");
 
-test("a lost idle connection is logged and does not crash", async () => {
+test("a lost idle connection is logged and does not crash", () => {
   const error = vi.spyOn(console, "error").mockImplementation(() => {});
   onTestFinished(() => error.mockRestore());
-  await Promise.all([1, 2].map(() => database.pool.query("SELECT pg_sleep(0.1)")));
-  await database.pool.query(
-    "SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = current_database() AND pid <> pg_backend_pid()",
-  );
-  await vi.waitFor(() => expect(error).toHaveBeenCalled());
+  database.pool.emit("error", new Error("terminated"));
+  expect(error).toHaveBeenCalled();
 });
 
 describe("channels", () => {

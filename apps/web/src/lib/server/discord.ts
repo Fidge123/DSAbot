@@ -12,7 +12,7 @@ export function authorizeUrl(url: URL, state: string): string {
     redirect_uri: redirectUri(url),
     state,
   });
-  return `${API}/oauth2/authorize?${params}`;
+  return `https://discord.com/oauth2/authorize?${params}`;
 }
 
 export async function accessToken(code: string, url: URL): Promise<string> {

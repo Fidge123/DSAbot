@@ -13,7 +13,7 @@ import type { PageProps } from "./$types";
 
 let { data }: PageProps = $props();
 $effect.pre(() => {
-  const last = localStorage.getItem("channel");
+  const last = data.user && localStorage.getItem("channel");
   target.channelId = (data.channels?.find(({ id }) => id === last) ?? data.channels?.[0])?.id ?? "";
 });
 </script>

@@ -237,8 +237,9 @@ export class WebCommands {
       if (!channel?.isTextBased() || channel.isDMBased() || channel.isThread()) return;
       if (this.isTooFast(`${userId} ${channelId}`, channel.rateLimitPerUser ?? 0)) return;
       const member = await channel.guild.members.fetch(userId);
-      const permissions = channel.permissionsFor(member);
-      if (!permissions.has([PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages])) return;
+      const required = [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages];
+      if (channel.isVoiceBased()) required.push(PermissionFlagsBits.Connect);
+      if (!channel.permissionsFor(member).has(required)) return;
       if (member.pending || member.isCommunicationDisabled()) return;
       await runAs(this.dispatcher, this.lastChecks, member.user, channel, content, `> ${content}\n`);
     } catch (error) {

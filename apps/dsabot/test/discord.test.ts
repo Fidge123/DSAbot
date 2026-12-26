@@ -1,5 +1,5 @@
 import { MemoryStore } from "@dsabot/db/memory";
-import { type Client, DiscordAPIError, type Interaction, type Message, MessageFlags } from "discord.js";
+import { type Client, DiscordAPIError, type Interaction, type Message, MessageFlags, PermissionFlagsBits } from "discord.js";
 import { describe, expect, test, vi } from "vitest";
 import { Dispatcher } from "../src/bot/dispatch.ts";
 import {
@@ -263,7 +263,7 @@ describe("onInteraction", () => {
 });
 
 describe("WebCommands", () => {
-  async function run({ allowed = true, timedOut = false, pending = false, thread = false, times = 1 }) {
+  async function run({ missing = 0n, voice = false, timedOut = false, pending = false, thread = false, times = 1 }) {
     const send = vi.fn(async (_options: { content: string }) => ({ id: "1" }));
     const member = {
       user: { id: "42", username: "alrik", discriminator: "0" },
@@ -276,10 +276,11 @@ describe("WebCommands", () => {
       isTextBased: () => true,
       isDMBased: () => false,
       isThread: () => thread,
+      isVoiceBased: () => voice,
       isSendable: () => true,
       guildId: "1",
       guild: { members: { fetch: fetchMember } },
-      permissionsFor: () => ({ has: () => allowed }),
+      permissionsFor: () => ({ has: (required: bigint[]) => !required.includes(missing) }),
       send,
     };
     const client = { channels: { fetch: async () => channel } } as unknown as Client;
@@ -297,7 +298,8 @@ describe("WebCommands", () => {
   });
 
   test.each([
-    ["users who may not write in the channel", { allowed: false }],
+    ["users who may not write in the channel", { missing: PermissionFlagsBits.SendMessages }],
+    ["users locked out of a voice channel", { missing: PermissionFlagsBits.Connect, voice: true }],
     ["timed-out users", { timedOut: true }],
     ["users who have not accepted the server's rules", { pending: true }],
     ["threads", { thread: true }],

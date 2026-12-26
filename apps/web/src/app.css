@@ -70,8 +70,18 @@ textarea {
   box-sizing: border-box;
 }
 
+button,
+select {
+  height: 2rem;
+  padding-block: 0;
+}
+
 button {
-  padding: 0 0.5rem;
+  padding-right: 0.5rem;
+}
+
+button[aria-disabled="true"] {
+  opacity: 0.5;
 }
 
 h2 {

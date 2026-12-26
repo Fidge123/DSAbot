@@ -6,5 +6,5 @@ import type { RequestHandler } from "./$types";
 export const GET: RequestHandler = ({ cookies, url }) => {
   const state = crypto.randomUUID();
   cookies.set(STATE_COOKIE, state, { maxAge: 600 });
-  redirect(303, authorizeUrl(url, state));
+  redirect(303, authorizeUrl(url, state), { external: true });
 };
