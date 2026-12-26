@@ -17,14 +17,14 @@ export function authorizeUrl(url: URL, state: string): string {
 
 export async function accessToken(code: string, url: URL): Promise<string> {
   const credentials = btoa(`${required("DISCORD_CLIENT_ID")}:${required("DISCORD_CLIENT_SECRET")}`);
-  const token = await discord<{ access_token: string }>("/oauth2/token", `Basic ${credentials}`, {
+  const token = await requestDiscord<{ access_token: string }>("/oauth2/token", `Basic ${credentials}`, {
     method: "POST",
     body: new URLSearchParams({ grant_type: "authorization_code", code, redirect_uri: redirectUri(url) }),
   });
   return token.access_token;
 }
 
-export async function discord<T>(path: string, authorization: string, init: RequestInit = {}): Promise<T> {
+export async function requestDiscord<T>(path: string, authorization: string, init: RequestInit = {}): Promise<T> {
   const response = await fetch(`${API}${path}`, { ...init, headers: { authorization } });
   if (!response.ok) throw new Error(`Discord answered ${response.status} to ${path}`, { cause: response.status });
   return response.json() as Promise<T>;

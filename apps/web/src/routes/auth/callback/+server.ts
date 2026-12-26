@@ -1,7 +1,7 @@
 import { randomBytes } from "node:crypto";
 import { createWebSession } from "@dsabot/db";
 import { error, redirect } from "@sveltejs/kit";
-import { accessToken, discord } from "../../../lib/server/discord.ts";
+import { accessToken, requestDiscord } from "../../../lib/server/discord.ts";
 import { database, SESSION_COOKIE, STATE_COOKIE } from "../../../lib/server/env.ts";
 import type { RequestHandler } from "./$types";
 
@@ -11,13 +11,14 @@ type Server = { id: string; name: string };
 export const GET: RequestHandler = async ({ cookies, url }) => {
   const state = cookies.get(STATE_COOKIE);
   cookies.delete(STATE_COOKIE);
+  if (url.searchParams.get("error") === "access_denied") redirect(303, "/");
   const code = url.searchParams.get("code");
   if (!state || state !== url.searchParams.get("state") || !code) error(400, "Anmeldung fehlgeschlagen");
 
   const authorization = `Bearer ${await accessToken(code, url)}`;
   const [user, servers] = await Promise.all([
-    discord<User>("/users/@me", authorization),
-    discord<Server[]>("/users/@me/guilds", authorization),
+    requestDiscord<User>("/users/@me", authorization),
+    requestDiscord<Server[]>("/users/@me/guilds", authorization),
   ]);
   const now = new Date();
   const session = {

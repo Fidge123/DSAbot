@@ -521,9 +521,9 @@ The helper website also needs `DATABASE_URL` and `DISCORD_TOKEN`, for the names 
 
 - `DISCORD_CLIENT_ID` and `DISCORD_CLIENT_SECRET` from the **OAuth2** section of the app
 - the redirect `<website>/auth/callback` added under _Redirects_ in the same section, e.g. `http://localhost:5173/auth/callback` for `mise run web:dev`
-- `ORIGIN`, the website's address, e.g. `https://dsa.flori-richter.de`, when it runs behind a reverse proxy
+- `ORIGIN`, the website's address, e.g. `https://dsa.flori-richter.de`; not needed for `mise run web:dev`
 
-Commands sent from the website reach the bot through PostgreSQL's `NOTIFY`, so both need the same database.
+Commands sent from the website reach the bot through PostgreSQL's `NOTIFY`, so both need the same database, and the bot must have started once to create the tables.
 
 ## How to add the bot to your discord server
 
@@ -564,9 +564,9 @@ Dependencies are added or updated with pnpm, e.g. `pnpm --filter @dsabot/app add
 The workspace has these packages:
 
 - `packages/rules`: dice, checks, hit zones and the texts of their results, without Discord or a database
-- `packages/db`: the PostgreSQL schema, its migrations in `packages/db/drizzle`, the `Store` interface with its PostgreSQL and in-memory implementations, and `@dsabot/db/testing` to start a test database
+- `packages/db`: the PostgreSQL schema, its migrations in `packages/db/drizzle`, the `Store` interface with its PostgreSQL and in-memory implementations, the website's sessions and commands, and `@dsabot/db/testing` to start a test database
 - `apps/dsabot`: the Discord bot
-- `apps/web`: the helper website at https://dsa.flori-richter.de, a SvelteKit app that writes the commands for the bot
+- `apps/web`: the helper website at https://dsa.flori-richter.de, a SvelteKit app that writes the commands for the bot and sends them to it
 - `tools/regelwiki`: the scraper for the local copy of the regelwiki
 - `tools/e2e`: the driver of the end-to-end test in Discord (`.github/workflows/e2e.yml`)
 

@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { afterAll, beforeAll, beforeEach, describe, expect, onTestFinished, test } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, onTestFinished, test, vi } from "vitest";
 import { STATISTICS_LIMIT } from "../src/model.ts";
 import { regelwiki } from "../src/schema.ts";
 import { PgStore, PgWikiSearch } from "../src/store.ts";
@@ -28,6 +28,16 @@ beforeEach(async () => {
 });
 
 const at = new Date("2026-01-01T12:00:00.123Z");
+
+test("a lost idle connection is logged and does not crash", async () => {
+  const error = vi.spyOn(console, "error").mockImplementation(() => {});
+  onTestFinished(() => error.mockRestore());
+  await Promise.all([1, 2].map(() => database.pool.query("SELECT pg_sleep(0.1)")));
+  await database.pool.query(
+    "SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = current_database() AND pid <> pg_backend_pid()",
+  );
+  await vi.waitFor(() => expect(error).toHaveBeenCalled());
+});
 
 describe("channels", () => {
   test("are permitted between add and remove", async () => {

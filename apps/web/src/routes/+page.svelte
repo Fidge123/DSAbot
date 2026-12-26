@@ -13,7 +13,8 @@ import type { PageProps } from "./$types";
 
 let { data }: PageProps = $props();
 $effect.pre(() => {
-  target.channelId = data.channels?.[0]?.id ?? "";
+  const last = localStorage.getItem("channel");
+  target.channelId = (data.channels?.find(({ id }) => id === last) ?? data.channels?.[0])?.id ?? "";
 });
 </script>
 
@@ -26,13 +27,17 @@ $effect.pre(() => {
     <img src={data.user.avatar} alt="" width="32" height="32" />
     <span>{data.user.name}</span>
     {#if data.channels?.length}
-      <select bind:value={target.channelId} aria-label="Kanal">
+      <select
+        bind:value={target.channelId}
+        onchange={(event) => localStorage.setItem("channel", event.currentTarget.value)}
+        aria-label="Kanal"
+      >
         {#each data.channels as channel (channel.id)}
           <option value={channel.id}>{channel.label}</option>
         {/each}
       </select>
     {:else}
-      <span>{data.channels ? "Kein Kanal, in dem der Bot zuhört" : "Kanäle konnten nicht geladen werden"}</span>
+      <span>{data.channels ? "Kein Kanal, in dem der Bot zuhört" : "Kanäle konnten nicht geladen werden, bitte später neu laden"}</span>
     {/if}
     <form method="POST" action="/logout"><button type="submit">Abmelden</button></form>
   {:else}

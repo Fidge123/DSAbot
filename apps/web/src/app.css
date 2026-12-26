@@ -11,6 +11,7 @@ html {
   user-select: none;
 
   justify-content: flex-end;
+  gap: 0.5rem;
   margin-top: 1rem;
   padding-top: 1rem;
   border-top: 1px solid #000;
@@ -69,6 +70,10 @@ textarea {
   box-sizing: border-box;
 }
 
+button {
+  padding: 0 0.5rem;
+}
+
 h2 {
   margin-top: 0;
 }
@@ -115,8 +120,4 @@ input[type="radio"]:first-child {
 
 .account img {
   border-radius: 50%;
-}
-
-.input-group.output button {
-  margin-right: 0.5rem;
 }

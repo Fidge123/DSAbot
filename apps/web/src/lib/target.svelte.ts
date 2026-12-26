@@ -1,1 +1,1 @@
-export const target = $state({ channelId: "" });
+export const target = $state({ channelId: "", sending: false });

@@ -9,7 +9,8 @@ import type { Database } from "./store.ts";
 export const DEFAULT_MIGRATIONS = fileURLToPath(new URL("../drizzle", import.meta.url));
 
 export function connect(url: string): { db: Database; pool: pg.Pool } {
-  const pool = new pg.Pool({ connectionString: url, max: 4, keepAlive: true });
+  const pool = new pg.Pool({ connectionString: url, max: 4, keepAlive: true, keepAliveInitialDelayMillis: 60_000 });
+  pool.on("error", (error) => console.error("Lost an idle database connection:", error));
   return { db: drizzle({ client: pool, schema }), pool };
 }
 
