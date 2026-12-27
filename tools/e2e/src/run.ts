@@ -3,7 +3,6 @@ import type { DiscordMessage, Rest, Sleep } from "./rest.ts";
 
 export interface RunOptions {
   channelId: string;
-  botId: string;
   sleep: Sleep;
   now?: () => number;
   log?: (line: string) => void;
@@ -59,10 +58,10 @@ export class Runner {
   }
 
   private async exchange(step: Step, selfId: string): Promise<DiscordMessage[]> {
-    const { sleep, now, spacingMs, pollMs, timeoutMs, quietMs, channelId, botId } = this.options;
+    const { sleep, now, spacingMs, pollMs, timeoutMs, quietMs, channelId } = this.options;
     const wait = this.lastSend + spacingMs - now();
     if (wait > 0) await sleep(wait);
-    const sent = await this.rest.send(channelId, step.send.replaceAll("{bot}", `<@${botId}>`));
+    const sent = await this.rest.send(channelId, step.send);
     this.lastSend = now();
     const replies = async () => (await this.rest.after(channelId, sent.id)).filter((m) => m.author.id !== selfId);
 

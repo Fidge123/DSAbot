@@ -46,13 +46,11 @@ function indent(text: string, marker: string): string {
 
 export async function play(conversation: Conversation, store: Store): Promise<string> {
   const rng = new ScriptedRng();
-  const dispatcher = new Dispatcher({ store, wiki: null, rng, now: () => NOW, isOwner: async () => false });
+  const dispatcher = new Dispatcher({ store, wiki: null, rng, now: () => NOW });
   const say = async ([content, dice = [], name = "Alrik"]: Message) => {
     rng.load(dice);
-    const addressed = content.startsWith("@Phex ");
     const reply = await dispatcher.handle({
-      content: addressed ? content.slice("@Phex ".length) : content,
-      addressed,
+      content,
       author: author(name),
       channelId: CHANNEL,
       serverId: SERVER,
@@ -61,7 +59,7 @@ export async function play(conversation: Conversation, store: Store): Promise<st
     if (rng.remaining > 0) throw new Error(`${JSON.stringify(content)} left ${rng.remaining} of its dice`);
     return reply.send;
   };
-  await say(["@Phex SUMMON"]);
+  await store.addChannel({ id: CHANNEL, server: SERVER, addedAt: NOW, addedBy: "Alrik" });
   const lines: string[] = [];
   for (const message of conversation) {
     const [content, , name = "Alrik"] = message;

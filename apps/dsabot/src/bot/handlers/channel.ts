@@ -1,17 +1,18 @@
-import type { DispatchContext, Handler, IncomingMessage } from "../types.ts";
+import type { DispatchContext } from "../types.ts";
 
-export async function summon(message: IncomingMessage, server: string, context: DispatchContext): Promise<string[]> {
-  if (!message.addressed || message.content !== "SUMMON") return [];
-  await context.store.addChannel({ id: message.channelId, server, addedAt: context.now(), addedBy: message.author.tag });
-  return ["I'm listening for rolls here!"];
+interface Place {
+  channelId: string;
+  server: string;
+  userTag: string;
 }
 
-export const channel: Handler = async ({ content, addressed, channelId, context }) => {
-  if (!addressed) return null;
-  if (content === "SUMMON") return { send: ["I am already listening"] };
-  if (content === "BEGONE") {
-    await context.store.removeChannel(channelId);
-    return { send: ["I have left"] };
-  }
-  return null;
-};
+export async function summon({ channelId, server, userTag }: Place, { store, now }: DispatchContext): Promise<string> {
+  if (await store.isPermitted(channelId)) return "I am already listening";
+  await store.addChannel({ id: channelId, server, addedAt: now(), addedBy: userTag });
+  return "I'm listening for rolls here!";
+}
+
+export async function begone(channelId: string, { store }: DispatchContext): Promise<string> {
+  await store.removeChannel(channelId);
+  return "I have left";
+}

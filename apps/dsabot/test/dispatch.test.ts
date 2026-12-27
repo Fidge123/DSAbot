@@ -21,10 +21,9 @@ async function bot(values: number[] = []) {
       },
     },
     now: () => new Date("2026-01-01T12:00:00Z"),
-    isOwner: async () => false,
   });
   const reply = (content: string) =>
-    dispatcher.handle({ content, author: alrik, channelId: "4711", serverId: "1", fromSelf: false, addressed: false });
+    dispatcher.handle({ content, author: alrik, channelId: "4711", serverId: "1", fromSelf: false });
   const say = async (content: string) => (await reply(content)).send;
   return { store, say, reply, drawn };
 }
@@ -219,7 +218,6 @@ test("webhooks may only use the commands for everyone", async () => {
     wiki: null,
     rng: { int: () => 1 },
     now: () => new Date(),
-    isOwner: async () => false,
   });
   const webhook = { ...alrik, isMember: false };
   const say = async (content: string) =>
@@ -230,11 +228,9 @@ test("webhooks may only use the commands for everyone", async () => {
         channelId: "4711",
         serverId: "1",
         fromSelf: false,
-        addressed: false,
       })
     ).send;
   for (const content of ["d20", "13 14 15 @ 5", "note LeP", "stats", "Treffer Mensch"]) expect(await say(content)).toEqual([]);
   expect(await say("help")).toHaveLength(1);
-  expect(await say("SUMMON")).toEqual([]);
   expect(drawn).toEqual([]);
 });

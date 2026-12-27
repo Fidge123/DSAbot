@@ -15,7 +15,6 @@ import * as schema from "./schema.ts";
 const { channel, note, statistic, regelwiki } = schema;
 
 export type Database = NodePgDatabase<typeof schema>;
-type Transaction = Parameters<Parameters<Database["transaction"]>[0]>[0];
 
 export class PgStore implements Store {
   readonly db: Database;
@@ -90,24 +89,30 @@ export class PgStore implements Store {
 
 export class PgWikiSearch implements WikiSearch {
   readonly db: Database;
-  readonly timeoutMs: number;
 
-  constructor(db: Database, timeoutMs = 5000) {
+  constructor(db: Database) {
     this.db = db;
-    this.timeoutMs = timeoutMs;
   }
 
-  /** The term is a user-supplied regular expression, which Postgres can take minutes to run. */
-  find(term: string, inBody: boolean): Promise<WikiHit[]> {
-    if (inBody && term === "") return Promise.resolve([]);
-    return this.db.transaction(async (tx) => {
-      await tx.execute(sql.raw(`SET LOCAL statement_timeout = ${Math.trunc(this.timeoutMs)}`));
-      return inBody ? this.findInBody(tx, term) : this.findInTitle(tx, term);
-    });
+  async find(term: string, inBody: boolean): Promise<WikiHit[]> {
+    if (!inBody) return this.findInTitle(term);
+    return term === "" ? [] : this.findInBody(term);
   }
 
-  private async findInTitle(db: Transaction, term: string): Promise<WikiHit[]> {
-    const result = await db.execute<{ title: string; url: string; body: string; score: number }>(
+  async titles(term: string): Promise<string[]> {
+    const position = sql`strpos(lower(title), lower(${term}::text))`;
+    const result = await this.db.execute<{ title: string }>(sql`
+      SELECT title
+      FROM ${regelwiki}
+      WHERE ${regelwiki.removedAt} IS NULL AND ${position} > 0
+      GROUP BY title
+      ORDER BY min(${position}), title
+      LIMIT 25`);
+    return result.rows.map(({ title }) => title);
+  }
+
+  private async findInTitle(term: string): Promise<WikiHit[]> {
+    const result = await this.db.execute<{ title: string; url: string; body: string; score: number }>(
       sql`SELECT title, url, body, word_similarity(${term}, title) AS score
         FROM ${regelwiki}
         WHERE ${regelwiki.removedAt} IS NULL
@@ -117,15 +122,15 @@ export class PgWikiSearch implements WikiSearch {
     return result.rows.map((row) => ({ ...row, score: Math.trunc(Number(row.score) * 100) }));
   }
 
-  private async findInBody(db: Transaction, term: string): Promise<WikiHit[]> {
-    const result = await db.execute<{ title: string; url: string; body: string }>(sql`
+  private async findInBody(term: string): Promise<WikiHit[]> {
+    const result = await this.db.execute<{ title: string; url: string; body: string }>(sql`
       SELECT title, url, body
       FROM
         (SELECT
           title,
           url,
           body,
-          (length(body) - length(regexp_replace(body, ${term}, '', 'gi'))) / length(${term}) AS o,
+          (length(body) - length(replace(lower(body), lower(${term}::text), ''))) / length(${term}::text) AS o,
           parents
         FROM ${regelwiki}
         WHERE ${regelwiki.removedAt} IS NULL

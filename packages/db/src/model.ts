@@ -27,6 +27,8 @@ export interface WikiHit {
 
 export interface WikiSearch {
   find(term: string, inBody: boolean): Promise<WikiHit[]>;
+  /** Titles with the term in them, those that start with it first. */
+  titles(term: string): Promise<string[]>;
 }
 
 export const STATISTICS_LIMIT = 20_000;

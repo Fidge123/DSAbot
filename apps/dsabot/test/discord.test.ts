@@ -1,36 +1,33 @@
 import { MemoryStore } from "@dsabot/db/memory";
-import { type Client, DiscordAPIError, type Interaction, type Message, MessageFlags, PermissionFlagsBits } from "discord.js";
+import {
+  type Client,
+  DiscordAPIError,
+  type Interaction,
+  type Message,
+  MessageFlags,
+  PermissionFlagsBits,
+  type TextBasedChannel,
+} from "discord.js";
 import { describe, expect, test, vi } from "vitest";
 import { Dispatcher } from "../src/bot/dispatch.ts";
 import {
-  type Delivery,
+  channelSender,
   deliver,
-  deliveryFor,
   LastChecks,
   NOT_YOUR_CHECK,
   onInteraction,
   onMessage,
   type Posted,
-  SKULL,
   schipsCommand,
   toIncoming,
   userTag,
   WebCommands,
 } from "../src/discord.ts";
 
-function recorder(): Delivery & { calls: string[] } {
-  const calls: string[] = [];
-  return {
-    calls,
-    react: async (emoji) => calls.push(`react ${emoji}`),
-    send: async (text) => calls.push(`send ${text}`),
-  };
-}
-
-function dispatcherWith(int: () => number, isOwner = false): Dispatcher {
+function dispatcherWith(int: () => number): Dispatcher {
   const store = new MemoryStore();
   void store.addChannel({ id: "4711", server: "1", addedAt: new Date(), addedBy: "alrik" });
-  return new Dispatcher({ store, wiki: null, rng: { int }, now: () => new Date(), isOwner: async () => isOwner });
+  return new Dispatcher({ store, wiki: null, rng: { int }, now: () => new Date() });
 }
 
 describe("userTag", () => {
@@ -57,11 +54,6 @@ test("toIncoming maps a guild message", () => {
     channelId: "4711",
     serverId: "1",
     fromSelf: true,
-    addressed: false,
-  });
-  expect(toIncoming({ ...message, content: "<@!42>  DIE" } as unknown as Message, "42")).toMatchObject({
-    content: "DIE",
-    addressed: true,
   });
   expect(toIncoming({ ...message, webhookId: "9", guildId: null } as unknown as Message, "7")).toMatchObject({
     author: { isMember: false },
@@ -70,15 +62,11 @@ test("toIncoming maps a guild message", () => {
   });
 });
 
-describe("deliveryFor", () => {
+describe("channelSender", () => {
   test("only pings the author", async () => {
     const send = vi.fn(async () => undefined);
-    const message = {
-      author: { id: "42" },
-      channelId: "4711",
-      channel: { isSendable: () => true, send },
-    } as unknown as Message;
-    await deliveryFor(message, new LastChecks(vi.fn())).send("<@42> <@&7> @everyone <@99>");
+    const channel = { id: "4711", isSendable: () => true, send } as unknown as TextBasedChannel;
+    await channelSender(channel, "42", new LastChecks(vi.fn()))("<@42> <@&7> @everyone <@99>");
     expect(send).toHaveBeenCalledWith({
       content: "<@42> <@&7> @everyone <@99>",
       allowedMentions: { users: ["42"] },
@@ -87,77 +75,42 @@ describe("deliveryFor", () => {
   });
 
   test("refuses channels it cannot send in", async () => {
-    const message = { author: { id: "42" }, channel: { id: "4711", isSendable: () => false } } as unknown as Message;
-    await expect(deliveryFor(message, new LastChecks(vi.fn())).send("x")).rejects.toThrow("cannot send in channel 4711");
+    const channel = { id: "4711", isSendable: () => false } as unknown as TextBasedChannel;
+    await expect(channelSender(channel, "42", new LastChecks(vi.fn()))("x")).rejects.toThrow("cannot send in channel 4711");
   });
 });
 
 describe("deliver", () => {
-  test("sends texts in order", async () => {
-    const to = recorder();
-    expect(await deliver({ send: ["a", "b"] }, to)).toBe(false);
-    expect(to.calls).toEqual(["send a", "send b"]);
-  });
   test("splits a reply longer than 2000 characters", async () => {
-    const to = recorder();
+    const send = vi.fn(async (_text: string) => undefined);
     const rounds = Array.from({ length: 40 }, (_, i) => `Runde ${i + 1}: ${"x".repeat(80)}`).join("\n");
-    await deliver({ send: [`<@1> Sammelprobe\n\`\`\`py\n${rounds}\n\`\`\``, "b"] }, to);
-    expect(to.calls).toHaveLength(3);
-    expect(to.calls[1]?.startsWith("send ```py\nRunde ")).toBe(true);
-    expect(to.calls[2]).toBe("send b");
+    await deliver({ send: [`<@1> Sammelprobe\n\`\`\`py\n${rounds}\n\`\`\``, "b"] }, send);
+    const texts = send.mock.calls.map(([text]) => text);
+    expect(texts).toHaveLength(3);
+    expect(texts[1]?.startsWith("```py\nRunde ")).toBe(true);
+    expect(texts[2]).toBe("b");
   });
+
   test("gives the actions to the last message only", async () => {
-    const sent: [string, unknown][] = [];
-    const to = { react: vi.fn(), send: async (text: string, actions?: unknown) => sent.push([text, actions]) };
-    await deliver({ send: ["a", "b"], actions: [{ kind: "force" }] }, to);
-    expect(sent).toEqual([
+    const send = vi.fn(async () => undefined);
+    await deliver({ send: ["a", "b"], actions: [{ kind: "force" }] }, send);
+    expect(send.mock.calls).toEqual([
       ["a", undefined],
       ["b", [{ kind: "force" }]],
     ]);
   });
-  test("reacts with a skull before dying", async () => {
-    const to = recorder();
-    expect(await deliver({ send: ["I shall die."], die: true }, to)).toBe(true);
-    expect(to.calls).toEqual([`react ${SKULL}`, "send I shall die."]);
-  });
 });
 
-describe("onMessage", () => {
+test("onMessage logs failures and stays up", async () => {
+  const error = vi.spyOn(console, "error").mockImplementation(() => {});
+  const failing = dispatcherWith(() => 1);
+  failing.handle = async () => {
+    throw new Error("boom");
+  };
   const author = { id: "42", tag: "alrik", mention: "<@42>", isMember: true };
-  const message = (content: string) => ({
-    content,
-    author,
-    channelId: "4711",
-    serverId: "1",
-    fromSelf: false,
-    addressed: true,
-  });
-  const dispatcher = (isOwner: boolean) => dispatcherWith(() => 1, isOwner);
-
-  test("shuts down on the owner's DIE", async () => {
-    const shutdown = vi.fn();
-    const to = recorder();
-    await onMessage(dispatcher(true), message("DIE"), to, shutdown);
-    expect(shutdown).toHaveBeenCalledOnce();
-    expect(to.calls).toEqual([`react ${SKULL}`, "send I shall die."]);
-  });
-
-  test("ignores DIE from anyone else", async () => {
-    const shutdown = vi.fn();
-    await onMessage(dispatcher(false), message("DIE"), recorder(), shutdown);
-    expect(shutdown).not.toHaveBeenCalled();
-  });
-
-  test("logs failures and stays up", async () => {
-    const error = vi.spyOn(console, "error").mockImplementation(() => {});
-    const failing = dispatcher(true);
-    failing.handle = async () => {
-      throw new Error("boom");
-    };
-    await onMessage(failing, message("d20"), recorder(), vi.fn());
-    expect(error).toHaveBeenCalledOnce();
-    error.mockRestore();
-  });
+  await onMessage(failing, { content: "d20", author, channelId: "4711", serverId: "1", fromSelf: false }, vi.fn());
+  expect(error).toHaveBeenCalledOnce();
+  error.mockRestore();
 });
 
 describe("LastChecks", () => {
@@ -202,9 +155,8 @@ describe("onInteraction", () => {
     const clear = vi.fn(async (_posted: Posted) => undefined);
     const lastChecks = new LastChecks(clear);
     const say = (content: string) => {
-      const message = { author: { id: "42" }, channelId: "4711", channel } as unknown as Message;
-      const incoming = { content, author, channelId: "4711", serverId: "1", fromSelf: false, addressed: false };
-      return onMessage(dispatcher, incoming, deliveryFor(message, lastChecks), vi.fn());
+      const incoming = { content, author, channelId: "4711", serverId: "1", fromSelf: false };
+      return onMessage(dispatcher, incoming, channelSender(channel as unknown as TextBasedChannel, "42", lastChecks));
     };
     const click = async (customId: string, userId: string, messageId: string, selected?: string[]) => {
       const interaction = {

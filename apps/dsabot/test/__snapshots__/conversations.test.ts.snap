@@ -360,44 +360,6 @@ exports[`examples from the README > force 14 14 15 @ 17 -2 1`] = `
   \`\`\`"
 `;
 
-exports[`only one to run some code: channel, help and wiki > @Phex SUMMON 1`] = `
-"> @Phex SUMMON
-< I am already listening"
-`;
-
-exports[`only one to run some code: channel, help and wiki > 1d6 | BEGONE | @Phex BEGONE | 1d6 | SUMMON | @Phex SUMMON | 1d6 1`] = `
-"> 1d6
-  dice d6=6
-< @Alrik 
-  1d6: [6]
-  Ergebnis: **6**
-> BEGONE
-  (no answer)
-> @Phex BEGONE
-< I have left
-> 1d6
-  (no answer)
-> SUMMON
-  (no answer)
-> @Phex SUMMON
-< I'm listening for rolls here!
-> 1d6
-  dice d6=4
-< @Alrik 
-  1d6: [4]
-  Ergebnis: **4**"
-`;
-
-exports[`only one to run some code: channel, help and wiki > Help 1`] = `
-"> Help
-< @Alrik Würfelhelfer: https://dsa.flori-richter.de/"
-`;
-
-exports[`only one to run some code: channel, help and wiki > WIKI ignifaxius 1`] = `
-"> WIKI ignifaxius
-< @Alrik Die Wiki-Suche ist nicht eingerichtet."
-`;
-
 exports[`only one to run some code: dice rolls and other text > (1+2)*3 1`] = `
 "> (1+2)*3
 < @Alrik 
@@ -626,6 +588,16 @@ exports[`only one to run some code: follow-ups > S5x5KR 12,12,12@2 Wildnisleben 
   
   Probe fehlgeschlagen nach 5 Runden (25KR)
   \`\`\`"
+`;
+
+exports[`only one to run some code: help and wiki > Help 1`] = `
+"> Help
+< @Alrik Würfelhelfer: https://dsa.flori-richter.de/"
+`;
+
+exports[`only one to run some code: help and wiki > WIKI ignifaxius 1`] = `
+"> WIKI ignifaxius
+< @Alrik Die Wiki-Suche ist nicht eingerichtet."
 `;
 
 exports[`only one to run some code: hit zones > hz mensch klein 1`] = `

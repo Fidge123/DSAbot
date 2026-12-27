@@ -20,19 +20,12 @@ const refusable = (comment: string, what: string) => `(${skill(comment)}|{m} Ein
 const roll = (comment: string, dice: string) => String.raw`{m} ${comment}\n${dice}\nErgebnis: \*\*${N}\*\*`;
 const cumulative = (comment: string) => check(comment, String.raw`(Runde +\d+: .+\n)+\n.+`);
 
+export const NOT_SUMMONED: Case = {
+  name: "silent in a channel that was not summoned",
+  steps: [{ send: "d20", expect: [] }],
+};
+
 export const CASES: Case[] = [
-  {
-    name: "silent in a channel that was not summoned",
-    steps: [{ send: "d20", expect: [] }],
-  },
-  {
-    name: "SUMMON adds the channel",
-    steps: [
-      { send: "SUMMON", expect: [] },
-      { send: "{bot} SUMMON", expect: ["I'm listening for rolls here!"] },
-      { send: "{bot} SUMMON", expect: ["I am already listening"] },
-    ],
-  },
   {
     name: "help",
     steps: [{ send: "help", expect: [String.raw`{m} Würfelhelfer: https://dsa\.flori-richter\.de/`] }],
@@ -112,13 +105,6 @@ export const CASES: Case[] = [
   {
     name: "wiki answers, with or without a wiki in the database",
     steps: [{ send: "wiki Wuchtschlag", expect: [String.raw`{m}[\s\S]*`] }],
-  },
-  {
-    name: "BEGONE removes the channel",
-    steps: [
-      { send: "{bot} BEGONE", expect: ["I have left"] },
-      { send: "d20", expect: [] },
-    ],
   },
 ];
 

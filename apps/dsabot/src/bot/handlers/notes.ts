@@ -2,9 +2,12 @@ import { formatNotes } from "../format.ts";
 import { changeNote, NOTE_RANGE, NoteRangeError } from "../notes.ts";
 import type { Handler } from "../types.ts";
 
+const ID = String.raw`[\p{L}\p{N}_#]+`;
+export const NOTE_ID = new RegExp(`^${ID}$`, "u");
+
 const NOTES = /^(notes|notizen)(?=\n?$)/iu;
-const DELETE_NOTE = /^delete (note|notiz) (?<id>[\p{L}\p{N}_#]+)(?=\n?$)/iu;
-const NOTE = /^(note|notiz):? ?(?<id>[\p{L}\p{N}_#]+) ?((?<op>(->|=)) ?(?<number>[+-]?[0-9]+))?(?=\n?$)/iu;
+const DELETE_NOTE = new RegExp(String.raw`^delete (note|notiz) (?<id>${ID})(?=\n?$)`, "iu");
+const NOTE = new RegExp(String.raw`^(note|notiz):? ?(?<id>${ID}) ?((?<op>(->|=)) ?(?<number>[+-]?[0-9]+))?(?=\n?$)`, "iu");
 
 export const notes: Handler = async (request) => {
   const { author, content, server, context } = request;

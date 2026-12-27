@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
+import { COMMANDS } from "@dsabot/app/slash";
 import { connect, createWebSession, PgStore } from "@dsabot/db";
-import { CASES } from "./cases.ts";
+import { CASES, NOT_SUMMONED } from "./cases.ts";
 import { Rest, sleep } from "./rest.ts";
 import { Mismatch, Runner } from "./run.ts";
 
@@ -14,10 +15,27 @@ function required(name: string): string {
 }
 
 const rest = new Rest(required("E2E_DRIVER_TOKEN"));
-const { id: botId } = await new Rest(required("E2E_BOT_TOKEN")).me();
+const bot = new Rest(required("E2E_BOT_TOKEN"));
+const { id: botId } = await bot.me();
 const channelId = required("E2E_CHANNEL_ID");
 const websiteUrl = required("E2E_WEBSITE_URL");
 const databaseUrl = required("DATABASE_URL");
+
+/** Does what /summon does, because a bot like the driver cannot use slash commands. */
+async function summon(): Promise<void> {
+  const { guild_id: server } = await rest.request<{ guild_id: string }>("GET", `/channels/${channelId}`);
+  const { db, pool } = connect(databaseUrl);
+  await new PgStore(db).addChannel({ id: channelId, server, addedAt: new Date(), addedBy: "e2e" });
+  await pool.end();
+}
+
+async function checkSlashCommands(): Promise<void> {
+  const { id } = await bot.request<{ id: string }>("GET", "/applications/@me");
+  const registered = await bot.request<{ name: string }[]>("GET", `/applications/${id}/commands`);
+  const names = (commands: { name: string }[]) => commands.map(({ name }) => name).sort();
+  const [actual, expected] = [names(registered), names(COMMANDS)].map(String);
+  if (actual !== expected) throw new Mismatch(`the slash commands are ${actual} instead of ${expected}`);
+}
 
 /** Sends a command from the website as the driver, whose session skips the login with Discord. */
 async function checkWebsite(): Promise<void> {
@@ -36,7 +54,6 @@ async function checkWebsite(): Promise<void> {
     expiresAt: new Date(now.getTime() + 60_000),
   };
   const { db, pool } = connect(databaseUrl);
-  await new PgStore(db).addChannel({ id: channelId, server: channel.guild_id, addedAt: now, addedBy: "e2e" });
   await createWebSession(db, session, now);
   await pool.end();
 
@@ -57,9 +74,13 @@ async function checkWebsite(): Promise<void> {
   throw new Mismatch("the bot did not answer the command from the website");
 }
 
-const runner = new Runner(rest, { channelId, botId, sleep });
+const runner = new Runner(rest, { channelId, sleep });
 try {
+  await runner.run([NOT_SUMMONED]);
+  await summon();
   await runner.run(CASES);
+  await checkSlashCommands();
+  console.log("  ✓ the slash commands are registered");
   await checkWebsite();
   console.log("  ✓ a command from the website");
   console.log("All cases passed.");

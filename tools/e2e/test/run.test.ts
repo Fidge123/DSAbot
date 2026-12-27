@@ -2,7 +2,7 @@ import { Dispatcher } from "@dsabot/app/dispatch";
 import { cryptoRng } from "@dsabot/app/rng";
 import { MemoryStore } from "@dsabot/db/memory";
 import { describe, expect, test } from "vitest";
-import { CASES, type Case } from "../src/cases.ts";
+import { CASES, type Case, NOT_SUMMONED } from "../src/cases.ts";
 import { type DiscordMessage, Rest } from "../src/rest.ts";
 import { Mismatch, Runner } from "../src/run.ts";
 
@@ -12,17 +12,20 @@ const BOT = "2002";
 class FakeChannel {
   readonly messages: DiscordMessage[] = [];
   private nextId = 1n;
+  private readonly store = new MemoryStore();
   readonly dispatcher: Dispatcher;
-  answer = true;
 
   constructor() {
     this.dispatcher = new Dispatcher({
-      store: new MemoryStore(),
+      store: this.store,
       wiki: null,
       rng: cryptoRng,
       now: () => new Date(),
-      isOwner: async () => false,
     });
+  }
+
+  summon() {
+    return this.store.addChannel({ id: "4711", server: "1", addedAt: new Date(), addedBy: "driver" });
   }
 
   private post(authorId: string, content: string): DiscordMessage {
@@ -38,18 +41,14 @@ class FakeChannel {
 
   async send(_channel: string, content: string) {
     const sent = this.post(DRIVER, content);
-    if (this.answer) {
-      const addressed = content.startsWith(`<@${BOT}> `);
-      const reply = await this.dispatcher.handle({
-        content: addressed ? content.slice(`<@${BOT}> `.length) : content,
-        addressed,
-        author: { id: DRIVER, tag: "Phex Testing Runner#3592", mention: `<@${DRIVER}>`, isMember: true },
-        channelId: "4711",
-        serverId: "1",
-        fromSelf: false,
-      });
-      for (const text of reply.send) this.post(BOT, text);
-    }
+    const reply = await this.dispatcher.handle({
+      content,
+      author: { id: DRIVER, tag: "Phex Testing Runner#3592", mention: `<@${DRIVER}>`, isMember: true },
+      channelId: "4711",
+      serverId: "1",
+      fromSelf: false,
+    });
+    for (const text of reply.send) this.post(BOT, text);
     return sent;
   }
 
@@ -62,7 +61,6 @@ function runner(channel: FakeChannel, log: string[] = []) {
   let clock = 0;
   return new Runner(channel, {
     channelId: "4711",
-    botId: BOT,
     now: () => clock,
     sleep: async (ms) => {
       clock += ms;
@@ -73,45 +71,45 @@ function runner(channel: FakeChannel, log: string[] = []) {
 
 describe("the cases", () => {
   test("pass against the TypeScript dispatch, whatever the dice", async () => {
-    for (let i = 0; i < 200; i++) await runner(new FakeChannel()).run(CASES);
+    for (let i = 0; i < 200; i++) {
+      const channel = new FakeChannel();
+      await runner(channel).run([NOT_SUMMONED]);
+      await channel.summon();
+      await runner(channel).run(CASES);
+    }
   });
 
   test("log each step", async () => {
     const log: string[] = [];
-    await runner(new FakeChannel(), log).run(CASES.slice(0, 2));
-    expect(log).toEqual([
-      "silent in a channel that was not summoned",
-      '  ✓ "d20" → 0 replies',
-      "SUMMON adds the channel",
-      '  ✓ "SUMMON" → 0 replies',
-      '  ✓ "{bot} SUMMON" → 1 reply',
-      '  ✓ "{bot} SUMMON" → 1 reply',
-    ]);
+    await runner(new FakeChannel(), log).run([NOT_SUMMONED]);
+    expect(log).toEqual(["silent in a channel that was not summoned", '  ✓ "d20" → 0 replies']);
   });
 });
 
 describe("the runner fails", () => {
-  const summon: Case = { name: "summon", steps: [{ send: "{bot} SUMMON", expect: ["I'm listening for rolls here!"] }] };
+  const help: Case = { name: "help", steps: [{ send: "help", expect: ["{m} Würfelhelfer.*"] }] };
 
   test("when the bot stays silent", async () => {
-    const channel = new FakeChannel();
-    channel.answer = false;
-    await expect(runner(channel).run([summon])).rejects.toThrow(/expected 1 replies, got 0/);
+    await expect(runner(new FakeChannel()).run([help])).rejects.toThrow(/expected 1 replies, got 0/);
   });
 
   test("when a reply does not match", async () => {
-    const wrong: Case = { name: "wrong", steps: [{ send: "{bot} SUMMON", expect: ["Hello"] }] };
-    await expect(runner(new FakeChannel()).run([wrong])).rejects.toThrow(Mismatch);
+    const channel = new FakeChannel();
+    await channel.summon();
+    const wrong: Case = { name: "wrong", steps: [{ send: "help", expect: ["Hello"] }] };
+    await expect(runner(channel).run([wrong])).rejects.toThrow(Mismatch);
   });
 
   test("when the bot answers where it should not", async () => {
-    const silent: Case = { name: "silent", steps: [{ send: "{bot} SUMMON", expect: [] }] };
-    await expect(runner(new FakeChannel()).run([silent])).rejects.toThrow(/expected 0 replies, got 1/);
+    const channel = new FakeChannel();
+    await channel.summon();
+    await expect(runner(channel).run([NOT_SUMMONED])).rejects.toThrow(/expected 0 replies, got 1/);
   });
 });
 
 test("the runner spaces messages to stay under the rate limit", async () => {
   const channel = new FakeChannel();
+  await channel.summon();
   const sends: number[] = [];
   let clock = 0;
   const original = channel.send.bind(channel);
@@ -121,7 +119,6 @@ test("the runner spaces messages to stay under the rate limit", async () => {
   };
   const timed = new Runner(channel, {
     channelId: "4711",
-    botId: BOT,
     now: () => clock,
     sleep: async (ms) => {
       clock += ms;
@@ -129,7 +126,7 @@ test("the runner spaces messages to stay under the rate limit", async () => {
     log: () => {},
     quietMs: 0,
   });
-  await timed.run(CASES.slice(0, 4));
+  await timed.run(CASES.slice(0, 3));
   const gaps = sends.slice(1).map((t, i) => t - (sends[i] as number));
   expect(Math.min(...gaps)).toBeGreaterThanOrEqual(1200);
 });
@@ -140,7 +137,7 @@ describe("Rest", () => {
     const slept: number[] = [];
     const responses = [
       new Response(JSON.stringify({ retry_after: 0.5 }), { status: 429 }),
-      new Response(JSON.stringify({ id: "1", content: "SUMMON", author: { id: DRIVER } }), { status: 200 }),
+      new Response(JSON.stringify({ id: "1", content: "help", author: { id: DRIVER } }), { status: 200 }),
     ];
     const rest = new Rest("secret", {
       fetch: async (url, init) => {
@@ -151,13 +148,13 @@ describe("Rest", () => {
         slept.push(ms);
       },
     });
-    expect((await rest.send("4711", "SUMMON")).id).toBe("1");
+    expect((await rest.send("4711", "help")).id).toBe("1");
     expect(slept).toEqual([600]);
     expect(calls).toHaveLength(2);
     const [url, init] = calls[0] as [string, RequestInit];
     expect(url).toBe("https://discord.com/api/v10/channels/4711/messages");
     expect((init.headers as Record<string, string>).authorization).toBe("Bot secret");
-    expect(JSON.parse(init.body as string)).toEqual({ content: "SUMMON", allowed_mentions: { parse: [] } });
+    expect(JSON.parse(init.body as string)).toEqual({ content: "help", allowed_mentions: { parse: [] } });
   });
 
   test("orders messages oldest first and reports errors", async () => {

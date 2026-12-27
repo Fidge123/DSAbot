@@ -167,14 +167,19 @@ describe("wiki search", () => {
     expect(await new PgWikiSearch(database.db).find("", true)).toEqual([]);
   });
 
-  test("cancels slow regular expressions", async () => {
-    await page("Langsam", `${"a".repeat(2000)}b${"a".repeat(2000)}ac`, []);
-    const search = new PgWikiSearch(database.db, 200);
-    const started = Date.now();
-    await expect(search.find(String.raw`(a*)(a*)b\1\2c`, true)).rejects.toThrow();
-    expect(Date.now() - started).toBeLessThan(5000);
-    const { rows } = await database.db.execute<{ statement_timeout: string }>(sql`SHOW statement_timeout`);
-    expect(rows[0]?.statement_timeout).toBe("0");
+  test("takes the term literally", async () => {
+    await page("Formel", "Schaden (1W6+2) TP", []);
+    const search = new PgWikiSearch(database.db);
+    expect((await search.find("(1w6+2)", true)).map((h) => h.title)).toEqual(["Formel"]);
+    expect(await search.find("a.t.c", true)).toEqual([]);
+  });
+
+  test("lists titles with the term in them, those that start with it first", async () => {
+    await page("Verbessertes Ausweichen", "", []);
+    await page("Ausweichen II", "", [], seen);
+    const search = new PgWikiSearch(database.db);
+    expect(await search.titles("AUS")).toEqual(["Ausweichen", "Verbessertes Ausweichen"]);
+    expect(await search.titles("")).toHaveLength(4);
   });
 });
 

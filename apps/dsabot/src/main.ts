@@ -3,9 +3,8 @@ import { Client, Events, GatewayIntentBits, Options } from "discord.js";
 import { Dispatcher } from "./bot/dispatch.ts";
 import { cryptoRng } from "./bot/rng.ts";
 import {
+  channelSender,
   clearButtons,
-  deliveryFor,
-  isApplicationOwner,
   LastChecks,
   NO_MENTIONS,
   onInteraction,
@@ -14,6 +13,7 @@ import {
   WebCommands,
 } from "./discord.ts";
 import { Health } from "./health.ts";
+import { COMMANDS, onAutocomplete, onSlashCommand } from "./slash.ts";
 
 function fail(message: string): never {
   console.error(message);
@@ -52,7 +52,6 @@ const dispatcher = new Dispatcher({
   wiki: new PgWikiSearch(db),
   rng: cryptoRng,
   now: () => new Date(),
-  isOwner: (author) => isApplicationOwner(client, author.id),
 });
 
 const lastChecks = new LastChecks(clearButtons(client));
@@ -72,6 +71,7 @@ async function shutdown(code = 0): Promise<void> {
 
 client.once(Events.ClientReady, (ready) => {
   console.log(`${ready.user.tag} has connected to Discord!`);
+  ready.application.commands.set(COMMANDS).catch((error) => console.error("Could not register the slash commands:", error));
 });
 client.on(Events.ClientReady, () => {
   health.setConnected(true);
@@ -82,11 +82,17 @@ client.on(Events.ShardDisconnect, () => health.setConnected(false));
 client.on(Events.ShardReconnecting, () => health.setConnected(false));
 client.on(Events.MessageCreate, (message) => {
   if (stopping) return;
-  void onMessage(dispatcher, toIncoming(message, client.user?.id), deliveryFor(message, lastChecks), () => void shutdown());
+  void onMessage(
+    dispatcher,
+    toIncoming(message, client.user?.id),
+    channelSender(message.channel, message.author.id, lastChecks),
+  );
 });
 client.on(Events.InteractionCreate, (interaction) => {
   if (stopping) return;
-  void onInteraction(dispatcher, lastChecks, interaction);
+  if (interaction.isChatInputCommand()) void onSlashCommand(dispatcher, lastChecks, interaction);
+  else if (interaction.isAutocomplete()) void onAutocomplete(dispatcher, interaction);
+  else void onInteraction(dispatcher, lastChecks, interaction);
 });
 
 stopListening = await listenForWebCommands(

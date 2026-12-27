@@ -1,4 +1,3 @@
-import { channel, summon } from "./handlers/channel.ts";
 import { checks } from "./handlers/checks.ts";
 import { diceRoll } from "./handlers/diceRoll.ts";
 import { hitZone } from "./handlers/hitZone.ts";
@@ -10,7 +9,6 @@ import { type DispatchContext, type Handler, type IncomingMessage, membersOnly, 
 export class Dispatcher {
   readonly context: DispatchContext;
   private readonly handlers: Handler[] = [
-    channel,
     membersOnly(checks()),
     membersOnly(notes),
     wiki,
@@ -29,14 +27,12 @@ export class Dispatcher {
     const server = message.serverId;
     const { author, content } = message;
 
-    if (!(await context.store.isPermitted(message.channelId))) return { send: await summon(message, server, context) };
-    if (message.addressed && content === "DIE" && (await context.isOwner(author)))
-      return { send: ["I shall die."], die: true };
+    if (!(await context.store.isPermitted(message.channelId))) return { send: [] };
     if (content.toLowerCase() === "help") {
       return { send: [`${author.mention} Würfelhelfer: https://dsa.flori-richter.de/`] };
     }
 
-    const request = { author, content, addressed: message.addressed, channelId: message.channelId, server, context };
+    const request = { author, content, channelId: message.channelId, server, context };
     for (const handler of this.handlers) {
       const answer = await handler(request);
       if (!answer) continue;

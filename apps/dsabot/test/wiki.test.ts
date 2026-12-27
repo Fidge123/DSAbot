@@ -11,10 +11,8 @@ const hit = (title: string, score: number, body = ""): WikiHit => ({ title, url:
 async function ask(content: string, wiki: WikiSearch | null) {
   const store = new MemoryStore();
   await store.addChannel({ id: "4711", server: "1", addedAt: new Date(), addedBy: "alrik" });
-  const dispatcher = new Dispatcher({ store, wiki, rng: { int: () => 1 }, now: () => new Date(), isOwner: async () => false });
-  return (
-    await dispatcher.handle({ content, author: alrik, channelId: "4711", serverId: "1", fromSelf: false, addressed: false })
-  ).send;
+  const dispatcher = new Dispatcher({ store, wiki, rng: { int: () => 1 }, now: () => new Date() });
+  return (await dispatcher.handle({ content, author: alrik, channelId: "4711", serverId: "1", fromSelf: false })).send;
 }
 
 describe("wiki", () => {
@@ -23,7 +21,7 @@ describe("wiki", () => {
   });
 
   test("says when the search fails", async () => {
-    const failing: WikiSearch = { find: async () => Promise.reject(new Error("timeout")) };
+    const failing: WikiSearch = { find: async () => Promise.reject(new Error("timeout")), titles: async () => [] };
     expect(await ask("wiki (", failing)).toEqual(["<@1> Die Wiki-Suche ist gerade nicht erreichbar."]);
   });
 
@@ -34,6 +32,7 @@ describe("wiki", () => {
         searched.push(inBody);
         return inBody ? [hit("Attacke", 50)] : titles;
       },
+      titles: async () => [],
     });
     await ask("wiki Ausweichen", search([hit("Ausweichen", 70)]));
     expect(searched).toEqual([false]);

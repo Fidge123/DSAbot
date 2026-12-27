@@ -5,7 +5,7 @@ import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import { conversations } from "./conversations.ts";
 import { type Conversation, play, title } from "./transcript.ts";
 
-const USES_STORE = /^(s?chips?|fate|notes?|notiz|notizen|delete|stats|begone|summon)\b/iu;
+const USES_STORE = /^(s?chips?|fate|notes?|notiz|notizen|delete|stats)\b/iu;
 
 function titled(list: readonly Conversation[]): [string, Conversation][] {
   const counts = new Map<string, number>();

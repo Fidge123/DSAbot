@@ -487,6 +487,23 @@ You can generate a hit zone by using
 > Humanoid (klein): Kopf getroffen
 > Wundeffekt ab KO/2 Schadenspunkte: Eine Stufe Betäubung
 
+## Slash Commands
+
+Every command below does the same as its text command and works only in channels where the bot listens.
+
+| Command                             | Text command                         | Comment                                                                                               |
+| ----------------------------------- | ------------------------------------ | ----------------------------------------------------------------------------------------------------- |
+| `/w`                                | `3d6+3 Axt`                          |                                                                                                       |
+| `/probe`                            | `12,12,14 @ 4 - 1`, `12,12 - 1`      | With `fw` for skill checks. FP modifiers, cumulative checks, Retry and Repeat need the text commands. |
+| `/trefferzone`                      | `hitzone humanoid small`             |                                                                                                       |
+| `/notiz liste`, `zeigen`, `löschen` | `notes`, `note id`, `delete note id` | Suggests the names of your notes.                                                                     |
+| `/notiz setzen`, `ändern`           | `note:id=42`, `note:id->-2`          | `setzen` overwrites the value, `ändern` adds to it.                                                   |
+| `/stats`                            | `stats`                              |                                                                                                       |
+| `/wiki`                             | `wiki Wuchtschlag`                   | Suggests the titles of the regelwiki.                                                                 |
+
+`/summon` and `/begone` make the bot listen in a channel or leave it.
+Only server admins can use them, unless they allow others in the server settings under _Integrations_.
+
 ## Helper Website
 
 https://dsa.flori-richter.de writes the commands for the bot.
@@ -530,21 +547,21 @@ Commands sent from the website reach the bot through PostgreSQL's `NOTIFY`, so b
 Select your [application](https://discord.com/developers/applications) and go to the **OAuth2** in the list on the left.
 Here you need to generate a URL that will allow you to add the bot to any of your servers.
 
-To generate this URL, select _bot_ in the **SCOPES** section.
+To generate this URL, select _bot_ and _applications.commands_ in the **SCOPES** section.
 A new section **BOT PERMISSIONS** appears.
 You need to select:
 
 - _Send Messages_
-- _Add Reactions_
 - _Read Message History_
 - _Mention Everyone_
 
-Afterwards copy the URL from the **SCOPES** section (e.g. `https://discord.com/api/oauth2/authorize?client_id=YOUR-CLIENT-ID&permissions=206912&scope=bot`) and open it in a new tab.
+Afterwards copy the URL from the **SCOPES** section (e.g. `https://discord.com/api/oauth2/authorize?client_id=YOUR-CLIENT-ID&permissions=206848&scope=bot+applications.commands`) and open it in a new tab.
 Now you can add the bot to your server if you have the correct server permissions.
 
-To interact with the bot, make sure it has permissions to read in the relevant channel, the script is running (see below) and you write `@<bot name> SUMMON`, mentioning the bot. `BEGONE` and the owner's `DIE` need the mention too.
+To interact with the bot, make sure it has permissions to read in the relevant channel, the script is running (see below) and a server admin uses `/summon` there. `/begone` makes it leave again.
 If everything works, the bot will respond with `I'm listening for rolls here!`.
-The bot only works in server channels; direct messages are ignored.
+The bot registers its slash commands on start.
+It only works in server channels; direct messages are ignored.
 
 ## How to set up the development environment
 
@@ -605,7 +622,7 @@ The bot applies new migrations when it starts.
 
 `apps/dsabot/test/conversations.ts` lists conversations with the dice each message draws.
 Besides the README examples, each conversation adds something no other one has: code only it runs or a reply only it shows, as its group name says.
-The tests play them and compare the bot's answers with `apps/dsabot/test/__snapshots__/conversations.test.ts.snap`; conversations with notes, Schips, statistics or SUMMON/BEGONE also run on PostgreSQL.
+The tests play them and compare the bot's answers with `apps/dsabot/test/__snapshots__/conversations.test.ts.snap`; conversations with notes, Schips or statistics also run on PostgreSQL.
 When a change to an answer is intended, update the snapshots and review their diff:
 
 ```sh-session
