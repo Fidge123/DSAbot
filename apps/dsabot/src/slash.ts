@@ -16,6 +16,9 @@ import { type LastChecks, runAs, sender, userTag } from "./discord.ts";
 
 export const NOT_SUMMONED = "Ich höre in diesem Kanal nicht zu. Ein Admin kann mich mit /summon rufen.";
 export const NOT_UNDERSTOOD = "Das habe ich nicht verstanden.";
+export const NO_CHECK = "Ich finde keine Probe von dir, zu der das passt.";
+
+const FOLLOW_UPS = ["schips", "begabung", "retry"];
 
 const MAX_CHOICES = 25;
 const MAX_CHOICE_LENGTH = 100;
@@ -45,6 +48,13 @@ export const COMMANDS = [
     )
     .addIntegerOption((option) => option.setName("modifikator").setDescription("Erleichterung oder Erschwernis, z.B. -1"))
     .addStringOption((option) => option.setName("kommentar").setDescription("Text über dem Ergebnis")),
+  command("schips", "Würfel deiner letzten Probe mit einem Schip neu würfeln").addStringOption((option) =>
+    option.setName("würfel").setDescription("Je Würfel r für neu würfeln oder k für behalten, z.B. rkr").setRequired(true),
+  ),
+  command("begabung", "Einen Würfel deiner letzten Probe neu würfeln, das bessere Ergebnis zählt").addIntegerOption((option) =>
+    option.setName("würfel").setDescription("Der wievielte Würfel").setRequired(true).setMinValue(1).setMaxValue(3),
+  ),
+  command("retry", "Deine letzte Probe mit -1 wiederholen"),
   command("trefferzone", "Eine Trefferzone auswürfeln")
     .addStringOption((option) =>
       option
@@ -116,6 +126,12 @@ export function textCommand(name: string, options: Options): string {
       return options.getString("wurf", true);
     case "probe":
       return probe(options);
+    case "schips":
+      return `schips ${options.getString("würfel", true).toLowerCase()}`;
+    case "begabung":
+      return `begabung ${options.getInteger("würfel", true)}`;
+    case "retry":
+      return "retry";
     case "trefferzone":
       return `trefferzone ${options.getString("art", true)} ${options.getString("größe", true)}`;
     case "notiz":
@@ -158,7 +174,7 @@ export async function onSlashCommand(
       return interaction.editReply(message);
     });
     await runAs(dispatcher, user, { channelId, serverId: guildId }, textCommand(commandName, interaction.options), send);
-    if (!answered) await interaction.editReply(NOT_UNDERSTOOD);
+    if (!answered) await interaction.editReply(FOLLOW_UPS.includes(commandName) ? NO_CHECK : NOT_UNDERSTOOD);
   } catch (error) {
     console.error(`Ignoring exception for command ${commandName}:`, error);
   }

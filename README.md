@@ -491,15 +491,16 @@ You can generate a hit zone by using
 
 Every command below does the same as its text command and works only in channels where the bot listens.
 
-| Command                             | Text command                         | Comment                                                                                               |
-| ----------------------------------- | ------------------------------------ | ----------------------------------------------------------------------------------------------------- |
-| `/w`                                | `3d6+3 Axt`                          |                                                                                                       |
-| `/probe`                            | `12,12,14 @ 4 - 1`, `12,12 - 1`      | With `fw` for skill checks. FP modifiers, cumulative checks, Retry and Repeat need the text commands. |
-| `/trefferzone`                      | `hitzone humanoid small`             |                                                                                                       |
-| `/notiz liste`, `zeigen`, `löschen` | `notes`, `note id`, `delete note id` | Suggests the names of your notes.                                                                     |
-| `/notiz setzen`, `ändern`           | `note:id=42`, `note:id->-2`          | `setzen` overwrites the value, `ändern` adds to it.                                                   |
-| `/stats`                            | `stats`                              |                                                                                                       |
-| `/wiki`                             | `wiki Wuchtschlag`                   | Suggests the titles of the regelwiki.                                                                 |
+| Command                             | Text command                         | Comment                                                                                |
+| ----------------------------------- | ------------------------------------ | -------------------------------------------------------------------------------------- |
+| `/w`                                | `3d6+3 Axt`                          |                                                                                        |
+| `/probe`                            | `12,12,14 @ 4 - 1`, `12,12 - 1`      | With `fw` for skill checks. FP modifiers and cumulative checks need the text commands. |
+| `/schips`, `/begabung`, `/retry`    | `schips rkr`, `begabung 1`, `retry`  | For your last check.                                                                   |
+| `/trefferzone`                      | `hitzone humanoid small`             |                                                                                        |
+| `/notiz liste`, `zeigen`, `löschen` | `notes`, `note id`, `delete note id` | Suggests the names of your notes.                                                      |
+| `/notiz setzen`, `ändern`           | `note:id=42`, `note:id->-2`          | `setzen` overwrites the value, `ändern` adds to it.                                    |
+| `/stats`                            | `stats`                              |                                                                                        |
+| `/wiki`                             | `wiki Wuchtschlag`                   | Suggests the titles of the regelwiki.                                                  |
 
 `/summon` and `/begone` make the bot listen in a channel or leave it.
 Only server admins can use them, unless they allow others in the server settings under _Integrations_.

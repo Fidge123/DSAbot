@@ -11,7 +11,15 @@ import {
 import { describe, expect, test, vi } from "vitest";
 import { Dispatcher } from "../src/bot/dispatch.ts";
 import { LastChecks, onInteraction, type Posted } from "../src/discord.ts";
-import { COMMANDS, NOT_SUMMONED, NOT_UNDERSTOOD, onAutocomplete, onSlashCommand, textCommand } from "../src/slash.ts";
+import {
+  COMMANDS,
+  NO_CHECK,
+  NOT_SUMMONED,
+  NOT_UNDERSTOOD,
+  onAutocomplete,
+  onSlashCommand,
+  textCommand,
+} from "../src/slash.ts";
 
 type Values = Record<string, string | number>;
 
@@ -79,6 +87,9 @@ test.each([
     "12,12,14 @ 4 -1 Kraftakt",
   ],
   ["probe", { eigenschaften: "12", kommentar: "2 Orks" }, undefined, "12 +0 2 Orks"],
+  ["schips", { würfel: "Rkr" }, undefined, "schips rkr"],
+  ["begabung", { würfel: 2 }, undefined, "begabung 2"],
+  ["retry", {}, undefined, "retry"],
   ["trefferzone", { art: "humanoid", größe: "klein" }, undefined, "trefferzone humanoid klein"],
   ["notiz", {}, "liste", "notizen"],
   ["notiz", { name: "LeP" }, "zeigen", "notiz LeP"],
@@ -108,6 +119,17 @@ describe("answers", () => {
     const click = { ...place, isButton: () => true, customId: "schips", message: { id: "100" }, showModal };
     await onInteraction(dispatcher, lastChecks, click as unknown as Interaction<"cached"> & { client: Client });
     expect(showModal).toHaveBeenCalledOnce();
+  });
+
+  test("/retry, /begabung and /schips follow up on the last check", async () => {
+    const { run } = table({ dice: [20, 1, 18, 19, 9, 16, 3, 7] });
+    await run("summon");
+    expect((await run("retry")).editReply).toHaveBeenCalledWith(NO_CHECK);
+    await run("probe", { eigenschaften: "14 14 15", fw: 10 });
+    const rolled = async (name: string, values?: Values) => (await run(name, values)).editReply.mock.lastCall?.[0];
+    expect(await rolled("retry")).toMatchObject({ content: expect.stringMatching(/Würfel: +19 +9 +16\n/) });
+    expect(await rolled("begabung", { würfel: 1 })).toMatchObject({ content: expect.stringMatching(/Würfel: +3 +9 +16\n/) });
+    expect(await rolled("schips", { würfel: "kkr" })).toMatchObject({ content: expect.stringMatching(/Würfel: +3 +9 +7\n/) });
   });
 
   test("a long answer follows up in more messages", async () => {
