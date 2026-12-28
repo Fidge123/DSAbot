@@ -18,7 +18,7 @@ export const NOT_SUMMONED = "Ich höre in diesem Kanal nicht zu. Ein Admin kann 
 export const NOT_UNDERSTOOD = "Das habe ich nicht verstanden.";
 export const NO_CHECK = "Ich finde keine Probe von dir, zu der das passt.";
 
-const FOLLOW_UPS = ["schips", "begabung", "retry"];
+const FOLLOW_UPS = ["schips", "begabung", "unfähig", "retry", "repeat"];
 
 const MAX_CHOICES = 25;
 const MAX_CHOICE_LENGTH = 100;
@@ -33,28 +33,55 @@ const noteName = (option: SlashCommandStringOption) =>
 const noteValue = (option: SlashCommandIntegerOption) =>
   option.setName("wert").setDescription("Zahl").setRequired(true).setMinValue(-Number(MAX_NOTE)).setMaxValue(Number(MAX_NOTE));
 
+const attributes = (option: SlashCommandStringOption) =>
+  option.setName("eigenschaften").setDescription("Eigenschaftswerte, z.B. 12,12,14").setRequired(true);
+
+const skill = (option: SlashCommandIntegerOption) =>
+  option.setName("fw").setDescription("Fertigkeitswert, für Proben auf drei Eigenschaften").setMinValue(0);
+
+const modifier = (option: SlashCommandIntegerOption) =>
+  option.setName("modifikator").setDescription("Erleichterung oder Erschwernis, z.B. -1");
+
+const skillPoints = (option: SlashCommandIntegerOption) =>
+  option.setName("fp-modifikator").setDescription("Zusätzliche oder weniger FP, nur mit Fertigkeitswert");
+
+const comment = (option: SlashCommandStringOption) => option.setName("kommentar").setDescription("Text über dem Ergebnis");
+
 export const COMMANDS = [
+  command("help", "Den Würfelhelfer verlinken"),
   command("summon", "Den Bot in diesen Kanal rufen").setDefaultMemberPermissions(PermissionFlagsBits.Administrator),
   command("begone", "Den Bot aus diesem Kanal schicken").setDefaultMemberPermissions(PermissionFlagsBits.Administrator),
   command("w", "Würfeln").addStringOption((option) =>
     option.setName("wurf").setDescription("Würfel und Rechnung, z.B. 3w6+3 Axt").setRequired(true),
   ),
   command("probe", "Eine Probe würfeln")
-    .addStringOption((option) =>
-      option.setName("eigenschaften").setDescription("Eigenschaftswerte, z.B. 12,12,14").setRequired(true),
+    .addStringOption(attributes)
+    .addIntegerOption(skill)
+    .addIntegerOption(modifier)
+    .addIntegerOption(skillPoints)
+    .addStringOption(comment),
+  command("sammelprobe", "Eine Sammelprobe würfeln")
+    .addIntegerOption((option) =>
+      option.setName("versuche").setDescription("Anzahl der Versuche").setRequired(true).setMinValue(1),
     )
     .addIntegerOption((option) =>
-      option.setName("fw").setDescription("Fertigkeitswert, für Proben auf drei Eigenschaften").setMinValue(0),
+      option.setName("zeit").setDescription("Dauer eines Versuchs, z.B. 30").setRequired(true).setMinValue(1),
     )
-    .addIntegerOption((option) => option.setName("modifikator").setDescription("Erleichterung oder Erschwernis, z.B. -1"))
-    .addStringOption((option) => option.setName("kommentar").setDescription("Text über dem Ergebnis")),
+    .addStringOption((option) => option.setName("einheit").setDescription("Einheit der Dauer, z.B. Min").setRequired(true))
+    .addStringOption(attributes)
+    .addIntegerOption((option) => skill(option).setRequired(true))
+    .addIntegerOption(modifier)
+    .addIntegerOption(skillPoints)
+    .addStringOption(comment),
   command("schips", "Würfel deiner letzten Probe mit einem Schip neu würfeln").addStringOption((option) =>
     option.setName("würfel").setDescription("Je Würfel r für neu würfeln oder k für behalten, z.B. rkr").setRequired(true),
   ),
   command("begabung", "Einen Würfel deiner letzten Probe neu würfeln, das bessere Ergebnis zählt").addIntegerOption((option) =>
     option.setName("würfel").setDescription("Der wievielte Würfel").setRequired(true).setMinValue(1).setMaxValue(3),
   ),
+  command("unfähig", "Den besten Würfel deiner letzten Probe neu würfeln"),
   command("retry", "Deine letzte Probe mit -1 wiederholen"),
+  command("repeat", "Deine letzte Probe unverändert wiederholen"),
   command("trefferzone", "Eine Trefferzone auswürfeln")
     .addStringOption((option) =>
       option
@@ -96,17 +123,21 @@ export const COMMANDS = [
 
 type Options = ChatInputCommandInteraction["options"];
 
+function signed(value: number): string {
+  return value < 0 ? `${value}` : `+${value}`;
+}
+
 function probe(options: Options): string {
   const skill = options.getInteger("fw");
-  const modifier = options.getInteger("modifikator") ?? 0;
   return [
     options.getString("eigenschaften", true).trim(),
     skill !== null && `@ ${skill}`,
     // Always written, as it keeps a number at the start of the comment from being read as an attribute.
-    `${modifier < 0 ? "" : "+"}${modifier}`,
+    signed(options.getInteger("modifikator") ?? 0),
+    skill !== null && `${signed(options.getInteger("fp-modifikator") ?? 0)}FP`,
     options.getString("kommentar"),
   ]
-    .filter((part) => part !== false && part !== null)
+    .filter(Boolean)
     .join(" ");
 }
 
@@ -126,18 +157,22 @@ export function textCommand(name: string, options: Options): string {
       return options.getString("wurf", true);
     case "probe":
       return probe(options);
+    case "sammelprobe":
+      return `S${options.getInteger("versuche", true)}x${options.getInteger("zeit", true)} ${options.getString("einheit", true).trim()} ${probe(options)}`;
     case "schips":
       return `schips ${options.getString("würfel", true).toLowerCase()}`;
     case "begabung":
       return `begabung ${options.getInteger("würfel", true)}`;
-    case "retry":
-      return "retry";
     case "trefferzone":
       return `trefferzone ${options.getString("art", true)} ${options.getString("größe", true)}`;
     case "notiz":
       return notiz(options);
+    case "help":
+    case "unfähig":
+    case "retry":
+    case "repeat":
     case "stats":
-      return "stats";
+      return name;
     case "wiki":
       return `wiki ${options.getString("suche", true)}`;
     default:

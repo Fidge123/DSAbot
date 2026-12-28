@@ -84,12 +84,27 @@ test.each([
     "probe",
     { eigenschaften: "12,12,14", fw: 4, modifikator: -1, kommentar: "Kraftakt" },
     undefined,
-    "12,12,14 @ 4 -1 Kraftakt",
+    "12,12,14 @ 4 -1 +0FP Kraftakt",
   ],
   ["probe", { eigenschaften: "12", kommentar: "2 Orks" }, undefined, "12 +0 2 Orks"],
+  ["probe", { eigenschaften: "12,12,14", fw: 4, "fp-modifikator": 2 }, undefined, "12,12,14 @ 4 +0 +2FP"],
+  [
+    "sammelprobe",
+    {
+      versuche: 5,
+      zeit: 30,
+      einheit: "Min",
+      eigenschaften: "12,12,12",
+      fw: 2,
+      "fp-modifikator": -1,
+      kommentar: "Wildnisleben",
+    },
+    undefined,
+    "S5x30 Min 12,12,12 @ 2 +0 -1FP Wildnisleben",
+  ],
   ["schips", { würfel: "Rkr" }, undefined, "schips rkr"],
   ["begabung", { würfel: 2 }, undefined, "begabung 2"],
-  ["retry", {}, undefined, "retry"],
+  ["unfähig", {}, undefined, "unfähig"],
   ["trefferzone", { art: "humanoid", größe: "klein" }, undefined, "trefferzone humanoid klein"],
   ["notiz", {}, "liste", "notizen"],
   ["notiz", { name: "LeP" }, "zeigen", "notiz LeP"],
@@ -108,6 +123,18 @@ describe("answers", () => {
     await run("summon");
     const { editReply } = await run("probe", { eigenschaften: "12", kommentar: "2 Orks" });
     expect(editReply.mock.lastCall?.[0]).toMatchObject({ content: expect.stringMatching(/^<@42> 2 Orks\n```py\nEEW: +12\n/) });
+  });
+
+  test("FP modifiers count and a cumulative check is rolled", async () => {
+    const { run } = table();
+    await run("summon");
+    const check = await run("probe", { eigenschaften: "12,12,12", fw: 4, modifikator: -1, "fp-modifikator": 2 });
+    expect(check.editReply.mock.lastCall?.[0]).toMatchObject({ content: expect.stringContaining("= 6 FP") });
+    const options = { versuche: 2, zeit: 30, einheit: "Min", eigenschaften: "12,12,12", fw: 2, kommentar: "Wildnisleben" };
+    const { editReply } = await run("sammelprobe", options);
+    expect(editReply.mock.lastCall?.[0]).toMatchObject({
+      content: expect.stringMatching(/^<@42> Wildnisleben\n[\s\S]*Runde +2:/),
+    });
   });
 
   test("a check has buttons that work", async () => {
