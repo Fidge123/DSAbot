@@ -27,7 +27,7 @@ export async function startDatabase(): Promise<TestDatabase> {
     db,
     pool,
     async reset() {
-      await db.execute(sql`TRUNCATE channel, note, statistic, regelwiki RESTART IDENTITY CASCADE`);
+      await db.execute(sql`TRUNCATE channel, note, statistic, web_session, regelwiki RESTART IDENTITY CASCADE`);
     },
     async stop() {
       await pool.end();

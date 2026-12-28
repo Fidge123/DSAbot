@@ -3,6 +3,7 @@
   "private": true,
   "type": "module",
   "devDependencies": {
+    "@dsabot/db": "workspace:*",
     "@sveltejs/adapter-node": "^6.0.7",
     "@sveltejs/kit": "^3.5.3",
     "@sveltejs/ts-content-mapper": "^0.2.1",

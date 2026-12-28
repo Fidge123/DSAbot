@@ -67,9 +67,10 @@ jobs:
         shell: bash
         run: |
           docker run --detach --name web --read-only --cap-drop ALL --tmpfs /tmp --memory 256m --pids-limit 64 \
-            --security-opt no-new-privileges --publish 3000:3000 dsabot node web/index.js
+            --security-opt no-new-privileges --publish 3000:3000 --env DISCORD_CLIENT_ID=1 dsabot node web/index.js
           for _ in $(seq 30); do
-            curl --silent --fail http://localhost:3000/ | grep --quiet '<h1>Würfelhelfer</h1>' && exit 0
+            curl --silent --fail http://localhost:3000/ | grep --quiet '<h1>Würfelhelfer</h1>' &&
+              curl --silent --output /dev/null --write-out '%{redirect_url}' http://localhost:3000/login | grep --quiet '^https://discord.com/' && exit 0
             sleep 1
           done
           docker logs web

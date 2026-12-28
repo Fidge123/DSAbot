@@ -2,3 +2,6 @@
 DISCORD_TOKEN = "your-discord-bot-token"
 
 DATABASE_URL = "postgres://user:password@localhost:5432/dsabot"
+
+DISCORD_CLIENT_ID = "your-discord-client-id"
+DISCORD_CLIENT_SECRET = "your-discord-client-secret"

@@ -487,6 +487,14 @@ You can generate a hit zone by using
 > Humanoid (klein): Kopf getroffen
 > Wundeffekt ab KO/2 Schadenspunkte: Eine Stufe Betäubung
 
+## Helper Website
+
+https://dsa.flori-richter.de writes the commands for the bot.
+After logging in with Discord, you can pick a channel where the bot listens, on a server you are a member of, and send a command there with **Senden** instead of copying it.
+The bot runs it as if you had typed it and quotes the command above its answer.
+It ignores the command if you may not write in the channel, or if you send a second one there within two seconds or the channel's slowmode.
+Threads are not supported, and a server you join after logging in shows up when you log in again.
+
 # Development
 
 ## Discord Token
@@ -508,6 +516,14 @@ DATABASE_URL = "postgres://localhost/dsabot"
 The bot needs PostgreSQL; it creates its tables and the `pg_trgm` extension on start.
 
 mise exports it whenever it is active in the project (see below); a `.env` file is not read.
+
+The helper website also needs `DATABASE_URL` and `DISCORD_TOKEN`, for the names of the channels, and for the login with Discord:
+
+- `DISCORD_CLIENT_ID` and `DISCORD_CLIENT_SECRET` from the **OAuth2** section of the app
+- the redirect `<website>/auth/callback` added under _Redirects_ in the same section, e.g. `http://localhost:5173/auth/callback` for `mise run web:dev`
+- `ORIGIN`, the website's address, e.g. `https://dsa.flori-richter.de`; not needed for `mise run web:dev`
+
+Commands sent from the website reach the bot through PostgreSQL's `NOTIFY`, so both need the same database, and the bot must have started once to create the tables.
 
 ## How to add the bot to your discord server
 
@@ -548,11 +564,11 @@ Dependencies are added or updated with pnpm, e.g. `pnpm --filter @dsabot/app add
 The workspace has these packages:
 
 - `packages/rules`: dice, checks, hit zones and the texts of their results, without Discord or a database
-- `packages/db`: the PostgreSQL schema, its migrations in `packages/db/drizzle`, the `Store` interface with its PostgreSQL and in-memory implementations, and `@dsabot/db/testing` to start a test database
+- `packages/db`: the PostgreSQL schema, its migrations in `packages/db/drizzle`, the `Store` interface with its PostgreSQL and in-memory implementations, the website's sessions and commands, and `@dsabot/db/testing` to start a test database
 - `apps/dsabot`: the Discord bot
-- `apps/web`: the helper website at https://dsa.flori-richter.de, a SvelteKit app that writes the commands for the bot
+- `apps/web`: the helper website at https://dsa.flori-richter.de, a SvelteKit app that writes the commands for the bot and sends them to it
 - `tools/regelwiki`: the scraper for the local copy of the regelwiki
-- `tools/e2e`: the driver of the end-to-end test in Discord (`.github/workflows/e2e.yml`)
+- `tools/e2e`: the driver of the end-to-end test of the bot and the website in Discord (`.github/workflows/e2e.yml`)
 
 ## Run the bot and other tasks
 
@@ -614,7 +630,8 @@ and the helper website as a third, `node web/index.js`, which listens on port 30
 The image's health check is the bot's, so the website's service needs its own.
 
 ```sh-session
-$ docker run --rm --read-only --tmpfs /tmp -p 3000:3000 dsabot node web/index.js
+$ docker run --rm --read-only --tmpfs /tmp -p 3000:3000 -e DATABASE_URL=... -e DISCORD_TOKEN=... \
+    -e DISCORD_CLIENT_ID=... -e DISCORD_CLIENT_SECRET=... -e ORIGIN=... dsabot node web/index.js
 ```
 
 ## Create local copy of regelwiki

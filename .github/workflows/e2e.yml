@@ -42,6 +42,8 @@ jobs:
         options: --health-cmd "pg_isready -U dsabot" --health-interval 2s --health-timeout 5s --health-retries 30
     env:
       IMAGE: ${{ inputs.image || 'dsabot-e2e' }}
+      DATABASE_URL: postgresql://dsabot:dsabot@localhost:5432/dsabot
+      E2E_WEBSITE_URL: http://localhost:3000
     steps:
       - id: setup
         name: Check the setup
@@ -82,7 +84,7 @@ jobs:
           docker run --detach --name bot --network host \
             --read-only --cap-drop ALL --tmpfs /tmp --user 10001 --memory 256m --pids-limit 64 \
             --security-opt no-new-privileges \
-            --env DISCORD_TOKEN --env DATABASE_URL=postgresql://dsabot:dsabot@localhost:5432/dsabot \
+            --env DISCORD_TOKEN --env DATABASE_URL \
             "$IMAGE"
           for _ in $(seq 60); do
             status=$(docker inspect --format '{{.State.Health.Status}}' bot)
@@ -93,15 +95,27 @@ jobs:
           echo "::error::The bot did not connect to Discord"
           docker logs bot
           exit 1
-      - name: Drive the bot
+      - name: Start the website as in production
+        if: steps.setup.outputs.ready == 'true'
+        env:
+          DISCORD_TOKEN: ${{ secrets.E2E_BOT_TOKEN }}
+        run: |
+          docker run --detach --name web --network host \
+            --read-only --cap-drop ALL --tmpfs /tmp --user 10001 --memory 256m --pids-limit 64 \
+            --security-opt no-new-privileges \
+            --env DISCORD_TOKEN --env DATABASE_URL --env ORIGIN="$E2E_WEBSITE_URL" \
+            "$IMAGE" node web/index.js
+          curl --silent --show-error --fail --output /dev/null --retry 30 --retry-delay 1 --retry-connrefused "$E2E_WEBSITE_URL"
+      - name: Drive the bot and the website
         if: steps.setup.outputs.ready == 'true'
         env:
           E2E_DRIVER_TOKEN: ${{ secrets.E2E_DRIVER_TOKEN }}
           E2E_BOT_TOKEN: ${{ secrets.E2E_BOT_TOKEN }}
           E2E_CHANNEL_ID: ${{ vars.E2E_CHANNEL_ID }}
         run: node tools/e2e/src/main.ts
-      - name: Bot log
+      - name: Logs
         if: always() && steps.setup.outputs.ready == 'true'
         run: |
           docker logs bot || true
-          docker rm --force bot || true
+          docker logs web || true
+          docker rm --force bot web || true

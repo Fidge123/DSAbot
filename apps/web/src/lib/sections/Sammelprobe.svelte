@@ -8,7 +8,7 @@ let check: Cumulative = $state({
   time: 1,
   unit: "KR",
   force: false,
-  attributes: [10, 10, 10],
+  attributes: [12, 12, 12],
   skill: 0,
   modifier: 0,
   fpModifier: 0,
