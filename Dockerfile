@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1
-FROM node:26-slim@sha256:d1bc497dd8ceb2b022365a924f667bca16d1cfe64079911ede70f426a8346818 AS build
+FROM node:26-slim@sha256:a74d637856659a6f5bb7e8e815a0c9c0be1901711ae0d0279c1e8a53e8d0c27e AS build
 RUN npm install --global --no-fund --no-audit pnpm@12.30.1
 WORKDIR /src
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml tsconfig.json ./
@@ -13,7 +13,7 @@ RUN --mount=type=cache,target=/root/.local/share/pnpm/store \
 RUN cd apps/dsabot && pnpm exec tsdown
 RUN cd apps/web && pnpm exec vite build
 
-FROM node:26-slim@sha256:d1bc497dd8ceb2b022365a924f667bca16d1cfe64079911ede70f426a8346818
+FROM node:26-slim@sha256:a74d637856659a6f5bb7e8e815a0c9c0be1901711ae0d0279c1e8a53e8d0c27e
 RUN useradd --system --uid 10001 --no-create-home dsabot
 WORKDIR /app
 COPY --from=build /src/apps/dsabot/dist ./dist

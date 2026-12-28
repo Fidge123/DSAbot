@@ -20,9 +20,16 @@ async function send() {
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ channelId: target.channelId, content: sent }),
   }).catch(() => null);
-  setTimeout(() => (target.sending = false), response?.ok ? PAUSE_MS : 0);
-  const failure = response?.status === 401 ? EXPIRED : "Senden fehlgeschlagen";
-  result = { command: sent, status: response?.ok ? "Gesendet" : failure };
+  if (response?.ok) {
+    result = { command: sent, status: "Gesendet" };
+    setTimeout(() => {
+      target.sending = false;
+      result.status = "";
+    }, PAUSE_MS);
+  } else {
+    result = { command: sent, status: response?.status === 401 ? EXPIRED : "Senden fehlgeschlagen" };
+    target.sending = false;
+  }
 }
 </script>
 
