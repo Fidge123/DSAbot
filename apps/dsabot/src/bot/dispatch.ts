@@ -8,6 +8,8 @@ import { wiki } from "./handlers/wiki.ts";
 import { parseText } from "./parseText.ts";
 import type { Answer, DispatchContext, IncomingMessage, Origin, Request } from "./types.ts";
 
+export const NOT_UNDERSTOOD = "Das habe ich nicht verstanden.";
+
 export class Dispatcher {
   readonly context: DispatchContext;
   private readonly checks = checks();
@@ -17,14 +19,20 @@ export class Dispatcher {
   }
 
   async handle(message: IncomingMessage): Promise<Answer> {
-    return message.fromSelf ? { send: [] } : this.run(parseText(message.content), message);
+    if (message.fromSelf) return { send: [] };
+    const answer = await this.run(parseText(message.content), message);
+    return answer.unclear ? { send: [] } : answer;
   }
 
-  async run(command: Command, { author, channelId, serverId }: Origin): Promise<Answer> {
+  /** Null is a command that makes no sense. */
+  async run(command: Command | null, { author, channelId, serverId }: Origin): Promise<Answer> {
     const { context } = this;
     if (serverId === null || !(await context.store.isPermitted(channelId))) return { send: [] };
-    if (!author.isMember && command.kind !== "help" && command.kind !== "wiki") return { send: [] };
-    const answer = await this.answer(command, { author, server: serverId, context });
+    if (!author.isMember && command?.kind !== "help" && command?.kind !== "wiki") return { send: [] };
+    const answer = (command && (await this.answer(command, { author, server: serverId, context }))) ?? {
+      send: [`${author.mention} ${NOT_UNDERSTOOD}`],
+      unclear: true,
+    };
     for (const { rollType, rolls, sides } of answer.rolls ?? []) {
       await context.store.saveStatistic({
         user: author.tag,
@@ -38,7 +46,7 @@ export class Dispatcher {
     return answer;
   }
 
-  private async answer(command: Command, request: Request): Promise<Answer> {
+  private async answer(command: Command, request: Request): Promise<Answer | null> {
     switch (command.kind) {
       case "help":
         return { send: [`${request.author.mention} Würfelhelfer: https://dsa.flori-richter.de/`] };

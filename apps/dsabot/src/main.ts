@@ -2,16 +2,7 @@ import { connect, DEFAULT_MIGRATIONS, listenForWebCommands, PgStore, PgWikiSearc
 import { Client, Events, GatewayIntentBits, Options } from "discord.js";
 import { Dispatcher } from "./bot/dispatch.ts";
 import { cryptoRng } from "./bot/rng.ts";
-import {
-  channelSender,
-  clearButtons,
-  LastChecks,
-  NO_MENTIONS,
-  onInteraction,
-  onMessage,
-  toIncoming,
-  WebCommands,
-} from "./discord.ts";
+import { clearButtons, LastChecks, NO_MENTIONS, onInteraction, onMessage, toIncoming, WebCommands } from "./discord.ts";
 import { Health } from "./health.ts";
 import { COMMANDS, onAutocomplete, onSlashCommand } from "./slash.ts";
 
@@ -85,11 +76,7 @@ client.on(Events.ShardDisconnect, () => health.setConnected(false));
 client.on(Events.ShardReconnecting, () => health.setConnected(false));
 client.on(Events.MessageCreate, (message) => {
   if (stopping) return;
-  void onMessage(
-    dispatcher,
-    toIncoming(message, client.user?.id),
-    channelSender(message.channel, message.author.id, lastChecks),
-  );
+  void onMessage(dispatcher, lastChecks, toIncoming(message, client.user?.id), (answer) => message.channel.send(answer));
 });
 client.on(Events.InteractionCreate, (interaction) => {
   if (stopping) return;

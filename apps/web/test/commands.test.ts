@@ -1,29 +1,54 @@
-import { describe, expect, it } from "vitest";
-import { begabung, notiz, sammelprobe, schips, slashText, talentprobe } from "../src/lib/commands.ts";
+import { describe, expect, it, test } from "vitest";
+import { fromOptions } from "../../dsabot/src/bot/fromOptions.ts";
+import {
+  begabung,
+  notiz,
+  repeat,
+  sammelprobe,
+  schips,
+  slashText,
+  talentprobe,
+  trefferzone,
+  wiki,
+} from "../src/lib/commands.ts";
 
 const check = { attributes: [12, 13, 14] as [number, number, number], skill: 0, modifier: 0, fpModifier: 0, comment: " " };
+const full = { ...check, skill: 4, modifier: -2, fpModifier: 1, comment: "Klettern am Berg" };
+const note = { name: "Gold", add: true, value: -3, remove: false, list: false };
 
-describe("commands", () => {
+describe("slashText", () => {
   it("leaves out modifiers of 0 and an empty comment, but not a skill of 0", () => {
     expect(slashText(talentprobe(check, false))).toBe("/probe eigenschaften:12,13,14 fw:0");
   });
 
-  it("writes every option", () => {
-    const full = { ...check, skill: 4, modifier: -2, fpModifier: 1, comment: "Klettern am Berg" };
+  it("writes every option as Discord does", () => {
     expect(slashText(talentprobe(full, true))).toBe(
       "/probe eigenschaften:12,13,14 fw:4 modifikator:-2 fp-modifikator:1 kommentar:Klettern am Berg erzwingen:True",
     );
-    expect(slashText(sammelprobe({ ...check, tries: 5, time: 2, unit: "h" }))).toBe(
-      "/sammelprobe versuche:5 zeit:2 einheit:h eigenschaften:12,13,14 fw:0",
-    );
-    expect(slashText(schips([true, false, true]))).toBe("/schips würfel:rkr");
-    expect(slashText(begabung(true, 2))).toBe("/unfähig");
   });
+});
 
-  it("prefers the list of notes over deleting one", () => {
-    const note = { name: "Gold", add: true, value: -3, remove: false, list: false };
-    expect(slashText(notiz(note))).toBe("/notiz ändern name:Gold wert:-3");
-    expect(slashText(notiz({ ...note, remove: true }))).toBe("/notiz löschen name:Gold");
-    expect(slashText(notiz({ ...note, remove: true, list: true }))).toBe("/notiz liste");
-  });
+const spec = { attributes: [12, 13, 14], sr: 4, modifier: -2, modifierFP: 1, comment: "Klettern am Berg" };
+const rounds = { tries: 5, time: 2, unit: "h" };
+
+test.each([
+  [talentprobe(full, true), { kind: "check", spec: { ...spec, kind: "SkillCheck", forced: true } }],
+  [
+    sammelprobe({ ...full, ...rounds }),
+    { kind: "check", spec: { ...spec, ...rounds, kind: "CumulativeCheck", forced: false } },
+  ],
+  [schips([true, false, true]), { kind: "schips", reroll: [0, 2] }],
+  [begabung(false, 2), { kind: "begabung", die: 2 }],
+  [begabung(true, 2), { kind: "unfähig" }],
+  [repeat(true), { kind: "retry" }],
+  [repeat(false), { kind: "repeat" }],
+  [trefferzone(true, "klein"), { kind: "hitZone", size: "s", category: "humanoid" }],
+  [trefferzone(false, "riesig"), { kind: "hitZone", size: "xl", category: "nonHumanoid" }],
+  [notiz(note), { kind: "setNote", name: "Gold", value: -3n, add: true }],
+  [notiz({ ...note, add: false }), { kind: "setNote", name: "Gold", value: -3n, add: false }],
+  [notiz({ ...note, remove: true }), { kind: "deleteNote", name: "Gold" }],
+  [notiz({ ...note, remove: true, list: true }), { kind: "notes" }],
+  [wiki("Ausweichen"), { kind: "wiki", term: "Ausweichen" }],
+])("the bot understands %o", (command, understood) => {
+  expect(fromOptions(command)).toEqual(understood);
 });

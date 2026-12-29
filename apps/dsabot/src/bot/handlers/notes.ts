@@ -1,6 +1,6 @@
 import type { NoteCommand } from "../command.ts";
 import { formatNotes } from "../format.ts";
-import { changeNote, NOTE_RANGE, NoteRangeError } from "../notes.ts";
+import { changeNote, NOTE_RANGE } from "../notes.ts";
 import type { Answer, Request } from "../types.ts";
 
 export async function notes(command: NoteCommand, request: Request): Promise<Answer> {
@@ -15,18 +15,13 @@ export async function notes(command: NoteCommand, request: Request): Promise<Ans
 
   const { name } = command;
   if (command.kind === "setNote") {
-    try {
-      const note = await changeNote(request, name, command.value, command);
-      return say(`${note.key} ist jetzt ${note.value}.`);
-    } catch (error) {
-      if (error instanceof NoteRangeError) return say(NOTE_RANGE);
-      throw error;
-    }
+    const changed = await changeNote(request, command);
+    return say(changed ? `${name} ist jetzt ${changed.value}.` : NOTE_RANGE);
   }
 
   const note = await store.getNote(name, server);
   if (!note) return say(`Es gibt keine Notiz ${name}.`);
-  if (command.kind === "note") return say(`${note.key} ist ${note.value}.`);
+  if (command.kind === "note") return say(`${name} ist ${note.value}.`);
   await store.deleteNote(name, server);
-  return say(`${note.key} war ${note.value} und wurde nun gelöscht.`);
+  return say(`${name} war ${note.value} und wurde nun gelöscht.`);
 }

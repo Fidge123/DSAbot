@@ -1,8 +1,4 @@
-export interface SlashCommand {
-  /** With the subcommand, such as "notiz setzen". */
-  name: string;
-  options: Record<string, string | number | boolean | undefined>;
-}
+import type { SlashCommand } from "@dsabot/db";
 
 export interface Check {
   attributes: [number, number, number];
@@ -28,7 +24,7 @@ export interface Note {
 
 /** The command as Discord writes it, to paste it there. */
 export function slashText({ name, options }: SlashCommand): string {
-  const given = Object.entries(options).filter(([, value]) => value !== undefined);
+  const given = Object.entries(options).filter(([, value]) => value != null);
   return [`/${name}`, ...given.map(([key, value]) => `${key}:${value === true ? "True" : value}`)].join(" ");
 }
 

@@ -15,14 +15,13 @@ import {
   PermissionFlagsBits,
   RESTJSONErrorCodes,
   StringSelectMenuBuilder,
-  type TextBasedChannel,
   type User,
 } from "discord.js";
 import type { Command } from "./bot/command.ts";
 import type { Dispatcher } from "./bot/dispatch.ts";
 import { fromOptions } from "./bot/fromOptions.ts";
 import { splitMessage } from "./bot/messages.ts";
-import type { Action, Answer, Author, IncomingMessage } from "./bot/types.ts";
+import type { Action, Answer, Author, IncomingMessage, Origin } from "./bot/types.ts";
 
 export const NO_MENTIONS: MessageMentionOptions = { parse: [] };
 
@@ -114,55 +113,48 @@ function schipsModal({ rolls, failed }: Extract<Action, { kind: "schips" }>): Mo
     .addLabelComponents(new LabelBuilder().setLabel("Welche Würfel neu würfeln?").setStringSelectMenuComponent(dice));
 }
 
-/** Actions are given for a new check, and only with its last message. */
-export type Send = (text: string, actions?: readonly Action[]) => Promise<unknown>;
-
-export async function deliver(reply: Answer, send: Send): Promise<void> {
-  const texts = reply.send.flatMap(splitMessage);
-  for (const [i, text] of texts.entries()) await send(text, i === texts.length - 1 ? reply.actions : undefined);
-}
-
 type Post = (message: BaseMessageOptions) => Promise<{ id: string }>;
 
-function sender(channelId: string, authorId: string, lastChecks: LastChecks, post: Post): Send {
-  return async (text, actions) => {
-    const sent = await post({
-      content: text,
-      allowedMentions: { users: [authorId] },
-      components: buttons(actions ?? []),
-    });
-    if (actions) await lastChecks.replace(authorId, { channelId, messageId: sent.id, actions });
-  };
+/** The buttons for a new check come with its last message. */
+async function deliver(
+  { send, actions }: Answer,
+  { author, channelId }: Origin,
+  lastChecks: LastChecks,
+  post: Post,
+): Promise<void> {
+  const texts = send.flatMap(splitMessage);
+  for (const [i, content] of texts.entries()) {
+    const last = i === texts.length - 1 ? actions : undefined;
+    const sent = await post({ content, allowedMentions: { users: [author.id] }, components: buttons(last ?? []) });
+    if (last) await lastChecks.replace(author.id, { channelId, messageId: sent.id, actions: last });
+  }
 }
 
-export function channelSender(channel: TextBasedChannel, authorId: string, lastChecks: LastChecks): Send {
-  return sender(channel.id, authorId, lastChecks, async (message) => {
-    if (!channel.isSendable()) throw new Error(`cannot send in channel ${channel.id}`);
-    return channel.send(message);
-  });
-}
-
-export async function onMessage(dispatcher: Dispatcher, message: IncomingMessage, send: Send): Promise<void> {
+export async function onMessage(
+  dispatcher: Dispatcher,
+  lastChecks: LastChecks,
+  message: IncomingMessage,
+  post: Post,
+): Promise<void> {
   try {
-    await deliver(await dispatcher.handle(message), send);
+    await deliver(await dispatcher.handle(message), message, lastChecks, post);
   } catch (error) {
     console.error(`Ignoring exception for message ${JSON.stringify(message.content)}:`, error);
   }
 }
 
-/** Runs a user's command with the quote above the first answer; false if there is no answer. */
+/** Answers an interaction with a command; false if the bot does not listen. */
 export async function runFor(
-  { user, channelId, guildId }: { user: User; channelId: string; guildId: string | null },
-  command: Command,
   dispatcher: Dispatcher,
   lastChecks: LastChecks,
+  { user, channelId, guildId }: { user: User; channelId: string; guildId: string | null },
+  command: Command | null,
   post: Post,
-  quote = "",
 ): Promise<boolean> {
-  const answer = await dispatcher.run(command, { author: authorOf(user), channelId, serverId: guildId });
-  const send = answer.send.map((text, i) => (i === 0 ? quote + text : text));
-  await deliver({ ...answer, send }, sender(channelId, user.id, lastChecks, post));
-  return send.length > 0;
+  const origin = { author: authorOf(user), channelId, serverId: guildId };
+  const answer = await dispatcher.run(command, origin);
+  await deliver(answer, origin, lastChecks, post);
+  return answer.send.length > 0;
 }
 
 /** A click on a button, or the Schips form sent, does what its command does. */
@@ -183,7 +175,7 @@ export async function onInteraction(dispatcher: Dispatcher, lastChecks: LastChec
       action.kind === "schips" && interaction.isModalSubmit()
         ? { kind: "schips", reroll: interaction.fields.getStringSelectValues("dice").map(Number) }
         : { kind: "force" };
-    const answered = await runFor(interaction, command, dispatcher, lastChecks, (message) => interaction.followUp(message));
+    const answered = await runFor(dispatcher, lastChecks, interaction, command, (message) => interaction.followUp(message));
     if (!answered) await interaction.followUp({ content: NOT_SUMMONED, flags: MessageFlags.Ephemeral });
   } catch (error) {
     console.error(`Ignoring exception for interaction ${interaction.customId}:`, error);
@@ -208,8 +200,6 @@ export class WebCommands {
 
   async run({ userId, channelId, name, options, text }: WebCommand): Promise<void> {
     try {
-      const command = fromOptions(name, options);
-      if (!command) return;
       const channel = await this.client.channels.fetch(channelId);
       if (!channel?.isTextBased() || channel.isDMBased() || channel.isThread()) return;
       if (this.isTooFast(`${userId} ${channelId}`, channel.rateLimitPerUser ?? 0)) return;
@@ -218,9 +208,10 @@ export class WebCommands {
       if (channel.isVoiceBased()) required.push(PermissionFlagsBits.Connect);
       if (!channel.permissionsFor(member).has(required)) return;
       if (member.pending || member.isCommunicationDisabled()) return;
-      const origin = { user: member.user, channelId, guildId: channel.guildId };
-      const post = (message: BaseMessageOptions) => channel.send(message);
-      await runFor(origin, command, this.dispatcher, this.lastChecks, post, `> ${text}\n`);
+      const origin = { author: authorOf(member.user), channelId, serverId: channel.guildId };
+      const answer = await this.dispatcher.run(fromOptions({ name, options }), origin);
+      const send = answer.send.map((message, i) => (i === 0 ? `> ${text}\n${message}` : message));
+      await deliver({ ...answer, send }, origin, this.lastChecks, (message) => channel.send(message));
     } catch (error) {
       console.error(`Ignoring exception for web command ${JSON.stringify(text)}:`, error);
     }

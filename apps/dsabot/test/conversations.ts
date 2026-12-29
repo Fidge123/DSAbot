@@ -93,14 +93,7 @@ export const conversations: Record<string, Conversation[]> = {
   ],
   "only one to run some code: several follow-ups": [
     [["note:schips_Alrik#123456789->1"], ["12,12,12@5", [11, 9, 2]], ["schips rrr", [19, 14, 17]], ["schips rrr"], ["notes"]],
-    [
-      ["3, 3, 17@1 - 1- 6", [11, 20, 13]],
-      ["unfaehig", [12]],
-      ["force"],
-      ["retry", [6, 15, 1]],
-      ["Begabung 2", [16]],
-      ["schips rkr", [19, 18]],
-    ],
+    [["3, 3, 17@1 - 1- 6", [11, 20, 13]], ["unfaehig"], ["force"], ["retry", [6, 15, 1]], ["Begabung 2"], ["schips rkr"]],
     [
       ["F 12,19,18@16+0- 2 +2 -2FP", [13, 8, 8]],
       ["incompetent", [6]],

@@ -29,29 +29,28 @@ export interface CumulativeSpec extends Omit<SkillSpec, "kind"> {
 
 export type CheckSpec = GenericSpec | SkillSpec | CumulativeSpec;
 
-const END = String.raw`(?=\n?$)`;
 const MODIFIER = String.raw`(?<modifier>( *[+\-] *[0-9]+)*)`;
 const MODIFIER_FP = String.raw`(?<modifierFP>( *[+\-] *[0-9]+FP)*)`;
-const COMMENT = String.raw`( (?<comment>[^\n]*?))?`;
+const COMMENT = String.raw`( (?<comment>[^\n]*))?`;
 /** A single check's comment does not start like a calculation, so "15 + 2d6" is a dice roll. */
 const NO_CALCULATION = String.raw`(?![+\-*/] *[0-9(dw])`;
 
 const SEPARATOR = "(?:, ?| )";
 const GENERIC = new RegExp(
-  String.raw`^(?<attributes>[0-9]+(?:${SEPARATOR}[0-9]+)*${SEPARATOR}?) ?${MODIFIER}( ${NO_CALCULATION}(?<comment>[^\n]*?))?${END}`,
+  String.raw`^(?<attributes>[0-9]+(?:${SEPARATOR}[0-9]+)*${SEPARATOR}?) ?${MODIFIER}( ${NO_CALCULATION}(?<comment>[^\n]*))?$`,
   "iu",
 );
 const ATTRIBUTE = new RegExp(
-  String.raw`^(?<attributes>[0-9]+) ?${MODIFIER}( ${NO_CALCULATION}(?<comment>[^0-9][^\n]*?))?${END}`,
+  String.raw`^(?<attributes>[0-9]+) ?${MODIFIER}( ${NO_CALCULATION}(?<comment>[^0-9][^\n]*))?$`,
   "iu",
 );
 const SKILL = new RegExp(
-  `^(?<force>f(?:orce)? )?(?<attributes>[0-9]+(?:${SEPARATOR}[0-9]+){2}${SEPARATOR}?) ?(?:@ ?(?<SR>[0-9]+)) ?${MODIFIER}${MODIFIER_FP}${COMMENT}${END}`,
+  `^(?<force>f(?:orce)? )?(?<attributes>[0-9]+(?:${SEPARATOR}[0-9]+){2}${SEPARATOR}?) ?(?:@ ?(?<SR>[0-9]+)) ?${MODIFIER}${MODIFIER_FP}${COMMENT}$`,
   "iu",
 );
 const CUMULATIVE = new RegExp(
   String.raw`^(?<force>f(?:orce)? )?S(ammelprobe)? ?(?<tries>[0-9]+) ?[x* ] ?(?<time>[0-9]+) ?(?<unit>[\p{L}\p{N}_]+) ?` +
-    `(?<attributes>[0-9]+(?:${SEPARATOR}[0-9]+){2}${SEPARATOR}?) ?(?:@ ?(?<SR>[0-9]+)) ?${MODIFIER}${MODIFIER_FP}${COMMENT}${END}`,
+    `(?<attributes>[0-9]+(?:${SEPARATOR}[0-9]+){2}${SEPARATOR}?) ?(?:@ ?(?<SR>[0-9]+)) ?${MODIFIER}${MODIFIER_FP}${COMMENT}$`,
   "iu",
 );
 
@@ -71,15 +70,9 @@ function sum(text: string | undefined): number {
   return total;
 }
 
-function attributes(groups: Groups): number[] {
-  return trim(groups.attributes ?? "", ", ")
-    .split(/[, ]+/)
-    .map((part) => Number(part));
-}
-
 function base(groups: Groups): BaseSpec {
   return {
-    attributes: attributes(groups),
+    attributes: (groups.attributes?.match(/[0-9]+/g) ?? []).map(Number),
     modifier: sum(groups.modifier),
     comment: trim(groups.comment ?? ""),
   };

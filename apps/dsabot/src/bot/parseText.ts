@@ -2,38 +2,28 @@ import { parseCheck, parseHitZone } from "@dsabot/rules";
 import type { Command, FollowUp, NoteCommand } from "./command.ts";
 
 const HELP = /^help$/iu;
-const STATS = /^stats(?=\n?$)/iu;
-const WIKI = /^wiki (?<term>[^\n]*)(?=\n?$)/iu;
+const STATS = /^stats$/iu;
+const WIKI = /^wiki (?<term>[^\n]*)$/iu;
 
-const FATE = /^(s?chips?|fate) (?<marks>((r|reroll ?)|(k|keep ?))+)(?=\n?$)/iu;
-const APTITUDE = /^(begabung|aptitude) (?<die>[1-3])(?=\n?$)/iu;
-const INCOMPETENCE = /^(unfaehig|unfähig|incompetence|incompetent)(?=\n?$)/iu;
+const FATE = /^(s?chips?|fate) (?<marks>(r(eroll ?)?|k(eep ?)?)+)$/iu;
+const APTITUDE = /^(begabung|aptitude) (?<die>[1-3])$/iu;
+const INCOMPETENCE = /^(unfaehig|unfähig|incompetence|incompetent)$/iu;
 const RETRY = /^retry/iu;
 const REPEAT = /^repeat/iu;
 const FORCE = /^force/iu;
 
-const NOTES = /^(notes|notizen)(?=\n?$)/iu;
-const DELETE_NOTE = /^delete (note|notiz) (?<name>[\p{L}\p{N}_#]+)(?=\n?$)/iu;
-const NOTE = /^(note|notiz):? ?(?<name>[\p{L}\p{N}_#]+) ?((?<op>(->|=)) ?(?<value>[+-]?[0-9]+))?(?=\n?$)/iu;
+const NOTES = /^(notes|notizen)$/iu;
+const DELETE_NOTE = /^delete (note|notiz) (?<name>[\p{L}\p{N}_#]+)$/iu;
+const NOTE = /^(note|notiz):? ?(?<name>[\p{L}\p{N}_#]+) ?((?<op>(->|=)) ?(?<value>[+-]?[0-9]+))?$/iu;
 
-/** The dice marked with r in marks such as rkr. */
+/** The dice to reroll in marks such as rkr or Reroll Keep Reroll. */
 export function rerolls(marks: string): number[] {
-  return [...marks].flatMap((mark, i) => (mark === "r" ? [i] : []));
+  return [...marks.matchAll(/(r)(eroll)?|k(eep)?/giu)].flatMap(([, reroll], i) => (reroll ? [i] : []));
 }
 
 function parseFollowUp(content: string): FollowUp | null {
   const marks = FATE.exec(content)?.groups?.marks;
-  if (marks) {
-    return {
-      kind: "schips",
-      reroll: rerolls(
-        marks
-          .toLowerCase()
-          .replace(/reroll ?/g, "r")
-          .replace(/keep ?/g, "k"),
-      ),
-    };
-  }
+  if (marks) return { kind: "schips", reroll: rerolls(marks) };
   const die = APTITUDE.exec(content)?.groups?.die;
   if (die) return { kind: "begabung", die: Number(die) };
   if (INCOMPETENCE.test(content)) return { kind: "unfähig" };

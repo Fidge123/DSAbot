@@ -24,7 +24,7 @@ async function bot(values: number[] = [], author = alrik) {
   });
   const reply = (content: string) => dispatcher.handle({ content, author, channelId: "4711", serverId: "1", fromSelf: false });
   const say = async (content: string) => (await reply(content)).send;
-  return { store, say, reply, drawn };
+  return { dispatcher, store, say, reply, drawn };
 }
 
 test.each([
@@ -104,14 +104,23 @@ describe("a note outside -1000000 to 1000000", () => {
     expect((await store.getNote("LeP", "1"))?.value).toBe(1000000n);
     expect(await store.getNote("AsP", "1")).toBeNull();
   });
+});
 
-  test("refuses a Schip that would leave it", async () => {
-    const { say, store } = await bot([5, 5, 5]);
-    await say("note schips_alrik = -1000000");
-    await say("12,12,12@5");
-    expect(await say("schips r")).toEqual([`<@1> ${range}`]);
-    expect((await store.getNote("schips_alrik", "1"))?.value).toBe(-1000000n);
-  });
+test("Schips below 0 and Schips on an impossible check are refused", async () => {
+  const { say, store } = await bot([5, 5, 5, 20, 20, 20]);
+  await say("12,12,12@5");
+  await say("note schips_alrik = -2");
+  expect(await say("schips r")).toEqual(["<@1> Keine Schips übrig!"]);
+  await say("note schips_alrik = 2");
+  await say("4 5 15 @ 12 -4");
+  expect(await say("schips rrr")).toEqual(["<@1> Eine unmögliche Probe hat keine Würfel."]);
+  expect((await store.getNote("schips_alrik", "1"))?.value).toBe(2n);
+});
+
+test("the bot does not answer itself", async () => {
+  const { dispatcher } = await bot();
+  const own = { content: "1d6", author: alrik, channelId: "4711", serverId: "1", fromSelf: true };
+  expect(await dispatcher.handle(own)).toEqual({ send: [] });
 });
 
 test("a roll of more than 100 dice is refused", async () => {
@@ -146,12 +155,6 @@ test("15 + 2d6 is a dice roll, not an attribute check", async () => {
   expect(await say("15 + 2d6")).toEqual(["<@1> \n2d6: [3 + 4]\nErgebnis: **22**"]);
 });
 
-test("a check with a huge modifier is refused", async () => {
-  const { say, drawn } = await bot();
-  expect(await say(`12,12,12@5 +${"9".repeat(400)}`)).toEqual(["<@1> Ein Modifikator liegt zwischen -100 und +100."]);
-  expect(drawn).toEqual([]);
-});
-
 test("a check with more than 10 attributes is refused, not rolled as dice", async () => {
   const { say, drawn } = await bot();
   for (const separator of [",", " ", ", "]) {
@@ -159,13 +162,6 @@ test("a check with more than 10 attributes is refused, not rolled as dice", asyn
   }
   expect(drawn).toEqual([]);
   expect(await say("retry")).toEqual([]);
-});
-
-test("a check with an attribute above 100 or more than 100 tries is refused", async () => {
-  const { say, drawn } = await bot();
-  expect(await say("12,12,101@5")).toEqual(["<@1> Eine Eigenschaft hat höchstens den Wert 100."]);
-  expect(await say("S101x1h 12,12,12@5")).toEqual(["<@1> Eine Sammelprobe hat höchstens 100 Versuche."]);
-  expect(drawn).toEqual([]);
 });
 
 test("Schips and Begabung after a cumulative check are refused whatever its unused dice show", async () => {
@@ -201,9 +197,7 @@ describe("rerolls of dice the check does not have", () => {
   test("Begabung rolls nothing", async () => {
     const { say, drawn } = await bot([5]);
     await say("17-4 Wuchtschlag II");
-    expect(await say("begabung 2")).toEqual(
-      ["<@1> Wuchtschlag II Die Probe hat nur 1 Würfel."].map((t) => t.replace(" Wuchtschlag II", "")),
-    );
+    expect(await say("begabung 2")).toEqual(["<@1> Die Probe hat nur 1 Würfel."]);
     expect(drawn).toHaveLength(1);
   });
 });

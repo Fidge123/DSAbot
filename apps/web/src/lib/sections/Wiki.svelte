@@ -8,6 +8,6 @@ let search = $state("");
 <Section title="Wiki" command={wiki(search)}>
   <div class="input-group">
     <label for="wiki-search">Suchbegriff</label>
-    <input type="text" id="wiki-search" bind:value={search} />
+    <input type="text" id="wiki-search" required bind:value={search} />
   </div>
 </Section>

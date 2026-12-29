@@ -10,14 +10,14 @@ const id = $props.id();
   <span>Eigenschaftswerte</span>
   <span>
     {#each check.attributes as _, i}
-      <input type="number" aria-label="Eigenschaftswert {i + 1}" min="0" max="30" bind:value={check.attributes[i]} />
+      <input type="number" aria-label="Eigenschaftswert {i + 1}" required min="0" max="100" bind:value={check.attributes[i]} />
     {/each}
   </span>
 </div>
 
 <div class="input-group">
   <label for="{id}-fw">Fertigkeitswert</label>
-  <input type="number" id="{id}-fw" min="0" max="20" bind:value={check.skill} />
+  <input type="number" id="{id}-fw" required min="0" max="100" bind:value={check.skill} />
 </div>
 
 <div class="input-group">
@@ -25,12 +25,12 @@ const id = $props.id();
     <label for="{id}-mod">Modifikator</label>
     <Tooltip text="Erschwernis = negativer Wert, Erleichterung = positiver Wert" />
   </span>
-  <input type="number" id="{id}-mod" min="-10" max="10" bind:value={check.modifier} />
+  <input type="number" id="{id}-mod" min="-100" max="100" bind:value={check.modifier} />
 </div>
 
 <div class="input-group">
   <label for="{id}-mod-fp">Modifikator FP</label>
-  <input type="number" id="{id}-mod-fp" min="-10" max="10" bind:value={check.fpModifier} />
+  <input type="number" id="{id}-mod-fp" min="-100" max="100" bind:value={check.fpModifier} />
 </div>
 
 <div class="input-group">

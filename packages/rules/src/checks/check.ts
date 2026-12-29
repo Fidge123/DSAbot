@@ -73,9 +73,9 @@ function roll(spec: CheckSpec, modifier: number, forced: boolean, rng: Rng): Che
   return { spec, modifier, forced, ...playRounds(spec, modifier, dice, rng) };
 }
 
-export function createCheck(spec: CheckSpec, rng: Rng): CheckState | { error: string } {
-  const error = refusal(spec);
-  return error ? { error } : roll(spec, spec.modifier, false, rng);
+/** The check, or why it is not rolled. */
+export function createCheck(spec: CheckSpec, rng: Rng): CheckState | string {
+  return refusal(spec) ?? roll(spec, spec.modifier, false, rng);
 }
 
 export function retry(state: CheckState, rng: Rng): CheckState {
@@ -111,10 +111,15 @@ export function showsRoutine(state: CheckState): boolean {
   return spec.kind === "SkillCheck" && isRoutine(spec, state.modifier) && !state.forced && !spec.forced;
 }
 
+/** An impossible check never shows its dice. */
+export function showsImpossible({ spec, modifier }: CheckState): boolean {
+  return isImpossible(eav(spec.attributes, modifier));
+}
+
 /** The dice above their EEW, or null for a check that did not fail. */
 export function failedDice(state: CheckState): number[] | null {
-  if (state.run !== null || showsRoutine(state)) return null;
+  if (state.run !== null || showsRoutine(state) || showsImpossible(state)) return null;
   const values = eav(state.spec.attributes, state.modifier);
-  if (isImpossible(values) || singleVerdict(state.spec, values, state.dice) !== "failed") return null;
+  if (singleVerdict(state.spec, values, state.dice) !== "failed") return null;
   return state.dice.rolls.flatMap((roll, i) => (roll > (values[i] ?? roll) ? [i] : []));
 }

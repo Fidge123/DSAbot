@@ -656,12 +656,7 @@ exports[`only one to run some code: several follow-ups > 3, 3, 17@1 - 1- 6 | unf
   Probe nicht möglich
   \`\`\`
 > unfaehig
-  dice d20=12
-< @Alrik 
-  \`\`\`py
-  EEW:  -4  -4  10
-  Probe nicht möglich
-  \`\`\`
+< @Alrik Eine unmögliche Probe hat keine Würfel.
 > force
 < @Alrik 
   \`\`\`py
@@ -676,19 +671,9 @@ exports[`only one to run some code: several follow-ups > 3, 3, 17@1 - 1- 6 | unf
   Probe nicht möglich
   \`\`\`
 > Begabung 2
-  dice d20=16
-< @Alrik 
-  \`\`\`py
-  EEW:  -5  -5   9
-  Probe nicht möglich
-  \`\`\`
+< @Alrik Eine unmögliche Probe hat keine Würfel.
 > schips rkr
-  dice d20=19 d20=18
-< @Alrik 
-  \`\`\`py
-  EEW:  -5  -5   9
-  Probe nicht möglich
-  \`\`\`"
+< @Alrik Eine unmögliche Probe hat keine Würfel."
 `;
 
 exports[`only one to run some code: several follow-ups > F 12,19,18@16+0- 2 +2 -2FP | incompetent | Retry | incompetent 1`] = `

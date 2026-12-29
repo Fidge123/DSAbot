@@ -64,9 +64,9 @@ If you want to roll for Kraftakt (Body Control) and you have a Fertigkeitswert (
 
 ```
 @User
-EEW:     11  11  13
-Würfel:  15   8  16
-FW 4     -4      -3 = -3 FP
+EEW:      11  11  13
+Würfel:   15   8  16
+FW 4      -4      -3 = -3 FP
 Nicht bestanden
 ```
 
@@ -74,9 +74,9 @@ In this example you have failed the check. If you succeed, it also calculated th
 
 ```
 @User
-EEW:     11  11  13
-Würfel:   4  10  14
-FW 4            -1 = 3 FP
+EEW:      11  11  13
+Würfel:    4  10  14
+FW 4              -1 = 3 FP
 Bestanden mit QS 1
 ```
 
@@ -86,9 +86,9 @@ Critical successes and botches are detected automatically. You can also pass a c
 
 ```
 @User Kraftakt
-EEW:     11  11  12
-Würfel:   1   1  18
-FW 10            -6 = 4 FP
+EEW:      11  11  12
+Würfel:    1   1  18
+FW 10             -6 = 4 FP
 Kritischer Erfolg! (QS 2)
 ```
 
@@ -96,9 +96,9 @@ or
 
 ```
 @User Kraftakt
-EEW:     11  11  12
-Würfel:  20  20   1
-FW 10    -9  -9      = -8 FP
+EEW:      11  11  12
+Würfel:   20  20   1
+FW 10     -9  -9     = -8 FP
 Patzer!
 ```
 
@@ -109,9 +109,9 @@ That is the option `fp-modifikator`.
 
 ```
 @User Fertigkeitsspezialisierung
-EEW:     11  11  12
-Würfel:   4   5  18
-FW 10 +2         -6 = 6 FP
+EEW:      11  11  12
+Würfel:    4   5  18
+FW 10+2           -6 = 6 FP
 Bestanden mit QS 2
 ```
 
@@ -123,7 +123,7 @@ Impossible checks are detected automatically.
 
 ```
 @User
-EEW:      0   1   9
+EEW:   0   1  11
 Probe nicht möglich
 ```
 
@@ -198,7 +198,7 @@ Bestanden mit QS 2
 
 ### Fate Points / Schips
 
-`/schips` takes a **k** (keep) or an **r** (reroll) for each die. This uses one of your Schips and re-rolls only the dice you marked with **r**. This is not possible on botches or routine checks.
+`/schips` takes a **k** (keep) or an **r** (reroll) for each die. This uses one of your Schips and re-rolls only the dice you marked with **r**. This is not possible on botches, routine checks or impossible checks.
 Your Schips are kept in the note `schips_<your name>`, which starts at 3; when it reaches 0, the bot answers `Keine Schips übrig!`.
 
 A failed check has a **Schips** button, which opens a form with the dice above their EEW already selected.
@@ -488,7 +488,7 @@ These messages do the same as the slash commands. Upper and lower case make no d
 
 Several modifiers such as `-1-2` are summed up; an FP modifier comes after them.
 `retry`, `repeat` and `force` have to be at the start of the message.
-A number followed by an operator and another number or die, such as `15 + 2d6`, is a calculation; `15 - Klettern` is an attribute check with a comment.
+A number followed by `*`, `/` or a die, such as `15 + 2d6`, is a calculation; `15 + 2` and `15 - Klettern` are attribute checks.
 Names with a dot, such as `schips_al.rik`, only work in the slash commands.
 
 ## Helper Website
@@ -507,7 +507,7 @@ If you don't have a token, [create a new app](https://discord.com/developers/app
 Use the token from the "Bot" section (NOT the client secret).
 
 In the same "Bot" section, enable the **Message Content Intent** under _Privileged Gateway Intents_.
-Without it the bot receives empty messages and won't react to any text command; slash commands still work.
+Without it Discord refuses the connection and the bot stops.
 
 Once you have a token, copy `mise.local.toml.example` to `mise.local.toml` (it is git-ignored) and add your token there.
 

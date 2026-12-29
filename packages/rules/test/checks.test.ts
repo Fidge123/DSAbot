@@ -193,7 +193,7 @@ describe("parsing", () => {
     ["S7x1h 12,12,12@5 +100FP", "S7x1h 12,12,12@5 +101fp", "Ein FP-Modifikator liegt zwischen -100 und +100."],
   ])("%s is a check, %s is refused", (allowed, refused, reason) => {
     expect(roll(allowed, dice([5]))).toHaveProperty("spec");
-    expect(roll(refused, dice([5]))).toEqual({ error: reason });
+    expect(roll(refused, dice([5]))).toBe(reason);
   });
 
   test.each(["15 + 2d6", "15 +2d6", "15 - d6", "15 * 2", "12,12 / 2", "12 + (3)"])(

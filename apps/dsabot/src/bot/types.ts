@@ -41,6 +41,8 @@ export interface Request {
 export interface Answer {
   send: string[];
   rolls?: RollRecord[];
+  /** Set if there was no sense in the command, which chat messages do not get to hear. */
+  unclear?: boolean;
   /** Set for a new check, which takes the buttons from the author's previous check. */
   actions?: Action[];
 }

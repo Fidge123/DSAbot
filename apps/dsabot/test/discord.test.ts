@@ -1,18 +1,18 @@
+import type { WebCommand } from "@dsabot/db";
 import { MemoryStore } from "@dsabot/db/memory";
 import {
+  type BaseMessageOptions,
   type Client,
   DiscordAPIError,
   type Interaction,
   type Message,
   MessageFlags,
   PermissionFlagsBits,
-  type TextBasedChannel,
 } from "discord.js";
 import { describe, expect, test, vi } from "vitest";
-import { Dispatcher } from "../src/bot/dispatch.ts";
+import { Dispatcher, NOT_UNDERSTOOD } from "../src/bot/dispatch.ts";
+import { NO_CHECK } from "../src/bot/handlers/checks.ts";
 import {
-  channelSender,
-  deliver,
   FAILED,
   LastChecks,
   NOT_SUMMONED,
@@ -30,6 +30,9 @@ function dispatcherWith(int: () => number): Dispatcher {
   void store.addChannel({ id: "4711", server: "1", addedAt: new Date(), addedBy: "alrik" });
   return new Dispatcher({ store, wiki: null, rng: { int }, now: () => new Date() });
 }
+
+const author = { id: "42", tag: "alrik", mention: "<@42>", isMember: true };
+const incoming = { content: "d20", author, channelId: "4711", serverId: "1", fromSelf: false };
 
 describe("userTag", () => {
   test("is the username for migrated accounts", () => {
@@ -63,43 +66,15 @@ test("toIncoming maps a guild message", () => {
   });
 });
 
-describe("channelSender", () => {
-  test("only pings the author", async () => {
-    const send = vi.fn(async () => undefined);
-    const channel = { id: "4711", isSendable: () => true, send } as unknown as TextBasedChannel;
-    await channelSender(channel, "42", new LastChecks(vi.fn()))("<@42> <@&7> @everyone <@99>");
-    expect(send).toHaveBeenCalledWith({
-      content: "<@42> <@&7> @everyone <@99>",
-      allowedMentions: { users: ["42"] },
-      components: [],
-    });
-  });
-
-  test("refuses channels it cannot send in", async () => {
-    const channel = { id: "4711", isSendable: () => false } as unknown as TextBasedChannel;
-    await expect(channelSender(channel, "42", new LastChecks(vi.fn()))("x")).rejects.toThrow("cannot send in channel 4711");
-  });
-});
-
-describe("deliver", () => {
-  test("splits a reply longer than 2000 characters", async () => {
-    const send = vi.fn(async (_text: string) => undefined);
-    const rounds = Array.from({ length: 40 }, (_, i) => `Runde ${i + 1}: ${"x".repeat(80)}`).join("\n");
-    await deliver({ send: [`<@1> Sammelprobe\n\`\`\`py\n${rounds}\n\`\`\``, "b"] }, send);
-    const texts = send.mock.calls.map(([text]) => text);
-    expect(texts).toHaveLength(3);
-    expect(texts[1]?.startsWith("```py\nRunde ")).toBe(true);
-    expect(texts[2]).toBe("b");
-  });
-
-  test("gives the actions to the last message only", async () => {
-    const send = vi.fn(async () => undefined);
-    await deliver({ send: ["a", "b"], actions: [{ kind: "force" }] }, send);
-    expect(send.mock.calls).toEqual([
-      ["a", undefined],
-      ["b", [{ kind: "force" }]],
-    ]);
-  });
+test("onMessage splits long answers, pings only the author and puts the buttons under the last message", async () => {
+  const dispatcher = dispatcherWith(() => 1);
+  dispatcher.handle = async () => ({ send: ["@everyone\n".repeat(300), "b"], actions: [{ kind: "force" }] });
+  const post = vi.fn(async (_message: BaseMessageOptions) => ({ id: "1" }));
+  await onMessage(dispatcher, new LastChecks(vi.fn()), incoming, post);
+  const messages = post.mock.calls.map(([message]) => message);
+  expect(messages.map(({ components }) => components?.length)).toEqual([0, 0, 1]);
+  expect(messages[2]?.content).toBe("b");
+  for (const { allowedMentions } of messages) expect(allowedMentions).toEqual({ users: ["42"] });
 });
 
 test("onMessage logs failures and stays up", async () => {
@@ -108,8 +83,7 @@ test("onMessage logs failures and stays up", async () => {
   failing.handle = async () => {
     throw new Error("boom");
   };
-  const author = { id: "42", tag: "alrik", mention: "<@42>", isMember: true };
-  await onMessage(failing, { content: "d20", author, channelId: "4711", serverId: "1", fromSelf: false }, vi.fn());
+  await onMessage(failing, new LastChecks(vi.fn()), incoming, vi.fn());
   expect(error).toHaveBeenCalledOnce();
   error.mockRestore();
 });
@@ -146,14 +120,10 @@ describe("onInteraction", () => {
     const dice = [5, 18, 16, 20, 1, 18, 3, 15];
     const dispatcher = dispatcherWith(() => dice.shift() ?? 10);
     let id = 0;
-    const send = vi.fn(async (_options: { content: string; components: unknown[] }) => ({ id: String(++id) }));
-    const channel = { id: "4711", isSendable: () => true, send };
+    const send = vi.fn(async (_message: BaseMessageOptions) => ({ id: String(++id) }));
     const clear = vi.fn(async (_posted: Posted) => undefined);
     const lastChecks = new LastChecks(clear);
-    const say = (content: string) => {
-      const incoming = { content, author, channelId: "4711", serverId: "1", fromSelf: false };
-      return onMessage(dispatcher, incoming, channelSender(channel as unknown as TextBasedChannel, "42", lastChecks));
-    };
+    const say = (content: string) => onMessage(dispatcher, lastChecks, { ...incoming, content }, send);
     const click = async (customId: string, userId: string, messageId: string, selected?: string[]) => {
       const interaction = {
         isButton: () => selected === undefined,
@@ -178,7 +148,6 @@ describe("onInteraction", () => {
     };
     return { say, click, send, clear, store: dispatcher.context.store };
   }
-  const author = { id: "42", tag: "alrik", mention: "<@42>", isMember: true };
 
   test("forces the roller's routine check and offers Schips when it fails", async () => {
     const { say, click, send, clear } = await table();
@@ -227,8 +196,16 @@ describe("onInteraction", () => {
 });
 
 describe("WebCommands", () => {
-  async function run({ missing = 0n, voice = false, timedOut = false, pending = false, thread = false, times = 1 }) {
-    const command = { name: "w", options: { wurf: "1d6" }, text: "/w wurf:1d6" };
+  const roll = { name: "w", options: { wurf: "1d6" }, text: "/w wurf:1d6" };
+  async function run({
+    command = roll as Pick<WebCommand, "name" | "options" | "text">,
+    missing = 0n,
+    voice = false,
+    timedOut = false,
+    pending = false,
+    thread = false,
+    times = 1,
+  }) {
     const send = vi.fn(async (_options: { content: string }) => ({ id: "1" }));
     const member = {
       user: { id: "42", username: "alrik", discriminator: "0" },
@@ -259,6 +236,13 @@ describe("WebCommands", () => {
 
   test("quotes the command above the answer", async () => {
     expect((await run({})).send.mock.lastCall?.[0].content).toBe("> /w wurf:1d6\n<@42> \n1d6: [4]\nErgebnis: **4**");
+  });
+
+  test.each([
+    [{ name: "retry", options: {}, text: "/retry" }, NO_CHECK],
+    [{ name: "probe", options: { eigenschaften: "12,,12", fw: 3 }, text: "/probe" }, NOT_UNDERSTOOD],
+  ])("says why there is no result of %o", async (command, reason) => {
+    expect((await run({ command })).send.mock.lastCall?.[0].content).toBe(`> ${command.text}\n<@42> ${reason}`);
   });
 
   test.each([

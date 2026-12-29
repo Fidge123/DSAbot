@@ -8,10 +8,11 @@ import type { RequestHandler } from "./$types";
 export const POST: RequestHandler = async ({ locals: { session }, request }) => {
   if (!session) error(401, "Nicht angemeldet");
   const { channelId, name, options } = await request.json();
-  const valid = Object.values(options).every(
-    (value) => ["string", "boolean"].includes(typeof value) || Number.isInteger(value),
-  );
-  const text = slashText({ name, options });
+  const valid =
+    typeof name === "string" &&
+    options instanceof Object &&
+    Object.values(options).every((value) => ["string", "boolean"].includes(typeof value) || Number.isInteger(value));
+  const text = valid ? slashText({ name, options }) : "";
   if (!valid || text.length > 500 || text.includes("\n")) error(400, "Ungültiger Befehl");
   if (!(await channelsOf(session)).some(({ id }) => id === channelId)) error(403, "Kanal nicht erlaubt");
   await sendWebCommand(database(), { userId: session.userId, channelId, name, options, text });

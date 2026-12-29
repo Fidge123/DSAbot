@@ -1,4 +1,4 @@
-import type { WikiSearch } from "@dsabot/db";
+import type { SlashCommand, WikiSearch } from "@dsabot/db";
 import { MemoryStore } from "@dsabot/db/memory";
 import {
   type AutocompleteInteraction,
@@ -10,10 +10,11 @@ import {
   PermissionsBitField,
 } from "discord.js";
 import { describe, expect, test, vi } from "vitest";
-import { Dispatcher } from "../src/bot/dispatch.ts";
-import { fromOptions, type Options } from "../src/bot/fromOptions.ts";
+import { Dispatcher, NOT_UNDERSTOOD } from "../src/bot/dispatch.ts";
+import { fromOptions } from "../src/bot/fromOptions.ts";
+import { NO_CHECK } from "../src/bot/handlers/checks.ts";
 import { FAILED, LastChecks, NOT_SUMMONED, onInteraction, type Posted } from "../src/discord.ts";
-import { COMMANDS, NO_ACCESS, NO_CHECK, NOT_UNDERSTOOD, onAutocomplete, onSlashCommand } from "../src/slash.ts";
+import { COMMANDS, NO_ACCESS, onAutocomplete, onSlashCommand } from "../src/slash.ts";
 
 type Values = Record<string, string | number | boolean>;
 
@@ -106,7 +107,7 @@ test("the bot answers between /summon and /begone", async () => {
 const check = { modifier: 0, comment: "" };
 const skill = { ...check, kind: "SkillCheck", modifierFP: 0, forced: false };
 
-test.each<[string, Options, unknown]>([
+test.each<[string, SlashCommand["options"], unknown]>([
   ["probe", { eigenschaften: "12," }, { kind: "check", spec: { ...check, kind: "AttributeCheck", attributes: [12] } }],
   [
     "probe",
@@ -123,16 +124,18 @@ test.each<[string, Options, unknown]>([
   ["notiz setzen", { name: "schips_al.rik", wert: -3 }, { kind: "setNote", name: "schips_al.rik", value: -3n, add: false }],
   ["notiz ändern", { name: " LeP Alrik", wert: 5 }, { kind: "setNote", name: "LeP_Alrik", value: 5n, add: true }],
   ["notiz setzen", { name: " ", wert: 5 }, null],
+  ["notiz löschen", { name: "LeP" }, { kind: "deleteNote", name: "LeP" }],
+  ["wiki", { suche: "Ausweichen" }, { kind: "wiki", term: "Ausweichen" }],
 ])("/%s %o", (name, options, command) => {
-  expect(fromOptions(name, options)).toEqual(command);
+  expect(fromOptions({ name, options })).toEqual(command);
 });
 
 test("every command is understood", () => {
-  const values: Options = { eigenschaften: "12,12,12", würfel: "rrr", art: "Humanoid", größe: "klein", name: "LeP" };
-  const names = DEFINITIONS.filter(({ name }) => name !== "summon" && name !== "begone").flatMap(({ name, options }) =>
-    name === "notiz" ? (options ?? []).map((subcommand) => `notiz ${subcommand.name}`) : name,
+  const options = { eigenschaften: "12,12,12", würfel: "rrr", art: "Humanoid", größe: "klein", name: "LeP" };
+  const names = DEFINITIONS.filter(({ name }) => name !== "summon" && name !== "begone").flatMap((command) =>
+    command.name === "notiz" ? (command.options ?? []).map(({ name }) => `notiz ${name}`) : command.name,
   );
-  for (const name of names) expect(fromOptions(name, values), name).not.toBeNull();
+  for (const name of names) expect(fromOptions({ name, options }), name).not.toBeNull();
 });
 
 describe("answers", () => {
@@ -151,7 +154,7 @@ describe("answers", () => {
     await run("summon");
     expect(await answer("w", { wurf: "3 w6 Dolch" })).toBe("<@42> Dolch\n3d6: [10 + 10 + 10]\nErgebnis: **30**");
     expect(await answer("w", { wurf: "20" })).toContain("Ergebnis: **20**");
-    expect(await answer("w", { wurf: "retry" })).toBe(NOT_UNDERSTOOD);
+    expect(await answer("w", { wurf: "retry" })).toBe(`<@42> ${NOT_UNDERSTOOD}`);
   });
 
   test("every choice of /trefferzone is understood", async () => {
@@ -189,13 +192,14 @@ describe("answers", () => {
   });
 
   test("/retry, /begabung and /schips follow up on the last check", async () => {
-    const { run, answer } = table({ dice: [20, 1, 18, 19, 9, 16, 3, 7] });
+    const { run, answer } = table({ dice: [20, 1, 18, 19, 9, 16, 3, 12, 7] });
     await run("summon");
-    expect(await answer("retry")).toBe(NO_CHECK);
+    expect(await answer("retry")).toBe(`<@42> ${NO_CHECK}`);
     await run("probe", { eigenschaften: "14 14 15", fw: 10 });
     expect(await answer("retry")).toMatch(/Würfel: +19 +9 +16\n/);
-    expect(await answer("begabung", { würfel: 1 })).toMatch(/Würfel: +3 +9 +16\n/);
-    expect(await answer("schips", { würfel: "kkr" })).toMatch(/Würfel: +3 +9 +7\n/);
+    expect(await answer("begabung", { würfel: 2 })).toMatch(/Würfel: +19 +3 +16\n/);
+    expect(await answer("begabung", { würfel: 2 })).toMatch(/Würfel: +19 +3 +16\n/);
+    expect(await answer("schips", { würfel: "kkr" })).toMatch(/Würfel: +19 +3 +7\n/);
   });
 
   test("a long answer follows up in more messages", async () => {
@@ -210,13 +214,17 @@ describe("answers", () => {
 });
 
 describe("autocomplete", () => {
-  test("offers at most 25 notes with the term in them", async () => {
-    const { run, complete } = table();
+  test("offers at most 25 notes with the term in them, the last changed ones first", async () => {
+    const { run, complete, dispatcher } = table();
+    let seconds = 0;
+    dispatcher.context.now = () => new Date(1000 * seconds++);
     await run("summon");
     await run("notiz setzen", { name: "LeP_Al.rik", wert: 30 });
     for (let i = 0; i < 26; i++) await run("notiz setzen", { name: `Gold${i}`, wert: 5 });
     expect(await complete("notiz", "lep al.RIK")).toEqual(["LeP_Al.rik"]);
-    expect(await complete("notiz", "")).toHaveLength(25);
+    const all = await complete("notiz", "");
+    expect(all).toHaveLength(25);
+    expect(all?.[0]).toBe("Gold25");
   });
 
   test("offers wiki titles that fit into a choice, but nothing where the bot was not summoned", async () => {

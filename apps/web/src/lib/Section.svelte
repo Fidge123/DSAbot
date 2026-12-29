@@ -1,6 +1,7 @@
 <script lang="ts">
+import type { SlashCommand } from "@dsabot/db";
 import type { Snippet } from "svelte";
-import { type SlashCommand, slashText } from "./commands.ts";
+import { slashText } from "./commands.ts";
 import { target } from "./target.svelte.ts";
 
 let { title, command, children }: { title: string; command: SlashCommand; children: Snippet } = $props();
@@ -12,8 +13,9 @@ const EXPIRED = "Bitte neu anmelden";
 // The bot ignores a second command within two seconds.
 const PAUSE_MS = 2500;
 
-async function send() {
-  if (target.sending) return;
+async function send(event: SubmitEvent) {
+  event.preventDefault();
+  if (target.sending || !target.channelId) return;
   const sent = text;
   target.sending = true;
   result.status = "";
@@ -35,7 +37,7 @@ async function send() {
 }
 </script>
 
-<section class="group">
+<form class="group" onsubmit={send}>
   <div>
     <h2>{title}</h2>
     {@render children()}
@@ -45,8 +47,8 @@ async function send() {
       <span aria-live="polite">
         {#if status === EXPIRED}<a href="/login" target="_blank">{status}</a>{:else}{status}{/if}
       </span>
-      <button type="button" aria-label="{title} senden" aria-disabled={target.sending} onclick={send}>Senden</button>
+      <button type="submit" aria-label="{title} senden" aria-disabled={target.sending}>Senden</button>
     {/if}
     <code>{text}</code>
   </div>
-</section>
+</form>

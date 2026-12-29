@@ -22,7 +22,7 @@ export function parseHitZone(message: string): { size: Size; category: Category 
   const words = message.split(" ");
   const size = words.map((word) => SIZES.get(word.toLowerCase())).find((value) => value !== undefined);
   const category = words.map((word) => CATEGORIES.get(word.toLowerCase())).find((value) => value !== undefined);
-  return words.some((word) => KEYWORDS.includes(word)) && size && category ? { size, category } : null;
+  return words.some((word) => KEYWORDS.includes(word.toLowerCase())) && size && category ? { size, category } : null;
 }
 
 const HUMANOID = ["Kopf", "Torso", "Arm", "Bein"];

@@ -7,12 +7,13 @@ export {
   repeat,
   reroll,
   retry,
+  showsImpossible,
   showsRoutine,
 } from "./checks/check.ts";
 export { isBotch } from "./checks/dice.ts";
 export { renderCheck } from "./checks/format.ts";
 export { type CheckSpec, parseCheck } from "./checks/parse.ts";
-export { type DiceRollResult, diceRoll } from "./diceRoll.ts";
+export { diceRoll } from "./diceRoll.ts";
 export { type Category, hitZoneLines, parseHitZone, type Size } from "./hitZone.ts";
 export type { RollRecord, RollType } from "./records.ts";
 export type { Rng } from "./rng.ts";

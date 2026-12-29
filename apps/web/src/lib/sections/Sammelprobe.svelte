@@ -18,13 +18,13 @@ let check: Cumulative = $state({
 <Section title="Sammelprobe" command={sammelprobe(check)}>
   <div class="input-group">
     <label for="sammelprobe-versuche">Versuche</label>
-    <input type="number" id="sammelprobe-versuche" min="0" max="100" bind:value={check.tries} />
+    <input type="number" id="sammelprobe-versuche" required min="1" max="100" bind:value={check.tries} />
   </div>
 
   <div class="input-group">
     <label for="sammelprobe-zeit">Zeit</label>
     <span>
-      <input type="number" id="sammelprobe-zeit" min="0" max="100" bind:value={check.time} />
+      <input type="number" id="sammelprobe-zeit" required min="1" max="1000" bind:value={check.time} />
       <select aria-label="Zeiteinheit" bind:value={check.unit}>
         <option value="KR">Kampfrunde</option>
         <option value="s">Sekunden</option>

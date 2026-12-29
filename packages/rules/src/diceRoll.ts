@@ -3,16 +3,15 @@ import type { RollRecord } from "./records.ts";
 import type { Rng } from "./rng.ts";
 import { trim } from "./strings.ts";
 
-const DICE_ROLL = /^(?=(?<calc>[0-9+\-*/()dw ]+))\k<calc>[^\n]*\n?$/iu;
+const CALCULATION = /^[0-9+\-*/()dw ]+/iu;
 const MAX_LENGTH = 100;
 
-export type DiceRollResult = { text: string; rolls: RollRecord[] } | { error: string };
+type DiceRollResult = { text: string; rolls: RollRecord[] } | { error: string };
 
 /** Null for a message that is no calculation. */
 export function diceRoll(message: string, rng: Rng): DiceRollResult | null {
-  const match = DICE_ROLL.exec(message);
-  if (!match) return null;
-  const input = match.groups?.calc || "0";
+  const input = CALCULATION.exec(message)?.[0];
+  if (!input || message.includes("\n")) return null;
   if (input.length > MAX_LENGTH) return { error: `Eine Rechnung hat höchstens ${MAX_LENGTH} Zeichen.` };
   try {
     const { value, rolls, end } = calc(input, rng);

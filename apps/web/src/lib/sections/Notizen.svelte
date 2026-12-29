@@ -8,7 +8,7 @@ let n: Note = $state({ name: "notiz_id", add: true, value: 0, remove: false, lis
 <Section title="Notizen" command={notiz(n)}>
   <div class="input-group">
     <label for="notiz-name">Name</label>
-    <input type="text" id="notiz-name" bind:value={n.name} />
+    <input type="text" id="notiz-name" required disabled={n.list} bind:value={n.name} />
   </div>
 
   <div class="input-group">
@@ -19,6 +19,7 @@ let n: Note = $state({ name: "notiz_id", add: true, value: 0, remove: false, lis
     <input
       type="number"
       aria-label="Wert"
+      required
       min="-1000000"
       max="1000000"
       disabled={n.remove || n.list}
