@@ -57,7 +57,7 @@ class FakeChannel {
   }
 }
 
-function runner(channel: FakeChannel, log: string[] = []) {
+function runner(channel: FakeChannel) {
   let clock = 0;
   return new Runner(channel, {
     channelId: "4711",
@@ -65,7 +65,7 @@ function runner(channel: FakeChannel, log: string[] = []) {
     sleep: async (ms) => {
       clock += ms;
     },
-    log: (line) => log.push(line),
+    log: () => {},
   });
 }
 

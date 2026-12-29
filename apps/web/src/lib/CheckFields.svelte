@@ -34,14 +34,6 @@ const id = $props.id();
 </div>
 
 <div class="input-group">
-  <span>
-    <input type="checkbox" id="{id}-force" bind:checked={check.force} />
-    <label for="{id}-force">Routineprobe unterdrücken</label>
-    <Tooltip text="Erzwingt eine ausgewürfelte Probe, auch wenn Routine möglich wäre" />
-  </span>
-</div>
-
-<div class="input-group">
   <label for="{id}-comment">Kommentar</label>
   <input type="text" id="{id}-comment" bind:value={check.comment} />
 </div>

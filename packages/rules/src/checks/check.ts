@@ -1,7 +1,7 @@
 import type { Rng } from "../rng.ts";
 import { type Dice, rerollDie, rollDice } from "./dice.ts";
 import { eav, isImpossible, isRoutine, ql, singleVerdict, skillPoints, skillVerdict, type Verdict } from "./evaluate.ts";
-import { type CheckSpec, type CumulativeSpec, type GenericSpec, parseCheck, type Refusal, type SkillSpec } from "./parse.ts";
+import { type CheckSpec, type CumulativeSpec, type GenericSpec, refusal, type SkillSpec } from "./parse.ts";
 
 export interface Round {
   eav: number[];
@@ -73,11 +73,9 @@ function roll(spec: CheckSpec, modifier: number, forced: boolean, rng: Rng): Che
   return { spec, modifier, forced, ...playRounds(spec, modifier, dice, rng) };
 }
 
-/** Null for a message that is no check. */
-export function createCheck(message: string, rng: Rng): CheckState | Refusal | null {
-  const spec = parseCheck(message);
-  if (spec === null || "error" in spec) return spec;
-  return roll(spec, spec.modifier, false, rng);
+export function createCheck(spec: CheckSpec, rng: Rng): CheckState | { error: string } {
+  const error = refusal(spec);
+  return error ? { error } : roll(spec, spec.modifier, false, rng);
 }
 
 export function retry(state: CheckState, rng: Rng): CheckState {
@@ -110,7 +108,7 @@ export function incompetentDie(state: CheckState): number {
 /** A routine check shows its result without dice until it is forced. */
 export function showsRoutine(state: CheckState): boolean {
   const { spec } = state;
-  return spec.kind === "SkillCheck" && isRoutine(spec, state.modifier) && !state.forced && !spec.forcePrefix;
+  return spec.kind === "SkillCheck" && isRoutine(spec, state.modifier) && !state.forced && !spec.forced;
 }
 
 /** The dice above their EEW, or null for a check that did not fail. */

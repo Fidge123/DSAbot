@@ -2,6 +2,7 @@ import type { WikiSearch } from "@dsabot/db";
 import { MemoryStore } from "@dsabot/db/memory";
 import {
   type AutocompleteInteraction,
+  type BaseMessageOptions,
   type ChatInputCommandInteraction,
   type Interaction,
   MessageFlags,
@@ -10,47 +11,33 @@ import {
 } from "discord.js";
 import { describe, expect, test, vi } from "vitest";
 import { Dispatcher } from "../src/bot/dispatch.ts";
-import { LastChecks, onInteraction, type Posted } from "../src/discord.ts";
-import {
-  COMMANDS,
-  FAILED,
-  NO_ACCESS,
-  NO_CHECK,
-  NOT_SUMMONED,
-  NOT_UNDERSTOOD,
-  onAutocomplete,
-  onSlashCommand,
-  textCommand,
-} from "../src/slash.ts";
+import { fromOptions, type Options } from "../src/bot/fromOptions.ts";
+import { FAILED, LastChecks, NOT_SUMMONED, onInteraction, type Posted } from "../src/discord.ts";
+import { COMMANDS, NO_ACCESS, NO_CHECK, NOT_UNDERSTOOD, onAutocomplete, onSlashCommand } from "../src/slash.ts";
 
-type Values = Record<string, string | number>;
+type Values = Record<string, string | number | boolean>;
 
 interface Definition {
   name: string;
   options?: Definition[];
-  choices?: { value: string | number }[];
+  choices?: { value: string }[];
 }
 
-/** "notiz setzen" is the subcommand setzen of /notiz. Like Discord, it takes only defined options and choices. */
+const DEFINITIONS = COMMANDS.map((command) => command.toJSON() as Definition);
+
+/** "notiz setzen" is the subcommand setzen of /notiz. Like Discord, it takes only defined commands and options. */
 function commandOf(command: string, values: Values) {
-  const [commandName = "", subcommand] = command.split(" ");
-  const find = (list: Definition[] = [], name: string) => {
-    const found = list.find((definition) => definition.name === name);
-    if (!found) throw new Error(`${name} is not defined for /${command}`);
-    return found;
-  };
-  let definition = find(
-    COMMANDS.map((builder) => builder.toJSON() as Definition),
-    commandName,
-  );
-  if (subcommand) definition = find(definition.options, subcommand);
-  for (const [name, value] of Object.entries(values)) {
-    const { choices } = find(definition.options, name);
-    if (choices && !choices.some((choice) => choice.value === value)) throw new Error(`${value} is no choice for ${name}`);
-  }
-  const get = (name: string) => values[find(definition.options, name).name] ?? null;
-  const options = { getString: get, getInteger: get, getSubcommand: () => subcommand };
-  return { commandName, options: options as unknown as ChatInputCommandInteraction["options"] };
+  const [commandName = "", subcommand = null] = command.split(" ");
+  let definition = DEFINITIONS.find(({ name }) => name === commandName);
+  if (subcommand) definition = definition?.options?.find(({ name }) => name === subcommand);
+  if (!definition) throw new Error(`/${command} is not defined`);
+  const names = definition.options?.map(({ name }) => name);
+  const given = Object.entries(values).map(([name, value]) => {
+    if (!names?.includes(name)) throw new Error(`/${command} has no option ${name}`);
+    return { name, value };
+  });
+  const data = subcommand ? [{ name: subcommand, options: given }] : given;
+  return { commandName, options: { getSubcommand: () => subcommand, data } };
 }
 
 function table({ dice = [], wiki = null }: { dice?: number[]; wiki?: WikiSearch | null } = {}) {
@@ -58,10 +45,11 @@ function table({ dice = [], wiki = null }: { dice?: number[]; wiki?: WikiSearch 
   const dispatcher = new Dispatcher({ store, wiki, rng: { int: () => dice.shift() ?? 10 }, now: () => new Date(0) });
   const lastChecks = new LastChecks(vi.fn(async (_posted: Posted) => undefined));
   const place = { channelId: "4711", guildId: "1", user: { id: "42", username: "alrik", discriminator: "0" } };
-  const run = async (command: string, values: Values = {}, permissions = PermissionsBitField.All) => {
+  const run = async (command: string, values: Values = {}, permissions = PermissionsBitField.All, isThread = false) => {
     const interaction = {
       ...place,
       ...commandOf(command, values),
+      channel: { isThread: () => isThread },
       appPermissions: new PermissionsBitField(permissions),
       deferred: false,
       replied: false,
@@ -69,7 +57,7 @@ function table({ dice = [], wiki = null }: { dice?: number[]; wiki?: WikiSearch 
       deferReply: vi.fn(async () => {
         interaction.deferred = true;
       }),
-      editReply: vi.fn(async (_message: unknown) => {
+      editReply: vi.fn(async (_message: string | BaseMessageOptions) => {
         if (!interaction.deferred) throw new Error("not deferred");
         interaction.replied = true;
         return { id: "100" };
@@ -79,13 +67,17 @@ function table({ dice = [], wiki = null }: { dice?: number[]; wiki?: WikiSearch 
     await onSlashCommand(dispatcher, lastChecks, interaction as unknown as ChatInputCommandInteraction);
     return interaction;
   };
+  const answer = async (command: string, values?: Values) => {
+    const message = (await run(command, values)).editReply.mock.lastCall?.[0];
+    return typeof message === "string" ? message : message?.content;
+  };
   const complete = async (commandName: string, focused: string) => {
     const respond = vi.fn(async (_choices: { name: string; value: string }[]) => undefined);
     const interaction = { ...place, commandName, options: { getFocused: () => focused }, respond };
     await onAutocomplete(dispatcher, interaction as unknown as AutocompleteInteraction);
     return respond.mock.lastCall?.[0].map(({ value }) => value);
   };
-  return { run, complete, dispatcher, lastChecks, place };
+  return { run, answer, complete, dispatcher, lastChecks, place };
 }
 
 test("only admins may use /summon and /begone by default", () => {
@@ -102,6 +94,8 @@ test("the bot answers between /summon and /begone", async () => {
   expect((await run("w", { wurf: "1d6" })).reply).toHaveBeenCalledWith(refusal);
   const unseen = await run("summon", {}, PermissionFlagsBits.SendMessages);
   expect(unseen.reply).toHaveBeenCalledWith({ content: NO_ACCESS, flags: MessageFlags.Ephemeral });
+  const mute = PermissionsBitField.resolve(["ViewChannel", "SendMessages"]);
+  expect((await run("summon", {}, mute, true)).reply).toHaveBeenCalledWith(unseen.reply.mock.lastCall?.[0]);
   expect((await run("summon")).reply).toHaveBeenCalledWith("I'm listening for rolls here!");
   expect((await run("summon")).reply).toHaveBeenCalledWith("I am already listening");
   expect((await run("w", { wurf: "1d6" })).editReply).toHaveBeenCalledOnce();
@@ -109,86 +103,78 @@ test("the bot answers between /summon and /begone", async () => {
   expect((await run("begone")).reply).toHaveBeenCalledWith(refusal);
 });
 
-test.each([
-  ["w", { wurf: "3w6+3 Axt" }, " 3w6+3 Axt"],
-  ["probe", { eigenschaften: "12 / 12;14, 9" }, "12,12,14,9"],
-  ["probe", { eigenschaften: "12,12", fw: 4 }, ""],
-  ["probe", { eigenschaften: "12,12,14 -1" }, ""],
-  ["probe", { eigenschaften: "12,12,14", fw: 4, modifikator: -1 }, "12,12,14 @ 4 -1"],
+const check = { modifier: 0, comment: "" };
+const skill = { ...check, kind: "SkillCheck", modifierFP: 0, forced: false };
+
+test.each<[string, Options, unknown]>([
+  ["probe", { eigenschaften: "12," }, { kind: "check", spec: { ...check, kind: "AttributeCheck", attributes: [12] } }],
   [
-    "sammelprobe",
-    { versuche: 5, zeit: 30, einheit: "Min", eigenschaften: "12,12,12", fw: 2, "fp-modifikator": 1, kommentar: "Jagd" },
-    "S5x30 Min 12,12,12 @ 2 +1FP \u200bJagd",
+    "probe",
+    { eigenschaften: "12 / 12;14, 9" },
+    { kind: "check", spec: { ...check, kind: "GenericCheck", attributes: [12, 12, 14, 9] } },
   ],
-  ["schips", { würfel: "R k, r" }, "schips rkr"],
-  ["schips", { würfel: "1" }, ""],
-  ["begabung", { würfel: 2 }, "begabung 2"],
-  ["trefferzone", { art: "Humanoid", größe: "klein" }, "trefferzone Humanoid klein"],
-  ["notiz liste", {}, "notizen"],
-  ["notiz zeigen", { name: "LeP" }, "notiz LeP"],
-  ["notiz setzen", { name: "LeP Alrik", wert: -3 }, "notiz LeP_Alrik=-3"],
-  ["notiz ändern", { name: "LeP", wert: 5 }, "notiz LeP->5"],
-  ["notiz löschen", { name: "LeP" }, "delete notiz LeP"],
-  ["stats", {}, "stats"],
-  ["help", {}, "help"],
-  ["unfähig", {}, "unfähig"],
-  ["repeat", {}, "repeat"],
-  ["wiki", { suche: "Ausweichen" }, "wiki Ausweichen"],
-])("/%s %o is %s", (command, values, text) => {
-  const { commandName, options } = commandOf(command, values as Values);
-  expect(textCommand(commandName, options)).toBe(text);
+  ["probe", { eigenschaften: "12 12 14", fw: 0 }, { kind: "check", spec: { ...skill, attributes: [12, 12, 14], sr: 0 } }],
+  ["probe", { eigenschaften: "12,12", fw: 4 }, null],
+  ["probe", { eigenschaften: "12,12,14 -1" }, null],
+  ["probe", { eigenschaften: "," }, null],
+  ["schips", { würfel: "R k, r" }, { kind: "schips", reroll: [0, 2] }],
+  ["schips", { würfel: "1" }, null],
+  ["notiz zeigen", { name: "LeP=5" }, { kind: "note", name: "LeP_5" }],
+  ["notiz setzen", { name: "schips_al.rik", wert: -3 }, { kind: "setNote", name: "schips_al.rik", value: -3n, add: false }],
+  ["notiz ändern", { name: " LeP Alrik", wert: 5 }, { kind: "setNote", name: "LeP_Alrik", value: 5n, add: true }],
+  ["notiz setzen", { name: " ", wert: 5 }, null],
+])("/%s %o", (name, options, command) => {
+  expect(fromOptions(name, options)).toEqual(command);
+});
+
+test("every command is understood", () => {
+  const values: Options = { eigenschaften: "12,12,12", würfel: "rrr", art: "Humanoid", größe: "klein", name: "LeP" };
+  const names = DEFINITIONS.filter(({ name }) => name !== "summon" && name !== "begone").flatMap(({ name, options }) =>
+    name === "notiz" ? (options ?? []).map((subcommand) => `notiz ${subcommand.name}`) : name,
+  );
+  for (const name of names) expect(fromOptions(name, values), name).not.toBeNull();
 });
 
 describe("answers", () => {
-  test.each(["2 Orks", "-1 wegen Regen", "- danach", "+2FP Bonus"])(
-    "the comment %s does not change the check",
-    async (kommentar) => {
-      const { run } = table({ dice: [5] });
-      await run("summon");
-      const { editReply } = await run("probe", { eigenschaften: "12", modifikator: -1, kommentar });
-      const start = `<@42> \u200b${kommentar}\n\`\`\`py\nEEW:     11\n`;
-      expect(editReply.mock.lastCall?.[0]).toMatchObject({ content: expect.stringContaining(start) });
-    },
-  );
-
-  test.each(["3 w6", "3w6"])("/w %s rolls dice", async (wurf) => {
-    const { run } = table();
+  test("/probe and /sammelprobe use all their options", async () => {
+    const { run, answer } = table();
     await run("summon");
-    const { editReply } = await run("w", { wurf });
-    expect(editReply.mock.lastCall?.[0]).toMatchObject({ content: expect.stringContaining("3d6: [10 + 10 + 10]") });
+    const check = { eigenschaften: "14,14,14", fw: 18, modifikator: -1, "fp-modifikator": 2, kommentar: "-1 wegen Regen" };
+    expect(await answer("probe", check)).toMatch(/^<@42> -1 wegen Regen\n```py\nRoutineprobe/);
+    expect(await answer("probe", { ...check, erzwingen: true })).toMatch(/EEW: +13 +13 +13\n[\s\S]*= 20 FP/);
+    const cumulative = { ...check, fw: 2, versuche: 2, zeit: 30, einheit: "Min." };
+    expect(await answer("sammelprobe", cumulative)).toMatch(/^<@42> -1 wegen Regen\n[\s\S]*2 Runden \(60Min\.\)/);
+  });
+
+  test("/w always rolls dice", async () => {
+    const { run, answer } = table();
+    await run("summon");
+    expect(await answer("w", { wurf: "3 w6 Dolch" })).toBe("<@42> Dolch\n3d6: [10 + 10 + 10]\nErgebnis: **30**");
+    expect(await answer("w", { wurf: "20" })).toContain("Ergebnis: **20**");
+    expect(await answer("w", { wurf: "retry" })).toBe(NOT_UNDERSTOOD);
   });
 
   test("every choice of /trefferzone is understood", async () => {
-    const { run } = table();
+    const { run, answer } = table();
     await run("summon");
-    for (const art of ["Humanoid", "Kreatur"]) {
-      for (const größe of ["klein", "mittel", "groß", "riesig"]) {
-        const { editReply } = await run("trefferzone", { art, größe });
+    const options = DEFINITIONS.find(({ name }) => name === "trefferzone")?.options ?? [];
+    const [arten = [], größen = []] = options.map(({ choices = [] }) => choices.map(({ value }) => value));
+    expect([arten.length, größen.length]).toEqual([2, 4]);
+    for (const art of arten) {
+      for (const größe of größen) {
         const expected = art === "Humanoid" && größe === "riesig" ? "keine Trefferzonen" : `(${größe}): `;
-        expect(editReply.mock.lastCall?.[0]).toMatchObject({ content: expect.stringContaining(expected) });
+        expect(await answer("trefferzone", { art, größe })).toContain(expected);
       }
     }
   });
 
   test("a failure gets an answer", async () => {
     const error = vi.spyOn(console, "error").mockImplementation(() => {});
-    const { run, dispatcher } = table();
+    const { run, answer, dispatcher } = table();
     await run("summon");
     dispatcher.context.store.listNotes = () => Promise.reject(new Error("database down"));
-    expect((await run("notiz liste")).editReply).toHaveBeenCalledWith(FAILED);
+    expect(await answer("notiz liste")).toBe(FAILED);
     error.mockRestore();
-  });
-
-  test("FP modifiers count and a cumulative check is rolled", async () => {
-    const { run } = table();
-    await run("summon");
-    const check = await run("probe", { eigenschaften: "12,12,12", fw: 4, modifikator: -1, "fp-modifikator": 2 });
-    expect(check.editReply.mock.lastCall?.[0]).toMatchObject({ content: expect.stringContaining("= 6 FP") });
-    const options = { versuche: 2, zeit: 30, einheit: "Min", eigenschaften: "12,12,12", fw: 2, kommentar: "Wildnisleben" };
-    const { editReply } = await run("sammelprobe", options);
-    expect(editReply.mock.lastCall?.[0]).toMatchObject({
-      content: expect.stringMatching(/^<@42> \u200bWildnisleben\n[\s\S]*Runde +2:/),
-    });
   });
 
   test("a check has buttons that work", async () => {
@@ -203,14 +189,13 @@ describe("answers", () => {
   });
 
   test("/retry, /begabung and /schips follow up on the last check", async () => {
-    const { run } = table({ dice: [20, 1, 18, 19, 9, 16, 3, 7] });
+    const { run, answer } = table({ dice: [20, 1, 18, 19, 9, 16, 3, 7] });
     await run("summon");
-    expect((await run("retry")).editReply).toHaveBeenCalledWith(NO_CHECK);
+    expect(await answer("retry")).toBe(NO_CHECK);
     await run("probe", { eigenschaften: "14 14 15", fw: 10 });
-    const rolled = async (name: string, values?: Values) => (await run(name, values)).editReply.mock.lastCall?.[0];
-    expect(await rolled("retry")).toMatchObject({ content: expect.stringMatching(/Würfel: +19 +9 +16\n/) });
-    expect(await rolled("begabung", { würfel: 1 })).toMatchObject({ content: expect.stringMatching(/Würfel: +3 +9 +16\n/) });
-    expect(await rolled("schips", { würfel: "kkr" })).toMatchObject({ content: expect.stringMatching(/Würfel: +3 +9 +7\n/) });
+    expect(await answer("retry")).toMatch(/Würfel: +19 +9 +16\n/);
+    expect(await answer("begabung", { würfel: 1 })).toMatch(/Würfel: +3 +9 +16\n/);
+    expect(await answer("schips", { würfel: "kkr" })).toMatch(/Würfel: +3 +9 +7\n/);
   });
 
   test("a long answer follows up in more messages", async () => {
@@ -222,12 +207,6 @@ describe("answers", () => {
     expect(editReply).toHaveBeenCalledOnce();
     expect(followUp).toHaveBeenCalledTimes(2);
   });
-
-  test("a command that makes no sense gets an answer too", async () => {
-    const { run } = table();
-    await run("summon");
-    expect((await run("w", { wurf: "Axt" })).editReply).toHaveBeenCalledWith(NOT_UNDERSTOOD);
-  });
 });
 
 describe("autocomplete", () => {
@@ -236,7 +215,7 @@ describe("autocomplete", () => {
     await run("summon");
     await run("notiz setzen", { name: "LeP_Al.rik", wert: 30 });
     for (let i = 0; i < 26; i++) await run("notiz setzen", { name: `Gold${i}`, wert: 5 });
-    expect(await complete("notiz", "al.RIK")).toEqual(["LeP_Al.rik"]);
+    expect(await complete("notiz", "lep al.RIK")).toEqual(["LeP_Al.rik"]);
     expect(await complete("notiz", "")).toHaveLength(25);
   });
 

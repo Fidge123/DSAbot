@@ -16,8 +16,8 @@ export interface SkillSpec extends BaseSpec {
   kind: "SkillCheck";
   sr: number;
   modifierFP: number;
-  /** Written as "force …", which skips the routine check. */
-  forcePrefix: boolean;
+  /** Rolls the dice even for a routine check. */
+  forced: boolean;
 }
 
 export interface CumulativeSpec extends Omit<SkillSpec, "kind"> {
@@ -28,11 +28,6 @@ export interface CumulativeSpec extends Omit<SkillSpec, "kind"> {
 }
 
 export type CheckSpec = GenericSpec | SkillSpec | CumulativeSpec;
-
-/** A message that reads as a check but is not rolled; the error is the reply. */
-export interface Refusal {
-  error: string;
-}
 
 const END = String.raw`(?=\n?$)`;
 const MODIFIER = String.raw`(?<modifier>( *[+\-] *[0-9]+)*)`;
@@ -95,7 +90,7 @@ function skill(groups: Groups): Omit<SkillSpec, "kind"> {
     ...base(groups),
     sr: Number(groups.SR),
     modifierFP: sum(groups.modifierFP),
-    forcePrefix: groups.force !== undefined,
+    forced: groups.force !== undefined,
   };
 }
 
@@ -104,7 +99,8 @@ function outOfRange(value: number, max: number): boolean {
   return !(Math.abs(value) <= max);
 }
 
-function refusal(spec: CheckSpec): string | null {
+/** Why a check is not rolled, or null for one that is. */
+export function refusal(spec: CheckSpec): string | null {
   if (spec.attributes.length > MAX_ATTRIBUTES) return `Eine Probe hat höchstens ${MAX_ATTRIBUTES} Eigenschaften.`;
   if (spec.attributes.some((value) => outOfRange(value, MAX_VALUE))) {
     return `Eine Eigenschaft hat höchstens den Wert ${MAX_VALUE}.`;
@@ -121,7 +117,8 @@ function refusal(spec: CheckSpec): string | null {
   return null;
 }
 
-function match(message: string): CheckSpec | null {
+/** Null for a message that is no check. */
+export function parseCheck(message: string): CheckSpec | null {
   let groups = CUMULATIVE.exec(message)?.groups;
   if (groups) {
     const { tries, time, unit } = groups;
@@ -133,11 +130,4 @@ function match(message: string): CheckSpec | null {
   if (groups) return { kind: "AttributeCheck", ...base(groups) };
   groups = GENERIC.exec(message)?.groups;
   return groups ? { kind: "GenericCheck", ...base(groups) } : null;
-}
-
-/** Null for a message that is no check. */
-export function parseCheck(message: string): CheckSpec | Refusal | null {
-  const spec = match(message);
-  const error = spec && refusal(spec);
-  return error ? { error } : spec;
 }

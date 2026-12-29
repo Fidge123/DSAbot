@@ -1,45 +1,32 @@
+import type { NoteCommand } from "../command.ts";
 import { formatNotes } from "../format.ts";
 import { changeNote, NOTE_RANGE, NoteRangeError } from "../notes.ts";
-import type { Handler } from "../types.ts";
+import type { Answer, Request } from "../types.ts";
 
-const NOTES = /^(notes|notizen)(?=\n?$)/iu;
-const DELETE_NOTE = /^delete (note|notiz) (?<id>[\p{L}\p{N}_#.]+)(?=\n?$)/iu;
-const NOTE = /^(note|notiz):? ?(?<id>[\p{L}\p{N}_#.]+) ?((?<op>(->|=)) ?(?<number>[+-]?[0-9]+))?(?=\n?$)/iu;
-
-export const notes: Handler = async (request) => {
-  const { author, content, server, context } = request;
+export async function notes(command: NoteCommand, request: Request): Promise<Answer> {
+  const { author, server, context } = request;
   const { store } = context;
+  const say = (text: string): Answer => ({ send: [`${author.mention} ${text}`] });
 
-  if (NOTES.test(content)) {
+  if (command.kind === "notes") {
     const table = formatNotes(await store.listNotes(server), context.now());
-    return { send: [table === null ? `${author.mention} Es gibt keine Notizen.` : `${author.mention}\n\`\`\`${table}\`\`\``] };
+    return table === null ? say("Es gibt keine Notizen.") : { send: [`${author.mention}\n\`\`\`${table}\`\`\``] };
   }
 
-  const remove = DELETE_NOTE.exec(content);
-  if (remove) {
-    const id = remove.groups?.id as string;
-    const note = await store.getNote(id, server);
-    if (!note) return { send: [`${author.mention} Es gibt keine Notiz ${id}.`] };
-    await store.deleteNote(id, server);
-    return { send: [`${author.mention} ${note.key} war ${note.value} und wurde nun gelöscht.`] };
-  }
-
-  const change = NOTE.exec(content);
-  if (change) {
-    const id = change.groups?.id as string;
-    const number = change.groups?.number;
-    if (number === undefined) {
-      const note = await store.getNote(id, server);
-      const text = note ? `${note.key} ist ${note.value}.` : `Es gibt keine Notiz ${id}.`;
-      return { send: [`${author.mention} ${text}`] };
-    }
+  const { name } = command;
+  if (command.kind === "setNote") {
     try {
-      const note = await changeNote(request, id, BigInt(number), { add: change.groups?.op !== "=" });
-      return { send: [`${author.mention} ${note.key} ist jetzt ${note.value}.`] };
+      const note = await changeNote(request, name, command.value, command);
+      return say(`${note.key} ist jetzt ${note.value}.`);
     } catch (error) {
-      if (error instanceof NoteRangeError) return { send: [`${author.mention} ${NOTE_RANGE}`] };
+      if (error instanceof NoteRangeError) return say(NOTE_RANGE);
       throw error;
     }
   }
-  return null;
-};
+
+  const note = await store.getNote(name, server);
+  if (!note) return say(`Es gibt keine Notiz ${name}.`);
+  if (command.kind === "note") return say(`${note.key} ist ${note.value}.`);
+  await store.deleteNote(name, server);
+  return say(`${note.key} war ${note.value} und wurde nun gelöscht.`);
+}

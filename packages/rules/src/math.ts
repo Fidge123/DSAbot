@@ -175,9 +175,10 @@ function evaluate(node: Node, rng: Rng, rolls: RollRecord[]): number {
   }
 }
 
-export function calc(text: string, rng: Rng): { value: number; rolls: RollRecord[] } {
+/** The calculation at the start of the text, up to its end. */
+export function calc(text: string, rng: Rng): { value: number; rolls: RollRecord[]; end: number } {
   const parsed = new Parser(text).sum(0);
   if (!parsed) throw new ParseError(`cannot parse ${JSON.stringify(text)}`);
   const rolls: RollRecord[] = [];
-  return { value: evaluate(parsed.node, rng, rolls), rolls };
+  return { value: evaluate(parsed.node, rng, rolls), rolls, end: parsed.pos };
 }

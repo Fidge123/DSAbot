@@ -1,29 +1,29 @@
 import { describe, expect, it } from "vitest";
-import { begabung, note, sammelprobe, talentprobe } from "../src/lib/commands.ts";
+import { begabung, notiz, sammelprobe, schips, slashText, talentprobe } from "../src/lib/commands.ts";
 
-const check = { force: false, attributes: [12, 13, 14] as [number, number, number], skill: 4, modifier: 0, fpModifier: 0 };
+const check = { attributes: [12, 13, 14] as [number, number, number], skill: 0, modifier: 0, fpModifier: 0, comment: " " };
 
 describe("commands", () => {
-  it("leaves out modifiers of 0 and an empty comment", () => {
-    expect(talentprobe({ ...check, comment: " " })).toBe("12,13,14 @ 4");
+  it("leaves out modifiers of 0 and an empty comment, but not a skill of 0", () => {
+    expect(slashText(talentprobe(check, false))).toBe("/probe eigenschaften:12,13,14 fw:0");
   });
 
-  it("writes signed modifiers, FP and the comment", () => {
-    expect(talentprobe({ ...check, force: true, modifier: -2, fpModifier: 1, comment: "Klettern" })).toBe(
-      "force 12,13,14 @ 4 -2 +1FP Klettern",
+  it("writes every option", () => {
+    const full = { ...check, skill: 4, modifier: -2, fpModifier: 1, comment: "Klettern am Berg" };
+    expect(slashText(talentprobe(full, true))).toBe(
+      "/probe eigenschaften:12,13,14 fw:4 modifikator:-2 fp-modifikator:1 kommentar:Klettern am Berg erzwingen:True",
     );
-    expect(sammelprobe({ ...check, tries: 5, time: 2, unit: "h", modifier: 1, comment: "" })).toBe("S5x2h 12,13,14 @ 4 +1");
-  });
-
-  it("names a note without spaces and prefers delete over list", () => {
-    expect(note({ name: " Gold Dukaten ", operator: "->", value: -3, remove: false, list: false })).toBe(
-      "note:Gold_Dukaten->-3",
+    expect(slashText(sammelprobe({ ...check, tries: 5, time: 2, unit: "h" }))).toBe(
+      "/sammelprobe versuche:5 zeit:2 einheit:h eigenschaften:12,13,14 fw:0",
     );
-    expect(note({ name: "gold", operator: "=", value: 0, remove: true, list: true })).toBe("delete note gold");
+    expect(slashText(schips([true, false, true]))).toBe("/schips würfel:rkr");
+    expect(slashText(begabung(true, 2))).toBe("/unfähig");
   });
 
-  it("writes a single space after begabung", () => {
-    expect(begabung(false, 2)).toBe("begabung 2");
-    expect(begabung(true, 2)).toBe("unfähig");
+  it("prefers the list of notes over deleting one", () => {
+    const note = { name: "Gold", add: true, value: -3, remove: false, list: false };
+    expect(slashText(notiz(note))).toBe("/notiz ändern name:Gold wert:-3");
+    expect(slashText(notiz({ ...note, remove: true }))).toBe("/notiz löschen name:Gold");
+    expect(slashText(notiz({ ...note, remove: true, list: true }))).toBe("/notiz liste");
   });
 });

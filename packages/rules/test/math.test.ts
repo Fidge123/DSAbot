@@ -25,21 +25,21 @@ describe("calc", () => {
   });
 
   test("rolls groups of dice in order", () => {
-    expect(calc("2d6+d4", fixed(3, 5, 2))).toEqual({
+    expect(calc("2d6+d4", fixed(3, 5, 2))).toMatchObject({
       value: 10,
       rolls: [dice(6, [3, 5]), dice(4, [2])],
     });
   });
 
   test("chained dice roll every group but keep the last", () => {
-    expect(calc("2d6d4", fixed(1, 2, 3, 4))).toEqual({
+    expect(calc("2d6d4", fixed(1, 2, 3, 4))).toMatchObject({
       value: 7,
       rolls: [dice(6, [1, 2]), dice(4, [3, 4])],
     });
   });
 
   test("a die can set the sides of another", () => {
-    expect(calc("d(d6)", fixed(4, 2))).toEqual({
+    expect(calc("d(d6)", fixed(4, 2))).toMatchObject({
       value: 2,
       rolls: [dice(6, [4]), dice(4, [2])],
     });
@@ -68,7 +68,7 @@ describe("calc", () => {
   });
 
   test("zero dice roll nothing", () => {
-    expect(calc("0d0", fixed())).toEqual({ value: 0, rolls: [dice(0, [])] });
+    expect(calc("0d0", fixed())).toMatchObject({ value: 0, rolls: [dice(0, [])] });
   });
 
   test("NdM stays between N and N*M with N dice", () => {
@@ -118,6 +118,10 @@ describe("diceRoll", () => {
       text: " Schaden\n2d6: [3 + 5]\nErgebnis: **9**",
       rolls: [dice(6, [3, 5])],
     });
+  });
+
+  test.each(["Dolch", "Wurfmesser", "(Axt)", "2 Orks"])("keeps the comment %s whole", (comment) => {
+    expect(diceRoll(`1w6+2 ${comment}`, fixed(3))).toMatchObject({ text: ` ${comment}\n1d6: [3]\nErgebnis: **5**` });
   });
 
   test("ignores a message that is no calculation", () => {

@@ -1,20 +1,20 @@
 <script lang="ts">
-import { type Note, note } from "../commands.ts";
+import { type Note, notiz } from "../commands.ts";
 import Section from "../Section.svelte";
 
-let n: Note = $state({ name: "notiz_id", operator: "->", value: 0, remove: false, list: false });
+let n: Note = $state({ name: "notiz_id", add: true, value: 0, remove: false, list: false });
 </script>
 
-<Section title="Notizen" command={note(n)}>
+<Section title="Notizen" command={notiz(n)}>
   <div class="input-group">
     <label for="notiz-name">Name</label>
     <input type="text" id="notiz-name" bind:value={n.name} />
   </div>
 
   <div class="input-group">
-    <select aria-label="Art der Änderung" disabled={n.remove || n.list} bind:value={n.operator}>
-      <option value="->">Wertveränderung</option>
-      <option value="=">Neuer Wert</option>
+    <select aria-label="Art der Änderung" disabled={n.remove || n.list} bind:value={n.add}>
+      <option value={true}>Wertveränderung</option>
+      <option value={false}>Neuer Wert</option>
     </select>
     <input
       type="number"

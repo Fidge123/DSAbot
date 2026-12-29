@@ -11,15 +11,11 @@ import {
   retry,
   showsRoutine,
 } from "@dsabot/rules";
+import type { CheckCommand, FollowUp } from "../command.ts";
 import { changeNote, NOTE_RANGE, NoteRangeError } from "../notes.ts";
-import type { Action, Handler, Request } from "../types.ts";
+import type { Action, Answer, Request } from "../types.ts";
 
-const FATE = /^(s?chips?|fate) (?<reroll>((r|reroll ?)|(k|keep ?))+)(?=\n?$)/iu;
-const APTITUDE = /^(begabung|aptitude) (?<reroll>[1-3])(?=\n?$)/iu;
-const INCOMPETENCE = /^(unfaehig|unfähig|incompetence|incompetent)(?=\n?$)/iu;
-const RETRY = /^retry/iu;
-const REPEAT = /^repeat/iu;
-const FORCE = /^force/iu;
+const ROUTINE = " Eine Routineprobe hat keine Würfel. Force würfelt sie aus.";
 
 function tooFewDice(check: CheckState): string {
   return ` Die Probe hat nur ${check.dice.rolls.length} Würfel.`;
@@ -34,42 +30,42 @@ async function spendSchip(request: Request): Promise<boolean> {
   return true;
 }
 
-async function followUp(request: Request, check: CheckState): Promise<CheckState | string | null> {
-  const { content, context } = request;
-  const { rng } = context;
+async function followUp(command: FollowUp, check: CheckState, request: Request): Promise<CheckState | string | null> {
+  const { rng } = request.context;
   const cumulative = check.spec.kind === "CumulativeCheck";
-  const fate = FATE.exec(content);
-  if (fate) {
-    if (cumulative) return " Einsatz von Schips bei Sammelproben (bisher) nicht unterstützt";
-    if (isBotch(check.dice)) return " Einsatz von Schips nicht erlaubt";
-    // Only a lowercase r rerolls.
-    const marks = [...(fate.groups?.reroll ?? "").replace(/reroll ?/giu, "r").replace(/keep ?/giu, "k")];
-    const rerolls = marks.flatMap((mark, i) => (mark === "r" ? [i] : []));
-    if (rerolls.some((i) => i >= check.dice.rolls.length)) return tooFewDice(check);
-    try {
-      if (!(await spendSchip(request))) return " Keine Schips übrig!";
-    } catch (error) {
-      if (error instanceof NoteRangeError) return ` ${NOTE_RANGE}`;
-      throw error;
+  switch (command.kind) {
+    case "schips": {
+      const { reroll: dice } = command;
+      if (cumulative) return " Einsatz von Schips bei Sammelproben (bisher) nicht unterstützt";
+      if (showsRoutine(check)) return ROUTINE;
+      if (isBotch(check.dice)) return " Einsatz von Schips nicht erlaubt";
+      if (dice.length === 0) return " Du hast keinen Würfel zum Neuwürfeln gewählt.";
+      if (dice.some((i) => i >= check.dice.rolls.length)) return tooFewDice(check);
+      try {
+        if (!(await spendSchip(request))) return " Keine Schips übrig!";
+      } catch (error) {
+        if (error instanceof NoteRangeError) return ` ${NOTE_RANGE}`;
+        throw error;
+      }
+      return dice.reduce((state, i) => reroll(state, i, rng), check);
     }
-    return rerolls.reduce((state, i) => reroll(state, i, rng), check);
+    case "begabung":
+      if (cumulative) return " Einsatz von Begabung bei Sammelproben (bisher) nicht unterstützt";
+      if (showsRoutine(check)) return ROUTINE;
+      if (isBotch(check.dice)) return " Einsatz von Begabung nicht erlaubt";
+      if (command.die > check.dice.rolls.length) return tooFewDice(check);
+      return reroll(check, command.die - 1, rng, true);
+    case "unfähig":
+      if (cumulative) return " Einsatz von Unfähig bei Sammelproben (bisher) nicht unterstützt";
+      if (showsRoutine(check)) return ROUTINE;
+      return reroll(check, incompetentDie(check), rng);
+    case "retry":
+      return retry(check, rng);
+    case "repeat":
+      return repeat(check, rng);
+    case "force":
+      return check.spec.kind === "SkillCheck" || cumulative ? force(check) : null;
   }
-  const aptitude = APTITUDE.exec(content);
-  if (aptitude) {
-    if (cumulative) return " Einsatz von Begabung bei Sammelproben (bisher) nicht unterstützt";
-    if (isBotch(check.dice)) return " Einsatz von Begabung nicht erlaubt";
-    const i = Number(aptitude.groups?.reroll) - 1;
-    if (i >= check.dice.rolls.length) return tooFewDice(check);
-    return reroll(check, i, rng, true);
-  }
-  if (INCOMPETENCE.test(content)) {
-    if (cumulative) return " Einsatz von Unfähig bei Sammelproben (bisher) nicht unterstützt";
-    return reroll(check, incompetentDie(check), rng);
-  }
-  if (RETRY.test(content)) return retry(check, rng);
-  if (REPEAT.test(content)) return repeat(check, rng);
-  if (FORCE.test(content) && (check.spec.kind === "SkillCheck" || cumulative)) return force(check);
-  return null;
 }
 
 function actions(state: CheckState): Action[] {
@@ -78,20 +74,21 @@ function actions(state: CheckState): Action[] {
   return failed ? [{ kind: "schips", rolls: [...state.dice.rolls], failed }] : [];
 }
 
-export function checks(): Handler {
+/** Rolls checks and changes each author's last one, without an answer when there is none. */
+export function checks() {
   const lastCheck = new Map<string, CheckState>();
-  return async (request) => {
-    const { author, content, context } = request;
-    let state = createCheck(content, context.rng);
-    if (state && "error" in state) return { send: [`${author.mention} ${state.error}`] };
-    if (!state) {
-      const last = lastCheck.get(author.id);
-      if (!last) return null;
-      const next = await followUp(request, last);
-      if (next === null) return null;
-      if (typeof next === "string") return { send: [author.mention + next] };
-      state = next;
+  return async (command: CheckCommand, request: Request): Promise<Answer> => {
+    const { author, context } = request;
+    const last = lastCheck.get(author.id);
+    let state: CheckState | string | null = null;
+    if (command.kind === "check") {
+      const check = createCheck(command.spec, context.rng);
+      state = "error" in check ? ` ${check.error}` : check;
+    } else if (last) {
+      state = await followUp(command, last, request);
     }
+    if (state === null) return { send: [] };
+    if (typeof state === "string") return { send: [author.mention + state] };
     lastCheck.set(author.id, state);
     const { text, records } = renderCheck(state);
     return { send: [author.mention + text], rolls: records, actions: actions(state) };

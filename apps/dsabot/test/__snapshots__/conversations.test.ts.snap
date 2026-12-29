@@ -924,13 +924,7 @@ exports[`only one with some reply: follow-ups > 14 14 15 @ 10-1-2 Kraftakt | chi
   Bestanden mit QS 2
   \`\`\`
 > chips kk
-< @Alrik Kraftakt
-  \`\`\`py
-  EEW:      11  11  12
-  Würfel:   12  15  13
-  FW 10     -1  -4  -1 = 4 FP
-  Bestanden mit QS 2
-  \`\`\`"
+< @Alrik Du hast keinen Würfel zum Neuwürfeln gewählt."
 `;
 
 exports[`only one with some reply: follow-ups > S5x5KR 12,12,12@2 Wildnisleben | Schips r 1`] = `

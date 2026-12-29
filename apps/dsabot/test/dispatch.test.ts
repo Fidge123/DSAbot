@@ -5,7 +5,7 @@ import type { Author } from "../src/bot/types.ts";
 
 const alrik: Author = { id: "1", tag: "alrik", mention: "<@1>", isMember: true };
 
-async function bot(values: number[] = []) {
+async function bot(values: number[] = [], author = alrik) {
   const store = new MemoryStore();
   await store.addChannel({ id: "4711", server: "1", addedAt: new Date(), addedBy: "alrik" });
   const queue = [...values];
@@ -22,8 +22,7 @@ async function bot(values: number[] = []) {
     },
     now: () => new Date("2026-01-01T12:00:00Z"),
   });
-  const reply = (content: string) =>
-    dispatcher.handle({ content, author: alrik, channelId: "4711", serverId: "1", fromSelf: false });
+  const reply = (content: string) => dispatcher.handle({ content, author, channelId: "4711", serverId: "1", fromSelf: false });
   const say = async (content: string) => (await reply(content)).send;
   return { store, say, reply, drawn };
 }
@@ -131,6 +130,11 @@ test("a calculation that cannot be done gets a reply, other text none", async ()
   expect(await store.statistics("1")).toEqual([]);
 });
 
+test("chat about notes is no command", async () => {
+  const { say } = await bot();
+  for (const content of ["Notizen.", "Notizbuch.", "Note 2.5"]) expect(await say(content)).toEqual([]);
+});
+
 test("a message starting with ! is no roll or check", async () => {
   const { say, drawn } = await bot();
   for (const content of ["!2d6", "! 14 14 15 @ 10", "!S5x5KR 12,12,12@2"]) expect(await say(content)).toEqual([]);
@@ -169,6 +173,18 @@ test("Schips and Begabung after a cumulative check are refused whatever its unus
   await say("S1x1h 12,12,12@5");
   expect(await say("schips r")).toEqual(["<@1> Einsatz von Schips bei Sammelproben (bisher) nicht unterstützt"]);
   expect(await say("begabung 1")).toEqual(["<@1> Einsatz von Begabung bei Sammelproben (bisher) nicht unterstützt"]);
+});
+
+test("Schips cost nothing without a die to reroll", async () => {
+  const { say, store } = await bot();
+  await say("14 14 15 @ 17 -2");
+  for (const followUp of ["schips rrr", "begabung 1", "unfähig"]) {
+    expect(await say(followUp)).toEqual(["<@1> Eine Routineprobe hat keine Würfel. Force würfelt sie aus."]);
+  }
+  await say("force");
+  expect(await say("schips kkk")).toEqual(["<@1> Du hast keinen Würfel zum Neuwürfeln gewählt."]);
+  expect(await store.getNote("schips_alrik", "1")).toBeNull();
+  expect((await say("Schips RKK"))[0]).toContain("Würfel:");
 });
 
 describe("rerolls of dice the check does not have", () => {
@@ -212,24 +228,7 @@ describe("retry, repeat and force", () => {
 });
 
 test("webhooks may only use the commands for everyone", async () => {
-  const { store, drawn } = await bot();
-  const dispatcher = new Dispatcher({
-    store,
-    wiki: null,
-    rng: { int: () => 1 },
-    now: () => new Date(),
-  });
-  const webhook = { ...alrik, isMember: false };
-  const say = async (content: string) =>
-    (
-      await dispatcher.handle({
-        content,
-        author: webhook,
-        channelId: "4711",
-        serverId: "1",
-        fromSelf: false,
-      })
-    ).send;
+  const { say, drawn } = await bot([], { ...alrik, isMember: false });
   for (const content of ["d20", "13 14 15 @ 5", "note LeP", "stats", "Treffer Mensch"]) expect(await say(content)).toEqual([]);
   expect(await say("help")).toHaveLength(1);
   expect(drawn).toEqual([]);

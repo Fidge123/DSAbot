@@ -2,13 +2,33 @@
 
 A bot that makes it easy to roll skill checks for 5th edition Das Schwarze Auge (The dark eye).
 
-# Usage Examples
+# Commands
+
+The bot answers slash commands in the channels where it listens. Results come as normal messages that everyone in the channel sees.
+
+| Command                             | Does                                                               |
+| ----------------------------------- | ------------------------------------------------------------------ |
+| `/w`                                | Rolls dice.                                                        |
+| `/probe`                            | Rolls a check; with `fw` a skill check.                            |
+| `/sammelprobe`                      | Rolls a cumulative check.                                          |
+| `/schips`, `/begabung`, `/unfähig`  | Rerolls dice of your last check.                                   |
+| `/retry`, `/repeat`                 | Rolls your last check again.                                       |
+| `/trefferzone`                      | Rolls a hit zone.                                                  |
+| `/wiki`                             | Searches the regelwiki and suggests its titles.                    |
+| `/notiz liste`, `zeigen`, `löschen` | Shows or deletes the notes of the server and suggests their names. |
+| `/notiz setzen`, `ändern`           | `setzen` writes a note, `ändern` adds to its value.                |
+| `/stats`                            | Shows the statistics of the dice rolled on the server.             |
+| `/help`                             | Links to the [helper website](#helper-website).                    |
+| `/summon`, `/begone`                | Makes the bot listen in a channel or leave it.                     |
+
+Only server admins can use `/summon` and `/begone`, unless they allow others in the server settings under _Integrations_.
+Most commands can also be [typed as text](#text-commands).
 
 ## Normal Rolls
 
-The bot allows normal dice rolls with comments and modifiers
+`/w` rolls dice, with modifiers and a comment in its option `wurf`:
 
-| Input       | Example Output                                    | Comment                                                                                                       |
+| `wurf`      | Example Output                                    | Comment                                                                                                       |
 | ----------- | ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
 | `1d6`       | @User<br>1d6: [4]<br>Ergebnis: **4**              | Rolls one six-sided die                                                                                       |
 | `3d20`      | @User<br>3d20: [5 + 19 + 3]<br>Ergebnis: **27**   | First number is the amount of dice, second the number of sides                                                |
@@ -32,15 +52,15 @@ Values have these limits, and the bot replies with the reason when one is exceed
 | Time per try of a cumulative check | 1000                |
 | Note                               | -1000000 to 1000000 |
 
-A number followed by an operator and another number or die, such as `15 + 2d6`, is a calculation; `15 - Klettern` is an attribute check with a comment. Replies longer than Discord's 2000 characters come in several messages.
+Replies longer than Discord's 2000 characters come in several messages.
 
 ## Skill Checks
 
 These are specific rolls for _Das Schwarze Auge_. A skill check consists of three twenty-sided dice, a skill rating and an optional modifier.
 
-If you want to roll for Kraftakt (Body Control) and you have a Fertigkeitswert (skill rating) of 4, Belastung (Encumbrance) of 1 and Gewandtheit (Agility) of 12 and Konstitution (Constitution) of 14, you should type the following:
+If you want to roll for Kraftakt (Body Control) and you have a Fertigkeitswert (skill rating) of 4, Belastung (Encumbrance) of 1 and Gewandtheit (Agility) of 12 and Konstitution (Constitution) of 14, use the following:
 
-> 12,12,14 @ 4 - 1
+> /probe eigenschaften:12,12,14 fw:4 modifikator:-1
 
 ```
 @User
@@ -60,9 +80,9 @@ FW 4            -1 = 3 FP
 Bestanden mit QS 1
 ```
 
-It also allows giving multiple modifiers which are summed up and automatically detects critical successes and botches. You can also pass a comment.
+Critical successes and botches are detected automatically. You can also pass a comment.
 
-> 14 14 15 @ 10-1-2 Kraftakt
+> /probe eigenschaften:14 14 15 fw:10 modifikator:-3 kommentar:Kraftakt
 
 ```
 @User Kraftakt
@@ -83,9 +103,9 @@ Patzer!
 ```
 
 If you have a special abilities like a skill specialization, you may want to modify the resulting skill points (`FP`).
-This modifier needs to be added AFTER any general modifier.
+That is the option `fp-modifikator`.
 
-> 14 14 15 @ 10 -3 +2FP Fertigkeitsspezialisierung
+> /probe eigenschaften:14 14 15 fw:10 modifikator:-3 fp-modifikator:2 kommentar:Fertigkeitsspezialisierung
 
 ```
 @User Fertigkeitsspezialisierung
@@ -99,7 +119,7 @@ Bestanden mit QS 2
 
 Impossible checks are detected automatically.
 
-> 4 5 15 @ 12 -4
+> /probe eigenschaften:4 5 15 fw:12 modifikator:-4
 
 ```
 @User
@@ -109,18 +129,16 @@ Probe nicht möglich
 
 ### Routine checks
 
-Same applies to routine checks, but they can be forced by replying with **Force**
+Same applies to routine checks. Their dice are only rolled when you press the **Force** button under the result.
 
-The **Force** button under the result does the same.
-
-> 14 14 15 @ 17 -2
+> /probe eigenschaften:14 14 15 fw:17 modifikator:-2
 
 ```
 @User
 Routineprobe: 9 FP = QS 3
 ```
 
-> Force
+After pressing **Force**:
 
 ```
 @User
@@ -130,9 +148,9 @@ FW 17         -6  -3 = 8 FP
 Bestanden mit QS 3
 ```
 
-You may prefix any skill check with _force_ or _f_ directly to force the roll.
+With the option `erzwingen` the dice are rolled right away.
 
-> force 14 14 15 @ 17 -2
+> /probe eigenschaften:14 14 15 fw:17 modifikator:-2 erzwingen:True
 
 ```
 @User
@@ -144,10 +162,9 @@ Bestanden mit QS 3
 
 ### Retry and Repeat
 
-Checks can be retried by replying **Retry** or repeated with **Repeat**. Retries are automatically modified with -1 on top of the previous modifier. Repeats keep the modifier of the previous check.
-The reply has to start with the word, like **Force** above; a message that only contains it somewhere else is ignored.
+`/retry` rolls your last check again with -1 on top of its modifier, `/repeat` with the same modifier.
 
-> 14 14 15 @ 10-1-2 Kraftakt
+> /probe eigenschaften:14 14 15 fw:10 modifikator:-3 kommentar:Kraftakt
 
 ```
 @User Kraftakt
@@ -157,7 +174,7 @@ FW 10     -9      -6 = -5 FP
 Nicht bestanden
 ```
 
-> Retry
+> /retry
 
 ```
 @User Kraftakt
@@ -169,7 +186,7 @@ Bestanden mit QS 2
 
 or
 
-> Repeat
+> /repeat
 
 ```
 @User Kraftakt
@@ -181,14 +198,14 @@ Bestanden mit QS 2
 
 ### Fate Points / Schips
 
-You can also reply with **Schips** followed by three **Keep**/**k** or **Reroll**/**r**. This uses one of your Schips and re-rolls only the dice you marked with re-roll. This is not possible on critical successes or botches.
+`/schips` takes a **k** (keep) or an **r** (reroll) for each die. This uses one of your Schips and re-rolls only the dice you marked with **r**. This is not possible on botches or routine checks.
 Your Schips are kept in the note `schips_<your name>`, which starts at 3; when it reaches 0, the bot answers `Keine Schips übrig!`.
 
 A failed check has a **Schips** button, which opens a form with the dice above their EEW already selected.
 
 Only the person who rolled can use the buttons, and only under their last check.
 
-> 14 14 15 @ 10-1-2 Kraftakt
+> /probe eigenschaften:14 14 15 fw:10 modifikator:-3 kommentar:Kraftakt
 
 ```
 @User Kraftakt
@@ -198,11 +215,7 @@ FW 10     -9      -6 = -5 FP
 Nicht bestanden
 ```
 
-> Schips rkr
-
-or
-
-> Schips Reroll Keep Reroll
+> /schips würfel:rkr
 
 ```
 @User Kraftakt
@@ -215,9 +228,8 @@ Bestanden mit QS 3
 ### Aptitude and Incompetent
 
 If your character has aptitude in a certain skill, you may re-roll one die and keep the better result.
-The bot supports this similarly to fate points.
 
-> 14 14 15 @ 10-1-2 Kraftakt
+> /probe eigenschaften:14 14 15 fw:10 modifikator:-3 kommentar:Kraftakt
 
 ```
 @User Kraftakt
@@ -227,11 +239,7 @@ FW 10     -9      -6 = -5 FP
 Nicht bestanden
 ```
 
-> Begabung 1
-
-or
-
-> Aptitude 1
+> /begabung würfel:1
 
 ```
 @User Kraftakt
@@ -244,7 +252,7 @@ Bestanden mit QS 2
 If your character is incompetent in a certain skill, your best die needs to be re-rolled.
 This is interpreted as the lowest rolled number, using the lowest attribute value as a tiebreaker.
 
-> 14 14 15 @ 10-1-2 Kraftakt
+> /probe eigenschaften:14 14 15 fw:10 modifikator:-3 kommentar:Kraftakt
 
 ```
 @User Kraftakt
@@ -254,11 +262,7 @@ FW 10             -6 = 4 FP
 Kritischer Erfolg! (QS 2)
 ```
 
-> Unfähig
-
-or
-
-> Incompetent
+> /unfähig
 
 ```
 @User Kraftakt
@@ -272,11 +276,10 @@ Nicht bestanden
 
 At the moment the bot only supports cumulative checks for one person that uses the same skill with the same base modifier throughout.
 
-> S5x5KR 12,12,12@2 Wildnisleben
+> /sammelprobe versuche:5 zeit:5 einheit:KR eigenschaften:12,12,12 fw:2 kommentar:Wildnisleben
 
 ```
-@User
-
+@User Wildnisleben
 Runde  1: EEW  12  12  12  Würfel   7   7   3  FW2            = 2FP  QS1
 Runde  2: EEW  12  12  12  Würfel  16  11  14  FW2  -4      -2=-4FP  Nicht bestanden
 Runde  3: EEW  11  11  11  Würfel  12  20  11  FW2  -1  -9    =-8FP  Nicht bestanden
@@ -290,9 +293,9 @@ Usage of fate points is not (yet) supported for cumulative checks.
 
 ## Generic Checks
 
-These follow almost the same guidelines as skill checks but allow any number of attributes and don't support adding skill rating.
+`/probe` without `fw` rolls a check with up to ten attributes.
 
-> 12,12 - 1
+> /probe eigenschaften:12,12 modifikator:-1
 
 ```
 @User
@@ -308,10 +311,9 @@ Würfel:   4  10
 Bestanden
 ```
 
-It also allows giving multiple modifiers which are summed up and automatically detects critical successes and botches if you roll for 1 or 3 attributes.
-You can also pass a comment.
+Critical successes and botches are detected if you roll for 1 or 3 attributes.
 
-> 14 14 15 -1-2 Kraftakt
+> /probe eigenschaften:14 14 15 modifikator:-3 kommentar:Kraftakt
 
 ```
 @User Kraftakt
@@ -331,7 +333,7 @@ Patzer!
 
 With a single attribute, a 1 or a 20 is confirmed with a second roll, which is shown after the arrow.
 
-> 17-4 Wuchtschlag II
+> /probe eigenschaften:17 modifikator:-4 kommentar:Wuchtschlag II
 
 ```
 @User Wuchtschlag II
@@ -363,7 +365,7 @@ Unbestätigter Patzer
 
 Impossible checks are detected automatically.
 
-> 8 -3 -2 -4 Angst Schmerz WuchtschlagII
+> /probe eigenschaften:8 modifikator:-9 kommentar:Angst Schmerz WuchtschlagII
 
 ```
 @User Angst Schmerz WuchtschlagII
@@ -371,9 +373,9 @@ EEW:  -1
 Probe nicht möglich
 ```
 
-You can also reply with **Schips** followed by a number of **Keep**/**k** or **Reroll**/**r**. This uses one of your Schips and re-rolls only the dice you marked with re-roll. This is not possible on critical successes or botches.
+`/schips` works here too, with one mark for each die.
 
-> 11-4 Parieren gegen Finte 2
+> /probe eigenschaften:11 modifikator:-4 kommentar:Parieren gegen Finte 2
 
 ```
 @User Parieren gegen Finte 2
@@ -382,11 +384,7 @@ Würfel:  17
 Nicht bestanden
 ```
 
-> Schips r
-
-or
-
-> Schips Reroll
+> /schips würfel:r
 
 ```
 @User Parieren gegen Finte 2
@@ -409,15 +407,13 @@ No specific rolls are implemented yet. You can use the generic roll as a workaro
 
 ## Regelwiki Integration
 
-You can get links (and content) from the local copy of https://dsa.ulisses-regelwiki.de by typing
-
-> wiki [TITLE]
+`/wiki` gives you links (and content) from the local copy of https://dsa.ulisses-regelwiki.de.
 
 The bot lists the articles whose titles are most similar to the search, using the trigram similarity of PostgreSQL, with how well each matches.
 When no title matches at least 60%, it also searches the texts of the articles.
 When the best match is above 80%, the bot also shows that article, in several messages if it is longer than Discord allows.
 
-> wiki Wuchtschlag
+> /wiki suche:Wuchtschlag
 
 ```
 @User
@@ -432,7 +428,7 @@ Wuchtschlag I-III (100%): <https://dsa.ulisses-regelwiki.de/KSF_Wuchtschlag.html
 …
 ```
 
-> wiki igni
+> /wiki suche:igni
 
 ```
 @User
@@ -442,77 +438,64 @@ Ignisphaero (80%): <https://dsa.ulisses-regelwiki.de/zauber.html?zauber=Ignispha
 
 ## Numeric Notes
 
-You can save a keyword-number combination
+A note is a number with a name, for everyone on the server. `/notiz ändern` adds to it, or creates it if there is none:
 
-> note:note_id->42
+> /notiz ändern name:LeP wert:42
 
-> note_id is now 42
+> @User LeP ist jetzt 42.
 
-If the note already existed it will be updated
+> /notiz ändern name:LeP wert:-2
 
-> note:note_id->+2
+> @User LeP ist jetzt 40.
 
-> note_id is now 44
+`/notiz setzen` overwrites the value:
 
-> note:note_id->-2
+> /notiz setzen name:LeP wert:30
 
-> note_id is now 42
+> @User LeP ist jetzt 30.
 
-If you want to overwrite a note, you can use `=` instead of `->`
-
-> note: note_id=1337
-
-> note_id is now 1337
-
-You can see all your notes as a list by writing `notes`
-
-> notes
-
-> note_id : 1337
-> other : 1
-
-You can delete notes with
-
-> delete note note_id
-
-> @User note_id war 1337 und wurde nun gelöscht.
+`/notiz liste` shows all notes, `/notiz zeigen` one of them, and `/notiz löschen` deletes one.
+Names consist of letters, digits, `_`, `#` and `.`; other characters become `_`.
 
 ## Hit Zones
 
-You can generate a hit zone by using
-
-> hitzone humanoid small
+> /trefferzone art:Humanoid größe:klein
 
 > @User - Ergebnis: 5
 > Humanoid (klein): Kopf getroffen
 > Wundeffekt ab KO/2 Schadenspunkte: Eine Stufe Betäubung
 
-## Slash Commands
+## Text Commands
 
-Every command below does the same as its text command and works only in channels where the bot listens.
+These messages do the same as the slash commands. Upper and lower case make no difference.
 
-| Command                             | Text command                          | Comment                                             |
-| ----------------------------------- | ------------------------------------- | --------------------------------------------------- |
-| `/w`                                | `3d6+3 Axt`                           |                                                     |
-| `/probe`                            | `12,12,14 @ 4 - 1`, `12,12 - 1`       | With `fw` for skill checks.                         |
-| `/sammelprobe`                      | `S5x5KR 12,12,12@2`                   |                                                     |
-| `/schips`, `/begabung`, `/unfähig`  | `schips rkr`, `begabung 1`, `unfähig` | For your last check.                                |
-| `/retry`, `/repeat`                 | `retry`, `repeat`                     | For your last check.                                |
-| `/trefferzone`                      | `hitzone humanoid small`              |                                                     |
-| `/notiz liste`, `zeigen`, `löschen` | `notes`, `note id`, `delete note id`  | Suggests the names of your notes.                   |
-| `/notiz setzen`, `ändern`           | `note:id=42`, `note:id->-2`           | `setzen` overwrites the value, `ändern` adds to it. |
-| `/stats`                            | `stats`                               |                                                     |
-| `/help`                             | `help`                                | Links to the helper website.                        |
-| `/wiki`                             | `wiki Wuchtschlag`                    | Suggests the titles of the regelwiki.               |
+| Text                                    | Slash command                                                                           |
+| --------------------------------------- | --------------------------------------------------------------------------------------- |
+| `3d6+3 Axt`                             | `/w wurf:3d6+3 Axt`                                                                     |
+| `17-4 Wuchtschlag II`                   | `/probe eigenschaften:17 modifikator:-4 kommentar:Wuchtschlag II`                       |
+| `12,12,14 @ 4 -1 +2FP Kraftakt`         | `/probe eigenschaften:12,12,14 fw:4 modifikator:-1 fp-modifikator:2 kommentar:Kraftakt` |
+| `force 14 14 15 @ 17 -2`                | `/probe eigenschaften:14 14 15 fw:17 modifikator:-2 erzwingen:True`                     |
+| `S5x5KR 12,12,12 @ 2`                   | `/sammelprobe versuche:5 zeit:5 einheit:KR eigenschaften:12,12,12 fw:2`                 |
+| `schips rkr`, `schips reroll keep keep` | `/schips würfel:rkr`, `/schips würfel:rkk`                                              |
+| `begabung 1`, `unfähig`                 | `/begabung würfel:1`, `/unfähig`                                                        |
+| `retry`, `repeat`                       | `/retry`, `/repeat`                                                                     |
+| `force`                                 | only the **Force** button                                                               |
+| `hitzone humanoid klein`                | `/trefferzone art:Humanoid größe:klein`                                                 |
+| `wiki Wuchtschlag`                      | `/wiki suche:Wuchtschlag`                                                               |
+| `notes`, `note LeP`, `delete note LeP`  | `/notiz liste`, `/notiz zeigen name:LeP`, `/notiz löschen name:LeP`                     |
+| `note:LeP=42`, `note:LeP->-2`           | `/notiz setzen name:LeP wert:42`, `/notiz ändern name:LeP wert:-2`                      |
+| `stats`, `help`                         | `/stats`, `/help`                                                                       |
 
-`/summon` and `/begone` make the bot listen in a channel or leave it.
-Only server admins can use them, unless they allow others in the server settings under _Integrations_.
+Several modifiers such as `-1-2` are summed up; an FP modifier comes after them.
+`retry`, `repeat` and `force` have to be at the start of the message.
+A number followed by an operator and another number or die, such as `15 + 2d6`, is a calculation; `15 - Klettern` is an attribute check with a comment.
+Names with a dot, such as `schips_al.rik`, only work in the slash commands.
 
 ## Helper Website
 
-https://dsa.flori-richter.de writes the commands for the bot.
+https://dsa.flori-richter.de writes the slash commands for the bot, to copy them into Discord.
 After logging in with Discord, you can pick a channel where the bot listens, on a server you are a member of, and send a command there with **Senden** instead of copying it.
-The bot runs it as if you had typed it and quotes the command above its answer.
+The bot runs it as if you had used it there and quotes the command above its answer.
 It ignores the command if you may not write in the channel, or if you send a second one there within two seconds or the channel's slowmode.
 Threads are not supported, and a server you join after logging in shows up when you log in again.
 
@@ -524,7 +507,7 @@ If you don't have a token, [create a new app](https://discord.com/developers/app
 Use the token from the "Bot" section (NOT the client secret).
 
 In the same "Bot" section, enable the **Message Content Intent** under _Privileged Gateway Intents_.
-Without it the bot receives empty messages and won't react to any command.
+Without it the bot receives empty messages and won't react to any text command; slash commands still work.
 
 Once you have a token, copy `mise.local.toml.example` to `mise.local.toml` (it is git-ignored) and add your token there.
 
@@ -557,14 +540,13 @@ You need to select:
 
 - _View Channels_
 - _Send Messages_
-- _Read Message History_
-- _Mention Everyone_
+- _Send Messages in Threads_
 
-Afterwards copy the URL from the **SCOPES** section (e.g. `https://discord.com/api/oauth2/authorize?client_id=YOUR-CLIENT-ID&permissions=199680&scope=bot+applications.commands`) and open it in a new tab.
+Afterwards copy the URL from the **SCOPES** section (e.g. `https://discord.com/api/oauth2/authorize?client_id=YOUR-CLIENT-ID&permissions=274877910016&scope=bot+applications.commands`) and open it in a new tab.
 Now you can add the bot to your server if you have the correct server permissions.
 
-To interact with the bot, make sure it has permissions to read in the relevant channel, the script is running (see below) and a server admin uses `/summon` there. `/begone` makes it leave again.
-If everything works, the bot will respond with `I'm listening for rolls here!`.
+To interact with the bot, make sure it has permissions to read and write in the relevant channel, the script is running (see below) and a server admin uses `/summon` there. `/begone` makes it leave again.
+The bot responds with `I'm listening for rolls here!`.
 The bot registers its slash commands on start.
 It only works in server channels; direct messages are ignored.
 
@@ -588,7 +570,7 @@ The workspace has these packages:
 - `packages/rules`: dice, checks, hit zones and the texts of their results, without Discord or a database
 - `packages/db`: the PostgreSQL schema, its migrations in `packages/db/drizzle`, the `Store` interface with its PostgreSQL and in-memory implementations, the website's sessions and commands, and `@dsabot/db/testing` to start a test database
 - `apps/dsabot`: the Discord bot
-- `apps/web`: the helper website at https://dsa.flori-richter.de, a SvelteKit app that writes the commands for the bot and sends them to it
+- `apps/web`: the helper website at https://dsa.flori-richter.de, a SvelteKit app that writes the slash commands for the bot and sends them to it
 - `tools/regelwiki`: the scraper for the local copy of the regelwiki
 - `tools/e2e`: the driver of the end-to-end test of the bot and the website in Discord (`.github/workflows/e2e.yml`)
 
@@ -626,7 +608,7 @@ The bot applies new migrations when it starts.
 ## Conversation snapshots
 
 `apps/dsabot/test/conversations.ts` lists conversations with the dice each message draws.
-Besides the README examples, each conversation adds something no other one has: code only it runs or a reply only it shows, as its group name says.
+Besides the README examples as text commands, each conversation adds something no other one has: code only it runs or a reply only it shows, as its group name says.
 The tests play them and compare the bot's answers with `apps/dsabot/test/__snapshots__/conversations.test.ts.snap`; conversations with notes, Schips or statistics also run on PostgreSQL.
 When a change to an answer is intended, update the snapshots and review their diff:
 

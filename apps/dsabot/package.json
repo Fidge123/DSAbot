@@ -5,8 +5,7 @@
   "exports": {
     "./dispatch": "./src/bot/dispatch.ts",
     "./rng": "./src/bot/rng.ts",
-    "./messages": "./src/bot/messages.ts",
-    "./slash": "./src/slash.ts"
+    "./messages": "./src/bot/messages.ts"
   },
   "dependencies": {
     "@dsabot/db": "workspace:*",

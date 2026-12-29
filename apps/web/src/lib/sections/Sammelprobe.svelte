@@ -7,7 +7,6 @@ let check: Cumulative = $state({
   tries: 7,
   time: 1,
   unit: "KR",
-  force: false,
   attributes: [12, 12, 12],
   skill: 0,
   modifier: 0,
@@ -31,7 +30,7 @@ let check: Cumulative = $state({
         <option value="s">Sekunden</option>
         <option value="min">Minuten</option>
         <option value="h">Stunden</option>
-        <option value=" Tage">Tage</option>
+        <option value="Tage">Tage</option>
       </select>
     </span>
   </div>

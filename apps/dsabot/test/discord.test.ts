@@ -13,12 +13,13 @@ import { Dispatcher } from "../src/bot/dispatch.ts";
 import {
   channelSender,
   deliver,
+  FAILED,
   LastChecks,
+  NOT_SUMMONED,
   NOT_YOUR_CHECK,
   onInteraction,
   onMessage,
   type Posted,
-  schipsCommand,
   toIncoming,
   userTag,
   WebCommands,
@@ -140,18 +141,13 @@ describe("LastChecks", () => {
   });
 });
 
-test("schipsCommand rerolls the selected dice", () => {
-  expect(schipsCommand(3, ["0", "2"])).toBe("Schips rkr");
-  expect(schipsCommand(1, ["0"])).toBe("Schips r");
-});
-
 describe("onInteraction", () => {
   async function table() {
     const dice = [5, 18, 16, 20, 1, 18, 3, 15];
     const dispatcher = dispatcherWith(() => dice.shift() ?? 10);
     let id = 0;
     const send = vi.fn(async (_options: { content: string; components: unknown[] }) => ({ id: String(++id) }));
-    const channel = { id: "4711", guildId: "1", isDMBased: () => false, isSendable: () => true, send };
+    const channel = { id: "4711", isSendable: () => true, send };
     const clear = vi.fn(async (_posted: Posted) => undefined);
     const lastChecks = new LastChecks(clear);
     const say = (content: string) => {
@@ -170,14 +166,17 @@ describe("onInteraction", () => {
         guildId: "1",
         fields: { getStringSelectValues: () => selected },
         reply: vi.fn(),
-        deferUpdate: vi.fn(),
-        followUp: send,
+        deferred: false,
+        deferUpdate: vi.fn(async () => {
+          interaction.deferred = true;
+        }),
+        followUp: vi.fn(send),
         showModal: vi.fn(),
       };
       await onInteraction(dispatcher, lastChecks, interaction as unknown as Interaction);
       return interaction;
     };
-    return { say, click, send, clear };
+    return { say, click, send, clear, store: dispatcher.context.store };
   }
   const author = { id: "42", tag: "alrik", mention: "<@42>", isMember: true };
 
@@ -212,10 +211,24 @@ describe("onInteraction", () => {
     expect(interaction.reply).toHaveBeenCalledWith({ content: NOT_YOUR_CHECK, flags: MessageFlags.Ephemeral });
     expect(send).toHaveBeenCalledTimes(sent);
   });
+
+  test("says why a click has no result", async () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    const { say, click, store } = await table();
+    await say("14 14 15 @ 17 -2");
+    await store.removeChannel("4711");
+    const left = await click("force", "42", "1");
+    expect(left.followUp).toHaveBeenCalledWith({ content: NOT_SUMMONED, flags: MessageFlags.Ephemeral });
+    store.isPermitted = () => Promise.reject(new Error("database down"));
+    const failed = await click("force", "42", "1");
+    expect(failed.followUp).toHaveBeenCalledWith({ content: FAILED, flags: MessageFlags.Ephemeral });
+    error.mockRestore();
+  });
 });
 
 describe("WebCommands", () => {
   async function run({ missing = 0n, voice = false, timedOut = false, pending = false, thread = false, times = 1 }) {
+    const command = { name: "w", options: { wurf: "1d6" }, text: "/w wurf:1d6" };
     const send = vi.fn(async (_options: { content: string }) => ({ id: "1" }));
     const member = {
       user: { id: "42", username: "alrik", discriminator: "0" },
@@ -229,7 +242,6 @@ describe("WebCommands", () => {
       isDMBased: () => false,
       isThread: () => thread,
       isVoiceBased: () => voice,
-      isSendable: () => true,
       guildId: "1",
       guild: { members: { fetch: fetchMember } },
       permissionsFor: () => ({ has: (required: bigint[]) => !required.includes(missing) }),
@@ -241,12 +253,12 @@ describe("WebCommands", () => {
       new LastChecks(vi.fn()),
       client,
     );
-    for (let i = 0; i < times; i++) await commands.run({ userId: "42", channelId: "4711", content: "1d6" });
+    for (let i = 0; i < times; i++) await commands.run({ userId: "42", channelId: "4711", ...command });
     return { send, fetchMember };
   }
 
   test("quotes the command above the answer", async () => {
-    expect((await run({})).send.mock.lastCall?.[0].content).toBe("> 1d6\n<@42> \n1d6: [4]\nErgebnis: **4**");
+    expect((await run({})).send.mock.lastCall?.[0].content).toBe("> /w wurf:1d6\n<@42> \n1d6: [4]\nErgebnis: **4**");
   });
 
   test.each([

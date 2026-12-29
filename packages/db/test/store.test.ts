@@ -178,7 +178,7 @@ describe("wiki search", () => {
   test("takes the term literally", async () => {
     await page("Formel", "Schaden (1W6+2) TP", []);
     const search = new PgWikiSearch(database.db);
-    expect((await search.find("(1w6+2)", true)).map((h) => h.title)).toEqual(["Formel"]);
+    expect((await search.find("(1W6+2)", true)).map((h) => h.title)).toEqual(["Formel"]);
     expect(await search.find("a.t.c", true)).toEqual([]);
   });
 
@@ -214,7 +214,7 @@ describe("web", () => {
     const received = Promise.withResolvers<WebCommand>();
     const release = await listenForWebCommands(database.pool, received.resolve, received.reject);
     onTestFinished(release);
-    const command = { userId: "42", channelId: "4711", content: "1d6" };
+    const command = { userId: "42", channelId: "4711", name: "w", options: { wurf: "1d6" }, text: "/w wurf:1d6" };
     await sendWebCommand(database.db, command);
     expect(await received.promise).toEqual(command);
   });

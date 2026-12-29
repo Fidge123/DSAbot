@@ -9,11 +9,15 @@ export interface Author {
   isMember: boolean;
 }
 
-export interface IncomingMessage {
-  content: string;
+/** Who gave a command and where. */
+export interface Origin {
   author: Author;
   channelId: string;
   serverId: string | null;
+}
+
+export interface IncomingMessage extends Origin {
+  content: string;
   fromSelf: boolean;
 }
 
@@ -29,22 +33,14 @@ export interface DispatchContext {
 
 export interface Request {
   author: Author;
-  content: string;
-  channelId: string;
   server: string;
   context: DispatchContext;
 }
 
-/** The messages to send, and the dice rolled for the statistics. */
+/** The messages to send, none if there is nothing to answer, and the dice rolled for the statistics. */
 export interface Answer {
   send: string[];
   rolls?: RollRecord[];
   /** Set for a new check, which takes the buttons from the author's previous check. */
   actions?: Action[];
-}
-
-export type Handler = (request: Request) => Promise<Answer | null>;
-
-export function membersOnly(handler: Handler): Handler {
-  return async (request) => (request.author.isMember ? handler(request) : null);
 }

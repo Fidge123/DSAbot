@@ -1,5 +1,5 @@
-type Size = "s" | "m" | "l" | "xl";
-type Category = "humanoid" | "nonHumanoid";
+export type Size = "s" | "m" | "l" | "xl";
+export type Category = "humanoid" | "nonHumanoid";
 
 function byWord<T extends string>(groups: Record<T, string[]>): Map<string, T> {
   return new Map(Object.entries<string[]>(groups).flatMap(([value, words]) => words.map((word) => [word, value as T])));

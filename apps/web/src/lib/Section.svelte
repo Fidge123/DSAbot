@@ -1,10 +1,12 @@
 <script lang="ts">
 import type { Snippet } from "svelte";
+import { type SlashCommand, slashText } from "./commands.ts";
 import { target } from "./target.svelte.ts";
 
-let { title, command, children }: { title: string; command: string; children: Snippet } = $props();
-let result = $state({ command: "", status: "" });
-const status = $derived(result.command === command ? result.status : "");
+let { title, command, children }: { title: string; command: SlashCommand; children: Snippet } = $props();
+const text = $derived(slashText(command));
+let result = $state({ text: "", status: "" });
+const status = $derived(result.text === text ? result.status : "");
 
 const EXPIRED = "Bitte neu anmelden";
 // The bot ignores a second command within two seconds.
@@ -12,22 +14,22 @@ const PAUSE_MS = 2500;
 
 async function send() {
   if (target.sending) return;
-  const sent = command;
+  const sent = text;
   target.sending = true;
   result.status = "";
   const response = await fetch("/send", {
     method: "POST",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify({ channelId: target.channelId, content: sent }),
+    body: JSON.stringify({ channelId: target.channelId, ...command }),
   }).catch(() => null);
   if (response?.ok) {
-    result = { command: sent, status: "Gesendet" };
+    result = { text: sent, status: "Gesendet" };
     setTimeout(() => {
       target.sending = false;
       result.status = "";
     }, PAUSE_MS);
   } else {
-    result = { command: sent, status: response?.status === 401 ? EXPIRED : "Senden fehlgeschlagen" };
+    result = { text: sent, status: response?.status === 401 ? EXPIRED : "Senden fehlgeschlagen" };
     target.sending = false;
   }
 }
@@ -45,6 +47,6 @@ async function send() {
       </span>
       <button type="button" aria-label="{title} senden" aria-disabled={target.sending} onclick={send}>Senden</button>
     {/if}
-    <code>{command}</code>
+    <code>{text}</code>
   </div>
 </section>

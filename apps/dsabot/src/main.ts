@@ -71,7 +71,10 @@ async function shutdown(code = 0): Promise<void> {
 
 client.once(Events.ClientReady, (ready) => {
   console.log(`${ready.user.tag} has connected to Discord!`);
-  ready.application.commands.set(COMMANDS).catch((error) => console.error("Could not register the slash commands:", error));
+  ready.application.commands.set(COMMANDS).then(
+    () => console.log("Registered the slash commands"),
+    (error) => console.error("Could not register the slash commands:", error),
+  );
 });
 client.on(Events.ClientReady, () => {
   health.setConnected(true);

@@ -1,27 +1,25 @@
 import type { WikiHit } from "@dsabot/db";
 import { charLength } from "@dsabot/rules";
 import { MAX_MESSAGE } from "../messages.ts";
-import type { Handler } from "../types.ts";
+import type { Answer, Request } from "../types.ts";
 
-const WIKI = /^wiki (?<search>[^\n]*)(?=\n?$)/iu;
+// The title search gets slower with the length of the term.
+const MAX_TERM = 100;
 
-export const wiki: Handler = async ({ author, content, context }) => {
-  const match = WIKI.exec(content);
-  if (!match) return null;
+export async function wiki(term: string, { author, context }: Request): Promise<Answer> {
   const search = context.wiki;
   if (!search) return { send: [`${author.mention} Die Wiki-Suche ist nicht eingerichtet.`] };
-  // The title search gets slower with the length of the term.
-  const term = (match.groups?.search ?? "").slice(0, 100);
+  const searched = term.slice(0, MAX_TERM);
   let hits: WikiHit[];
   let bodyHits: WikiHit[];
   try {
-    hits = await search.find(term, false);
-    bodyHits = (hits[0]?.score ?? 0) < 60 ? await search.find(term, true) : [];
+    hits = await search.find(searched, false);
+    bodyHits = (hits[0]?.score ?? 0) < 60 ? await search.find(searched, true) : [];
   } catch {
     return { send: [`${author.mention} Die Wiki-Suche ist gerade nicht erreichbar.`] };
   }
   return { send: wikiAnswer(author.mention, hits, bodyHits) };
-};
+}
 
 function sameHit(a: WikiHit, b: WikiHit): boolean {
   return a.title === b.title && a.url === b.url && a.body === b.body && a.score === b.score;

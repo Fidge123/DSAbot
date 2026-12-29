@@ -9,15 +9,12 @@ import {
   type SlashCommandStringOption,
 } from "discord.js";
 import type { Dispatcher } from "./bot/dispatch.ts";
-import { type LastChecks, runAs, sender, userTag } from "./discord.ts";
+import { CATEGORIES, fromOptions, noteName, type Options, SIZES } from "./bot/fromOptions.ts";
+import { FAILED, type LastChecks, NOT_SUMMONED, runFor, userTag } from "./discord.ts";
 
-export const NOT_SUMMONED = "Ich höre in diesem Kanal nicht zu. Ein Admin kann mich mit /summon rufen.";
 export const NO_ACCESS = "Ich brauche in diesem Kanal erst das Recht, Nachrichten zu lesen und zu schreiben.";
 export const NOT_UNDERSTOOD = "Das habe ich nicht verstanden.";
 export const NO_CHECK = "Ich finde keine Probe von dir, zu der das passt.";
-export const FAILED = "Da ist etwas schiefgegangen.";
-
-const FOLLOW_UPS = ["schips", "begabung", "unfähig", "retry", "repeat"];
 
 const MAX_CHOICES = 25;
 const MAX_CHOICE_LENGTH = 100;
@@ -39,7 +36,8 @@ const integer =
 const choice = (name: string, description: string, values: string[]) => (option: SlashCommandStringOption) =>
   text(name, description)(option).addChoices(values.map((value) => ({ name: value, value })));
 
-const noteName = (option: SlashCommandStringOption) => text("name", "Name der Notiz")(option).setAutocomplete(true);
+const note = (option: SlashCommandStringOption) =>
+  text("name", "Name der Notiz")(option).setAutocomplete(true).setMaxLength(MAX_CHOICE_LENGTH);
 const noteValue = integer("wert", "Zahl");
 const attributes = text("eigenschaften", "Eigenschaftswerte, z.B. 12,12,14");
 const modifier = integer("modifikator", "Erleichterung oder Erschwernis, z.B. -1", false);
@@ -58,7 +56,10 @@ export const COMMANDS = [
     )
     .addIntegerOption(modifier)
     .addIntegerOption(skillPoints)
-    .addStringOption(comment),
+    .addStringOption(comment)
+    .addBooleanOption((option) =>
+      option.setName("erzwingen").setDescription("Auch eine Routineprobe auswürfeln, nur mit Fertigkeitswert"),
+    ),
   command("sammelprobe", "Eine Sammelprobe würfeln")
     .addIntegerOption((option) => integer("versuche", "Anzahl der Versuche")(option).setMinValue(1))
     .addIntegerOption((option) => integer("zeit", "Dauer eines Versuchs, z.B. 30")(option).setMinValue(1))
@@ -78,97 +79,40 @@ export const COMMANDS = [
   command("retry", "Deine letzte Probe mit -1 wiederholen"),
   command("repeat", "Deine letzte Probe unverändert wiederholen"),
   command("trefferzone", "Eine Trefferzone auswürfeln")
-    .addStringOption(choice("art", "Art des Ziels", ["Humanoid", "Kreatur"]))
-    .addStringOption(choice("größe", "Größe des Ziels", ["klein", "mittel", "groß", "riesig"])),
+    .addStringOption(choice("art", "Art des Ziels", Object.keys(CATEGORIES)))
+    .addStringOption(choice("größe", "Größe des Ziels", Object.keys(SIZES))),
   command("notiz", "Notizen lesen und ändern")
     .addSubcommand((sub) => sub.setName("liste").setDescription("Alle Notizen zeigen"))
-    .addSubcommand((sub) => sub.setName("zeigen").setDescription("Eine Notiz zeigen").addStringOption(noteName))
+    .addSubcommand((sub) => sub.setName("zeigen").setDescription("Eine Notiz zeigen").addStringOption(note))
     .addSubcommand((sub) =>
       sub
         .setName("setzen")
         .setDescription("Eine Notiz anlegen oder überschreiben")
-        .addStringOption(noteName)
+        .addStringOption(note)
         .addIntegerOption(noteValue),
     )
     .addSubcommand((sub) =>
       sub
         .setName("ändern")
         .setDescription("Zum Wert einer Notiz addieren, z.B. -2")
-        .addStringOption(noteName)
+        .addStringOption(note)
         .addIntegerOption(noteValue),
     )
-    .addSubcommand((sub) => sub.setName("löschen").setDescription("Eine Notiz löschen").addStringOption(noteName)),
+    .addSubcommand((sub) => sub.setName("löschen").setDescription("Eine Notiz löschen").addStringOption(note)),
   command("stats", "Die Würfelstatistik des Servers zeigen"),
   command("wiki", "Im Regelwiki suchen").addStringOption((option) =>
     text("suche", "Titel oder Suchbegriff")(option).setAutocomplete(true),
   ),
 ];
 
-type Options = ChatInputCommandInteraction["options"];
-
-function signed(value: number): string {
-  return value < 0 ? `${value}` : `+${value}`;
-}
-
-function probe(options: Options): string {
-  const attributes = options
-    .getString("eigenschaften", true)
-    .trim()
-    .replace(/[\s,;./|]+/g, ",");
-  const skill = options.getInteger("fw");
-  if (!(skill === null ? /^\d+(,\d+)*$/ : /^\d+(,\d+){2}$/).test(attributes)) return "";
-  const modifier = options.getInteger("modifikator");
-  const skillPoints = skill !== null && options.getInteger("fp-modifikator");
-  const comment = options.getString("kommentar");
+/** The name with the subcommand and the options, as fromOptions() takes them. */
+function read({ commandName, options }: ChatInputCommandInteraction): [name: string, options: Options] {
+  const subcommand = options.getSubcommand(false);
+  const given = subcommand ? (options.data[0]?.options ?? []) : options.data;
   return [
-    attributes,
-    skill !== null && `@ ${skill}`,
-    modifier && signed(modifier),
-    skillPoints && `${signed(skillPoints)}FP`,
-    // The zero-width space keeps a comment like "-1 wegen Regen" from being read as a modifier.
-    comment && `\u200b${comment}`,
-  ]
-    .filter(Boolean)
-    .join(" ");
-}
-
-function schips(options: Options): string {
-  const marks = options.getString("würfel", true).toLowerCase().replace(/[\s,]/g, "");
-  return /^[rk]+$/.test(marks) ? `schips ${marks}` : "";
-}
-
-function notiz(options: Options): string {
-  const action = options.getSubcommand();
-  if (action === "liste") return "notizen";
-  const name = options.getString("name", true).trim().replaceAll(" ", "_");
-  if (action === "zeigen") return `notiz ${name}`;
-  if (action === "löschen") return `delete notiz ${name}`;
-  return `notiz ${name}${action === "setzen" ? "=" : "->"}${options.getInteger("wert", true)}`;
-}
-
-/** The text command that does the same, or an empty string for options that make no sense. */
-export function textCommand(name: string, options: Options): string {
-  switch (name) {
-    case "w":
-      // The space keeps "3 w6" and "20" from being read as an attribute check.
-      return ` ${options.getString("wurf", true)}`;
-    case "probe":
-      return probe(options);
-    case "sammelprobe":
-      return `S${options.getInteger("versuche", true)}x${options.getInteger("zeit", true)} ${options.getString("einheit", true).trim()} ${probe(options)}`;
-    case "schips":
-      return schips(options);
-    case "begabung":
-      return `begabung ${options.getInteger("würfel", true)}`;
-    case "trefferzone":
-      return `trefferzone ${options.getString("art", true)} ${options.getString("größe", true)}`;
-    case "notiz":
-      return notiz(options);
-    case "wiki":
-      return `wiki ${options.getString("suche", true)}`;
-    default:
-      return name;
-  }
+    subcommand ? `${commandName} ${subcommand}` : commandName,
+    Object.fromEntries(given.map(({ name, value }) => [name, value])),
+  ];
 }
 
 export async function onSlashCommand(
@@ -182,7 +126,8 @@ export async function onSlashCommand(
     if (!guildId) return;
     const listening = await store.isPermitted(channelId);
     if (commandName === "summon") {
-      if (!interaction.appPermissions.has([PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages])) {
+      const send = interaction.channel?.isThread() ? "SendMessagesInThreads" : "SendMessages";
+      if (!interaction.appPermissions.has(["ViewChannel", send])) {
         await interaction.reply({ content: NO_ACCESS, flags: MessageFlags.Ephemeral });
         return;
       }
@@ -200,13 +145,13 @@ export async function onSlashCommand(
       return;
     }
     await interaction.deferReply();
-    const send = sender(channelId, user.id, lastChecks, (message) =>
-      interaction.replied ? interaction.followUp(message) : interaction.editReply(message),
-    );
-    const content = textCommand(commandName, interaction.options);
-    await runAs(dispatcher, interaction, content, send);
-    if (!interaction.replied)
-      await interaction.editReply(content && FOLLOW_UPS.includes(commandName) ? NO_CHECK : NOT_UNDERSTOOD);
+    const command = fromOptions(...read(interaction));
+    const answered =
+      command &&
+      (await runFor(interaction, command, dispatcher, lastChecks, (message) =>
+        interaction.replied ? interaction.followUp(message) : interaction.editReply(message),
+      ));
+    if (!answered) await interaction.editReply(command && command.kind !== "roll" ? NO_CHECK : NOT_UNDERSTOOD);
   } catch (error) {
     console.error(`Ignoring exception for command ${commandName}:`, error);
     if (interaction.deferred && !interaction.replied) await interaction.editReply(FAILED).catch(() => undefined);
@@ -216,12 +161,13 @@ export async function onSlashCommand(
 export async function onAutocomplete({ context }: Dispatcher, interaction: AutocompleteInteraction): Promise<void> {
   const { commandName, channelId, guildId } = interaction;
   try {
-    const term = interaction.options.getFocused().toLowerCase();
+    const focused = interaction.options.getFocused();
     let names: string[] = [];
     if (guildId && (await context.store.isPermitted(channelId))) {
       if (commandName === "wiki") {
-        names = (await context.wiki?.titles(term)) ?? [];
+        names = (await context.wiki?.titles(focused.toLowerCase())) ?? [];
       } else {
+        const term = noteName(focused).toLowerCase();
         const notes = await context.store.listNotes(guildId);
         names = notes.map(({ key }) => key).filter((key) => key.toLowerCase().includes(term));
       }

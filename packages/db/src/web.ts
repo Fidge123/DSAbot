@@ -29,11 +29,15 @@ export async function permittedChannels(db: Database, servers: string[]): Promis
 
 const WEB_COMMANDS = "web_command";
 
-/** A command sent from the helper website, which the bot runs as if the user had typed it. */
+/** A slash command sent from the helper website, which the bot runs as if the user had used it. */
 export interface WebCommand {
   userId: string;
   channelId: string;
-  content: string;
+  /** With the subcommand, such as "notiz setzen". */
+  name: string;
+  options: Record<string, string | number | boolean>;
+  /** The command as the user sees it, which the bot quotes. */
+  text: string;
 }
 
 export async function sendWebCommand(db: Database, command: WebCommand): Promise<void> {
