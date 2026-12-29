@@ -9,7 +9,9 @@ import {
   slashText,
   talentprobe,
   trefferzone,
+  valueCheck,
   wiki,
+  zauber,
 } from "../src/lib/commands.ts";
 
 const check = { attributes: [12, 13, 14] as [number, number, number], skill: 0, modifier: 0, fpModifier: 0, comment: " " };
@@ -33,6 +35,7 @@ const rounds = { tries: 5, time: 2, unit: "h" };
 
 test.each([
   [talentprobe(full, true), { kind: "check", spec: { ...spec, kind: "SkillCheck", forced: true } }],
+  [zauber(full), { kind: "check", spec: { ...spec, kind: "SkillCheck", forced: true } }],
   [
     sammelprobe({ ...full, ...rounds }),
     { kind: "check", spec: { ...spec, ...rounds, kind: "CumulativeCheck", forced: false } },
@@ -51,4 +54,15 @@ test.each([
   [wiki("Ausweichen"), { kind: "wiki", term: "Ausweichen" }],
 ])("the bot understands %o", (command, understood) => {
   expect(fromOptions(command)).toEqual(understood);
+});
+
+test.each([
+  ["eigenschaft", "Finte"],
+  ["at", "Attacke Finte"],
+  ["fk", "Fernkampf Finte"],
+  ["pa", "Parade Finte"],
+  ["aw", "Ausweichen Finte"],
+])("the bot understands /%s", (command, comment) => {
+  const spec = { kind: "AttributeCheck", attributes: [14], modifier: -2, comment };
+  expect(fromOptions(valueCheck({ command, value: 14, modifier: -2, comment: "Finte" }))).toEqual({ kind: "check", spec });
 });

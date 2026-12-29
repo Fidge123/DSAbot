@@ -1,6 +1,7 @@
 <script lang="ts">
 import "../app.css";
 import Begabung from "../lib/sections/Begabung.svelte";
+import EigenschaftUndKampf from "../lib/sections/EigenschaftUndKampf.svelte";
 import Notizen from "../lib/sections/Notizen.svelte";
 import Sammelprobe from "../lib/sections/Sammelprobe.svelte";
 import Schips from "../lib/sections/Schips.svelte";
@@ -8,6 +9,7 @@ import Talentprobe from "../lib/sections/Talentprobe.svelte";
 import Trefferzone from "../lib/sections/Trefferzone.svelte";
 import Wiederholungsprobe from "../lib/sections/Wiederholungsprobe.svelte";
 import Wiki from "../lib/sections/Wiki.svelte";
+import Zauber from "../lib/sections/Zauber.svelte";
 import { target } from "../lib/target.svelte.ts";
 import type { PageProps } from "./$types";
 
@@ -49,6 +51,8 @@ $effect.pre(() => {
 
 <main class="content">
   <Talentprobe />
+  <Zauber />
+  <EigenschaftUndKampf />
   <Sammelprobe />
   <Schips />
   <Trefferzone />

@@ -7,7 +7,7 @@ let retry = $state(true);
 </script>
 
 <Section title="Wiederholungsprobe" command={repeat(retry)}>
-  <div class="input-group">Wiederhole die letzte Talent- oder Sammelprobe.</div>
+  <div class="input-group">Wiederhole deine letzte Probe.</div>
   <div class="input-group">
     <span>
       <input type="checkbox" id="repeat-retry" bind:checked={retry} />

@@ -14,6 +14,13 @@ export interface Cumulative extends Check {
   unit: string;
 }
 
+export interface ValueCheck {
+  command: string;
+  value: number;
+  modifier: number;
+  comment: string;
+}
+
 export interface Note {
   name: string;
   add: boolean;
@@ -30,6 +37,14 @@ export function slashText({ name, options }: SlashCommand): string {
 
 export function talentprobe(check: Check, force: boolean): SlashCommand {
   return { name: "talent", options: { ...checkOptions(check), erzwingen: force || undefined } };
+}
+
+export function zauber(check: Check): SlashCommand {
+  return { name: "zauber", options: checkOptions(check) };
+}
+
+export function valueCheck({ command, value, modifier, comment }: ValueCheck): SlashCommand {
+  return { name: command, options: { wert: value, modifikator: modifier || 0, kommentar: comment.trim() || undefined } };
 }
 
 export function sammelprobe(check: Cumulative): SlashCommand {
