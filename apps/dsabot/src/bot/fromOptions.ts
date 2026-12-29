@@ -15,29 +15,51 @@ export function fromOptions({ name, options }: SlashCommand): Command | null {
   const number = (key: string) => Number(options[key] ?? 0);
   const note = noteName(text("name"));
 
-  const check = (): Command | null => {
+  const base = { modifier: number("modifikator"), comment: text("kommentar") };
+
+  const attributeCheck = (label = ""): Command => {
+    const comment = `${label} ${base.comment}`.trim();
+    return { kind: "check", spec: { ...base, kind: "AttributeCheck", attributes: [number("wert")], comment } };
+  };
+
+  const skill = (forced: boolean) => {
     const attributes = text("eigenschaften")
       .split(/[\s,;./|]+/)
       .filter(Boolean);
-    if (attributes.length === 0 || attributes.some((value) => !/^\d+$/.test(value))) return null;
-    const base = { attributes: attributes.map(Number), modifier: number("modifikator"), comment: text("kommentar") };
-    const sr = number("fw");
-    if (attributes.length !== 3) {
-      if (name === "sammelprobe" || sr !== 0) return null;
-      return { kind: "check", spec: { kind: attributes.length === 1 ? "AttributeCheck" : "GenericCheck", ...base } };
-    }
-    const skill = { ...base, sr, modifierFP: number("fp-modifikator"), forced: options.erzwingen === true };
-    if (name === "probe") return { kind: "check", spec: { kind: "SkillCheck", ...skill } };
+    if (attributes.length !== 3 || attributes.some((value) => !/^\d+$/.test(value))) return null;
+    return { ...base, attributes: attributes.map(Number), sr: number("fw"), modifierFP: number("fp-modifikator"), forced };
+  };
+
+  const skillCheck = (forced: boolean): Command | null => {
+    const spec = skill(forced);
+    return spec && { kind: "check", spec: { kind: "SkillCheck", ...spec } };
+  };
+
+  const cumulativeCheck = (): Command | null => {
+    const spec = skill(false);
     const rounds = { tries: number("versuche"), time: number("zeit"), unit: text("einheit") };
-    return { kind: "check", spec: { kind: "CumulativeCheck", ...skill, ...rounds } };
+    return spec && { kind: "check", spec: { kind: "CumulativeCheck", ...spec, ...rounds } };
   };
 
   switch (name) {
     case "w":
       return { kind: "roll", text: text("wurf") };
-    case "probe":
+    case "talent":
+      return skillCheck(options.erzwingen === true);
+    case "zauber":
+      return skillCheck(true);
     case "sammelprobe":
-      return check();
+      return cumulativeCheck();
+    case "eigenschaft":
+      return attributeCheck();
+    case "at":
+      return attributeCheck("Attacke");
+    case "fk":
+      return attributeCheck("Fernkampf");
+    case "pa":
+      return attributeCheck("Parade");
+    case "aw":
+      return attributeCheck("Ausweichen");
     case "schips": {
       const marks = text("würfel").replace(/[\s,]/g, "");
       return /^[rk]+$/i.test(marks) ? { kind: "schips", reroll: rerolls(marks) } : null;

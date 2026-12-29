@@ -9,7 +9,9 @@ The bot answers slash commands in the channels where it listens. Results come as
 | Command                             | Does                                                               |
 | ----------------------------------- | ------------------------------------------------------------------ |
 | `/w`                                | Rolls dice.                                                        |
-| `/probe`                            | Rolls a skill check or, with `fw:0`, an attribute check.           |
+| `/talent`, `/zauber`                | Rolls a skill check, or one for a spell or liturgy.                |
+| `/eigenschaft`                      | Rolls an attribute check.                                          |
+| `/at`, `/fk`, `/pa`, `/aw`          | Rolls an attack, a ranged attack, a parry or a dodge.              |
 | `/sammelprobe`                      | Rolls a cumulative check.                                          |
 | `/schips`, `/begabung`, `/unfähig`  | Rerolls dice of your last check.                                   |
 | `/retry`, `/repeat`                 | Rolls your last check again.                                       |
@@ -60,7 +62,7 @@ These are specific rolls for _Das Schwarze Auge_. A skill check consists of thre
 
 If you want to roll for Kraftakt (Body Control) and you have a Fertigkeitswert (skill rating) of 4, Belastung (Encumbrance) of 1 and Gewandtheit (Agility) of 12 and Konstitution (Constitution) of 14, use the following:
 
-> /probe eigenschaften:12,12,14 fw:4 modifikator:-1
+> /talent eigenschaften:12,12,14 fw:4 modifikator:-1
 
 ```
 @User
@@ -83,7 +85,7 @@ Bestanden mit QS 1
 Critical successes and botches are detected automatically. You can also pass a comment.
 A critical success always passes. What else it does depends on the skill, so the bot shows the usual quality level.
 
-> /probe eigenschaften:14 14 15 fw:10 modifikator:-3 kommentar:Kraftakt
+> /talent eigenschaften:14 14 15 fw:10 modifikator:-3 kommentar:Kraftakt
 
 ```
 @User Kraftakt
@@ -104,9 +106,9 @@ Patzer!
 ```
 
 A skill specialization raises the skill rating, so add its 2 points to `fw`.
-Other special abilities give additional skill points (`FP`) once a check has succeeded. That is the option `fp-modifikator`.
+Some special abilities give additional skill points (`FP`) once a check has succeeded. That is the option `fp-modifikator`.
 
-> /probe eigenschaften:14 14 15 fw:10 modifikator:-3 fp-modifikator:1 kommentar:Sonderfertigkeit
+> /talent eigenschaften:14 14 15 fw:10 modifikator:-3 fp-modifikator:1 kommentar:Sonderfertigkeit
 
 ```
 @User Sonderfertigkeit
@@ -131,7 +133,7 @@ Nicht bestanden
 
 Impossible checks are detected automatically.
 
-> /probe eigenschaften:4 5 15 fw:12 modifikator:-4
+> /talent eigenschaften:4 5 15 fw:12 modifikator:-4
 
 ```
 @User
@@ -141,9 +143,9 @@ Probe nicht möglich
 
 ### Routine checks
 
-Same applies to routine checks. Their dice are only rolled when you press the **Force** button under the result.
+Same applies to routine checks with `/talent`. Their dice are only rolled when you press the **Force** button under the result.
 
-> /probe eigenschaften:14 14 15 fw:17 modifikator:-2
+> /talent eigenschaften:14 14 15 fw:17 modifikator:-2
 
 ```
 @User
@@ -160,9 +162,9 @@ FW 17         -6  -3 = 8 FP
 Bestanden mit QS 3
 ```
 
-With the option `erzwingen` the dice are rolled right away.
+With the option `erzwingen` the dice are rolled right away. `/zauber` always rolls them, because there are no routine checks for spells and liturgies.
 
-> /probe eigenschaften:14 14 15 fw:17 modifikator:-2 erzwingen:True
+> /talent eigenschaften:14 14 15 fw:17 modifikator:-2 erzwingen:True
 
 ```
 @User
@@ -176,7 +178,7 @@ Bestanden mit QS 3
 
 `/retry` rolls your last check again with -1 on top of its modifier, `/repeat` with the same modifier.
 
-> /probe eigenschaften:14 14 15 fw:10 modifikator:-3 kommentar:Kraftakt
+> /talent eigenschaften:14 14 15 fw:10 modifikator:-3 kommentar:Kraftakt
 
 ```
 @User Kraftakt
@@ -217,7 +219,7 @@ A failed check has a **Schips** button, which opens a form with the dice above t
 
 Only the person who rolled can use the buttons, and only under their last check.
 
-> /probe eigenschaften:14 14 15 fw:10 modifikator:-3 kommentar:Kraftakt
+> /talent eigenschaften:14 14 15 fw:10 modifikator:-3 kommentar:Kraftakt
 
 ```
 @User Kraftakt
@@ -241,7 +243,7 @@ Bestanden mit QS 3
 
 If your character has aptitude in a certain skill, you may re-roll one die and keep the better result.
 
-> /probe eigenschaften:14 14 15 fw:10 modifikator:-3 kommentar:Kraftakt
+> /talent eigenschaften:14 14 15 fw:10 modifikator:-3 kommentar:Kraftakt
 
 ```
 @User Kraftakt
@@ -264,7 +266,7 @@ Bestanden mit QS 2
 If your character is incompetent in a certain skill, your best die needs to be re-rolled.
 This is interpreted as the lowest rolled number, using the lowest attribute value as a tiebreaker.
 
-> /probe eigenschaften:14 14 15 fw:10 modifikator:-3 kommentar:Kraftakt
+> /talent eigenschaften:14 14 15 fw:10 modifikator:-3 kommentar:Kraftakt
 
 ```
 @User Kraftakt
@@ -301,55 +303,40 @@ Runde  5: EEW  10  10  10  Würfel  16   1  12  FW2  -6      -2=-6FP  Nicht best
 Probe fehlgeschlagen nach 5 Runden (25KR)
 ```
 
+A critical success doubles the quality level of its round and ends the penalties of earlier failures.
+
 Usage of fate points is not (yet) supported for cumulative checks.
 
-## Generic Checks
+## Attribute Checks, Attacks and Defences
 
-With one, two or four to ten attributes and `fw:0`, `/probe` rolls a check without a skill rating.
+`/eigenschaft` rolls against a single value. `/at` (Attacke), `/fk` (Fernkampf), `/pa` (Parade) and `/aw` (Ausweichen) do the same and name the roll in the answer.
+A 1 or a 20 is confirmed with a second roll, which is shown after the arrow.
 
-> /probe eigenschaften:12,12 fw:0 modifikator:-1
-
-```
-@User
-EEW:     11  11
-Würfel:  15   8
-Nicht bestanden
-```
+> /at wert:17 modifikator:-4 kommentar:Wuchtschlag II
 
 ```
-@User
-EEW:     11  11
-Würfel:   4  10
-Bestanden
-```
-
-With a single attribute, a 1 or a 20 is confirmed with a second roll, which is shown after the arrow.
-
-> /probe eigenschaften:17 fw:0 modifikator:-4 kommentar:Wuchtschlag II
-
-```
-@User Wuchtschlag II
+@User Attacke Wuchtschlag II
 EEW:     13
 Würfel:   1 --> 3
 Kritischer Erfolg!
 ```
 
 ```
-@User Wuchtschlag II
+@User Attacke Wuchtschlag II
 EEW:     13
 Würfel:   1 --> 18
 Unbestätigter kritischer Erfolg
 ```
 
 ```
-@User Wuchtschlag II
+@User Attacke Wuchtschlag II
 EEW:     13
 Würfel:  20 --> 18
 Patzer!
 ```
 
 ```
-@User Wuchtschlag II
+@User Attacke Wuchtschlag II
 EEW:     13
 Würfel:  20 --> 5
 Unbestätigter Patzer
@@ -357,20 +344,20 @@ Unbestätigter Patzer
 
 Impossible checks are detected automatically.
 
-> /probe eigenschaften:8 fw:0 modifikator:-9 kommentar:Angst Schmerz WuchtschlagII
+> /at wert:8 modifikator:-9 kommentar:Angst Schmerz WuchtschlagII
 
 ```
-@User Angst Schmerz WuchtschlagII
+@User Attacke Angst Schmerz WuchtschlagII
 EEW:  -1
 Probe nicht möglich
 ```
 
-`/schips` works here too, with one mark for each die.
+`/schips` works here too, with a single mark.
 
-> /probe eigenschaften:11 fw:0 modifikator:-4 kommentar:Parieren gegen Finte 2
+> /pa wert:11 modifikator:-4 kommentar:gegen Finte 2
 
 ```
-@User Parieren gegen Finte 2
+@User Parade gegen Finte 2
 EEW:      7
 Würfel:  17
 Nicht bestanden
@@ -379,23 +366,11 @@ Nicht bestanden
 > /schips würfel:r
 
 ```
-@User Parieren gegen Finte 2
+@User Parade gegen Finte 2
 EEW:      7
 Würfel:   5
 Bestanden
 ```
-
-## Attribute Check
-
-No specific rolls are implemented yet. You can use the generic roll as a workaround.
-
-## Close Combat
-
-No specific rolls are implemented yet. You can use the generic roll as a workaround.
-
-## Ranged Combat
-
-No specific rolls are implemented yet. You can use the generic roll as a workaround.
 
 ## Regelwiki Integration
 
@@ -461,26 +436,27 @@ Names consist of letters, digits, `_`, `#` and `.`; other characters become `_`.
 
 These messages do the same as the slash commands. Upper and lower case make no difference, except in the names of notes.
 
-| Text                                    | Slash command                                                                           |
-| --------------------------------------- | --------------------------------------------------------------------------------------- |
-| `3d6+3 Axt`                             | `/w wurf:3d6+3 Axt`                                                                     |
-| `17-4 Wuchtschlag II`                   | `/probe eigenschaften:17 fw:0 modifikator:-4 kommentar:Wuchtschlag II`                  |
-| `12,12,14 @ 4 -1 +2FP Kraftakt`         | `/probe eigenschaften:12,12,14 fw:4 modifikator:-1 fp-modifikator:2 kommentar:Kraftakt` |
-| `force 14 14 15 @ 17 -2`                | `/probe eigenschaften:14 14 15 fw:17 modifikator:-2 erzwingen:True`                     |
-| `S5x5KR 12,12,12 @ 2`                   | `/sammelprobe versuche:5 zeit:5 einheit:KR eigenschaften:12,12,12 fw:2`                 |
-| `schips rkr`, `schips reroll keep keep` | `/schips würfel:rkr`, `/schips würfel:rkk`                                              |
-| `begabung 1`, `unfähig`                 | `/begabung würfel:1`, `/unfähig`                                                        |
-| `retry`, `repeat`                       | `/retry`, `/repeat`                                                                     |
-| `force`                                 | only the **Force** button                                                               |
-| `hitzone humanoid klein`                | `/trefferzone art:Humanoid größe:klein`                                                 |
-| `wiki Wuchtschlag`                      | `/wiki suche:Wuchtschlag`                                                               |
-| `notes`, `note LeP`, `delete note LeP`  | `/notiz liste`, `/notiz zeigen name:LeP`, `/notiz löschen name:LeP`                     |
-| `note:LeP=42`, `note:LeP->-2`           | `/notiz setzen name:LeP wert:42`, `/notiz ändern name:LeP wert:-2`                      |
-| `stats`, `help`                         | `/stats`, `/help`                                                                       |
+| Text                                    | Slash command                                                                            |
+| --------------------------------------- | ---------------------------------------------------------------------------------------- |
+| `3d6+3 Axt`                             | `/w wurf:3d6+3 Axt`                                                                      |
+| `17-4 Wuchtschlag II`                   | `/at wert:17 modifikator:-4 kommentar:Wuchtschlag II`                                    |
+| `12,12,14 @ 4 -1 +2FP Kraftakt`         | `/talent eigenschaften:12,12,14 fw:4 modifikator:-1 fp-modifikator:2 kommentar:Kraftakt` |
+| `force 14 14 15 @ 17 -2`                | `/talent eigenschaften:14 14 15 fw:17 modifikator:-2 erzwingen:True`                     |
+| `S5x5KR 12,12,12 @ 2`                   | `/sammelprobe versuche:5 zeit:5 einheit:KR eigenschaften:12,12,12 fw:2`                  |
+| `schips rkr`, `schips reroll keep keep` | `/schips würfel:rkr`, `/schips würfel:rkk`                                               |
+| `begabung 1`, `unfähig`                 | `/begabung würfel:1`, `/unfähig`                                                         |
+| `retry`, `repeat`                       | `/retry`, `/repeat`                                                                      |
+| `force`                                 | only the **Force** button                                                                |
+| `hitzone humanoid klein`                | `/trefferzone art:Humanoid größe:klein`                                                  |
+| `wiki Wuchtschlag`                      | `/wiki suche:Wuchtschlag`                                                                |
+| `notes`, `note LeP`, `delete note LeP`  | `/notiz liste`, `/notiz zeigen name:LeP`, `/notiz löschen name:LeP`                      |
+| `note:LeP=42`, `note:LeP->-2`           | `/notiz setzen name:LeP wert:42`, `/notiz ändern name:LeP wert:-2`                       |
+| `stats`, `help`                         | `/stats`, `/help`                                                                        |
 
 Several modifiers such as `-1-2` are summed up; an FP modifier comes after them.
 `retry`, `repeat` and `force` have to be at the start of the message.
 A number followed by `*`, `/` or a die, such as `15 + 2d6`, is a calculation; `15 + 2` and `15 - Klettern` are attribute checks.
+Text can also roll two to ten attributes at once without a skill rating, such as `12,12 -1`.
 Names with a dot, such as `schips_al.rik`, only work in the slash commands.
 
 ## Helper Website

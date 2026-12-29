@@ -122,7 +122,7 @@ exports[`examples from the README > 14 14 15 @ 10 -3 +1FP Sonderfertigkeit (2) 1
   Würfel:   15  20  12
   FW 10     -4  -9     = -3 FP
   Nicht bestanden
-  (+ 1 FP zählen nur bei gelungener Probe)
+  (+ 1 FP nur bei gelungener Probe)
   \`\`\`"
 `;
 

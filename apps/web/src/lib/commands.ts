@@ -29,7 +29,7 @@ export function slashText({ name, options }: SlashCommand): string {
 }
 
 export function talentprobe(check: Check, force: boolean): SlashCommand {
-  return { name: "probe", options: { ...checkOptions(check), erzwingen: force || undefined } };
+  return { name: "talent", options: { ...checkOptions(check), erzwingen: force || undefined } };
 }
 
 export function sammelprobe(check: Cumulative): SlashCommand {

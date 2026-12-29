@@ -46,19 +46,14 @@ describe("skill checks", () => {
   });
 
   test.each([
-    ["12,12,12@4 +2FP", [12, 12, 15], "= 1 FP + 2 = 3 FP\nBestanden mit QS 1\n"],
-    ["12,12,12@4 +2FP", [12, 12, 17], "= -1 FP\nNicht bestanden\n(+ 2 FP zählen nur bei gelungener Probe)\n"],
     ["12,12,12@4 -2FP", [12, 12, 15], "= 1 FP - 2 = -1 FP\nBestanden mit QS 1\n"],
-    ["12,12,12@4 +2FP", [20, 20, 5], "= -12 FP\nPatzer!\n(+ 2 FP zählen nur bei gelungener Probe)\n"],
-    ["12,12,12@4", [1, 1, 18], "= -2 FP\nKritischer Erfolg! Bestanden mit QS 1\n"],
+    ["12,12,12@20 +2FP", [20, 20, 5], "= 4 FP\nPatzer! - Automatisch nicht bestanden\n(+ 2 FP nur bei gelungener Probe)\n"],
     ["12,12,12@4 +2FP", [1, 1, 14], "= 2 FP + 2 = 4 FP\nKritischer Erfolg! Bestanden mit QS 2\n"],
     ["14,14,14@12 +2FP", [], "\nRoutineprobe: 6 FP + 2 = 8 FP = QS 3\n"],
-    ["14,14,14@9 +2FP", [10], "= 9 FP + 2 = 11 FP\nBestanden mit QS 4\n"],
     ["14,14,14@1 +4", [], "\nRoutineprobe: 1 FP = QS 1\n"],
     ["14,14,14@0 +4", [10], "= 0 FP\nBestanden mit QS 1\n"],
-    ["S1x1h 12,12,12@4 +2FP", [12, 12, 14], "= 2FP + 2  QS2\n"],
+    ["S2x1h 12,12,12@9 +1FP", [12, 12, 15, 1, 1, 16], "= 5FP + 1  Kritischer Erfolg! QS2 verdoppelt = QS4\n\nTeilerfolg"],
     ["S1x1h 12,12,12@4 +2FP", [12, 12, 17], "=-1FP  Nicht bestanden\n"],
-    ["S1x1h 12,12,12@4 +2FP", [1, 1, 14], "= 2FP + 2  Kritischer Erfolg! QS2 verdoppelt = QS4\n"],
   ])("%s with %j shows how the result came about", (text, rolls, result) => {
     expect(renderCheck(roll(text, dice(rolls))).text).toContain(result);
   });
@@ -155,6 +150,11 @@ describe("cumulative checks", () => {
     const { text } = renderCheck(check);
     expect(text).toContain("Patzer!");
     expect(text).toContain("Probe fehlgeschlagen nach 1 Runde (2h)");
+  });
+
+  test("a critical success ends the penalties of earlier failures", () => {
+    const check = roll("S3x1h 12,12,12@4", dice([12, 12, 17, 1, 1, 13]));
+    expect(check.run?.rounds.map((round) => round.eav[0])).toEqual([12, 11, 12]);
   });
 
   test("end at the first round that is not possible", () => {

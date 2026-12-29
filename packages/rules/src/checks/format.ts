@@ -47,25 +47,20 @@ function formatPoints(points: number, modifierFP: number): string {
 }
 
 function skillLines({ modifierFP }: SkillSpec, { verdict, skillPoints, ql }: SkillOutcome): string {
-  if (verdict === "critical" || verdict === "passed") {
+  if (ql > 0) {
     const critical = verdict === "critical" ? "Kritischer Erfolg! " : "";
     return `${formatPoints(skillPoints, modifierFP)}\n${critical}Bestanden mit QS ${ql}`;
   }
-  const points = `${skillPoints} FP\n`;
-  const unused = modifierFP === 0 ? "" : `\n(${signed(modifierFP)} FP zählen nur bei gelungener Probe)`;
-  if (verdict === "failed") return `${points}Nicht bestanden${unused}`;
-  return `${points}Patzer!${skillPoints < 0 ? "" : " - Automatisch nicht bestanden"}${unused}`;
+  const automatic = verdict === "botch" && skillPoints >= 0 ? " - Automatisch nicht bestanden" : "";
+  const unused = modifierFP === 0 ? "" : `\n(${signed(modifierFP)} FP nur bei gelungener Probe)`;
+  return `${skillPoints} FP\n${GENERIC_TEXT[verdict]}${automatic}${unused}`;
 }
 
 function roundText(spec: CumulativeSpec, { eav: values, dice, outcome }: Round): string {
   if (!outcome) return `Probe nicht möglich  EEW${formatColumns(values)}`;
   const { skillPoints, verdict, ql } = outcome;
-  const result = {
-    critical: `Kritischer Erfolg! QS${ql / 2} verdoppelt = QS${ql}`,
-    botch: "Patzer!",
-    failed: "Nicht bestanden",
-    passed: `QS${ql}`,
-  }[verdict];
+  const critical = `Kritischer Erfolg! QS${ql / 2} verdoppelt = QS${ql}`;
+  const result = { ...GENERIC_TEXT, critical, passed: `QS${ql}` }[verdict];
   const bonus = ql > 0 && spec.modifierFP !== 0 ? ` ${signed(spec.modifierFP)}` : "";
   return `EEW${formatColumns(values)}  Würfel${formatDice(dice)}  FW${spec.sr}${formatDiffs(diffs(values, dice))}=${alignRight(skillPoints, 2)}FP${bonus}  ${result}`;
 }

@@ -90,6 +90,23 @@ test("only admins may use /summon and /begone by default", () => {
   ]);
 });
 
+test("every check but /sammelprobe requires its values and a modifier", () => {
+  const required = COMMANDS.map((command) => command.toJSON())
+    .filter(({ name, options }) => name !== "sammelprobe" && options?.some((option) => option.name === "modifikator"))
+    .map(({ name, options = [] }) => [name, ...options.filter((option) => option.required).map((option) => option.name)]);
+  const attributeCheck = ["wert", "modifikator"];
+  const skillCheck = ["eigenschaften", "fw", "modifikator"];
+  expect(required).toEqual([
+    ["talent", ...skillCheck],
+    ["zauber", ...skillCheck],
+    ["eigenschaft", ...attributeCheck],
+    ["at", ...attributeCheck],
+    ["fk", ...attributeCheck],
+    ["pa", ...attributeCheck],
+    ["aw", ...attributeCheck],
+  ]);
+});
+
 test("the bot answers between /summon and /begone", async () => {
   const { run } = table();
   const refusal = { content: NOT_SUMMONED, flags: MessageFlags.Ephemeral };
@@ -105,25 +122,30 @@ test("the bot answers between /summon and /begone", async () => {
   expect((await run("begone")).reply).toHaveBeenCalledWith(refusal);
 });
 
-const check = { modifier: 0, comment: "" };
-const skill = { ...check, kind: "SkillCheck", modifierFP: 0, forced: false };
+const attribute = { kind: "AttributeCheck", attributes: [12], modifier: 0 };
+const skill = {
+  kind: "SkillCheck",
+  attributes: [12, 12, 14],
+  sr: 0,
+  modifier: 0,
+  modifierFP: 0,
+  comment: "",
+  forced: false,
+};
 
 test.each<[string, SlashCommand["options"], unknown]>([
+  ["eigenschaft", { wert: 12, modifikator: -1 }, { kind: "check", spec: { ...attribute, modifier: -1, comment: "" } }],
+  ["at", { wert: 12, modifikator: 0 }, { kind: "check", spec: { ...attribute, comment: "Attacke" } }],
   [
-    "probe",
-    { eigenschaften: "12,", fw: 0, modifikator: 0 },
-    { kind: "check", spec: { ...check, kind: "AttributeCheck", attributes: [12] } },
+    "pa",
+    { wert: 12, modifikator: 0, kommentar: "Schild" },
+    { kind: "check", spec: { ...attribute, comment: "Parade Schild" } },
   ],
-  [
-    "probe",
-    { eigenschaften: "12 / 12;14, 9", fw: 0, modifikator: 0 },
-    { kind: "check", spec: { ...check, kind: "GenericCheck", attributes: [12, 12, 14, 9] } },
-  ],
-  ["probe", { eigenschaften: "12 12 14", fw: 0 }, { kind: "check", spec: { ...skill, attributes: [12, 12, 14], sr: 0 } }],
-  ["probe", { eigenschaften: "12,12", fw: 4 }, null],
+  ["talent", { eigenschaften: "12 / 12;14", fw: 0, modifikator: 0 }, { kind: "check", spec: skill }],
+  ["zauber", { eigenschaften: "12 12 14", fw: 0, modifikator: 0 }, { kind: "check", spec: { ...skill, forced: true } }],
+  ["talent", { eigenschaften: "12,12", fw: 4, modifikator: 0 }, null],
+  ["talent", { eigenschaften: "12,12,14 -1", fw: 4, modifikator: 0 }, null],
   ["sammelprobe", { eigenschaften: "12,12", fw: 0 }, null],
-  ["probe", { eigenschaften: "12,12,14 -1" }, null],
-  ["probe", { eigenschaften: "," }, null],
   ["schips", { würfel: "R k, r" }, { kind: "schips", reroll: [0, 2] }],
   ["schips", { würfel: "1" }, null],
   ["notiz zeigen", { name: "LeP=5" }, { kind: "note", name: "LeP_5" }],
@@ -145,12 +167,14 @@ test("every command is understood", () => {
 });
 
 describe("answers", () => {
-  test("/probe and /sammelprobe use all their options", async () => {
+  test("/talent, /zauber and /sammelprobe use all their options", async () => {
     const { run, answer } = table();
     await run("summon");
     const check = { eigenschaften: "14,14,14", fw: 18, modifikator: -1, "fp-modifikator": 2, kommentar: "-1 wegen Regen" };
-    expect(await answer("probe", check)).toMatch(/^<@42> -1 wegen Regen\n```py\nRoutineprobe/);
-    expect(await answer("probe", { ...check, erzwingen: true })).toMatch(/EEW: +13 +13 +13\n[\s\S]*= 18 FP \+ 2 = 20 FP\n/);
+    expect(await answer("talent", check)).toMatch(/^<@42> -1 wegen Regen\n```py\nRoutineprobe/);
+    const rolled = /EEW: +13 +13 +13\n[\s\S]*= 18 FP \+ 2 = 20 FP\n/;
+    expect(await answer("talent", { ...check, erzwingen: true })).toMatch(rolled);
+    expect(await answer("zauber", check)).toMatch(rolled);
     const cumulative = { ...check, fw: 2, versuche: 2, zeit: 30, einheit: "Min." };
     expect(await answer("sammelprobe", cumulative)).toMatch(/^<@42> -1 wegen Regen\n[\s\S]*2 Runden \(60Min\.\)/);
   });
@@ -189,7 +213,7 @@ describe("answers", () => {
   test("a check has buttons that work", async () => {
     const { run, dispatcher, lastChecks, place } = table({ dice: [20, 1, 18] });
     await run("summon");
-    const { editReply } = await run("probe", { eigenschaften: "14 14 15", fw: 10, modifikator: -3 });
+    const { editReply } = await run("talent", { eigenschaften: "14 14 15", fw: 10, modifikator: -3 });
     expect(editReply.mock.lastCall?.[0]).toMatchObject({ components: [expect.anything()] });
     const showModal = vi.fn();
     const click = { ...place, isButton: () => true, customId: "schips", message: { id: "100" }, showModal };
@@ -201,7 +225,7 @@ describe("answers", () => {
     const { run, answer } = table({ dice: [20, 1, 18, 19, 9, 16, 3, 12, 7] });
     await run("summon");
     expect(await answer("retry")).toBe(`<@42> ${NO_CHECK}`);
-    await run("probe", { eigenschaften: "14 14 15", fw: 10 });
+    await run("talent", { eigenschaften: "14 14 15", fw: 10 });
     expect(await answer("retry")).toMatch(/Würfel: +19 +9 +16\n/);
     expect(await answer("begabung", { würfel: 2 })).toMatch(/Würfel: +19 +3 +16\n/);
     expect(await answer("begabung", { würfel: 2 })).toMatch(/Würfel: +19 +3 +16\n/);

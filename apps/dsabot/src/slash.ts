@@ -41,6 +41,7 @@ function choice(name: string, description: string, values: string[]): SlashComma
 
 const note = text("name", "Name der Notiz").setAutocomplete(true).setMaxLength(MAX_CHOICE_LENGTH);
 const attributes = text("eigenschaften", "Eigenschaftswerte, z.B. 12,12,14");
+const skillRating = integer("fw", "Fertigkeitswert").setMinValue(0);
 const modifier = (required: boolean) =>
   integer("modifikator", "Erleichterung (+) oder Erschwernis (-), z.B. -1 oder 0", required);
 const skillPoints = integer(
@@ -50,26 +51,40 @@ const skillPoints = integer(
 );
 const comment = text("kommentar", "Kommentar, z.B. Klettern", false);
 
+const skillCheck = (name: string, description: string) =>
+  command(name, description)
+    .addStringOption(attributes)
+    .addIntegerOption(skillRating)
+    .addIntegerOption(modifier(true))
+    .addIntegerOption(skillPoints)
+    .addStringOption(comment);
+
+const attributeCheck = (name: string, description: string, value: string) =>
+  command(name, description)
+    .addIntegerOption(integer("wert", value).setMinValue(0))
+    .addIntegerOption(modifier(true))
+    .addStringOption(text("kommentar", "Kommentar", false));
+
 export const commands = (botName: string) => [
   command("help", "Zeige den Link zur Würfelhelfer-Website"),
   command("summon", `${botName} in diesem Kanal aktivieren`).setDefaultMemberPermissions(PermissionFlagsBits.Administrator),
   command("begone", `${botName} in diesem Kanal deaktivieren`).setDefaultMemberPermissions(PermissionFlagsBits.Administrator),
   command("w", "Beliebige Würfel werfen").addStringOption(text("wurf", "z.B. 3w6+3 Axt")),
-  command("probe", "Talent- oder Eigenschaftsprobe würfeln")
-    .addStringOption(attributes)
-    .addIntegerOption(integer("fw", "Fertigkeitswert, 0 für Eigenschaftsproben").setMinValue(0))
-    .addIntegerOption(modifier(true))
-    .addIntegerOption(skillPoints)
-    .addStringOption(comment)
-    .addBooleanOption((option) =>
-      option.setName("erzwingen").setDescription("Auch auswürfeln, wenn eine Routineprobe möglich wäre"),
-    ),
+  skillCheck("talent", "Talentprobe würfeln").addBooleanOption((option) =>
+    option.setName("erzwingen").setDescription("Auch auswürfeln, wenn eine Routineprobe möglich wäre"),
+  ),
+  skillCheck("zauber", "Probe auf einen Zauber oder eine Liturgie würfeln"),
+  attributeCheck("eigenschaft", "Eigenschaftsprobe würfeln", "Eigenschaftswert"),
+  attributeCheck("at", "Attacke würfeln", "Attackewert"),
+  attributeCheck("fk", "Fernkampfangriff würfeln", "Fernkampfwert"),
+  attributeCheck("pa", "Parade würfeln", "Paradewert"),
+  attributeCheck("aw", "Ausweichen würfeln", "Ausweichwert"),
   command("sammelprobe", "Sammelprobe würfeln")
     .addIntegerOption(integer("versuche", "Maximale Anzahl der Versuche").setMinValue(1))
     .addIntegerOption(integer("zeit", "Dauer pro Versuch, z.B. 30").setMinValue(1))
     .addStringOption(text("einheit", "Zeiteinheit, z.B. Min"))
     .addStringOption(attributes)
-    .addIntegerOption(integer("fw", "Fertigkeitswert").setMinValue(0))
+    .addIntegerOption(skillRating)
     .addIntegerOption(modifier(false))
     .addIntegerOption(skillPoints)
     .addStringOption(comment),

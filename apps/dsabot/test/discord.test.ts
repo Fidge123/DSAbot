@@ -240,7 +240,7 @@ describe("WebCommands", () => {
 
   test.each([
     [{ name: "retry", options: {}, text: "/retry" }, NO_CHECK],
-    [{ name: "probe", options: { eigenschaften: "12,,12", fw: 3 }, text: "/probe" }, NOT_UNDERSTOOD],
+    [{ name: "talent", options: { eigenschaften: "12,,12", fw: 3 }, text: "/talent" }, NOT_UNDERSTOOD],
   ])("says why there is no result of %o", async (command, reason) => {
     expect((await run({ command })).send.mock.lastCall?.[0].content).toBe(`> ${command.text}\n<@42> ${reason}`);
   });
