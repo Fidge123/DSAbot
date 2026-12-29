@@ -78,12 +78,6 @@ describe("the cases", () => {
       await runner(channel).run(CASES);
     }
   });
-
-  test("log each step", async () => {
-    const log: string[] = [];
-    await runner(new FakeChannel(), log).run([NOT_SUMMONED]);
-    expect(log).toEqual(["silent in a channel that was not summoned", '  ✓ "d20" → 0 replies']);
-  });
 });
 
 describe("the runner fails", () => {

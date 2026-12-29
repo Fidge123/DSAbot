@@ -10,7 +10,8 @@ export const wiki: Handler = async ({ author, content, context }) => {
   if (!match) return null;
   const search = context.wiki;
   if (!search) return { send: [`${author.mention} Die Wiki-Suche ist nicht eingerichtet.`] };
-  const term = match.groups?.search ?? "";
+  // The title search gets slower with the length of the term.
+  const term = (match.groups?.search ?? "").slice(0, 100);
   let hits: WikiHit[];
   let bodyHits: WikiHit[];
   try {

@@ -147,6 +147,12 @@ describe("wiki search", () => {
     expect(hits).toHaveLength(3);
   });
 
+  test("finds an exact title among many that contain it", async () => {
+    for (const name of ["Alte", "Neue", "Rote", "Blaue", "Wilde", "Stille"]) await page(`${name} Finte`, "", []);
+    await page("Finte", "", []);
+    expect((await new PgWikiSearch(database.db).find("Finte", false))[0]?.title).toBe("Finte");
+  });
+
   test("ranks bodies by occurrences and scores the share of sections", async () => {
     const hits = await new PgWikiSearch(database.db).find("ausweich", true);
     expect(hits.map((h) => [h.title, h.score])).toEqual([
@@ -175,10 +181,10 @@ describe("wiki search", () => {
   });
 
   test("lists titles with the term in them, those that start with it first", async () => {
-    await page("Verbessertes Ausweichen", "", []);
+    await page("Anderes Ausweichen", "", []);
     await page("Ausweichen II", "", [], seen);
     const search = new PgWikiSearch(database.db);
-    expect(await search.titles("AUS")).toEqual(["Ausweichen", "Verbessertes Ausweichen"]);
+    expect(await search.titles("AUS")).toEqual(["Ausweichen", "Anderes Ausweichen"]);
     expect(await search.titles("")).toHaveLength(4);
   });
 });

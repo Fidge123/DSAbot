@@ -3,16 +3,18 @@ import { MemoryStore } from "@dsabot/db/memory";
 import {
   type AutocompleteInteraction,
   type ChatInputCommandInteraction,
-  type Client,
   type Interaction,
   MessageFlags,
   PermissionFlagsBits,
+  PermissionsBitField,
 } from "discord.js";
 import { describe, expect, test, vi } from "vitest";
 import { Dispatcher } from "../src/bot/dispatch.ts";
 import { LastChecks, onInteraction, type Posted } from "../src/discord.ts";
 import {
   COMMANDS,
+  FAILED,
+  NO_ACCESS,
   NO_CHECK,
   NOT_SUMMONED,
   NOT_UNDERSTOOD,
@@ -23,13 +25,28 @@ import {
 
 type Values = Record<string, string | number>;
 
-function optionsOf(values: Values, subcommand?: string) {
-  const get = (name: string) => values[name] ?? null;
-  return {
-    getString: get,
-    getInteger: get,
-    getSubcommand: () => subcommand,
-  } as unknown as ChatInputCommandInteraction["options"];
+interface Definition {
+  name: string;
+  options?: Definition[];
+}
+
+/** "notiz setzen" is the subcommand setzen of /notiz. Like discord.js, it knows only the options of the definition. */
+function commandOf(command: string, values: Values) {
+  const [commandName = "", subcommand] = command.split(" ");
+  const find = (list: Definition[] = [], name: string) => {
+    const found = list.find((definition) => definition.name === name);
+    if (!found) throw new Error(`${name} is not defined for /${command}`);
+    return found;
+  };
+  let definition = find(
+    COMMANDS.map((builder) => builder.toJSON() as Definition),
+    commandName,
+  );
+  if (subcommand) definition = find(definition.options, subcommand);
+  for (const name of Object.keys(values)) find(definition.options, name);
+  const get = (name: string) => values[find(definition.options, name).name] ?? null;
+  const options = { getString: get, getInteger: get, getSubcommand: () => subcommand };
+  return { commandName, options: options as unknown as ChatInputCommandInteraction["options"] };
 }
 
 function table({ dice = [], wiki = null }: { dice?: number[]; wiki?: WikiSearch | null } = {}) {
@@ -37,14 +54,22 @@ function table({ dice = [], wiki = null }: { dice?: number[]; wiki?: WikiSearch 
   const dispatcher = new Dispatcher({ store, wiki, rng: { int: () => dice.shift() ?? 10 }, now: () => new Date(0) });
   const lastChecks = new LastChecks(vi.fn(async (_posted: Posted) => undefined));
   const place = { channelId: "4711", guildId: "1", user: { id: "42", username: "alrik", discriminator: "0" } };
-  const run = async (commandName: string, values: Values = {}, subcommand?: string) => {
+  const run = async (command: string, values: Values = {}, permissions = PermissionsBitField.All) => {
     const interaction = {
       ...place,
-      commandName,
-      options: optionsOf(values, subcommand),
+      ...commandOf(command, values),
+      appPermissions: new PermissionsBitField(permissions),
+      deferred: false,
+      replied: false,
       reply: vi.fn(),
-      deferReply: vi.fn(),
-      editReply: vi.fn(async (_message: unknown) => ({ id: "100" })),
+      deferReply: vi.fn(async () => {
+        interaction.deferred = true;
+      }),
+      editReply: vi.fn(async (_message: unknown) => {
+        if (!interaction.deferred) throw new Error("not deferred");
+        interaction.replied = true;
+        return { id: "100" };
+      }),
       followUp: vi.fn(async (_message: unknown) => ({ id: "101" })),
     };
     await onSlashCommand(dispatcher, lastChecks, interaction as unknown as ChatInputCommandInteraction);
@@ -71,6 +96,8 @@ test("the bot answers between /summon and /begone", async () => {
   const { run } = table();
   const refusal = { content: NOT_SUMMONED, flags: MessageFlags.Ephemeral };
   expect((await run("w", { wurf: "1d6" })).reply).toHaveBeenCalledWith(refusal);
+  const unseen = await run("summon", {}, PermissionFlagsBits.SendMessages);
+  expect(unseen.reply).toHaveBeenCalledWith({ content: NO_ACCESS, flags: MessageFlags.Ephemeral });
   expect((await run("summon")).reply).toHaveBeenCalledWith("I'm listening for rolls here!");
   expect((await run("summon")).reply).toHaveBeenCalledWith("I am already listening");
   expect((await run("w", { wurf: "1d6" })).editReply).toHaveBeenCalledOnce();
@@ -79,50 +106,73 @@ test("the bot answers between /summon and /begone", async () => {
 });
 
 test.each([
-  ["w", { wurf: "3w6+3 Axt" }, undefined, "3w6+3 Axt"],
-  [
-    "probe",
-    { eigenschaften: "12,12,14", fw: 4, modifikator: -1, kommentar: "Kraftakt" },
-    undefined,
-    "12,12,14 @ 4 -1 +0FP Kraftakt",
-  ],
-  ["probe", { eigenschaften: "12", kommentar: "2 Orks" }, undefined, "12 +0 2 Orks"],
-  ["probe", { eigenschaften: "12,12,14", fw: 4, "fp-modifikator": 2 }, undefined, "12,12,14 @ 4 +0 +2FP"],
+  ["w", { wurf: "3w6+3 Axt" }, " 3w6+3 Axt"],
+  ["probe", { eigenschaften: "12 / 12;14, 9" }, "12,12,14,9"],
+  ["probe", { eigenschaften: "12,12", fw: 4 }, ""],
+  ["probe", { eigenschaften: "12,12,14 -1" }, ""],
+  ["probe", { eigenschaften: "12,12,14", fw: 4, modifikator: -1 }, "12,12,14 @ 4 -1"],
   [
     "sammelprobe",
-    {
-      versuche: 5,
-      zeit: 30,
-      einheit: "Min",
-      eigenschaften: "12,12,12",
-      fw: 2,
-      "fp-modifikator": -1,
-      kommentar: "Wildnisleben",
-    },
-    undefined,
-    "S5x30 Min 12,12,12 @ 2 +0 -1FP Wildnisleben",
+    { versuche: 5, zeit: 30, einheit: "Min", eigenschaften: "12,12,12", fw: 2, "fp-modifikator": 1, kommentar: "Jagd" },
+    "S5x30 Min 12,12,12 @ 2 +1FP \u200bJagd",
   ],
-  ["schips", { würfel: "Rkr" }, undefined, "schips rkr"],
-  ["begabung", { würfel: 2 }, undefined, "begabung 2"],
-  ["unfähig", {}, undefined, "unfähig"],
-  ["trefferzone", { art: "humanoid", größe: "klein" }, undefined, "trefferzone humanoid klein"],
-  ["notiz", {}, "liste", "notizen"],
-  ["notiz", { name: "LeP" }, "zeigen", "notiz LeP"],
-  ["notiz", { name: "LeP Alrik", wert: -3 }, "setzen", "notiz LeP_Alrik=-3"],
-  ["notiz", { name: "LeP", wert: 5 }, "ändern", "notiz LeP->5"],
-  ["notiz", { name: "LeP" }, "löschen", "delete notiz LeP"],
-  ["stats", {}, undefined, "stats"],
-  ["wiki", { suche: "Ausweichen" }, undefined, "wiki Ausweichen"],
-])("/%s %o %s is %s", (name, values, subcommand, text) => {
-  expect(textCommand(name, optionsOf(values as Values, subcommand))).toBe(text);
+  ["schips", { würfel: "R k, r" }, "schips rkr"],
+  ["schips", { würfel: "1" }, ""],
+  ["begabung", { würfel: 2 }, "begabung 2"],
+  ["trefferzone", { art: "Humanoid", größe: "klein" }, "trefferzone Humanoid klein"],
+  ["notiz liste", {}, "notizen"],
+  ["notiz zeigen", { name: "LeP" }, "notiz LeP"],
+  ["notiz setzen", { name: "LeP Alrik", wert: -3 }, "notiz LeP_Alrik=-3"],
+  ["notiz ändern", { name: "LeP", wert: 5 }, "notiz LeP->5"],
+  ["notiz löschen", { name: "LeP" }, "delete notiz LeP"],
+  ["stats", {}, "stats"],
+  ["help", {}, "help"],
+  ["unfähig", {}, "unfähig"],
+  ["repeat", {}, "repeat"],
+  ["wiki", { suche: "Ausweichen" }, "wiki Ausweichen"],
+])("/%s %o is %s", (command, values, text) => {
+  const { commandName, options } = commandOf(command, values as Values);
+  expect(textCommand(commandName, options)).toBe(text);
 });
 
 describe("answers", () => {
-  test("a comment that starts with a number is not an attribute", async () => {
-    const { run } = table({ dice: [5] });
+  test.each(["2 Orks", "-1 wegen Regen", "- danach", "+2FP Bonus"])(
+    "the comment %s does not change the check",
+    async (kommentar) => {
+      const { run } = table({ dice: [5] });
+      await run("summon");
+      const { editReply } = await run("probe", { eigenschaften: "12", modifikator: -1, kommentar });
+      const start = `<@42> \u200b${kommentar}\n\`\`\`py\nEEW:     11\n`;
+      expect(editReply.mock.lastCall?.[0]).toMatchObject({ content: expect.stringContaining(start) });
+    },
+  );
+
+  test.each(["3 w6", "3w6"])("/w %s rolls dice", async (wurf) => {
+    const { run } = table();
     await run("summon");
-    const { editReply } = await run("probe", { eigenschaften: "12", kommentar: "2 Orks" });
-    expect(editReply.mock.lastCall?.[0]).toMatchObject({ content: expect.stringMatching(/^<@42> 2 Orks\n```py\nEEW: +12\n/) });
+    const { editReply } = await run("w", { wurf });
+    expect(editReply.mock.lastCall?.[0]).toMatchObject({ content: expect.stringContaining("3d6: [10 + 10 + 10]") });
+  });
+
+  test("every choice of /trefferzone is understood", async () => {
+    const { run } = table();
+    await run("summon");
+    for (const art of ["Humanoid", "Kreatur"]) {
+      for (const größe of ["klein", "mittel", "groß", "riesig"]) {
+        const { editReply } = await run("trefferzone", { art, größe });
+        const expected = art === "Humanoid" && größe === "riesig" ? "keine Trefferzonen" : `(${größe}): `;
+        expect(editReply.mock.lastCall?.[0]).toMatchObject({ content: expect.stringContaining(expected) });
+      }
+    }
+  });
+
+  test("a failure gets an answer", async () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    const { run, dispatcher } = table();
+    await run("summon");
+    dispatcher.context.store.listNotes = () => Promise.reject(new Error("database down"));
+    expect((await run("notiz liste")).editReply).toHaveBeenCalledWith(FAILED);
+    error.mockRestore();
   });
 
   test("FP modifiers count and a cumulative check is rolled", async () => {
@@ -133,7 +183,7 @@ describe("answers", () => {
     const options = { versuche: 2, zeit: 30, einheit: "Min", eigenschaften: "12,12,12", fw: 2, kommentar: "Wildnisleben" };
     const { editReply } = await run("sammelprobe", options);
     expect(editReply.mock.lastCall?.[0]).toMatchObject({
-      content: expect.stringMatching(/^<@42> Wildnisleben\n[\s\S]*Runde +2:/),
+      content: expect.stringMatching(/^<@42> \u200bWildnisleben\n[\s\S]*Runde +2:/),
     });
   });
 
@@ -144,7 +194,7 @@ describe("answers", () => {
     expect(editReply.mock.lastCall?.[0]).toMatchObject({ components: [expect.anything()] });
     const showModal = vi.fn();
     const click = { ...place, isButton: () => true, customId: "schips", message: { id: "100" }, showModal };
-    await onInteraction(dispatcher, lastChecks, click as unknown as Interaction<"cached"> & { client: Client });
+    await onInteraction(dispatcher, lastChecks, click as unknown as Interaction);
     expect(showModal).toHaveBeenCalledOnce();
   });
 
@@ -177,15 +227,13 @@ describe("answers", () => {
 });
 
 describe("autocomplete", () => {
-  test("offers the notes the commands can name", async () => {
-    const { run, complete, dispatcher } = table();
+  test("offers at most 25 notes with the term in them", async () => {
+    const { run, complete } = table();
     await run("summon");
-    await run("notiz", { name: "LeP_Alrik", wert: 30 }, "setzen");
-    await run("notiz", { name: "Gold", wert: 5 }, "setzen");
-    const schips = { key: "schips_al.rik", server: "1", value: 3n, changedAt: new Date(), changedBy: "al.rik" };
-    await dispatcher.context.store.putNote(schips);
-    expect(await complete("notiz", "alrik")).toEqual(["LeP_Alrik"]);
-    expect(await complete("notiz", "")).toEqual(["Gold", "LeP_Alrik"]);
+    await run("notiz setzen", { name: "LeP_Al.rik", wert: 30 });
+    for (let i = 0; i < 26; i++) await run("notiz setzen", { name: `Gold${i}`, wert: 5 });
+    expect(await complete("notiz", "al.RIK")).toEqual(["LeP_Al.rik"]);
+    expect(await complete("notiz", "")).toHaveLength(25);
   });
 
   test("offers wiki titles that fit into a choice, but nothing where the bot was not summoned", async () => {

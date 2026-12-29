@@ -20,12 +20,6 @@ export interface IncomingMessage {
 /** A button under a check result; Schips offers the dice and preselects the failed ones. */
 export type Action = { kind: "force" } | { kind: "schips"; rolls: number[]; failed: number[] };
 
-export interface Reply {
-  send: string[];
-  /** Set for a new check, which takes the buttons from the author's previous check. */
-  actions?: Action[];
-}
-
 export interface DispatchContext {
   store: Store;
   wiki: WikiSearch | null;
@@ -45,6 +39,7 @@ export interface Request {
 export interface Answer {
   send: string[];
   rolls?: RollRecord[];
+  /** Set for a new check, which takes the buttons from the author's previous check. */
   actions?: Action[];
 }
 

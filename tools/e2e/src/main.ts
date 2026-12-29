@@ -19,22 +19,21 @@ const bot = new Rest(required("E2E_BOT_TOKEN"));
 const { id: botId } = await bot.me();
 const channelId = required("E2E_CHANNEL_ID");
 const websiteUrl = required("E2E_WEBSITE_URL");
-const databaseUrl = required("DATABASE_URL");
+const { db, pool } = connect(required("DATABASE_URL"));
 
 /** Does what /summon does, because a bot like the driver cannot use slash commands. */
 async function summon(): Promise<void> {
   const { guild_id: server } = await rest.request<{ guild_id: string }>("GET", `/channels/${channelId}`);
-  const { db, pool } = connect(databaseUrl);
   await new PgStore(db).addChannel({ id: channelId, server, addedAt: new Date(), addedBy: "e2e" });
-  await pool.end();
 }
 
 async function checkSlashCommands(): Promise<void> {
   const { id } = await bot.request<{ id: string }>("GET", "/applications/@me");
   const registered = await bot.request<{ name: string }[]>("GET", `/applications/${id}/commands`);
-  const names = (commands: { name: string }[]) => commands.map(({ name }) => name).sort();
-  const [actual, expected] = [names(registered), names(COMMANDS)].map(String);
-  if (actual !== expected) throw new Mismatch(`the slash commands are ${actual} instead of ${expected}`);
+  const names = (commands: { name: string }[]) => String(commands.map(({ name }) => name).sort());
+  if (names(registered) !== names(COMMANDS)) {
+    throw new Mismatch(`the slash commands are ${names(registered)} instead of ${names(COMMANDS)}`);
+  }
 }
 
 /** Sends a command from the website as the driver, whose session skips the login with Discord. */
@@ -53,9 +52,7 @@ async function checkWebsite(): Promise<void> {
     servers: [{ id: channel.guild_id, name: "E2E" }],
     expiresAt: new Date(now.getTime() + 60_000),
   };
-  const { db, pool } = connect(databaseUrl);
   await createWebSession(db, session, now);
-  await pool.end();
 
   const headers = { cookie: `session=${session.id}`, "content-type": "application/json" };
   const page = await (await fetch(websiteUrl, { headers })).text();
@@ -83,6 +80,7 @@ try {
   console.log("  ✓ the slash commands are registered");
   await checkWebsite();
   console.log("  ✓ a command from the website");
+  await pool.end();
   console.log("All cases passed.");
 } catch (error) {
   console.error(error instanceof Mismatch ? `✗ ${error.message}` : error);

@@ -555,11 +555,12 @@ To generate this URL, select _bot_ and _applications.commands_ in the **SCOPES**
 A new section **BOT PERMISSIONS** appears.
 You need to select:
 
+- _View Channels_
 - _Send Messages_
 - _Read Message History_
 - _Mention Everyone_
 
-Afterwards copy the URL from the **SCOPES** section (e.g. `https://discord.com/api/oauth2/authorize?client_id=YOUR-CLIENT-ID&permissions=206848&scope=bot+applications.commands`) and open it in a new tab.
+Afterwards copy the URL from the **SCOPES** section (e.g. `https://discord.com/api/oauth2/authorize?client_id=YOUR-CLIENT-ID&permissions=199680&scope=bot+applications.commands`) and open it in a new tab.
 Now you can add the bot to your server if you have the correct server permissions.
 
 To interact with the bot, make sure it has permissions to read in the relevant channel, the script is running (see below) and a server admin uses `/summon` there. `/begone` makes it leave again.

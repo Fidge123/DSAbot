@@ -1,7 +1,7 @@
 import type { Note } from "@dsabot/db";
 import type { Request } from "./types.ts";
 
-export const MAX_NOTE = 1_000_000n;
+const MAX_NOTE = 1_000_000n;
 
 export class NoteRangeError extends RangeError {
   override name = "NoteRangeError";

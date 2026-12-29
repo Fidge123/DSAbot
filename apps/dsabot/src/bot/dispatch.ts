@@ -4,7 +4,7 @@ import { hitZone } from "./handlers/hitZone.ts";
 import { notes } from "./handlers/notes.ts";
 import { stats } from "./handlers/statistics.ts";
 import { wiki } from "./handlers/wiki.ts";
-import { type DispatchContext, type Handler, type IncomingMessage, membersOnly, type Reply } from "./types.ts";
+import { type Answer, type DispatchContext, type Handler, type IncomingMessage, membersOnly } from "./types.ts";
 
 export class Dispatcher {
   readonly context: DispatchContext;
@@ -21,7 +21,7 @@ export class Dispatcher {
     this.context = context;
   }
 
-  async handle(message: IncomingMessage): Promise<Reply> {
+  async handle(message: IncomingMessage): Promise<Answer> {
     const { context } = this;
     if (message.fromSelf || message.serverId === null) return { send: [] };
     const server = message.serverId;
@@ -39,7 +39,7 @@ export class Dispatcher {
       for (const { rollType, rolls, sides } of answer.rolls ?? []) {
         await context.store.saveStatistic({ user: author.tag, rollType, rolls, sides, server, createdAt: context.now() });
       }
-      return answer.actions ? { send: answer.send, actions: answer.actions } : { send: answer.send };
+      return answer;
     }
     return { send: [] };
   }

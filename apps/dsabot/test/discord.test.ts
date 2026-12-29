@@ -168,10 +168,10 @@ describe("onInteraction", () => {
         message: { id: messageId },
         channelId: "4711",
         guildId: "1",
-        channel,
         fields: { getStringSelectValues: () => selected },
         reply: vi.fn(),
         deferUpdate: vi.fn(),
+        followUp: send,
         showModal: vi.fn(),
       };
       await onInteraction(dispatcher, lastChecks, interaction as unknown as Interaction);

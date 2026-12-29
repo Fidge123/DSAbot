@@ -619,8 +619,7 @@ exports[`only one to run some code: hit zones > klein mensch tz 1`] = `
 exports[`only one to run some code: hit zones > trefferzone riesig mensch Angriff 1`] = `
 "> trefferzone riesig mensch Angriff
   dice d20=17
-< @Alrik - Ergebnis: 17
-  "
+< @Alrik Dafür gibt es keine Trefferzonen."
 `;
 
 exports[`only one to run some code: notes > delete note test_blub 1`] = `
