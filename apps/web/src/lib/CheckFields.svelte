@@ -1,9 +1,8 @@
 <script lang="ts">
 import type { Check } from "./commands.ts";
-import Tooltip from "./Tooltip.svelte";
+import Field from "./Field.svelte";
 
 let { check = $bindable() }: { check: Check } = $props();
-const id = $props.id();
 </script>
 
 <div class="input-group">
@@ -15,28 +14,21 @@ const id = $props.id();
   </span>
 </div>
 
-<div class="input-group">
-  <label for="{id}-fw">Fertigkeitswert</label>
-  <input type="number" id="{id}-fw" required min="0" max="100" bind:value={check.skill} />
-</div>
-
-<div class="input-group">
-  <span>
-    <label for="{id}-mod">Modifikator</label>
-    <Tooltip text="Erschwernis = negativer Wert, Erleichterung = positiver Wert" />
-  </span>
-  <input type="number" id="{id}-mod" min="-100" max="100" bind:value={check.modifier} />
-</div>
-
-<div class="input-group">
-  <span>
-    <label for="{id}-mod-fp">Modifikator FP</label>
-    <Tooltip text="Zusätzliche FP, wenn die Probe gelingt. Eine Fertigkeitsspezialisierung erhöht stattdessen den Fertigkeitswert um 2." />
-  </span>
-  <input type="number" id="{id}-mod-fp" min="-100" max="100" bind:value={check.fpModifier} />
-</div>
-
-<div class="input-group">
-  <label for="{id}-comment">Kommentar</label>
-  <input type="text" id="{id}-comment" bind:value={check.comment} />
-</div>
+<Field label="Fertigkeitswert" type="number" required min="0" max="100" bind:value={check.skill} />
+<Field
+  label="Modifikator"
+  tooltip="Erschwernis = negativer Wert, Erleichterung = positiver Wert"
+  type="number"
+  min="-100"
+  max="100"
+  bind:value={check.modifier}
+/>
+<Field
+  label="Modifikator FP"
+  tooltip="Zusätzliche FP, wenn die Probe gelingt. Eine Fertigkeitsspezialisierung erhöht stattdessen den Fertigkeitswert um 2."
+  type="number"
+  min="-100"
+  max="100"
+  bind:value={check.fpModifier}
+/>
+<Field label="Kommentar" type="text" bind:value={check.comment} />

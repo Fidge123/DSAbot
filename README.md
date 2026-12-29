@@ -126,7 +126,7 @@ EEW:      11  11  12
 Würfel:   15  20  12
 FW 10     -4  -9     = -3 FP
 Nicht bestanden
-(+ 1 FP zählen nur bei gelungener Probe)
+(+ 1 FP nur bei gelungener Probe)
 ```
 
 ### Impossible checks
@@ -439,7 +439,7 @@ These messages do the same as the slash commands. Upper and lower case make no d
 | Text                                    | Slash command                                                                            |
 | --------------------------------------- | ---------------------------------------------------------------------------------------- |
 | `3d6+3 Axt`                             | `/w wurf:3d6+3 Axt`                                                                      |
-| `17-4 Wuchtschlag II`                   | `/at wert:17 modifikator:-4 kommentar:Wuchtschlag II`                                    |
+| `17-4 Attacke Wuchtschlag II`           | `/at wert:17 modifikator:-4 kommentar:Wuchtschlag II`                                    |
 | `12,12,14 @ 4 -1 +2FP Kraftakt`         | `/talent eigenschaften:12,12,14 fw:4 modifikator:-1 fp-modifikator:2 kommentar:Kraftakt` |
 | `force 14 14 15 @ 17 -2`                | `/talent eigenschaften:14 14 15 fw:17 modifikator:-2 erzwingen:True`                     |
 | `S5x5KR 12,12,12 @ 2`                   | `/sammelprobe versuche:5 zeit:5 einheit:KR eigenschaften:12,12,12 fw:2`                  |
@@ -513,8 +513,8 @@ You need to select:
 Afterwards copy the URL from the **SCOPES** section (e.g. `https://discord.com/api/oauth2/authorize?client_id=YOUR-CLIENT-ID&permissions=274877910016&scope=bot+applications.commands`) and open it in a new tab.
 Now you can add the bot to your server if you have the correct server permissions.
 
-To interact with the bot, make sure it has permissions to read and write in the relevant channel, the script is running (see below) and a server admin uses `/summon` there. `/begone` makes it leave again.
-The bot responds with `I'm listening for rolls here!`.
+To interact with the bot, make sure it has permissions to read and write in the relevant channel, the script is running (see below) and a server admin uses `/summon` there.
+The bot responds with `I'm listening for rolls here!`. `/begone` makes it leave again.
 The bot registers its slash commands on start.
 It only works in server channels; direct messages are ignored.
 

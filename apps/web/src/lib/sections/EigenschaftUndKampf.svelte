@@ -1,8 +1,8 @@
 <script lang="ts">
 import Choices from "../Choices.svelte";
 import { type ValueCheck, valueCheck } from "../commands.ts";
+import Field from "../Field.svelte";
 import Section from "../Section.svelte";
-import Tooltip from "../Tooltip.svelte";
 
 let check: ValueCheck = $state({ command: "eigenschaft", value: 12, modifier: 0, comment: "" });
 </script>
@@ -14,21 +14,14 @@ let check: ValueCheck = $state({ command: "eigenschaft", value: 12, modifier: 0,
     bind:value={check.command}
   />
 
-  <div class="input-group">
-    <label for="wert-value">Wert</label>
-    <input type="number" id="wert-value" required min="0" max="100" bind:value={check.value} />
-  </div>
-
-  <div class="input-group">
-    <span>
-      <label for="wert-mod">Modifikator</label>
-      <Tooltip text="Erschwernis = negativer Wert, Erleichterung = positiver Wert" />
-    </span>
-    <input type="number" id="wert-mod" min="-100" max="100" bind:value={check.modifier} />
-  </div>
-
-  <div class="input-group">
-    <label for="wert-comment">Kommentar</label>
-    <input type="text" id="wert-comment" bind:value={check.comment} />
-  </div>
+  <Field label="Wert" type="number" required min="0" max="100" bind:value={check.value} />
+  <Field
+    label="Modifikator"
+    tooltip="Erschwernis = negativer Wert, Erleichterung = positiver Wert"
+    type="number"
+    min="-100"
+    max="100"
+    bind:value={check.modifier}
+  />
+  <Field label="Kommentar" type="text" bind:value={check.comment} />
 </Section>

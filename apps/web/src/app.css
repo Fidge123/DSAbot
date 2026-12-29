@@ -4,6 +4,7 @@
   --surface: light-dark(#fff, #1a211e);
   --field: light-dark(#f7f9f8, #121816);
   --border: light-dark(#cfd8d3, #35403b);
+  --control-border: light-dark(#7d8a84, #6b7a73);
   --text: light-dark(#17211d, #e6ede9);
   --muted: light-dark(#55635d, #9fb0a8);
   --accent: light-dark(#0b6e55, #62d3ab);
@@ -60,8 +61,13 @@ select {
   font: inherit;
   color: inherit;
   background: var(--field);
-  border: 1px solid var(--border);
+  border: 1px solid var(--control-border);
   border-radius: 0.5rem;
+}
+
+select {
+  min-width: 0;
+  max-width: 100%;
 }
 
 button {
@@ -84,8 +90,7 @@ button[type="submit"] {
 
 input[type="number"] {
   appearance: textfield;
-  flex-shrink: 0;
-  width: 4.5rem;
+  width: 6rem;
   padding: 0 0.25rem;
   text-align: center;
   font-variant-numeric: tabular-nums;
@@ -119,6 +124,8 @@ header {
 
 .account {
   display: flex;
+  min-width: 0;
+  overflow-wrap: anywhere;
   flex-wrap: wrap;
   align-items: center;
   gap: 0.75rem;
@@ -167,7 +174,6 @@ header {
 .attributes input {
   flex: 1;
   width: 0;
-  min-width: 0;
   padding: 0;
 }
 
@@ -186,18 +192,19 @@ header {
 }
 
 .choices label {
-  position: relative;
   padding: 0.375rem 0.875rem;
   background: var(--field);
-  border: 1px solid var(--border);
+  border: 1px solid var(--control-border);
   border-radius: 2rem;
   cursor: pointer;
 }
 
-.choices label:has(:checked) {
+.choices label:has(:checked),
+.output button {
   color: var(--on-accent);
   background: var(--accent);
   border-color: var(--accent);
+  forced-color-adjust: none;
 }
 
 .choices label:has(:focus-visible) {
@@ -207,13 +214,8 @@ header {
 
 .choices input {
   position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  min-height: 0;
-  margin: 0;
   opacity: 0;
-  cursor: inherit;
+  pointer-events: none;
 }
 
 .output {
@@ -224,15 +226,8 @@ header {
   gap: 0.75rem;
 }
 
-.output button {
-  color: var(--on-accent);
-  background: var(--accent);
-  border-color: var(--accent);
-}
-
 code {
-  flex: 1 0 100%;
-  width: 0;
+  width: 100%;
   padding: 0.75rem;
   font:
     0.875rem / 1.5 ui-monospace,
@@ -272,4 +267,5 @@ code {
   background: var(--text);
   border-radius: 0.5rem;
   content: attr(data-tooltip);
+  pointer-events: none;
 }

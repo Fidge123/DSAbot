@@ -1,12 +1,14 @@
 import type { SlashCommand } from "@dsabot/db";
 
 export interface Check {
-  attributes: [number, number, number];
+  attributes: number[];
   skill: number;
   modifier: number;
   fpModifier: number;
   comment: string;
 }
+
+export const NEW_CHECK: Check = { attributes: [12, 12, 12], skill: 0, modifier: 0, fpModifier: 0, comment: "" };
 
 export interface Cumulative extends Check {
   tries: number;

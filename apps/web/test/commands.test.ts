@@ -14,7 +14,7 @@ import {
   zauber,
 } from "../src/lib/commands.ts";
 
-const check = { attributes: [12, 13, 14] as [number, number, number], skill: 0, modifier: 0, fpModifier: 0, comment: " " };
+const check = { attributes: [12, 13, 14], skill: 0, modifier: 0, fpModifier: 0, comment: " " };
 const full = { ...check, skill: 4, modifier: -2, fpModifier: 1, comment: "Klettern am Berg" };
 const note = { name: "Gold", add: true, value: -3, remove: false, list: false };
 

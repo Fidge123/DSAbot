@@ -1,10 +1,10 @@
 <script lang="ts">
 import CheckFields from "../CheckFields.svelte";
-import { type Check, talentprobe } from "../commands.ts";
+import { NEW_CHECK, talentprobe } from "../commands.ts";
 import Section from "../Section.svelte";
 import Tooltip from "../Tooltip.svelte";
 
-let check: Check = $state({ attributes: [12, 12, 12], skill: 0, modifier: 0, fpModifier: 0, comment: "" });
+let check = $state(NEW_CHECK);
 let force = $state(false);
 </script>
 

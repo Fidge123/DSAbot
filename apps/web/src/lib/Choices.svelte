@@ -1,6 +1,6 @@
 <script lang="ts" generics="T">
 type Props = { label: string; options: [T, string][]; value: T; disabled?: boolean };
-let { label, options, value = $bindable(), disabled = false }: Props = $props();
+let { label, options, value = $bindable(), disabled }: Props = $props();
 const name = $props.id();
 </script>
 

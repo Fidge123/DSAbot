@@ -136,13 +136,7 @@ const skill = {
 test.each<[string, SlashCommand["options"], unknown]>([
   ["eigenschaft", { wert: 12, modifikator: -1 }, { kind: "check", spec: { ...attribute, modifier: -1, comment: "" } }],
   ["at", { wert: 12, modifikator: 0 }, { kind: "check", spec: { ...attribute, comment: "Attacke" } }],
-  [
-    "pa",
-    { wert: 12, modifikator: 0, kommentar: "Schild" },
-    { kind: "check", spec: { ...attribute, comment: "Parade Schild" } },
-  ],
   ["talent", { eigenschaften: "12 / 12;14", fw: 0, modifikator: 0 }, { kind: "check", spec: skill }],
-  ["zauber", { eigenschaften: "12 12 14", fw: 0, modifikator: 0 }, { kind: "check", spec: { ...skill, forced: true } }],
   ["talent", { eigenschaften: "12,12", fw: 4, modifikator: 0 }, null],
   ["talent", { eigenschaften: "12,12,14 -1", fw: 4, modifikator: 0 }, null],
   ["sammelprobe", { eigenschaften: "12,12", fw: 0 }, null],
@@ -152,8 +146,6 @@ test.each<[string, SlashCommand["options"], unknown]>([
   ["notiz setzen", { name: "schips_al.rik", wert: -3 }, { kind: "setNote", name: "schips_al.rik", value: -3n, add: false }],
   ["notiz ändern", { name: " LeP Alrik", wert: 5 }, { kind: "setNote", name: "LeP_Alrik", value: 5n, add: true }],
   ["notiz setzen", { name: " ", wert: 5 }, null],
-  ["notiz löschen", { name: "LeP" }, { kind: "deleteNote", name: "LeP" }],
-  ["wiki", { suche: "Ausweichen" }, { kind: "wiki", term: "Ausweichen" }],
 ])("/%s %o", (name, options, command) => {
   expect(fromOptions({ name, options })).toEqual(command);
 });

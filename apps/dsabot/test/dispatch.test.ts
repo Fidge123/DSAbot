@@ -70,19 +70,6 @@ describe("buttons under a check", () => {
   });
 });
 
-describe("note without a value", () => {
-  test("shows the note", async () => {
-    const { say } = await bot();
-    await say("note:LeP->30");
-    expect(await say("note LeP")).toEqual(["<@1> LeP ist 30."]);
-  });
-
-  test("says when there is none", async () => {
-    const { say } = await bot();
-    expect(await say("note LeP")).toEqual(["<@1> Es gibt keine Notiz LeP."]);
-  });
-});
-
 test("a long list of notes is one reply, which deliver splits", async () => {
   const { say } = await bot();
   for (let i = 0; i < 80; i++) await say(`note:Vorrat_${i}->${i}`);

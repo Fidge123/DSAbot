@@ -35,12 +35,6 @@ export function fromOptions({ name, options }: SlashCommand): Command | null {
     return spec && { kind: "check", spec: { kind: "SkillCheck", ...spec } };
   };
 
-  const cumulativeCheck = (): Command | null => {
-    const spec = skill(false);
-    const rounds = { tries: number("versuche"), time: number("zeit"), unit: text("einheit") };
-    return spec && { kind: "check", spec: { kind: "CumulativeCheck", ...spec, ...rounds } };
-  };
-
   switch (name) {
     case "w":
       return { kind: "roll", text: text("wurf") };
@@ -48,8 +42,11 @@ export function fromOptions({ name, options }: SlashCommand): Command | null {
       return skillCheck(options.erzwingen === true);
     case "zauber":
       return skillCheck(true);
-    case "sammelprobe":
-      return cumulativeCheck();
+    case "sammelprobe": {
+      const spec = skill(false);
+      const rounds = { tries: number("versuche"), time: number("zeit"), unit: text("einheit") };
+      return spec && { kind: "check", spec: { kind: "CumulativeCheck", ...spec, ...rounds } };
+    }
     case "eigenschaft":
       return attributeCheck();
     case "at":

@@ -1,25 +1,14 @@
 <script lang="ts">
 import CheckFields from "../CheckFields.svelte";
-import { type Cumulative, sammelprobe } from "../commands.ts";
+import { NEW_CHECK, sammelprobe } from "../commands.ts";
+import Field from "../Field.svelte";
 import Section from "../Section.svelte";
 
-let check: Cumulative = $state({
-  tries: 7,
-  time: 1,
-  unit: "KR",
-  attributes: [12, 12, 12],
-  skill: 0,
-  modifier: 0,
-  fpModifier: 0,
-  comment: "",
-});
+let check = $state({ ...NEW_CHECK, tries: 7, time: 1, unit: "KR" });
 </script>
 
 <Section title="Sammelprobe" command={sammelprobe(check)}>
-  <div class="input-group">
-    <label for="sammelprobe-versuche">Versuche</label>
-    <input type="number" id="sammelprobe-versuche" required min="1" max="100" bind:value={check.tries} />
-  </div>
+  <Field label="Versuche" type="number" required min="1" max="100" bind:value={check.tries} />
 
   <div class="input-group">
     <label for="sammelprobe-zeit">Zeit</label>
