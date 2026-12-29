@@ -14,7 +14,7 @@ import type { Dispatcher } from "./bot/dispatch.ts";
 import { CATEGORIES, fromOptions, noteName, SIZES } from "./bot/fromOptions.ts";
 import { FAILED, type LastChecks, NOT_SUMMONED, runFor, userTag } from "./discord.ts";
 
-export const NO_ACCESS = "Ich brauche in diesem Kanal erst das Recht, Nachrichten zu lesen und zu schreiben.";
+export const NO_ACCESS = "Mir fehlt in diesem Kanal das Recht, Nachrichten zu lesen und zu schreiben.";
 
 const MAX_CHOICES = 25;
 const MAX_CHOICE_LENGTH = 100;
@@ -40,58 +40,61 @@ function choice(name: string, description: string, values: string[]): SlashComma
 }
 
 const note = text("name", "Name der Notiz").setAutocomplete(true).setMaxLength(MAX_CHOICE_LENGTH);
-const noteValue = integer("wert", "Zahl");
 const attributes = text("eigenschaften", "Eigenschaftswerte, z.B. 12,12,14");
-const modifier = integer("modifikator", "Erleichterung oder Erschwernis, z.B. -1", false);
-const skillPoints = integer("fp-modifikator", "Zusätzliche oder weniger FP, nur mit Fertigkeitswert", false);
-const comment = text("kommentar", "Text über dem Ergebnis", false);
+const modifier = integer("modifikator", "Erleichterung (+) oder Erschwernis (-), z.B. -1", false);
+const skillPoints = integer("fp-modifikator", "Zusätzliche FP, z.B. 2 für eine Fertigkeitsspezialisierung", false);
+const comment = text("kommentar", "Kommentar, z.B. Klettern", false);
 
-export const COMMANDS = [
-  command("help", "Den Würfelhelfer verlinken"),
-  command("summon", "Den Bot in diesen Kanal rufen").setDefaultMemberPermissions(PermissionFlagsBits.Administrator),
-  command("begone", "Den Bot aus diesem Kanal schicken").setDefaultMemberPermissions(PermissionFlagsBits.Administrator),
-  command("w", "Würfeln").addStringOption(text("wurf", "Würfel und Rechnung, z.B. 3w6+3 Axt")),
-  command("probe", "Eine Probe würfeln")
+export const commands = (botName: string) => [
+  command("help", "Zeige den Link zur Würfelhelfer-Website"),
+  command("summon", `${botName} in diesem Kanal aktivieren`).setDefaultMemberPermissions(PermissionFlagsBits.Administrator),
+  command("begone", `${botName} in diesem Kanal deaktivieren`).setDefaultMemberPermissions(PermissionFlagsBits.Administrator),
+  command("w", "Beliebige Würfel werfen").addStringOption(text("wurf", "z.B. 3w6+3 Axt")),
+  command("probe", "Talent- oder Eigenschaftsprobe würfeln")
     .addStringOption(attributes)
-    .addIntegerOption(integer("fw", "Fertigkeitswert, für Proben auf drei Eigenschaften", false).setMinValue(0))
+    .addIntegerOption(integer("fw", "Fertigkeitswert, nur für Talentproben", false).setMinValue(0))
     .addIntegerOption(modifier)
     .addIntegerOption(skillPoints)
     .addStringOption(comment)
     .addBooleanOption((option) =>
-      option.setName("erzwingen").setDescription("Auch eine Routineprobe auswürfeln, nur mit Fertigkeitswert"),
+      option.setName("erzwingen").setDescription("Auch auswürfeln, wenn eine Routineprobe möglich wäre"),
     ),
-  command("sammelprobe", "Eine Sammelprobe würfeln")
-    .addIntegerOption(integer("versuche", "Anzahl der Versuche").setMinValue(1))
-    .addIntegerOption(integer("zeit", "Dauer eines Versuchs, z.B. 30").setMinValue(1))
-    .addStringOption(text("einheit", "Einheit der Dauer, z.B. Min"))
+  command("sammelprobe", "Sammelprobe würfeln")
+    .addIntegerOption(integer("versuche", "Maximale Anzahl der Versuche").setMinValue(1))
+    .addIntegerOption(integer("zeit", "Dauer pro Versuch, z.B. 30").setMinValue(1))
+    .addStringOption(text("einheit", "Zeiteinheit, z.B. Min"))
     .addStringOption(attributes)
     .addIntegerOption(integer("fw", "Fertigkeitswert").setMinValue(0))
     .addIntegerOption(modifier)
     .addIntegerOption(skillPoints)
     .addStringOption(comment),
   command("schips", "Würfel deiner letzten Probe mit einem Schip neu würfeln").addStringOption(
-    text("würfel", "Je Würfel r für neu würfeln oder k für behalten, z.B. rkr"),
+    text("würfel", "Pro Würfel r (neu würfeln) oder k (behalten), z.B. rkr"),
   ),
-  command("begabung", "Einen Würfel deiner letzten Probe neu würfeln, das bessere Ergebnis zählt").addIntegerOption(
-    integer("würfel", "Der wievielte Würfel").setMinValue(1).setMaxValue(3),
+  command("begabung", "Begabung: einen Würfel neu würfeln, das bessere Ergebnis zählt").addIntegerOption(
+    integer("würfel", "Welcher Würfel: 1, 2 oder 3").setMinValue(1).setMaxValue(3),
   ),
-  command("unfähig", "Den besten Würfel deiner letzten Probe neu würfeln"),
-  command("retry", "Deine letzte Probe mit -1 wiederholen"),
-  command("repeat", "Deine letzte Probe unverändert wiederholen"),
-  command("trefferzone", "Eine Trefferzone auswürfeln")
-    .addStringOption(choice("art", "Art des Ziels", Object.keys(CATEGORIES)))
+  command("unfähig", "Unfähig: den besten Würfel neu würfeln"),
+  command("retry", "Letzte Probe wiederholen, um 1 erschwert"),
+  command("repeat", "Letzte Probe unverändert wiederholen"),
+  command("trefferzone", "Trefferzone auswürfeln")
+    .addStringOption(choice("art", "Humanoid oder Kreatur", Object.keys(CATEGORIES)))
     .addStringOption(choice("größe", "Größe des Ziels", Object.keys(SIZES))),
   command("notiz", "Notizen lesen und ändern")
-    .addSubcommand(subcommand("liste", "Alle Notizen zeigen"))
-    .addSubcommand(subcommand("zeigen", "Eine Notiz zeigen").addStringOption(note))
+    .addSubcommand(subcommand("liste", "Alle Notizen anzeigen"))
+    .addSubcommand(subcommand("zeigen", "Eine Notiz anzeigen").addStringOption(note))
     .addSubcommand(
-      subcommand("setzen", "Eine Notiz anlegen oder überschreiben").addStringOption(note).addIntegerOption(noteValue),
+      subcommand("setzen", "Eine Notiz anlegen oder überschreiben")
+        .addStringOption(note)
+        .addIntegerOption(integer("wert", "Neuer Wert")),
     )
     .addSubcommand(
-      subcommand("ändern", "Zum Wert einer Notiz addieren, z.B. -2").addStringOption(note).addIntegerOption(noteValue),
+      subcommand("ändern", "Den Wert einer Notiz erhöhen oder senken")
+        .addStringOption(note)
+        .addIntegerOption(integer("wert", "Änderung, z.B. -2")),
     )
     .addSubcommand(subcommand("löschen", "Eine Notiz löschen").addStringOption(note)),
-  command("stats", "Die Würfelstatistik des Servers zeigen"),
+  command("stats", "Würfelstatistik des Servers anzeigen"),
   command("wiki", "Im Regelwiki suchen").addStringOption(text("suche", "Titel oder Suchbegriff").setAutocomplete(true)),
 ];
 

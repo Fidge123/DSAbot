@@ -113,7 +113,7 @@ test("Schips below 0 and Schips on an impossible check are refused", async () =>
   expect(await say("schips r")).toEqual(["<@1> Keine Schips übrig!"]);
   await say("note schips_alrik = 2");
   await say("4 5 15 @ 12 -4");
-  expect(await say("schips rrr")).toEqual(["<@1> Eine unmögliche Probe hat keine Würfel."]);
+  expect(await say("schips rrr")).toEqual(["<@1> Die Probe war nicht möglich, es gibt nichts neu zu würfeln."]);
   expect((await store.getNote("schips_alrik", "1"))?.value).toBe(2n);
 });
 
@@ -187,10 +187,12 @@ test("Schips cost nothing without a die to reroll", async () => {
   const { say, store } = await bot();
   await say("14 14 15 @ 17 -2");
   for (const followUp of ["schips rrr", "begabung 1", "unfähig"]) {
-    expect(await say(followUp)).toEqual(["<@1> Eine Routineprobe hat keine Würfel. Force würfelt sie aus."]);
+    expect(await say(followUp)).toEqual([
+      "<@1> Das war eine Routineprobe ohne Würfelwurf. Mit Force kannst du sie auswürfeln.",
+    ]);
   }
   await say("force");
-  expect(await say("schips kkk")).toEqual(["<@1> Du hast keinen Würfel zum Neuwürfeln gewählt."]);
+  expect(await say("schips kkk")).toEqual(["<@1> Wähle mindestens einen Würfel zum Neuwürfeln."]);
   expect(await store.getNote("schips_alrik", "1")).toBeNull();
   expect((await say("Schips RKK"))[0]).toContain("Würfel:");
 });

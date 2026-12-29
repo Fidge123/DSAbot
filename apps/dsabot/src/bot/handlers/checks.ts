@@ -16,7 +16,7 @@ import type { CheckCommand, FollowUp } from "../command.ts";
 import { changeNote } from "../notes.ts";
 import type { Action, Answer, Request } from "../types.ts";
 
-export const NO_CHECK = "Ich finde keine Probe von dir, zu der das passt.";
+export const NO_CHECK = "Keine Probe zum Wiederholen gefunden";
 
 const LABELS = { schips: "Schips", begabung: "Begabung", unfähig: "Unfähig" };
 
@@ -26,10 +26,10 @@ function refusal(kind: keyof typeof LABELS, check: CheckState, dice: number[]): 
   if (check.spec.kind === "CumulativeCheck") {
     return `Einsatz von ${LABELS[kind]} bei Sammelproben (bisher) nicht unterstützt`;
   }
-  if (showsRoutine(check)) return "Eine Routineprobe hat keine Würfel. Force würfelt sie aus.";
-  if (showsImpossible(check)) return "Eine unmögliche Probe hat keine Würfel.";
+  if (showsRoutine(check)) return "Das war eine Routineprobe ohne Würfelwurf. Mit Force kannst du sie auswürfeln.";
+  if (showsImpossible(check)) return "Die Probe war nicht möglich, es gibt nichts neu zu würfeln.";
   if (kind !== "unfähig" && isBotch(check.dice)) return `Einsatz von ${LABELS[kind]} nicht erlaubt`;
-  if (dice.length === 0) return "Du hast keinen Würfel zum Neuwürfeln gewählt.";
+  if (dice.length === 0) return "Wähle mindestens einen Würfel zum Neuwürfeln.";
   return dice.some((i) => i >= rolls.length) ? `Die Probe hat nur ${rolls.length} Würfel.` : null;
 }
 

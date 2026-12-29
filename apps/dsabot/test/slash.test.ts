@@ -14,7 +14,7 @@ import { Dispatcher, NOT_UNDERSTOOD } from "../src/bot/dispatch.ts";
 import { fromOptions } from "../src/bot/fromOptions.ts";
 import { NO_CHECK } from "../src/bot/handlers/checks.ts";
 import { FAILED, LastChecks, NOT_SUMMONED, onInteraction, type Posted } from "../src/discord.ts";
-import { COMMANDS, NO_ACCESS, onAutocomplete, onSlashCommand } from "../src/slash.ts";
+import { commands, NO_ACCESS, onAutocomplete, onSlashCommand } from "../src/slash.ts";
 
 type Values = Record<string, string | number | boolean>;
 
@@ -24,6 +24,7 @@ interface Definition {
   choices?: { value: string }[];
 }
 
+const COMMANDS = commands("Phex");
 const DEFINITIONS = COMMANDS.map((command) => command.toJSON() as Definition);
 
 /** "notiz setzen" is the subcommand setzen of /notiz. Like Discord, it takes only defined commands and options. */

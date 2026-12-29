@@ -4,7 +4,7 @@ import { Dispatcher } from "./bot/dispatch.ts";
 import { cryptoRng } from "./bot/rng.ts";
 import { clearButtons, LastChecks, NO_MENTIONS, onInteraction, onMessage, toIncoming, WebCommands } from "./discord.ts";
 import { Health } from "./health.ts";
-import { COMMANDS, onAutocomplete, onSlashCommand } from "./slash.ts";
+import { commands, onAutocomplete, onSlashCommand } from "./slash.ts";
 
 function fail(message: string): never {
   console.error(message);
@@ -62,7 +62,7 @@ async function shutdown(code = 0): Promise<void> {
 
 client.once(Events.ClientReady, (ready) => {
   console.log(`${ready.user.tag} has connected to Discord!`);
-  ready.application.commands.set(COMMANDS).then(
+  ready.application.commands.set(commands(ready.user.username)).then(
     () => console.log("Registered the slash commands"),
     (error) => console.error("Could not register the slash commands:", error),
   );

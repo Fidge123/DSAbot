@@ -619,7 +619,7 @@ exports[`only one to run some code: hit zones > klein mensch tz 1`] = `
 exports[`only one to run some code: hit zones > trefferzone riesig mensch Angriff 1`] = `
 "> trefferzone riesig mensch Angriff
   dice d20=17
-< @Alrik Dafür gibt es keine Trefferzonen."
+< @Alrik Für riesige Humanoide gibt es keine Trefferzonen."
 `;
 
 exports[`only one to run some code: notes > delete note test_blub 1`] = `
@@ -656,7 +656,7 @@ exports[`only one to run some code: several follow-ups > 3, 3, 17@1 - 1- 6 | unf
   Probe nicht möglich
   \`\`\`
 > unfaehig
-< @Alrik Eine unmögliche Probe hat keine Würfel.
+< @Alrik Die Probe war nicht möglich, es gibt nichts neu zu würfeln.
 > force
 < @Alrik 
   \`\`\`py
@@ -671,9 +671,9 @@ exports[`only one to run some code: several follow-ups > 3, 3, 17@1 - 1- 6 | unf
   Probe nicht möglich
   \`\`\`
 > Begabung 2
-< @Alrik Eine unmögliche Probe hat keine Würfel.
+< @Alrik Die Probe war nicht möglich, es gibt nichts neu zu würfeln.
 > schips rkr
-< @Alrik Eine unmögliche Probe hat keine Würfel."
+< @Alrik Die Probe war nicht möglich, es gibt nichts neu zu würfeln."
 `;
 
 exports[`only one to run some code: several follow-ups > F 12,19,18@16+0- 2 +2 -2FP | incompetent | Retry | incompetent 1`] = `
@@ -909,7 +909,7 @@ exports[`only one with some reply: follow-ups > 14 14 15 @ 10-1-2 Kraftakt | chi
   Bestanden mit QS 2
   \`\`\`
 > chips kk
-< @Alrik Du hast keinen Würfel zum Neuwürfeln gewählt."
+< @Alrik Wähle mindestens einen Würfel zum Neuwürfeln."
 `;
 
 exports[`only one with some reply: follow-ups > S5x5KR 12,12,12@2 Wildnisleben | Schips r 1`] = `
