@@ -1,5 +1,3 @@
-export type CheckKind = "GenericCheck" | "AttributeCheck" | "SkillCheck" | "CumulativeCheck";
-
 interface BaseSpec {
   attributes: number[];
   modifier: number;
@@ -10,15 +8,18 @@ export interface GenericSpec extends BaseSpec {
   kind: "GenericCheck" | "AttributeCheck";
 }
 
-export interface SkillSpec extends BaseSpec {
-  kind: "SkillCheck";
+interface SkillValues extends BaseSpec {
   sr: number;
   modifierFP: number;
   /** Rolls the dice even for a routine check. */
   forced: boolean;
 }
 
-export interface CumulativeSpec extends Omit<SkillSpec, "kind"> {
+export interface SkillSpec extends SkillValues {
+  kind: "SkillCheck";
+}
+
+export interface CumulativeSpec extends SkillValues {
   kind: "CumulativeCheck";
   tries: number;
   time: number;
@@ -27,13 +28,11 @@ export interface CumulativeSpec extends Omit<SkillSpec, "kind"> {
 
 export type CheckSpec = GenericSpec | SkillSpec | CumulativeSpec;
 
+const SEPARATOR = "(?:, ?| )";
 const MODIFIER = String.raw`(?<modifier>( *[+\-] *[0-9]+)*)`;
-const MODIFIER_FP = String.raw`(?<modifierFP>( *[+\-] *[0-9]+FP)*)`;
-const COMMENT = String.raw`( (?<comment>[^\n]*))?`;
-/** A single check's comment does not start like a calculation, so "15 + 2d6" is a dice roll. */
+/** A comment that does not start like a calculation, so "15 + 2d6" is a dice roll. */
 const NO_CALCULATION = String.raw`(?![+\-*/] *[dw]? *[0-9(])`;
 
-const SEPARATOR = "(?:, ?| )";
 const GENERIC = new RegExp(
   String.raw`^(?<attributes>[0-9]+(?:${SEPARATOR}[0-9]+)*${SEPARATOR}?) ?${MODIFIER}( ${NO_CALCULATION}(?<comment>[^\n]*))?$`,
   "iu",
@@ -42,13 +41,11 @@ const ATTRIBUTE = new RegExp(
   String.raw`^(?<attributes>[0-9]+) ?${MODIFIER}( ${NO_CALCULATION}(?<comment>[^0-9][^\n]*))?$`,
   "iu",
 );
+/** With tries, time and unit for a cumulative check. */
 const SKILL = new RegExp(
-  `^(?<force>f(?:orce)? )?(?<attributes>[0-9]+(?:${SEPARATOR}[0-9]+){2}${SEPARATOR}?) ?(?:@ ?(?<SR>[0-9]+)) ?${MODIFIER}${MODIFIER_FP}${COMMENT}$`,
-  "iu",
-);
-const CUMULATIVE = new RegExp(
-  String.raw`^(?<force>f(?:orce)? )?S(ammelprobe)? ?(?<tries>[0-9]+) ?[x* ] ?(?<time>[0-9]+) ?(?<unit>\p{L}+) ?` +
-    `(?<attributes>[0-9]+(?:${SEPARATOR}[0-9]+){2}${SEPARATOR}?) ?(?:@ ?(?<SR>[0-9]+)) ?${MODIFIER}${MODIFIER_FP}${COMMENT}$`,
+  String.raw`^(?<force>f(?:orce)? )?(?:S(?:ammelprobe)? ?(?<tries>[0-9]+) ?[x* ] ?(?<time>[0-9]+) ?(?<unit>\p{L}+) ?)?` +
+    `(?<attributes>[0-9]+(?:${SEPARATOR}[0-9]+){2}${SEPARATOR}?) ?@ ?(?<SR>[0-9]+) ?` +
+    String.raw`${MODIFIER}(?<modifierFP>( *[+\-] *[0-9]+FP)*)( (?<comment>[^\n]*))?$`,
   "iu",
 );
 
@@ -73,15 +70,6 @@ function base(groups: Groups): BaseSpec {
     attributes: (groups.attributes?.match(/[0-9]+/g) ?? []).map(Number),
     modifier: sum(groups.modifier),
     comment: (groups.comment ?? "").trim(),
-  };
-}
-
-function skill(groups: Groups): Omit<SkillSpec, "kind"> {
-  return {
-    ...base(groups),
-    sr: Number(groups.SR),
-    modifierFP: sum(groups.modifierFP),
-    forced: groups.force !== undefined,
   };
 }
 
@@ -110,13 +98,13 @@ export function refusal(spec: CheckSpec): string | null {
 
 /** Null for a message that is no check. */
 export function parseCheck(message: string): CheckSpec | null {
-  let groups = CUMULATIVE.exec(message)?.groups;
+  let groups = SKILL.exec(message)?.groups;
   if (groups) {
-    const { tries, time, unit } = groups;
-    return { kind: "CumulativeCheck", ...skill(groups), tries: Number(tries), time: Number(time), unit: unit ?? "" };
+    const { SR, modifierFP, force, tries, time, unit = "" } = groups;
+    const values = { ...base(groups), sr: Number(SR), modifierFP: sum(modifierFP), forced: force !== undefined };
+    if (tries === undefined) return { kind: "SkillCheck", ...values };
+    return { kind: "CumulativeCheck", ...values, tries: Number(tries), time: Number(time), unit };
   }
-  groups = SKILL.exec(message)?.groups;
-  if (groups) return { kind: "SkillCheck", ...skill(groups) };
   groups = ATTRIBUTE.exec(message)?.groups;
   if (groups) return { kind: "AttributeCheck", ...base(groups) };
   groups = GENERIC.exec(message)?.groups;

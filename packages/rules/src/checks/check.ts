@@ -1,7 +1,9 @@
 import type { Rng } from "../rng.ts";
 import { type Dice, rerollDie, rollDice } from "./dice.ts";
-import { eav, isImpossible, isRoutine, type SkillOutcome, singleVerdict, skillOutcome } from "./evaluate.ts";
+import { diffs, eav, isImpossible, type SkillOutcome, skillOutcome, verdict } from "./evaluate.ts";
 import { type CheckSpec, type CumulativeSpec, type GenericSpec, refusal, type SkillSpec } from "./parse.ts";
+
+export type SingleCheck = (GenericSpec | SkillSpec) & { dice: Dice };
 
 export interface Round {
   eav: number[];
@@ -10,86 +12,63 @@ export interface Round {
   outcome: SkillOutcome | null;
 }
 
-export interface CumulativeRun {
+export interface CumulativeCheck extends CumulativeSpec {
   /** The rounds to show; force() clears them, so a forced check shows only its summary. */
   rounds: Round[];
   roundsPlayed: number;
   totalQl: number;
 }
 
-interface BaseState {
-  /** For a cumulative check, the modifier every run starts with. */
-  readonly modifier: number;
-  /** For a cumulative check, the dice drawn after the last round. */
-  readonly dice: Dice;
-  readonly forced: boolean;
-}
+export type CheckState = SingleCheck | CumulativeCheck;
 
-export interface SingleCheckState extends BaseState {
-  readonly spec: GenericSpec | SkillSpec;
-  readonly run: null;
-}
-
-export interface CumulativeCheckState extends BaseState {
-  readonly spec: CumulativeSpec;
-  readonly run: CumulativeRun;
-}
-
-export type CheckState = SingleCheckState | CumulativeCheckState;
-
-function playRounds(spec: CumulativeSpec, initialModifier: number, first: Dice, rng: Rng): { run: CumulativeRun; dice: Dice } {
+function playRounds(spec: CumulativeSpec, rng: Rng): CumulativeCheck {
   const rounds: Round[] = [];
-  let modifier = initialModifier;
+  let { modifier } = spec;
   let totalQl = 0;
-  let dice = first;
-  while (totalQl < 10 && rounds.length < spec.tries && totalQl >= 0) {
-    const values = eav(spec.attributes, modifier);
-    let outcome: Round["outcome"] = null;
-    if (!isImpossible(values)) {
-      outcome = skillOutcome(spec, values, dice);
-      totalQl += outcome.ql;
-      if (outcome.verdict === "critical") modifier = initialModifier;
-      if (outcome.verdict === "botch") totalQl = -1;
-      if (outcome.verdict === "failed") modifier -= 1;
-    }
+  while (totalQl < 10 && rounds.length < spec.tries) {
+    const values = eav({ attributes: spec.attributes, modifier });
+    const dice = rollDice(values.length, rng);
+    const outcome = isImpossible(values) ? null : skillOutcome(spec, values, dice);
     rounds.push({ eav: values, dice, outcome });
-    dice = rollDice(spec.attributes.length, rng);
     if (!outcome) break;
+    totalQl += outcome.ql;
+    if (outcome.verdict === "critical") modifier = spec.modifier;
+    if (outcome.verdict === "failed") modifier -= 1;
+    if (outcome.verdict === "botch") {
+      totalQl = 0;
+      break;
+    }
   }
-  return { run: { rounds, roundsPlayed: rounds.length, totalQl }, dice };
+  return { ...spec, rounds, roundsPlayed: rounds.length, totalQl };
 }
 
-function roll(spec: CheckSpec, modifier: number, forced: boolean, rng: Rng): CheckState {
-  const dice = rollDice(spec.attributes.length, rng);
-  if (spec.kind !== "CumulativeCheck") return { spec, modifier, dice, forced, run: null };
-  return { spec, modifier, forced, ...playRounds(spec, modifier, dice, rng) };
+export function repeat(spec: CheckSpec, rng: Rng): CheckState {
+  if (spec.kind === "CumulativeCheck") return playRounds(spec, rng);
+  return { ...spec, dice: rollDice(spec.attributes.length, rng) };
+}
+
+export function retry(check: CheckState, rng: Rng): CheckState {
+  return repeat({ ...check, modifier: check.modifier - 1 }, rng);
 }
 
 /** The check, or why it is not rolled. */
 export function createCheck(spec: CheckSpec, rng: Rng): CheckState | string {
-  return refusal(spec) ?? roll(spec, spec.modifier, false, rng);
+  return refusal(spec) ?? repeat(spec, rng);
 }
 
-export function retry(state: CheckState, rng: Rng): CheckState {
-  return roll(state.spec, state.modifier - 1, state.forced, rng);
+/** Null for a check without a skill rating. */
+export function force(check: CheckState): CheckState | null {
+  if (check.kind === "CumulativeCheck") return { ...check, rounds: [] };
+  return check.kind === "SkillCheck" ? { ...check, forced: true } : null;
 }
 
-export function repeat(state: CheckState, rng: Rng): CheckState {
-  return roll(state.spec, state.modifier, state.forced, rng);
+export function reroll(check: SingleCheck, i: number, rng: Rng, keepBetter = false): SingleCheck {
+  return { ...check, dice: rerollDie(check.dice, i, rng, keepBetter) };
 }
 
-export function force(state: CheckState): CheckState {
-  if (state.run === null) return { ...state, forced: true };
-  return { ...state, forced: true, run: { ...state.run, rounds: [] } };
-}
-
-export function reroll(state: CheckState, i: number, rng: Rng, keepBetter = false): CheckState {
-  return { ...state, dice: rerollDie(state.dice, i, rng, keepBetter) };
-}
-
-export function incompetentDie(state: CheckState): number {
-  const values = eav(state.spec.attributes, state.modifier);
-  const pairs = state.dice.rolls.map((roll, i) => ({ i, roll, eav: values[i] ?? 0 }));
+export function incompetentDie(check: SingleCheck): number {
+  const values = eav(check);
+  const pairs = check.dice.rolls.map((roll, i) => ({ i, roll, eav: values[i] ?? 0 }));
   const best = pairs.reduce((prev, curr) => {
     if (prev.roll !== curr.roll) return prev.roll < curr.roll ? prev : curr;
     return curr.eav < prev.eav ? curr : prev;
@@ -98,20 +77,18 @@ export function incompetentDie(state: CheckState): number {
 }
 
 /** A routine check shows its result without dice until it is forced. */
-export function showsRoutine(state: CheckState): boolean {
-  const { spec } = state;
-  return spec.kind === "SkillCheck" && isRoutine(spec, state.modifier) && !state.forced && !spec.forced;
+export function showsRoutine(check: CheckState): boolean {
+  if (check.kind !== "SkillCheck" || check.forced) return false;
+  return check.attributes.every((attribute) => attribute >= 13) && check.sr >= Math.max(10 - 3 * check.modifier, 1);
 }
 
 /** An impossible check never shows its dice. */
-export function showsImpossible({ spec, modifier }: CheckState): boolean {
-  return isImpossible(eav(spec.attributes, modifier));
+export function showsImpossible(check: CheckState): boolean {
+  return isImpossible(eav(check));
 }
 
 /** The dice above their EEW, or null for a check that did not fail. */
-export function failedDice(state: CheckState): number[] | null {
-  if (state.run !== null || showsRoutine(state) || showsImpossible(state)) return null;
-  const values = eav(state.spec.attributes, state.modifier);
-  if (singleVerdict(state.spec, values, state.dice) !== "failed") return null;
-  return state.dice.rolls.flatMap((roll, i) => (roll > (values[i] ?? roll) ? [i] : []));
+export function failedDice(check: SingleCheck): number[] | null {
+  if (showsRoutine(check) || showsImpossible(check) || verdict(check) !== "failed") return null;
+  return diffs(eav(check), check.dice).flatMap((diff, i) => (diff < 0 ? [i] : []));
 }

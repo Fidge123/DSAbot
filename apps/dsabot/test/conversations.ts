@@ -35,7 +35,7 @@ export const conversations: Record<string, Conversation[]> = {
       ["14 14 15 @ 10-1-2 Kraftakt", [1, 1, 18]],
       ["Unfähig", [20]],
     ],
-    [["S5x5KR 12,12,12@2 Wildnisleben", [9, 10, 6, 8, 5, 8, 6, 5, 3, 18, 7, 10, 1, 14, 5, 20, 1, 9]]],
+    [["S5x5KR 12,12,12@2 Wildnisleben", [9, 10, 6, 8, 5, 8, 6, 5, 3, 18, 7, 10, 1, 14, 5]]],
     [["12,12 - 1", [15, 8]]],
     [["12,12 - 1", [4, 10]]],
     [["14 14 15 -1-2 Kraftakt", [1, 1, 18]]],
@@ -62,7 +62,7 @@ export const conversations: Record<string, Conversation[]> = {
     [
       [
         "force S10x25h 8,12,8 @ 8 -1 Wildnisleben",
-        [7, 12, 16, 6, 5, 2, 3, 13, 13, 7, 6, 14, 18, 20, 11, 11, 10, 19, 4, 19, 19, 1, 11, 13, 12, 14, 2, 11, 18, 1],
+        [7, 12, 16, 6, 5, 2, 3, 13, 13, 7, 6, 14, 18, 20, 11, 11, 10, 19, 4, 19, 19, 1, 11, 13, 12, 14, 2],
       ],
     ],
   ],
@@ -72,7 +72,7 @@ export const conversations: Record<string, Conversation[]> = {
       ["17-4 Wuchtschlag II", [8]],
       ["repeat", [20, 19]],
     ],
-    [["S5x5KR 12,12,12@2 Wildnisleben", [8, 13, 17, 12, 5, 16, 1, 5, 11, 18, 9, 19, 18, 10, 3, 4, 1, 10]], ["force"]],
+    [["S5x5KR 12,12,12@2 Wildnisleben", [8, 13, 17, 12, 5, 16, 1, 5, 11, 18, 9, 19, 18, 10, 3]], ["force"]],
     [
       ["11-4 Parieren gegen Finte 2", [1, 2]],
       ["Repeat", [14]],
@@ -89,8 +89,8 @@ export const conversations: Record<string, Conversation[]> = {
       ["schips rrr", [10, 8, 6]],
     ],
     [["12,12,12 Probe", [20, 20, 5]], ["schips rrr"]],
-    [["S3x1h 12,12,12@2", [1, 1, 5, 13, 12, 3, 15, 8, 14, 14, 2, 4]], ["unfähig"]],
-    [["S3x1h 12,12,12@2", [20, 20, 5, 6, 10, 18]], ["begabung 1"]],
+    [["S3x1h 12,12,12@2", [1, 1, 5, 13, 12, 3, 15, 8, 14]], ["unfähig"]],
+    [["S3x1h 12,12,12@2", [20, 20, 5]], ["begabung 1"]],
   ],
   "only one to run some code: several follow-ups": [
     [["note:schips_Alrik#123456789->1"], ["12,12,12@5", [11, 9, 2]], ["schips rrr", [19, 14, 17]], ["schips rrr"], ["notes"]],
@@ -128,16 +128,16 @@ export const conversations: Record<string, Conversation[]> = {
     [
       [
         "f Sammelprobe10 x 32h 10,15,10 @ 13 -3 Heilkunde Wunden",
-        [20, 3, 2, 13, 18, 1, 11, 20, 17, 11, 19, 8, 4, 5, 3, 14, 8, 18, 17, 1, 17, 19, 3, 2, 18, 2, 15, 13, 8, 6, 19, 16, 17],
+        [20, 3, 2, 13, 18, 1, 11, 20, 17, 11, 19, 8, 4, 5, 3, 14, 8, 18, 17, 1, 17, 19, 3, 2, 18, 2, 15, 13, 8, 6],
       ],
     ],
-    [["f S 7x58 Min 16,15,13 @ 18 -3 +1FP Wildnisleben", [11, 14, 4, 9, 18, 18, 17, 7, 1, 20, 1, 15]]],
-    [["force Sammelprobe5 x 4KR 15,13,12@10", [11, 18, 14, 15, 11, 12, 11, 8, 1, 19, 19, 8, 14, 6, 5]]],
+    [["f S 7x58 Min 16,15,13 @ 18 -3 +1FP Wildnisleben", [11, 14, 4, 9, 18, 18, 17, 7, 1]]],
+    [["force Sammelprobe5 x 4KR 15,13,12@10", [11, 18, 14, 15, 11, 12, 11, 8, 1, 19, 19, 8]]],
   ],
   "only one with some reply: follow-ups": [
     [["14 14 15 @ 10-1-2 Kraftakt", [12, 15, 13]], ["chips kk"]],
-    [["S5x5KR 12,12,12@2 Wildnisleben", [17, 14, 9, 15, 15, 1, 12, 8, 19, 11, 8, 11, 17, 4, 18, 7, 12, 1]], ["schips rkr"]],
-    [["S5x5KR 12,12,12@2 Wildnisleben", [11, 12, 17, 3, 13, 10, 1, 13, 4, 12, 19, 20, 4, 6, 8, 18, 15, 16]], ["Schips r"]],
+    [["S5x5KR 12,12,12@2 Wildnisleben", [17, 14, 9, 15, 15, 1, 12, 8, 19, 11, 8, 11, 17, 4, 18]], ["schips rkr"]],
+    [["S5x5KR 12,12,12@2 Wildnisleben", [11, 12, 17, 3, 13, 10, 1, 13, 4, 12, 19, 20, 4, 6, 8]], ["Schips r"]],
   ],
   "only one with some reply: notes": [
     [["notes"]],

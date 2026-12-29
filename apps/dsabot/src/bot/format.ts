@@ -1,5 +1,5 @@
 import type { Note, StatisticCount } from "@dsabot/db";
-import { alignLeft, alignRight, charLength } from "@dsabot/rules";
+import { charLength } from "./messages.ts";
 
 const MINUTE = 60;
 const HOUR = 3600;
@@ -23,12 +23,12 @@ export function formatAge(now: Date, then: Date): string {
 
 export function formatNotes(notes: readonly Note[], now: Date): string | null {
   if (notes.length === 0) return null;
-  const keyWidth = Math.max(...notes.map((note) => charLength(note.key))) + 1;
+  const keyWidth = Math.max(...notes.map((note) => charLength(note.key)));
   const valueWidth = Math.max(...notes.map((note) => String(note.value).length));
   return notes
     .map(
       (note) =>
-        `${alignLeft(note.key, keyWidth)} ${alignRight(String(note.value), valueWidth)}      -- ${formatAge(now, note.changedAt)}`,
+        `${note.key}${" ".repeat(keyWidth - charLength(note.key))}  ${String(note.value).padStart(valueWidth)}      -- ${formatAge(now, note.changedAt)}`,
     )
     .join("\n");
 }
@@ -54,7 +54,7 @@ function median(counter: Map<number, number>, total: number): number {
 
 function fullList(sides: number, counter: Map<number, number>): string {
   let text = `W${sides}:\n`;
-  for (let i = 1; i <= sides; i++) text += `${alignRight(i, 2)} -> ${counter.get(i) ?? 0}\n`;
+  for (let i = 1; i <= sides; i++) text += `${String(i).padStart(2)} -> ${counter.get(i) ?? 0}\n`;
   return text;
 }
 

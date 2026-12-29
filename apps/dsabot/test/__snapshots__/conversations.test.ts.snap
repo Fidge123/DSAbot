@@ -340,7 +340,7 @@ exports[`examples from the README > 17-4 Wuchtschlag II 1`] = `
 
 exports[`examples from the README > S5x5KR 12,12,12@2 Wildnisleben 1`] = `
 "> S5x5KR 12,12,12@2 Wildnisleben
-  dice d20=9 d20=10 d20=6 d20=8 d20=5 d20=8 d20=6 d20=5 d20=3 d20=18 d20=7 d20=10 d20=1 d20=14 d20=5 d20=20 d20=1 d20=9
+  dice d20=9 d20=10 d20=6 d20=8 d20=5 d20=8 d20=6 d20=5 d20=3 d20=18 d20=7 d20=10 d20=1 d20=14 d20=5
 < @Alrik Wildnisleben
   \`\`\`py
   Runde  1: EEW  12  12  12  Würfel   9  10   6  FW2            = 2FP  QS1
@@ -556,7 +556,7 @@ exports[`only one to run some code: follow-ups > 17-4 Wuchtschlag II | repeat 1`
 
 exports[`only one to run some code: follow-ups > S3x1h 12,12,12@2 | begabung 1 1`] = `
 "> S3x1h 12,12,12@2
-  dice d20=20 d20=20 d20=5 d20=6 d20=10 d20=18
+  dice d20=20 d20=20 d20=5
 < @Alrik 
   \`\`\`py
   Runde  1: EEW  12  12  12  Würfel  20  20   5  FW2  -8  -8    =-14FP  Patzer!
@@ -569,7 +569,7 @@ exports[`only one to run some code: follow-ups > S3x1h 12,12,12@2 | begabung 1 1
 
 exports[`only one to run some code: follow-ups > S3x1h 12,12,12@2 | unfähig 1`] = `
 "> S3x1h 12,12,12@2
-  dice d20=1 d20=1 d20=5 d20=13 d20=12 d20=3 d20=15 d20=8 d20=14 d20=14 d20=2 d20=4
+  dice d20=1 d20=1 d20=5 d20=13 d20=12 d20=3 d20=15 d20=8 d20=14
 < @Alrik 
   \`\`\`py
   Runde  1: EEW  12  12  12  Würfel   1   1   5  FW2            = 2FP  Kritischer Erfolg! QS1 verdoppelt = QS2
@@ -584,7 +584,7 @@ exports[`only one to run some code: follow-ups > S3x1h 12,12,12@2 | unfähig 1`]
 
 exports[`only one to run some code: follow-ups > S5x5KR 12,12,12@2 Wildnisleben | force 1`] = `
 "> S5x5KR 12,12,12@2 Wildnisleben
-  dice d20=8 d20=13 d20=17 d20=12 d20=5 d20=16 d20=1 d20=5 d20=11 d20=18 d20=9 d20=19 d20=18 d20=10 d20=3 d20=4 d20=1 d20=10
+  dice d20=8 d20=13 d20=17 d20=12 d20=5 d20=16 d20=1 d20=5 d20=11 d20=18 d20=9 d20=19 d20=18 d20=10 d20=3
 < @Alrik Wildnisleben
   \`\`\`py
   Runde  1: EEW  12  12  12  Würfel   8  13  17  FW2      -1  -5=-4FP  Nicht bestanden
@@ -758,7 +758,7 @@ exports[`only one to run some code: several follow-ups > note:schips_Alrik#12345
 
 exports[`only one to run some code: skill and cumulative checks > force S10x25h 8,12,8 @ 8 -1 Wildnisleben 1`] = `
 "> force S10x25h 8,12,8 @ 8 -1 Wildnisleben
-  dice d20=7 d20=12 d20=16 d20=6 d20=5 d20=2 d20=3 d20=13 d20=13 d20=7 d20=6 d20=14 d20=18 d20=20 d20=11 d20=11 d20=10 d20=19 d20=4 d20=19 d20=19 d20=1 d20=11 d20=13 d20=12 d20=14 d20=2 d20=11 d20=18 d20=1
+  dice d20=7 d20=12 d20=16 d20=6 d20=5 d20=2 d20=3 d20=13 d20=13 d20=7 d20=6 d20=14 d20=18 d20=20 d20=11 d20=11 d20=10 d20=19 d20=4 d20=19 d20=19 d20=1 d20=11 d20=13 d20=12 d20=14 d20=2
 < @Alrik Wildnisleben
   \`\`\`py
   Runde  1: EEW   7  11   7  Würfel   7  12  16  FW8      -1  -9=-2FP  Nicht bestanden
@@ -927,7 +927,7 @@ exports[`only one with some reply: follow-ups > 14 14 15 @ 10-1-2 Kraftakt | chi
 
 exports[`only one with some reply: follow-ups > S5x5KR 12,12,12@2 Wildnisleben | Schips r 1`] = `
 "> S5x5KR 12,12,12@2 Wildnisleben
-  dice d20=11 d20=12 d20=17 d20=3 d20=13 d20=10 d20=1 d20=13 d20=4 d20=12 d20=19 d20=20 d20=4 d20=6 d20=8 d20=18 d20=15 d20=16
+  dice d20=11 d20=12 d20=17 d20=3 d20=13 d20=10 d20=1 d20=13 d20=4 d20=12 d20=19 d20=20 d20=4 d20=6 d20=8
 < @Alrik Wildnisleben
   \`\`\`py
   Runde  1: EEW  12  12  12  Würfel  11  12  17  FW2          -5=-3FP  Nicht bestanden
@@ -944,7 +944,7 @@ exports[`only one with some reply: follow-ups > S5x5KR 12,12,12@2 Wildnisleben |
 
 exports[`only one with some reply: follow-ups > S5x5KR 12,12,12@2 Wildnisleben | schips rkr 1`] = `
 "> S5x5KR 12,12,12@2 Wildnisleben
-  dice d20=17 d20=14 d20=9 d20=15 d20=15 d20=1 d20=12 d20=8 d20=19 d20=11 d20=8 d20=11 d20=17 d20=4 d20=18 d20=7 d20=12 d20=1
+  dice d20=17 d20=14 d20=9 d20=15 d20=15 d20=1 d20=12 d20=8 d20=19 d20=11 d20=8 d20=11 d20=17 d20=4 d20=18
 < @Alrik Wildnisleben
   \`\`\`py
   Runde  1: EEW  12  12  12  Würfel  17  14   9  FW2  -5  -2    =-5FP  Nicht bestanden
@@ -980,7 +980,7 @@ exports[`only one with some reply: notes > notes 1`] = `
 
 exports[`only one with some reply: skill and cumulative checks > f S 7x58 Min 16,15,13 @ 18 -3 +1FP Wildnisleben 1`] = `
 "> f S 7x58 Min 16,15,13 @ 18 -3 +1FP Wildnisleben
-  dice d20=11 d20=14 d20=4 d20=9 d20=18 d20=18 d20=17 d20=7 d20=1 d20=20 d20=1 d20=15
+  dice d20=11 d20=14 d20=4 d20=9 d20=18 d20=18 d20=17 d20=7 d20=1
 < @Alrik Wildnisleben
   \`\`\`py
   Runde  1: EEW  13  12  10  Würfel  11  14   4  FW18      -2    =16FP + 1  QS6
@@ -993,7 +993,7 @@ exports[`only one with some reply: skill and cumulative checks > f S 7x58 Min 16
 
 exports[`only one with some reply: skill and cumulative checks > f Sammelprobe10 x 32h 10,15,10 @ 13 -3 Heilkunde Wunden 1`] = `
 "> f Sammelprobe10 x 32h 10,15,10 @ 13 -3 Heilkunde Wunden
-  dice d20=20 d20=3 d20=2 d20=13 d20=18 d20=1 d20=11 d20=20 d20=17 d20=11 d20=19 d20=8 d20=4 d20=5 d20=3 d20=14 d20=8 d20=18 d20=17 d20=1 d20=17 d20=19 d20=3 d20=2 d20=18 d20=2 d20=15 d20=13 d20=8 d20=6 d20=19 d20=16 d20=17
+  dice d20=20 d20=3 d20=2 d20=13 d20=18 d20=1 d20=11 d20=20 d20=17 d20=11 d20=19 d20=8 d20=4 d20=5 d20=3 d20=14 d20=8 d20=18 d20=17 d20=1 d20=17 d20=19 d20=3 d20=2 d20=18 d20=2 d20=15 d20=13 d20=8 d20=6
 < @Alrik Heilkunde Wunden
   \`\`\`py
   Runde  1: EEW   7  12   7  Würfel  20   3   2  FW13 -13        = 0FP  QS1
@@ -1013,7 +1013,7 @@ exports[`only one with some reply: skill and cumulative checks > f Sammelprobe10
 
 exports[`only one with some reply: skill and cumulative checks > force Sammelprobe5 x 4KR 15,13,12@10 1`] = `
 "> force Sammelprobe5 x 4KR 15,13,12@10
-  dice d20=11 d20=18 d20=14 d20=15 d20=11 d20=12 d20=11 d20=8 d20=1 d20=19 d20=19 d20=8 d20=14 d20=6 d20=5
+  dice d20=11 d20=18 d20=14 d20=15 d20=11 d20=12 d20=11 d20=8 d20=1 d20=19 d20=19 d20=8
 < @Alrik 
   \`\`\`py
   Runde  1: EEW  15  13  12  Würfel  11  18  14  FW10      -5  -2= 3FP  QS1

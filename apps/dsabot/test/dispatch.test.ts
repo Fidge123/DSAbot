@@ -55,7 +55,7 @@ describe("buttons under a check", () => {
     ["a passed check has none", "14 14 15 @ 10-1-2", [8, 12, 13], []],
     ["a botch has none", "14 14 15 @ 10-1-2", [20, 20, 1], []],
     ["an impossible check has none", "4 5 15 @ 12 -4", [19, 2, 14], []],
-    ["a cumulative check has none", "S1x1h 12,12,12@2", [20, 20, 1, 5, 5, 5], []],
+    ["a cumulative check has none", "S1x1h 12,12,12@2", [20, 20, 1], []],
     ["a routine check offers Force", "14 14 15 @ 17 -2", [5, 18, 16], [{ kind: "force" }]],
   ])("%s", async (_name, content, dice, actions) => {
     const { reply } = await bot(dice);

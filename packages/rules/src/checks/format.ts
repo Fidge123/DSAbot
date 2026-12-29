@@ -1,17 +1,7 @@
 import type { RollRecord } from "../records.ts";
-import { alignLeft, alignRight } from "../strings.ts";
-import { type CheckState, type CumulativeRun, type Round, showsRoutine } from "./check.ts";
-import { formatColumns, formatDice } from "./dice.ts";
-import {
-  diffs,
-  eav,
-  isImpossible,
-  ql,
-  routineSkillPoints,
-  type SkillOutcome,
-  singleVerdict,
-  skillOutcome,
-} from "./evaluate.ts";
+import { type CheckState, type CumulativeCheck, type Round, showsRoutine } from "./check.ts";
+import type { Dice } from "./dice.ts";
+import { diffs, eav, isImpossible, ql, type SkillOutcome, skillOutcome, verdict } from "./evaluate.ts";
 import type { CumulativeSpec, SkillSpec } from "./parse.ts";
 
 export interface Rendered {
@@ -34,8 +24,20 @@ function block(comment: string, lines: string): string {
   return ` ${comment}\n${FENCE}py\n${lines}\n${FENCE}`;
 }
 
-function formatDiffs(values: readonly number[]): string {
-  return values.map((diff) => alignRight(diff === 0 ? "" : diff, 4)).join("");
+function record({ kind }: CheckState, { rolls }: Dice): RollRecord {
+  return { rollType: kind, rolls, sides: 20 };
+}
+
+function formatColumns(values: (number | string)[]): string {
+  return values.map((value) => String(value).padStart(4)).join("");
+}
+
+function formatDice({ rolls, confirmation }: Dice): string {
+  return formatColumns(rolls) + (confirmation === undefined ? "" : ` --> ${confirmation}`);
+}
+
+function formatDiffs(eav: number[], dice: Dice): string {
+  return formatColumns(diffs(eav, dice).map((diff) => diff || ""));
 }
 
 function signed(modifierFP: number): string {
@@ -62,46 +64,41 @@ function roundText(spec: CumulativeSpec, { eav: values, dice, outcome }: Round):
   const critical = `Kritischer Erfolg! QS${ql / 2} verdoppelt = QS${ql}`;
   const result = { ...GENERIC_TEXT, critical, passed: `QS${ql}` }[verdict];
   const bonus = ql > 0 && spec.modifierFP !== 0 ? ` ${signed(spec.modifierFP)}` : "";
-  return `EEW${formatColumns(values)}  Würfel${formatDice(dice)}  FW${spec.sr}${formatDiffs(diffs(values, dice))}=${alignRight(skillPoints, 2)}FP${bonus}  ${result}`;
+  return `EEW${formatColumns(values)}  Würfel${formatDice(dice)}  FW${spec.sr}${formatDiffs(values, dice)}=${String(skillPoints).padStart(2)}FP${bonus}  ${result}`;
 }
 
-function renderCumulative(spec: CumulativeSpec, run: CumulativeRun): Rendered {
-  let text = ` ${spec.comment}\n${FENCE}py`;
-  text += run.rounds.map((round, i) => `\nRunde ${alignRight(i + 1, 2)}: ${roundText(spec, round)}`).join("");
-  if (run.totalQl < 6) text += "\n\nProbe fehlgeschlagen";
-  else if (run.totalQl < 10) text += "\n\nTeilerfolg";
-  else text += "\n\nProbe erfolgreich";
-  text += ` nach ${run.roundsPlayed} ${run.roundsPlayed === 1 ? "Runde" : "Runden"} (${spec.time * run.roundsPlayed}${spec.unit})\n${FENCE}`;
-  const records = run.rounds.flatMap((round) =>
-    round.outcome ? [{ rollType: spec.kind, rolls: [...round.dice.rolls], sides: 20 }] : [],
-  );
-  return { text, records };
+function renderCumulative(check: CumulativeCheck): Rendered {
+  const { comment, rounds, roundsPlayed, totalQl, time, unit } = check;
+  const lines = rounds.map((round, i) => `Runde ${String(i + 1).padStart(2)}: ${roundText(check, round)}\n`).join("");
+  let result = "Probe erfolgreich";
+  if (totalQl < 10) result = "Teilerfolg";
+  if (totalQl < 6) result = "Probe fehlgeschlagen";
+  const played = `${roundsPlayed} ${roundsPlayed === 1 ? "Runde" : "Runden"} (${time * roundsPlayed}${unit})`;
+  const records = rounds.flatMap(({ dice, outcome }) => (outcome ? [record(check, dice)] : []));
+  return { text: block(comment, `${lines}\n${result} nach ${played}`), records };
 }
 
-export function renderCheck(state: CheckState): Rendered {
-  if (state.run !== null) return renderCumulative(state.spec, state.run);
-  const { spec, dice } = state;
-  if (spec.kind === "SkillCheck" && showsRoutine(state)) {
-    const points = routineSkillPoints(spec.sr);
-    const result = `Routineprobe: ${formatPoints(points, spec.modifierFP)} = QS ${ql(points + spec.modifierFP)}`;
-    return { text: block(spec.comment, result), records: [] };
+export function renderCheck(check: CheckState): Rendered {
+  if (check.kind === "CumulativeCheck") return renderCumulative(check);
+  const { comment, dice } = check;
+  if (check.kind === "SkillCheck" && showsRoutine(check)) {
+    const points = Math.ceil(check.sr / 2);
+    const result = `Routineprobe: ${formatPoints(points, check.modifierFP)} = QS ${ql(points + check.modifierFP)}`;
+    return { text: block(comment, result), records: [] };
   }
-  const values = eav(spec.attributes, state.modifier);
+  const values = eav(check);
   if (isImpossible(values)) {
-    return { text: block(spec.comment, `EEW:${formatColumns(values)}\nProbe nicht möglich`), records: [] };
+    return { text: block(comment, `EEW:${formatColumns(values)}\nProbe nicht möglich`), records: [] };
   }
-  const records = [{ rollType: spec.kind, rolls: [...dice.rolls], sides: 20 }];
-  if (spec.kind === "SkillCheck") {
+  const records = [record(check, dice)];
+  if (check.kind === "SkillCheck") {
     const lines = [
       `EEW:    ${formatColumns(values)}`,
       `Würfel: ${formatDice(dice)}`,
-      `FW ${alignLeft(spec.sr, 5)}${formatDiffs(diffs(values, dice))} = ${skillLines(spec, skillOutcome(spec, values, dice))}`,
+      `FW ${String(check.sr).padEnd(5)}${formatDiffs(values, dice)} = ${skillLines(check, skillOutcome(check, values, dice))}`,
     ];
-    return { text: block(spec.comment, lines.join("\n")), records };
+    return { text: block(comment, lines.join("\n")), records };
   }
-  const verdict = singleVerdict(spec, values, dice);
-  return {
-    text: block(spec.comment, `EEW:   ${formatColumns(values)}\nWürfel:${formatDice(dice)}\n${GENERIC_TEXT[verdict]}`),
-    records,
-  };
+  const lines = `EEW:   ${formatColumns(values)}\nWürfel:${formatDice(dice)}\n${GENERIC_TEXT[verdict(check)]}`;
+  return { text: block(comment, lines), records };
 }

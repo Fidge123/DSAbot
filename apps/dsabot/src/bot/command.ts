@@ -1,9 +1,8 @@
 import type { Category, CheckSpec, Size } from "@dsabot/rules";
 
-export type FollowUp =
-  | { kind: "schips"; reroll: number[] }
-  | { kind: "begabung"; die: number }
-  | { kind: "unfähig" | "retry" | "repeat" | "force" };
+export type RerollCommand = { kind: "schips"; reroll: number[] } | { kind: "begabung"; die: number } | { kind: "unfähig" };
+
+export type FollowUp = RerollCommand | { kind: "retry" | "repeat" | "force" };
 
 export type CheckCommand = { kind: "check"; spec: CheckSpec } | FollowUp;
 

@@ -1,6 +1,5 @@
 import type { WikiHit } from "@dsabot/db";
-import { charLength } from "@dsabot/rules";
-import { MAX_MESSAGE } from "../messages.ts";
+import { charLength, MAX_MESSAGE } from "../messages.ts";
 import type { Answer, Request } from "../types.ts";
 
 // The title search gets slower with the length of the term.
