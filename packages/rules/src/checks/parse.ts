@@ -1,5 +1,3 @@
-import { trim } from "../strings.ts";
-
 export type CheckKind = "GenericCheck" | "AttributeCheck" | "SkillCheck" | "CumulativeCheck";
 
 interface BaseSpec {
@@ -33,7 +31,7 @@ const MODIFIER = String.raw`(?<modifier>( *[+\-] *[0-9]+)*)`;
 const MODIFIER_FP = String.raw`(?<modifierFP>( *[+\-] *[0-9]+FP)*)`;
 const COMMENT = String.raw`( (?<comment>[^\n]*))?`;
 /** A single check's comment does not start like a calculation, so "15 + 2d6" is a dice roll. */
-const NO_CALCULATION = String.raw`(?![+\-*/] *[0-9(dw])`;
+const NO_CALCULATION = String.raw`(?![+\-*/] *[dw]? *[0-9(])`;
 
 const SEPARATOR = "(?:, ?| )";
 const GENERIC = new RegExp(
@@ -74,7 +72,7 @@ function base(groups: Groups): BaseSpec {
   return {
     attributes: (groups.attributes?.match(/[0-9]+/g) ?? []).map(Number),
     modifier: sum(groups.modifier),
-    comment: trim(groups.comment ?? ""),
+    comment: (groups.comment ?? "").trim(),
   };
 }
 

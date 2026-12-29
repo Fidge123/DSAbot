@@ -1,7 +1,6 @@
 import { CalcError, calc, ParseError, toInteger } from "./math.ts";
 import type { RollRecord } from "./records.ts";
 import type { Rng } from "./rng.ts";
-import { trim } from "./strings.ts";
 
 const CALCULATION = /^[0-9+\-*/()dw ]+/iu;
 const MAX_LENGTH = 100;
@@ -18,7 +17,7 @@ export function diceRoll(message: string, rng: Rng): DiceRollResult | null {
     const result = toInteger(value);
     if (!Number.isSafeInteger(result)) return { error: "Das Ergebnis ist zu groß." };
     const results = rolls.map(({ sides, rolls }) => `${rolls.length}d${sides}: [${rolls.join(" + ")}]`).join(" ");
-    return { text: ` ${trim(message.slice(end))}\n${results}\nErgebnis: **${result}**`, rolls };
+    return { text: ` ${message.slice(end).trim()}\n${results}\nErgebnis: **${result}**`, rolls };
   } catch (error) {
     if (error instanceof ParseError) return null;
     if (error instanceof CalcError) return { error: error.message };

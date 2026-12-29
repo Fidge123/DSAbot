@@ -17,4 +17,4 @@ export { diceRoll } from "./diceRoll.ts";
 export { type Category, hitZoneLines, parseHitZone, type Size } from "./hitZone.ts";
 export type { RollRecord, RollType } from "./records.ts";
 export type { Rng } from "./rng.ts";
-export { alignLeft, alignRight, charLength, trim } from "./strings.ts";
+export { alignLeft, alignRight, charLength } from "./strings.ts";

@@ -467,7 +467,7 @@ Names consist of letters, digits, `_`, `#` and `.`; other characters become `_`.
 
 ## Text Commands
 
-These messages do the same as the slash commands. Upper and lower case make no difference.
+These messages do the same as the slash commands. Upper and lower case make no difference, except in the names of notes.
 
 | Text                                    | Slash command                                                                           |
 | --------------------------------------- | --------------------------------------------------------------------------------------- |

@@ -117,10 +117,22 @@ test("Schips below 0 and Schips on an impossible check are refused", async () =>
   expect((await store.getNote("schips_alrik", "1"))?.value).toBe(2n);
 });
 
+test("retry leaves the checks of others alone", async () => {
+  const { dispatcher, say } = await bot();
+  await say("12,12,12@5");
+  const retry = { content: "retry", author: { ...alrik, id: "2" }, channelId: "4711", serverId: "1", fromSelf: false };
+  expect(await dispatcher.handle(retry)).toEqual({ send: [] });
+});
+
 test("the bot does not answer itself", async () => {
   const { dispatcher } = await bot();
   const own = { content: "1d6", author: alrik, channelId: "4711", serverId: "1", fromSelf: true };
   expect(await dispatcher.handle(own)).toEqual({ send: [] });
+});
+
+test.each(["15 - Dolch", "12,12,12 - Willenskraft"])("%s is a check with a comment", async (content) => {
+  const { reply } = await bot();
+  expect((await reply(content)).rolls?.[0]?.rollType).toMatch(/Check$/);
 });
 
 test("a roll of more than 100 dice is refused", async () => {

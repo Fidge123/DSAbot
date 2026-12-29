@@ -1,12 +1,3 @@
-/** Unicode whitespace plus the separators U+001C to U+001F; unlike String.trim, U+FEFF is kept. */
-const WHITESPACE = "\t\n\v\f\r\x1c\x1d\x1e\x1f \x85\xa0                　";
-
-export function trim(text: string, chars: string = WHITESPACE): string {
-  const codePoints = [...text];
-  const kept = (char: string) => !chars.includes(char);
-  return codePoints.slice(codePoints.findIndex(kept), codePoints.findLastIndex(kept) + 1).join("");
-}
-
 /** Counts code points, so an umlaut or an emoji is one character, as Discord counts them. */
 export function charLength(text: string): number {
   return [...text].length;

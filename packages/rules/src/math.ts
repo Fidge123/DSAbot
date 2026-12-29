@@ -8,7 +8,7 @@ export class CalcError extends Error {
   override name = "CalcError";
 }
 
-/** A text that is no calculation, which gets no reply. */
+/** A text that is no calculation. */
 export class ParseError extends CalcError {
   override name = "ParseError";
 }
