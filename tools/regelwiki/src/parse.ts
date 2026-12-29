@@ -3,7 +3,6 @@ import { type CheerioAPI, load } from "cheerio";
 import { type AnyNode, type Element, isTag, isText } from "domhandler";
 
 export const DEFAULT_BASE = "https://dsa.ulisses-regelwiki.de/";
-export const MAX_SECTION = 1900;
 
 export interface ParsedPage {
   title: string;
@@ -15,7 +14,7 @@ export interface ParsedPage {
 }
 
 // The wiki writes `#` for list items, which Discord would show as a heading.
-const BULLET = "";
+const BULLET = "\uE000";
 
 const BLOCK = new Set([
   "article",
@@ -38,7 +37,7 @@ const BLOCK = new Set([
 
 function tidy(text: string): string {
   return text
-    .replace(/﻿/g, "")
+    .replace(/\uFEFF/g, "")
     .split("\n")
     .map((line) => line.replace(/\s+/g, " ").trim())
     .filter((line) => line !== "")
@@ -47,7 +46,7 @@ function tidy(text: string): string {
 }
 
 function mark(text: string, symbol: string): string {
-  const [, before, core, after] = /^([\s]*)([\s\S]*?)([\s]*)$/.exec(text) ?? [];
+  const [, before, core, after] = /^([\s\uE000]*)(.*?)([\s\uE000]*)$/s.exec(text) ?? [];
   return core ? `${before}${symbol}${core}${symbol}${after}` : text;
 }
 
@@ -70,7 +69,7 @@ function inline(node: AnyNode): string {
 
 function paragraph(nodes: AnyNode[]): string {
   return tidy(nodes.map(inline).join(""))
-    .replace(/^((?:\*\*|_)*)\s*/gm, "- $1")
+    .replace(/^((?:\*\*|_)*)\uE000\s*/gm, "- $1")
     .replaceAll(BULLET, "#");
 }
 
@@ -110,8 +109,8 @@ function table($: CheerioAPI, rows: Element[][], headed: boolean): string[] {
   const data = values.slice(header ? 1 : 0).filter((row) => row.length > 0);
   if (header && data.length === 1) {
     return [
-      header
-        .map((name, i) => [name, data[0]?.[i] ?? ""])
+      (data[0] ?? [])
+        .map((value, i) => [header[i] ?? "", value])
         .filter(([, value]) => value !== "")
         .map(pair)
         .join("\n"),
@@ -119,7 +118,7 @@ function table($: CheerioAPI, rows: Element[][], headed: boolean): string[] {
   }
   const twoColumns = header?.length === 2 || (!header && data.every((row) => row.length <= 2));
   const lines = data.map((row) => (row.length === 1 ? bold(row[0] ?? "") : twoColumns ? pair(row) : row.join(" | ")));
-  if (header) lines.unshift(bold(twoColumns ? pair(header) : header.join(" | ")));
+  if (header?.length) lines.unshift(bold(twoColumns ? pair(header) : header.join(" | ")));
   return [lines.join("\n")];
 }
 
@@ -166,8 +165,9 @@ function box($: CheerioAPI, element: Element): string[] {
       return;
     }
     const text = [first, ...rest].join("\n");
+    if (text === "") return;
     if (text.startsWith("- ") || sections.length === 0) sections.push(text);
-    else if (text !== "") sections.push(`${sections.pop()}\n${text}`);
+    else sections.push(`${sections.pop()}\n${text}`);
   };
   for (const child of element.children) {
     if (!isTag(child)) {
@@ -210,17 +210,6 @@ function blocks($: CheerioAPI, nodes: AnyNode[]): string[] {
   }
   flush();
   return sections.filter((section) => section !== "");
-}
-
-function fit(section: string): string[] {
-  const parts = [""];
-  for (const line of section.split("\n")) {
-    const last = parts.length - 1;
-    if (parts[last] === "") parts[last] = line;
-    else if (`${parts[last]}\n${line}`.length <= MAX_SECTION) parts[last] += `\n${line}`;
-    else parts.push(line);
-  }
-  return parts;
 }
 
 // Whitespace is left out, since captures of one text differ in the whitespace between tags.
@@ -270,7 +259,7 @@ export function parsePage(input: string, url: string): ParsedPage {
   return {
     title,
     parents: crumbs.at(-1) === title ? crumbs.slice(0, -1) : crumbs,
-    body: blocks($, main.toArray()).flatMap(fit).join("\n\n"),
+    body: blocks($, main.toArray()).join("\n\n"),
     html,
     textHash: textHash(title, html),
     links: [...links],

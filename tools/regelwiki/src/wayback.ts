@@ -1,10 +1,11 @@
 import { appendFile, readFile, writeFile } from "node:fs/promises";
 import http from "node:http";
 import https from "node:https";
+import { text } from "node:stream/consumers";
 import { setTimeout } from "node:timers/promises";
 import { type Database, schema } from "@dsabot/db";
 import { and, asc, eq, sql } from "drizzle-orm";
-import { USER_AGENT } from "./crawl.ts";
+import { errorMessage, type Page, USER_AGENT } from "./crawl.ts";
 import { parsePage, textHash } from "./parse.ts";
 
 const { regelwiki, regelwikiVersion } = schema;
@@ -20,9 +21,7 @@ export interface Archive {
   resolve(url: string): Promise<string | null>;
 }
 
-interface Dated {
-  title: string;
-  url: string;
+interface Dated extends Page {
   changedAfter: Date;
   seenFrom: Date;
 }
@@ -35,7 +34,7 @@ export interface WaybackReport {
   unmapped: { url: string; captures: number }[];
   eraChanges: Dated[];
   failed: { url: string; error: string }[];
-  coverage: { title: string; url: string; captures: number; first: Date | null; gap: [Date, Date] | null }[];
+  coverage: (Page & { captures: number; first: Date | null; gap: [Date, Date] | null })[];
 }
 
 interface Run {
@@ -43,12 +42,12 @@ interface Run {
   last: Capture;
 }
 
-interface Text {
+interface Readable extends Run {
+  index: number;
   textHash: string;
   html: string;
 }
 
-const PREFIXES = ["ulisses-regelwiki.de/", "dsa.ulisses-regelwiki.de/"];
 const HOSTS = ["ulisses-regelwiki.de", "dsa.ulisses-regelwiki.de"];
 const ARCHIVE = "https://web.archive.org";
 const PAUSE = 1000;
@@ -72,17 +71,8 @@ function request(url: string): Promise<Reply> {
   return new Promise((resolve, reject) => {
     const client = url.startsWith("https:") ? https : http;
     const req = client.get(url, { headers: { "user-agent": USER_AGENT }, timeout: 120_000 }, (response) => {
-      const chunks: Buffer[] = [];
-      response
-        .on("data", (chunk: Buffer) => chunks.push(chunk))
-        .on("end", () =>
-          resolve({
-            status: response.statusCode ?? 0,
-            location: response.headers.location,
-            body: Buffer.concat(chunks).toString("utf8"),
-          }),
-        )
-        .on("error", reject);
+      const { statusCode: status = 0, headers } = response;
+      text(response).then((body) => resolve({ status, location: headers.location, body }), reject);
     });
     req.on("timeout", () => req.destroy(new Error("timeout"))).on("error", reject);
   });
@@ -94,7 +84,7 @@ async function retrying<T>(url: string, attempt: () => Promise<T>): Promise<T> {
     try {
       return await attempt();
     } catch (error) {
-      const reason = error instanceof Error ? `${error.message}${error.cause ? ` (${error.cause})` : ""}` : String(error);
+      const reason = errorMessage(error);
       if (n === RETRIES) throw new Error(`GET ${url}: ${reason}`);
       console.log(`GET ${url}: ${reason}, waiting ${(BACKOFF * 2 ** n) / 1000} s`);
       await setTimeout(BACKOFF * 2 ** n);
@@ -164,7 +154,7 @@ export async function loadCaptures(file: string): Promise<Capture[]> {
   const saved = await readFile(file, "utf8").catch(() => null);
   if (saved !== null) return JSON.parse(saved);
   const captures = [];
-  for (const prefix of PREFIXES) captures.push(...(await listCaptures(prefix)));
+  for (const host of HOSTS) captures.push(...(await listCaptures(`${host}/`)));
   await writeFile(file, JSON.stringify(captures));
   return captures;
 }
@@ -340,94 +330,86 @@ export async function importHistory(
 
 async function importPage(
   db: Database,
-  page: { url: string; title: string },
+  page: Page,
   runs: Run[],
   crawled: typeof regelwikiVersion.$inferSelect,
   source: Archive,
   report: WaybackReport,
 ): Promise<boolean> {
-  const texts = new Map<number, Text | null>();
-  const text = async (i: number): Promise<Text | null> => {
-    if (!texts.has(i)) {
-      const capture = runs[i]?.first as Capture;
-      report.requests++;
-      try {
-        const { textHash, html } = parsePage(await source.capture(capture), capture.url);
-        texts.set(i, { textHash, html });
-      } catch (error) {
-        report.failed.push({ url: archiveUrl(capture), error: error instanceof Error ? error.message : String(error) });
-        texts.set(i, null);
-      }
+  const known = new Map<number, Readable | null>();
+  const read = async (index: number): Promise<Readable | null> => {
+    const run = runs[index];
+    if (!run || known.has(index)) return known.get(index) ?? null;
+    let readable: Readable | null = null;
+    report.requests++;
+    try {
+      const { textHash, html } = parsePage(await source.capture(run.first), run.first.url);
+      readable = { ...run, index, textHash, html };
+    } catch (error) {
+      report.failed.push({ url: archiveUrl(run.first), error: errorMessage(error) });
     }
-    return texts.get(i) ?? null;
+    known.set(index, readable);
+    return readable;
   };
-  const usable = async (indices: number[]) => {
-    for (const i of indices) if (await text(i)) return i;
-    return undefined;
+  const firstReadable = async (indices: number[]) => {
+    for (const index of indices) {
+      const run = await read(index);
+      if (run) return run;
+    }
+    return null;
   };
   const between = (lo: number, hi: number) => {
     const mid = Math.floor((lo + hi) / 2);
     return [...Array(hi - lo - 1).keys()].map((i) => lo + 1 + i).sort((a, b) => Math.abs(a - mid) - Math.abs(b - mid));
   };
 
-  const changes: [number, number][] = [];
-  const split = async (lo: number, hi: number): Promise<void> => {
-    if ((await text(lo))?.textHash === (await text(hi))?.textHash) return;
-    const mid = await usable(between(lo, hi));
-    if (mid === undefined) {
-      changes.push([lo, hi]);
-      return;
-    }
-    await split(lo, mid);
-    await split(mid, hi);
+  const changes: [before: Readable, after: Readable][] = [];
+  const split = async (lo: Readable, hi: Readable): Promise<void> => {
+    if (lo.textHash === hi.textHash) return;
+    const mid = await firstReadable(between(lo.index, hi.index));
+    if (mid) {
+      await split(lo, mid);
+      await split(mid, hi);
+    } else changes.push([lo, hi]);
   };
 
-  const first = await usable([...runs.keys()]);
-  if (first === undefined) return false;
-  const last = (await usable([...runs.keys()].reverse())) ?? first;
+  const first = await firstReadable([...runs.keys()]);
+  if (!first) return false;
+  const last = (await firstReadable([...runs.keys()].reverse())) ?? first;
   await split(first, last);
 
-  const version = async (i: number, after: number | null) => {
-    const run = runs[i] as Run;
-    const { textHash, html } = (await text(i)) as Text;
-    return {
-      url: page.url,
-      seenFrom: at(run.first.timestamp),
-      changedAfter: after === null ? null : at((runs[after] as Run).last.timestamp),
-      source: "wayback" as const,
-      originalUrl: run.first.url,
-      textHash,
-      html,
-    };
-  };
-  const versions = [await version(first, null)];
-  for (const [lo, hi] of changes) versions.push(await version(hi, lo));
+  const version = ({ first, textHash, html }: Readable, before?: Readable) => ({
+    url: page.url,
+    seenFrom: at(first.timestamp),
+    changedAfter: before ? at(before.last.timestamp) : null,
+    source: "wayback" as const,
+    originalUrl: first.url,
+    textHash,
+    html,
+  });
+  const versions = [version(first), ...changes.map(([before, after]) => version(after, before))];
 
   const eraOf = (capture: Capture) => era(site(capture.url) as URL);
-  for (const [lo, hi] of changes) {
-    if (eraOf((runs[lo] as Run).last) !== eraOf((runs[hi] as Run).first)) {
+  for (const [before, after] of changes) {
+    if (eraOf(before.last) !== eraOf(after.first)) {
       report.eraChanges.push({
         ...page,
-        changedAfter: at((runs[lo] as Run).last.timestamp),
-        seenFrom: at((runs[hi] as Run).first.timestamp),
+        changedAfter: at(before.last.timestamp),
+        seenFrom: at(after.first.timestamp),
       });
     }
   }
 
-  const newest = versions.at(-1) as (typeof versions)[number];
-  const lastSeen = at((runs[last] as Run).last.timestamp);
+  const lastSeen = at(last.last.timestamp);
   const crawledHash = textHash(page.title, crawled.html);
-  const same = newest.textHash === crawledHash;
-  if (!same && eraOf((runs[last] as Run).last) !== "dsa.ulisses-regelwiki.de") {
+  const same = last.textHash === crawledHash;
+  if (!same && eraOf(last.last) !== "dsa.ulisses-regelwiki.de") {
     report.eraChanges.push({ ...page, changedAfter: lastSeen, seenFrom: crawled.seenFrom });
   }
   report.versions += versions.length;
   // The crawled version keeps its HTML, which the game data is read from.
-  const { seenFrom, changedAfter, originalUrl } = newest;
-  const update = same
-    ? { seenFrom, changedAfter, originalUrl, source: "wayback" as const, textHash: crawledHash }
-    : { changedAfter: lastSeen, textHash: crawledHash };
-  if (same) versions.pop();
+  const newest = same && versions.pop();
+  const update = newest ? { ...newest, html: crawled.html } : { changedAfter: lastSeen, textHash: crawledHash };
   await db.transaction(async (tx) => {
     await tx
       .update(regelwikiVersion)

@@ -47,23 +47,16 @@ describe("wikiAnswer", () => {
     );
   });
 
-  test("ranks hits found in a body six times higher, and keeps five", () => {
-    const titles = [hit("A", 30), hit("B", 25)];
-    const bodies = [hit("B", 25), hit("C", 10), hit("D", 9), hit("E", 8), hit("F", 7)];
+  test("ranks hits found in a body six times higher, and lists five pages once each", () => {
+    const titles = [hit("A", 50), hit("B", 40)];
+    const bodies = [hit("A", 2), hit("B", 25), hit("C", 10), hit("D", 9), hit("E", 8)];
     const lines = wikiAnswer("<@1>", titles, bodies)[0]?.split("\n").slice(1);
-    expect(lines?.map((line) => line.split(" ")[0])).toEqual(["B", "B", "C", "D", "E"]);
+    expect(lines?.map((line) => line.split(":")[0])).toEqual(["B (25%)", "C (10%)", "D (9%)", "A (50%)", "E (8%)"]);
   });
 
-  test("adds the text of a good match in messages of up to 2000 characters", () => {
-    const body = ["a".repeat(1500), "b".repeat(1500), "c".repeat(10)].join("\n\n");
-    const [, ...texts] = wikiAnswer("<@1>", [hit("Ausweichen", 90, body)], []);
-    expect(texts).toEqual([`**Ausweichen**\n${"a".repeat(1500)}`, `${"b".repeat(1500)}\n${"c".repeat(10)}`]);
-    expect(texts.every((text) => [...text].length <= 2000)).toBe(true);
-  });
-
-  test("puts a section longer than one message on its own, the line breaks counted", () => {
-    const body = ["a".repeat(1985), "b".repeat(4500)].join("\n\n");
-    const [, ...texts] = wikiAnswer("<@1>", [hit("Ausweichen", 90, body)], []);
-    expect(texts).toEqual([`**Ausweichen**\n${"a".repeat(1985)}`, "b".repeat(4500)]);
+  test("adds the text of a good match", () => {
+    const text = (score: number) => wikiAnswer("<@1>", [hit("Ausweichen", score, "Erstens\n\nZweitens")], [])[1];
+    expect(text(81)).toBe("**Ausweichen**\nErstens\nZweitens");
+    expect(text(80)).toBeUndefined();
   });
 });

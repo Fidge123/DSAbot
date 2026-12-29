@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { DEFAULT_BASE, MAX_SECTION, parsePage } from "../src/parse.ts";
+import { DEFAULT_BASE, parsePage } from "../src/parse.ts";
 import { index, page, RULE, rule, SPELL, spell } from "./pages.ts";
 
 test("reads a static page", () => {
@@ -42,13 +42,6 @@ test("collects the links to dynamic pages of the same wiki, resolved against the
   expect(parsePage(index, `${DEFAULT_BASE}magie/zauberauswahl.html`).links).toEqual([SPELL]);
 });
 
-test("splits sections that Discord could not send at once", () => {
-  const rows = Array.from({ length: 200 }, (_, i) => `<tr><td>Zeile ${i}</td><td>${"Text ".repeat(5)}</td></tr>`);
-  const sections = parsePage(page(["T"], `<table>${rows.join("")}</table>`), `${DEFAULT_BASE}t.html`).body.split("\n\n");
-  expect(sections.length).toBeGreaterThan(1);
-  for (const section of sections) expect(section.length).toBeLessThanOrEqual(MAX_SECTION);
-});
-
 test("keeps the text of table cells and spell boxes apart and complete", () => {
   const main = `<table><tr><td><p>eins</p><p>zwei</p></td><td>drei</td></tr></table>
     <div class="grid"><div class="header">T</div><div class="body">
@@ -80,6 +73,7 @@ test("reads navigation tables, selection lists and adjacent bold text as the wik
       <tr><td>&nbsp;</td><td><a href="c.html">Drittens</a></td></tr></table>
     <p><strong>Teil eins</strong><strong>Teil zwei</strong></p>
     <table><tr><th></th><th>RS</th><th>BE</th></tr><tr><td>Hemd</td><td>4</td><td></td></tr></table>
+    <table><tr><th>Name</th><th></th></tr><tr><td>Hut</td><td>rot</td></tr></table>
     <ol class="collection"><li><div class="attribute">Name</div><div class="attribute">Art</div></li>
       <li><div class="attribute" data-name="Name"><a href="x.html">Stab</a></div><div class="attribute" data-name="Art">primär</div></li>
       <li><div class="attribute" data-name="Name"><a href="y.html">Kugel</a></div><div class="attribute" data-name="Art">sekundär</div></li></ol>
@@ -93,6 +87,7 @@ test("reads navigation tables, selection lists and adjacent bold text as the wik
       "**➤ Thema:** Erstens, **Zweitens**\nDrittens",
       "**Teil einsTeil zwei**",
       "Hemd\nRS: 4",
+      "Name: Hut\nrot",
       "**Name: Art**\nStab: primär\nKugel: sekundär",
       "**A**\nApfel\nAst",
       "**B**\nBirne",

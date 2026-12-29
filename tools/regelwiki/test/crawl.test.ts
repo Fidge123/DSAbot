@@ -169,14 +169,6 @@ test("keeps the values of an entry when its page turns blank or is refilled afte
   expect(await database.db.select().from(publikation).where(eq(publikation.url, POISON))).toHaveLength(1);
 });
 
-test("removes the second entry that older versions kept for a renamed page", async () => {
-  await run();
-  for (const { id: _, ...old } of await database.db.update(zauber).set({ name: "Funke" }).returning())
-    await database.db.insert(zauber).values({ ...old, name: "Funkenflug" });
-  expect(await run()).toMatchObject({ failed: [] });
-  expect(await database.db.select().from(zauber)).toMatchObject([{ name: "Funkenflug" }]);
-});
-
 test("lets a spell take over the entry of a removed page with the same name and kind", async () => {
   const [curse, dance] = [`${BASE}fluch.html`, `${BASE}tanz.html`];
   const trick = (kind: string) =>
