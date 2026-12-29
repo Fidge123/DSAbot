@@ -1,8 +1,7 @@
 import { sql } from "drizzle-orm";
-import { afterAll, beforeAll, beforeEach, describe, expect, onTestFinished, test, vi } from "vitest";
-import { STATISTICS_LIMIT } from "../src/model.ts";
+import { beforeAll, beforeEach, describe, expect, onTestFinished, test, vi } from "vitest";
 import { regelwiki } from "../src/schema.ts";
-import { PgStore, PgWikiSearch } from "../src/store.ts";
+import { PgStore, PgWikiSearch, STATISTICS_LIMIT } from "../src/store.ts";
 import { startDatabase, type TestDatabase } from "../src/testing.ts";
 import {
   createWebSession,
@@ -19,9 +18,7 @@ let store: PgStore;
 beforeAll(async () => {
   database = await startDatabase();
   store = new PgStore(database.db);
-});
-afterAll(async () => {
-  await database?.stop();
+  return database.stop;
 });
 beforeEach(async () => {
   await database.reset();

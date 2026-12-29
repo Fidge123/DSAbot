@@ -1,4 +1,5 @@
 <script lang="ts">
+import Checkbox from "../Checkbox.svelte";
 import { type Note, notiz } from "../commands.ts";
 import Field from "../Field.svelte";
 import Section from "../Section.svelte";
@@ -25,17 +26,6 @@ let n: Note = $state({ name: "notiz_id", add: true, value: 0, remove: false, lis
     />
   </div>
 
-  <div class="input-group">
-    <span>
-      <input type="checkbox" id="notiz-delete" disabled={n.list} bind:checked={n.remove} />
-      <label for="notiz-delete">Löschen</label>
-    </span>
-  </div>
-
-  <div class="input-group">
-    <span>
-      <input type="checkbox" id="notiz-list" disabled={n.remove} bind:checked={n.list} />
-      <label for="notiz-list">Alle Notizen zeigen</label>
-    </span>
-  </div>
+  <Checkbox label="Löschen" disabled={n.list} bind:checked={n.remove} />
+  <Checkbox label="Alle Notizen zeigen" disabled={n.remove} bind:checked={n.list} />
 </Section>

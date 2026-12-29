@@ -11,7 +11,7 @@ export default defineConfig({
       exclude: [
         "{apps,tools}/*/src/main.ts",
         "apps/dsabot/src/healthcheck.ts",
-        "apps/web/src/{routes,lib/server,hooks.server.ts,**/*.svelte,app.html}",
+        "apps/web/src/{routes,lib/server,hooks.server.ts,**/*.svelte,*.html}",
       ],
       thresholds: { lines: 80, "packages/rules/src/**": { lines: 90 } },
     },

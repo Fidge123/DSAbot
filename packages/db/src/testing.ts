@@ -1,21 +1,11 @@
-import { PostgreSqlContainer, type StartedPostgreSqlContainer } from "@testcontainers/postgresql";
+import { PostgreSqlContainer } from "@testcontainers/postgresql";
 import { sql } from "drizzle-orm";
-import type pg from "pg";
 import { connect, runMigrations } from "./connect.ts";
-import type { Database } from "./store.ts";
 
-export const POSTGRES_IMAGE = "postgres:18";
+export type TestDatabase = Awaited<ReturnType<typeof startDatabase>>;
 
-export interface TestDatabase {
-  container: StartedPostgreSqlContainer;
-  db: Database;
-  pool: pg.Pool;
-  reset(): Promise<void>;
-  stop(): Promise<void>;
-}
-
-export async function startDatabase(): Promise<TestDatabase> {
-  const container = await new PostgreSqlContainer(POSTGRES_IMAGE)
+export async function startDatabase() {
+  const container = await new PostgreSqlContainer("postgres:18")
     .withUsername("dsabot")
     .withPassword("dsabot")
     .withDatabase("dsabot")

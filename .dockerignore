@@ -4,13 +4,10 @@
 !pnpm-workspace.yaml
 !tsconfig.json
 !packages/
-!apps/dsabot/
-!apps/web/
-!tools/e2e/
-!tools/regelwiki/
+!apps/
+!tools/
 **/node_modules
 **/dist
-**/coverage
 packages/*/test
 apps/*/test
 tools/*/test

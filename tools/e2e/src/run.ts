@@ -1,21 +1,20 @@
 import { type Case, pattern, type Step } from "./cases.ts";
 import type { DiscordMessage, Rest, Sleep } from "./rest.ts";
 
-export interface RunOptions {
+// Discord allows about five messages per five seconds in a channel.
+const SPACING_MS = 1200;
+const POLL_MS = 750;
+const TIMEOUT_MS = 20_000;
+
+interface RunOptions {
   channelId: string;
   sleep: Sleep;
   now?: () => number;
   log?: (line: string) => void;
-  /** Discord allows about five messages per five seconds in a channel. */
-  spacingMs?: number;
-  pollMs?: number;
-  timeoutMs?: number;
   quietMs?: number;
 }
 
-export class Mismatch extends Error {
-  override name = "Mismatch";
-}
+export class Mismatch extends Error {}
 
 type Client = Pick<Rest, "me" | "send" | "after">;
 
@@ -36,9 +35,6 @@ export class Runner {
     this.options = {
       now: Date.now,
       log: console.log,
-      spacingMs: 1200,
-      pollMs: 750,
-      timeoutMs: 20_000,
       quietMs: 2500,
       ...options,
     };
@@ -48,7 +44,7 @@ export class Runner {
     const me = await this.rest.me();
     const mention = `<@${me.id}>`;
     for (const testCase of cases) {
-      this.options.log(`${testCase.name}`);
+      this.options.log(testCase.name);
       for (const step of testCase.steps) {
         const replies = await this.exchange(step, me.id);
         this.check(step, replies, mention);
@@ -58,17 +54,17 @@ export class Runner {
   }
 
   private async exchange(step: Step, selfId: string): Promise<DiscordMessage[]> {
-    const { sleep, now, spacingMs, pollMs, timeoutMs, quietMs, channelId } = this.options;
-    const wait = this.lastSend + spacingMs - now();
+    const { sleep, now, quietMs, channelId } = this.options;
+    const wait = this.lastSend + SPACING_MS - now();
     if (wait > 0) await sleep(wait);
     const sent = await this.rest.send(channelId, step.send);
     this.lastSend = now();
     const replies = async () => (await this.rest.after(channelId, sent.id)).filter((m) => m.author.id !== selfId);
 
-    const deadline = now() + (step.expect.length === 0 ? quietMs : timeoutMs);
+    const deadline = now() + (step.expect.length === 0 ? quietMs : TIMEOUT_MS);
     let received = await replies();
     while (received.length < Math.max(step.expect.length, 1) && now() < deadline) {
-      await sleep(pollMs);
+      await sleep(POLL_MS);
       received = await replies();
     }
     if (step.expect.length > 0 && received.length === step.expect.length) {

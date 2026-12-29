@@ -1,20 +1,13 @@
-import { and, asc, count, eq, min, sql } from "drizzle-orm";
+import { and, asc, count, eq, lte, min, sql } from "drizzle-orm";
 import type { NodePgDatabase } from "drizzle-orm/node-postgres";
-import {
-  type Channel,
-  type Note,
-  type StatisticCount,
-  type StatisticRecord,
-  type Store,
-  statisticsCutoff,
-  type WikiHit,
-  type WikiSearch,
-} from "./model.ts";
+import type { Channel, Note, StatisticCount, StatisticRecord, Store, WikiHit, WikiSearch } from "./model.ts";
 import * as schema from "./schema.ts";
 
 const { channel, note, statistic, regelwiki } = schema;
 
 export type Database = NodePgDatabase<typeof schema>;
+
+export const STATISTICS_LIMIT = 20_000;
 
 export class PgStore implements Store {
   readonly db: Database;
@@ -24,8 +17,7 @@ export class PgStore implements Store {
   }
 
   async isPermitted(channelId: string): Promise<boolean> {
-    const rows = await this.db.select({ id: channel.id }).from(channel).where(eq(channel.id, channelId));
-    return rows.length > 0;
+    return (await this.db.$count(channel, eq(channel.id, channelId))) > 0;
   }
 
   async addChannel(row: Channel): Promise<void> {
@@ -70,8 +62,8 @@ export class PgStore implements Store {
   async saveStatistic(row: StatisticRecord): Promise<void> {
     await this.db.transaction(async (tx) => {
       const [stats] = await tx.select({ rows: count(), oldest: min(statistic.id) }).from(statistic);
-      const cutoff = statisticsCutoff(stats?.rows ?? 0, stats?.oldest ?? null);
-      if (cutoff !== null) await tx.delete(statistic).where(sql`${statistic.id} <= ${cutoff}`);
+      const excess = (stats?.rows ?? 0) - STATISTICS_LIMIT;
+      if (excess > 0) await tx.delete(statistic).where(lte(statistic.id, (stats?.oldest ?? 0) + excess + 100));
       await tx.insert(statistic).values(row);
     });
   }
@@ -119,7 +111,7 @@ export class PgWikiSearch implements WikiSearch {
         ORDER BY 4 DESC, length(title)
         LIMIT 5`,
     );
-    return result.rows.map((row) => ({ ...row, score: Math.trunc(Number(row.score) * 100) }));
+    return result.rows.map((row) => ({ ...row, score: Math.trunc(row.score * 100) }));
   }
 
   private async findInBody(term: string): Promise<WikiHit[]> {

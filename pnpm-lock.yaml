@@ -183,8 +183,6 @@ settings:
 
 overrides:
   css-what: ^8.1.0
-  glob@<14.0.6: ^14.0.9
-  minimatch@<11.0.8: ^11.0.13
   esbuild@<0.25.0: ^0.25.12
 
 importers:

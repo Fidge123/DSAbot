@@ -1,7 +1,7 @@
 import { PgStore } from "@dsabot/db";
 import { MemoryStore } from "@dsabot/db/memory";
 import { startDatabase, type TestDatabase } from "@dsabot/db/testing";
-import { afterAll, beforeAll, describe, expect, test } from "vitest";
+import { beforeAll, describe, expect, test } from "vitest";
 import { conversations } from "./conversations.ts";
 import { type Conversation, play, title } from "./transcript.ts";
 
@@ -28,12 +28,10 @@ for (const [group, list] of groups) {
 }
 
 describe("on PostgreSQL", () => {
-  let database: TestDatabase | undefined;
+  let database: TestDatabase;
   beforeAll(async () => {
     database = await startDatabase();
-  });
-  afterAll(async () => {
-    await database?.stop();
+    return database.stop;
   });
 
   const storeCases = groups.flatMap(([group, list]) =>
@@ -42,7 +40,6 @@ describe("on PostgreSQL", () => {
       .map(([name, conversation]) => [`${group} > ${name}`, conversation] as const),
   );
   test.each(storeCases)("%s", async (_title, conversation) => {
-    if (!database) throw new Error("the database did not start");
     await database.reset();
     expect(await play(conversation, new PgStore(database.db))).toBe(await play(conversation, new MemoryStore()));
   });

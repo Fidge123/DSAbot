@@ -2,12 +2,7 @@
 FROM node:26-slim@sha256:a74d637856659a6f5bb7e8e815a0c9c0be1901711ae0d0279c1e8a53e8d0c27e AS build
 RUN npm install --global --no-fund --no-audit pnpm@12.30.1
 WORKDIR /src
-COPY package.json pnpm-lock.yaml pnpm-workspace.yaml tsconfig.json ./
-COPY packages ./packages
-COPY apps/dsabot ./apps/dsabot
-COPY apps/web ./apps/web
-COPY tools/e2e ./tools/e2e
-COPY tools/regelwiki ./tools/regelwiki
+COPY . .
 RUN --mount=type=cache,target=/root/.local/share/pnpm/store \
     pnpm install --frozen-lockfile --filter @dsabot/app... --filter @dsabot/regelwiki... --filter @dsabot/web...
 RUN cd apps/dsabot && pnpm exec tsdown

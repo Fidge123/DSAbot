@@ -30,11 +30,3 @@ export interface WikiSearch {
   /** Titles with the term in them, those that start with it first. */
   titles(term: string): Promise<string[]>;
 }
-
-export const STATISTICS_LIMIT = 20_000;
-
-/** Rows with an id up to the returned one are deleted before the next insert, or none if it is null. */
-export function statisticsCutoff(rows: number, oldestId: number | null): number | null {
-  const excess = rows - STATISTICS_LIMIT;
-  return excess > 0 ? (oldestId ?? 0) + excess + 100 : null;
-}

@@ -4,8 +4,6 @@ on:
     inputs:
       image:
         description: Image to test, such as ghcr.io/fidge123/dsabot:1.42; empty builds the image of this commit
-        required: false
-        default: ""
   pull_request:
     paths:
       - apps/**
@@ -18,7 +16,6 @@ permissions: {}
 
 concurrency:
   group: discord-e2e
-  cancel-in-progress: false
 
 jobs:
   e2e:

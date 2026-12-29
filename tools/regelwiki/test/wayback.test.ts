@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { schema } from "@dsabot/db";
 import { startDatabase, type TestDatabase } from "@dsabot/db/testing";
 import { asc, eq } from "drizzle-orm";
-import { afterAll, beforeAll, beforeEach, expect, test } from "vitest";
+import { beforeAll, beforeEach, expect, test } from "vitest";
 import { crawl } from "../src/crawl.ts";
 import { DEFAULT_BASE as BASE } from "../src/parse.ts";
 import { formatWaybackReport } from "../src/report.ts";
@@ -64,9 +64,7 @@ const day = (date: string) => new Date(`${date}T00:00:00Z`);
 
 beforeAll(async () => {
   database = await startDatabase();
-});
-afterAll(async () => {
-  await database?.stop();
+  return database.stop;
 });
 beforeEach(async () => {
   await database.reset();

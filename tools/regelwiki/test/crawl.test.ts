@@ -4,7 +4,7 @@ import { schema } from "@dsabot/db";
 import { startDatabase, type TestDatabase } from "@dsabot/db/testing";
 import { asc, eq, sql } from "drizzle-orm";
 import type { PgTable } from "drizzle-orm/pg-core";
-import { afterAll, beforeAll, beforeEach, expect, test } from "vitest";
+import { beforeAll, beforeEach, expect, test } from "vitest";
 import { crawl, fetchPage, reparse } from "../src/crawl.ts";
 import { DEFAULT_BASE as BASE } from "../src/parse.ts";
 import { formatReport } from "../src/report.ts";
@@ -47,9 +47,7 @@ const versions = (url: string) =>
 
 beforeAll(async () => {
   database = await startDatabase();
-});
-afterAll(async () => {
-  await database?.stop();
+  return database.stop;
 });
 beforeEach(async () => {
   await database.reset();

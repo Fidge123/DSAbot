@@ -47,7 +47,6 @@ jobs:
       - name: Build
         run: docker build --tag dsabot .
       - name: Start read-only without a token
-        shell: bash
         run: |
           set +e
           output=$(docker run --rm --read-only --cap-drop ALL --tmpfs /tmp --memory 256m --pids-limit 64 \
@@ -56,7 +55,6 @@ jobs:
           echo "$output"
           [ "$code" -eq 1 ] && [ "$output" = "DISCORD_TOKEN is not set, see README.md" ]
       - name: Load the regelwiki crawl without a database
-        shell: bash
         run: |
           set +e
           output=$(docker run --rm --read-only --cap-drop ALL --tmpfs /tmp dsabot node dist/regelwiki.js 2>&1)
@@ -64,7 +62,6 @@ jobs:
           echo "$output"
           [ "$code" -eq 1 ] && [ "$output" = "DATABASE_URL needs to be defined to connect to a PostgreSQL" ]
       - name: Serve the helper website read-only
-        shell: bash
         run: |
           docker run --detach --name web --read-only --cap-drop ALL --tmpfs /tmp --memory 256m --pids-limit 64 \
             --security-opt no-new-privileges --publish 3000:3000 --env DISCORD_CLIENT_ID=1 dsabot node web/index.js
