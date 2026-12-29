@@ -45,14 +45,13 @@ export interface SkillOutcome {
 
 export function skillOutcome(spec: SkillSpec | CumulativeSpec, eav: readonly number[], dice: Dice): SkillOutcome {
   const skillPoints = diffs(eav, dice).reduce((sum, diff) => sum + diff, spec.sr);
+  const quality = ql(skillPoints + spec.modifierFP);
   if (isCriticalSuccess(dice)) {
-    const critical =
-      spec.kind === "CumulativeCheck" ? 2 * ql(skillPoints + spec.modifierFP) : ql(2 * spec.sr + spec.modifierFP);
-    return { verdict: "critical", skillPoints, ql: critical };
+    return { verdict: "critical", skillPoints, ql: spec.kind === "CumulativeCheck" ? 2 * quality : quality };
   }
   if (isBotch(dice)) return { verdict: "botch", skillPoints, ql: 0 };
   if (skillPoints < 0) return { verdict: "failed", skillPoints, ql: 0 };
-  return { verdict: "passed", skillPoints, ql: ql(skillPoints + spec.modifierFP) };
+  return { verdict: "passed", skillPoints, ql: quality };
 }
 
 export function singleVerdict(spec: GenericSpec | SkillSpec, eav: readonly number[], dice: Dice): AttributeVerdict {

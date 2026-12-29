@@ -230,7 +230,7 @@ exports[`examples from the README > 14 14 15 @ 10-1-2 Kraftakt | Unfähig 1`] = 
   EEW:      11  11  12
   Würfel:    1   1  18
   FW 10             -6 = 4 FP
-  Kritischer Erfolg! Es zählt der doppelte FW: 20 FP = QS 6
+  Kritischer Erfolg! Bestanden mit QS 2
   \`\`\`
 > Unfähig
   dice d20=20
@@ -418,7 +418,7 @@ exports[`only one to run some code: follow-ups > 8 8 8 @ 3 -5 | unfähig 1`] = `
   EEW:       3   3   3
   Würfel:    1   1   1
   FW 3                 = 3 FP
-  Kritischer Erfolg! Es zählt der doppelte FW: 6 FP = QS 2
+  Kritischer Erfolg! Bestanden mit QS 1
   \`\`\`
 > unfähig
   dice d20=12
@@ -427,7 +427,7 @@ exports[`only one to run some code: follow-ups > 8 8 8 @ 3 -5 | unfähig 1`] = `
   EEW:       3   3   3
   Würfel:   12   1   1
   FW 3      -9         = -6 FP
-  Kritischer Erfolg! Es zählt der doppelte FW: 6 FP = QS 2
+  Kritischer Erfolg! Bestanden mit QS 1
   \`\`\`"
 `;
 

@@ -81,7 +81,7 @@ Bestanden mit QS 1
 ```
 
 Critical successes and botches are detected automatically. You can also pass a comment.
-A critical success gets twice the skill rating as skill points (`FP`), whatever the dice left. Some skills have rules of their own for it.
+A critical success always passes. What else it does depends on the skill, so the bot shows the usual quality level.
 
 > /probe eigenschaften:14 14 15 fw:10 modifikator:-3 kommentar:Kraftakt
 
@@ -90,7 +90,7 @@ A critical success gets twice the skill rating as skill points (`FP`), whatever 
 EEW:      11  11  12
 Würfel:    1   1  18
 FW 10             -6 = 4 FP
-Kritischer Erfolg! Es zählt der doppelte FW: 20 FP = QS 6
+Kritischer Erfolg! Bestanden mit QS 2
 ```
 
 or
@@ -104,7 +104,7 @@ Patzer!
 ```
 
 A skill specialization raises the skill rating, so add its 2 points to `fw`.
-Other special abilities give additional skill points once a check has succeeded. That is the option `fp-modifikator`.
+Other special abilities give additional skill points (`FP`) once a check has succeeded. That is the option `fp-modifikator`.
 
 > /probe eigenschaften:14 14 15 fw:10 modifikator:-3 fp-modifikator:1 kommentar:Sonderfertigkeit
 
@@ -271,7 +271,7 @@ This is interpreted as the lowest rolled number, using the lowest attribute valu
 EEW:      11  11  12
 Würfel:    1   1  18
 FW 10             -6 = 4 FP
-Kritischer Erfolg! Es zählt der doppelte FW: 20 FP = QS 6
+Kritischer Erfolg! Bestanden mit QS 2
 ```
 
 > /unfähig

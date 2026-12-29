@@ -46,12 +46,12 @@ function formatPoints(points: number, modifierFP: number): string {
   return modifierFP === 0 ? `${points} FP` : `${points} FP ${signed(modifierFP)} = ${points + modifierFP} FP`;
 }
 
-function skillLines({ sr, modifierFP }: SkillSpec, { verdict, skillPoints, ql }: SkillOutcome): string {
-  if (verdict === "passed") return `${formatPoints(skillPoints, modifierFP)}\nBestanden mit QS ${ql}`;
-  const points = `${skillPoints} FP\n`;
-  if (verdict === "critical") {
-    return `${points}Kritischer Erfolg! Es zählt der doppelte FW: ${formatPoints(2 * sr, modifierFP)} = QS ${ql}`;
+function skillLines({ modifierFP }: SkillSpec, { verdict, skillPoints, ql }: SkillOutcome): string {
+  if (verdict === "critical" || verdict === "passed") {
+    const critical = verdict === "critical" ? "Kritischer Erfolg! " : "";
+    return `${formatPoints(skillPoints, modifierFP)}\n${critical}Bestanden mit QS ${ql}`;
   }
+  const points = `${skillPoints} FP\n`;
   const unused = modifierFP === 0 ? "" : `\n(${signed(modifierFP)} FP zählen nur bei gelungener Probe)`;
   if (verdict === "failed") return `${points}Nicht bestanden${unused}`;
   return `${points}Patzer!${skillPoints < 0 ? "" : " - Automatisch nicht bestanden"}${unused}`;
