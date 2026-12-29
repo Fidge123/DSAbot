@@ -1,6 +1,6 @@
 import * as fc from "fast-check";
 import { describe, expect, test } from "vitest";
-import { type CheckState, createCheck, force, reroll } from "../src/checks/check.ts";
+import { type CheckState, createCheck, force, repeat, reroll, retry } from "../src/checks/check.ts";
 import { type Dice, formatDice, isBotch, isCriticalSuccess, rerollDie, rollDice } from "../src/checks/dice.ts";
 import { eav } from "../src/checks/evaluate.ts";
 import { renderCheck } from "../src/checks/format.ts";
@@ -52,6 +52,11 @@ describe("skill checks", () => {
     ["14,14,14@12 +2FP", [], "\nRoutineprobe: 6 FP + 2 = 8 FP = QS 3\n"],
     ["14,14,14@1 +4", [], "\nRoutineprobe: 1 FP = QS 1\n"],
     ["14,14,14@0 +4", [10], "= 0 FP\nBestanden mit QS 1\n"],
+    ["13,13,13@10", [], "\nRoutineprobe: 5 FP = QS 2\n"],
+    ["13", [13], "\nBestanden\n"],
+    ["13", [1, 13], "\nKritischer Erfolg!\n"],
+    ["13", [20, 13], "\nUnbestätigter Patzer\n"],
+    ["S5x1h 12,12,12@1", [5], "\nProbe fehlgeschlagen nach 5 Runden"],
     ["S2x1h 12,12,12@9 +1FP", [12, 12, 15, 1, 1, 16], "= 5FP + 1  Kritischer Erfolg! QS2 verdoppelt = QS4\n\nTeilerfolg"],
     ["S1x1h 12,12,12@4 +2FP", [12, 12, 17], "=-1FP  Nicht bestanden\n"],
   ])("%s with %j shows how the result came about", (text, rolls, result) => {
@@ -74,11 +79,11 @@ describe("skill checks", () => {
   });
 
   test("a routine check needs no dice until it is forced, and then stays forced", () => {
-    const check = roll("14 14 15 @ 17 -2", dice([5]));
+    const check = roll("14 14 15 @ 17", dice([5]));
     expect(renderCheck(check)).toEqual({ text: expect.stringContaining("Routineprobe: 9 FP = QS 3"), records: [] });
     const forced = force(check);
     expect(renderCheck(forced).text).toContain("Würfel");
-    expect(renderCheck(forced).text).toContain("Würfel");
+    for (const again of [repeat, retry]) expect(renderCheck(again(forced, dice([5]))).text).toContain("Würfel");
   });
 });
 

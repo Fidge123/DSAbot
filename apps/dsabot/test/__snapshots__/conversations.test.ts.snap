@@ -486,7 +486,7 @@ exports[`only one to run some code: follow-ups > 12,12,12 Probe | schips rrr (2)
   Patzer!
   \`\`\`
 > schips rrr
-< @Alrik Einsatz von Schips nicht erlaubt"
+< @Alrik Einsatz von Schips nach einem Patzer nicht erlaubt"
 `;
 
 exports[`only one to run some code: follow-ups > 12,12,12 Probe | schips rrr 1`] = `
@@ -519,7 +519,7 @@ exports[`only one to run some code: follow-ups > 14 14 15 @ 0 Kraftakt | schips 
   Patzer!
   \`\`\`
 > schips rrr
-< @Alrik Einsatz von Schips nicht erlaubt"
+< @Alrik Einsatz von Schips nach einem Patzer nicht erlaubt"
 `;
 
 exports[`only one to run some code: follow-ups > 17-4 Wuchtschlag II | begabung 1 1`] = `
@@ -532,7 +532,7 @@ exports[`only one to run some code: follow-ups > 17-4 Wuchtschlag II | begabung 
   Unbestätigter Patzer
   \`\`\`
 > begabung 1
-< @Alrik Einsatz von Begabung nicht erlaubt"
+< @Alrik Einsatz von Begabung nach einem Patzer nicht erlaubt"
 `;
 
 exports[`only one to run some code: follow-ups > 17-4 Wuchtschlag II | repeat 1`] = `

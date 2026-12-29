@@ -16,7 +16,8 @@ const check = (comment: string, lines: string) => String.raw`{m} ${comment}\n${F
 const attribute = (comment: string) => check(comment, String.raw`EEW:[ \d-]+\n([\s\S]*\n)?${RESULT}`);
 const skill = (comment: string) =>
   check(comment, String.raw`(Routineprobe: ${N} FP = QS \d|EEW:[ \d-]+\n([\s\S]*\n)?${RESULT})`);
-const refusable = (comment: string, what: string) => `(${skill(comment)}|{m} Einsatz von ${what} nicht erlaubt)`;
+const refusable = (comment: string, what: string) =>
+  `(${skill(comment)}|{m} Einsatz von ${what} nach einem Patzer nicht erlaubt)`;
 const roll = (comment: string, dice: string) => String.raw`{m} ${comment}\n${dice}\nErgebnis: \*\*${N}\*\*`;
 const cumulative = (comment: string) => check(comment, String.raw`(Runde +\d+: .+\n)+\n.+`);
 

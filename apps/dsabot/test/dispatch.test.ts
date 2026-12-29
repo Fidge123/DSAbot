@@ -51,7 +51,7 @@ describe("buttons under a check", () => {
       [20, 1, 18],
       [{ kind: "schips", rolls: [20, 1, 18], failed: [0, 2] }],
     ],
-    ["a failed attribute check offers Schips", "12,12 - 1", [15, 8], [{ kind: "schips", rolls: [15, 8], failed: [0] }]],
+    ["a failed attribute check offers Schips", "12,12 - 1", [15, 11], [{ kind: "schips", rolls: [15, 11], failed: [0] }]],
     ["a passed check has none", "14 14 15 @ 10-1-2", [8, 12, 13], []],
     ["a botch has none", "14 14 15 @ 10-1-2", [20, 20, 1], []],
     ["an impossible check has none", "4 5 15 @ 12 -4", [19, 2, 14], []],

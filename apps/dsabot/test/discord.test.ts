@@ -246,6 +246,7 @@ describe("WebCommands", () => {
   });
 
   test.each([
+    ["users who may not see the channel", { missing: PermissionFlagsBits.ViewChannel }],
     ["users who may not write in the channel", { missing: PermissionFlagsBits.SendMessages }],
     ["users locked out of a voice channel", { missing: PermissionFlagsBits.Connect, voice: true }],
     ["timed-out users", { timedOut: true }],
