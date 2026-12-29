@@ -28,9 +28,10 @@ type Values = Record<string, string | number>;
 interface Definition {
   name: string;
   options?: Definition[];
+  choices?: { value: string | number }[];
 }
 
-/** "notiz setzen" is the subcommand setzen of /notiz. Like discord.js, it knows only the options of the definition. */
+/** "notiz setzen" is the subcommand setzen of /notiz. Like Discord, it takes only defined options and choices. */
 function commandOf(command: string, values: Values) {
   const [commandName = "", subcommand] = command.split(" ");
   const find = (list: Definition[] = [], name: string) => {
@@ -43,7 +44,10 @@ function commandOf(command: string, values: Values) {
     commandName,
   );
   if (subcommand) definition = find(definition.options, subcommand);
-  for (const name of Object.keys(values)) find(definition.options, name);
+  for (const [name, value] of Object.entries(values)) {
+    const { choices } = find(definition.options, name);
+    if (choices && !choices.some((choice) => choice.value === value)) throw new Error(`${value} is no choice for ${name}`);
+  }
   const get = (name: string) => values[find(definition.options, name).name] ?? null;
   const options = { getString: get, getInteger: get, getSubcommand: () => subcommand };
   return { commandName, options: options as unknown as ChatInputCommandInteraction["options"] };

@@ -147,10 +147,12 @@ describe("wiki search", () => {
     expect(hits).toHaveLength(3);
   });
 
-  test("finds an exact title among many that contain it", async () => {
-    for (const name of ["Alte", "Neue", "Rote", "Blaue", "Wilde", "Stille"]) await page(`${name} Finte`, "", []);
-    await page("Finte", "", []);
-    expect((await new PgWikiSearch(database.db).find("Finte", false))[0]?.title).toBe("Finte");
+  test("lists the shorter of equally similar titles first", async () => {
+    for (const title of ["Stille Finte", "Wilde Finte", "Rote Finte", "Neue Finte", "Alte Finte", "Finte", "Eine Finte"]) {
+      await page(title, "", []);
+    }
+    const hits = await new PgWikiSearch(database.db).find("Finte", false);
+    expect(hits.map((h) => h.title.length)).toEqual([5, 10, 10, 10, 10]);
   });
 
   test("ranks bodies by occurrences and scores the share of sections", async () => {
