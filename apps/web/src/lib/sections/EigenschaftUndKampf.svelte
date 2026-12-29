@@ -1,4 +1,5 @@
 <script lang="ts">
+import Choices from "../Choices.svelte";
 import { type ValueCheck, valueCheck } from "../commands.ts";
 import Section from "../Section.svelte";
 import Tooltip from "../Tooltip.svelte";
@@ -7,16 +8,11 @@ let check: ValueCheck = $state({ command: "eigenschaft", value: 12, modifier: 0,
 </script>
 
 <Section title="Eigenschaft und Kampf" command={valueCheck(check)}>
-  <div class="input-group">
-    <label for="wert-command">Probe</label>
-    <select id="wert-command" bind:value={check.command}>
-      <option value="eigenschaft">Eigenschaft</option>
-      <option value="at">Attacke</option>
-      <option value="fk">Fernkampf</option>
-      <option value="pa">Parade</option>
-      <option value="aw">Ausweichen</option>
-    </select>
-  </div>
+  <Choices
+    label="Probe"
+    options={[["eigenschaft", "Eigenschaft"], ["at", "Attacke"], ["fk", "Fernkampf"], ["pa", "Parade"], ["aw", "Ausweichen"]]}
+    bind:value={check.command}
+  />
 
   <div class="input-group">
     <label for="wert-value">Wert</label>

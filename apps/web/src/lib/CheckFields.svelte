@@ -8,7 +8,7 @@ const id = $props.id();
 
 <div class="input-group">
   <span>Eigenschaftswerte</span>
-  <span>
+  <span class="attributes">
     {#each check.attributes as _, i}
       <input type="number" aria-label="Eigenschaftswert {i + 1}" required min="0" max="100" bind:value={check.attributes[i]} />
     {/each}

@@ -2,4 +2,4 @@
 let { text }: { text: string } = $props();
 </script>
 
-<span class="tooltip" data-tooltip={text}>ℹ️</span>
+<button type="button" class="tooltip" aria-label={text} data-tooltip={text}>?</button>

@@ -24,40 +24,52 @@ $effect.pre(() => {
   <title>Würfelhelfer DSA5 Discord Bot</title>
 </svelte:head>
 
-<header class="account">
-  {#if data.user}
-    <img src={data.user.avatar} alt="" width="32" height="32" />
-    <span>{data.user.name}</span>
-    {#if data.channels?.length}
-      <select
-        bind:value={target.channelId}
-        onchange={(event) => localStorage.setItem("channel", event.currentTarget.value)}
-        aria-label="Kanal"
-      >
-        {#each data.channels as channel (channel.id)}
-          <option value={channel.id}>{channel.label}</option>
-        {/each}
-      </select>
+<header>
+  <h1>Würfelhelfer</h1>
+  <div class="account">
+    {#if data.user}
+      <img src={data.user.avatar} alt="" width="32" height="32" />
+      <span>{data.user.name}</span>
+      {#if data.channels?.length}
+        <select
+          bind:value={target.channelId}
+          onchange={(event) => localStorage.setItem("channel", event.currentTarget.value)}
+          aria-label="Kanal"
+        >
+          {#each data.channels as channel (channel.id)}
+            <option value={channel.id}>{channel.label}</option>
+          {/each}
+        </select>
+      {:else}
+        <span>{data.channels ? "Kein Kanal, in dem der Bot zuhört" : "Kanäle konnten nicht geladen werden, bitte später neu laden"}</span>
+      {/if}
+      <form method="POST" action="/logout"><button type="submit">Abmelden</button></form>
     {:else}
-      <span>{data.channels ? "Kein Kanal, in dem der Bot zuhört" : "Kanäle konnten nicht geladen werden, bitte später neu laden"}</span>
+      <a href="/login">Mit Discord anmelden</a>
     {/if}
-    <form method="POST" action="/logout"><button type="submit">Abmelden</button></form>
-  {:else}
-    <a href="/login">Mit Discord anmelden</a>
-  {/if}
+  </div>
 </header>
 
-<h1>Würfelhelfer</h1>
+<main>
+  <h2>Proben</h2>
+  <div class="cards wide">
+    <Talentprobe />
+    <Zauber />
+    <EigenschaftUndKampf />
+    <Sammelprobe />
+  </div>
 
-<main class="content">
-  <Talentprobe />
-  <Zauber />
-  <EigenschaftUndKampf />
-  <Sammelprobe />
-  <Schips />
-  <Trefferzone />
-  <Begabung />
-  <Notizen />
-  <Wiederholungsprobe />
-  <Wiki />
+  <h2>Nach der Probe</h2>
+  <div class="cards">
+    <Schips />
+    <Begabung />
+    <Wiederholungsprobe />
+  </div>
+
+  <h2>Weiteres</h2>
+  <div class="cards">
+    <Trefferzone />
+    <Notizen />
+    <Wiki />
+  </div>
 </main>

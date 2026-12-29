@@ -6,13 +6,10 @@ let reroll = $state([false, false, false]);
 </script>
 
 <Section title="Schips" command={schips(reroll)}>
-  <div class="input-group">Welche Würfel sollen neu geworfen werden?</div>
-  {#each reroll as _, i}
-    <div class="input-group">
-      <span>
-        <input type="checkbox" id="schip-{i}" bind:checked={reroll[i]} />
-        <label for="schip-{i}">Würfel {i + 1} neu würfeln</label>
-      </span>
-    </div>
-  {/each}
+  <fieldset class="choices">
+    <legend>Welche Würfel sollen neu geworfen werden?</legend>
+    {#each reroll as _, i}
+      <label><input type="checkbox" bind:checked={reroll[i]} />Würfel {i + 1}</label>
+    {/each}
+  </fieldset>
 </Section>

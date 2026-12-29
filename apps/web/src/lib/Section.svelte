@@ -37,18 +37,18 @@ async function send(event: SubmitEvent) {
 }
 </script>
 
-<form class="group" onsubmit={send}>
+<form class="card" onsubmit={send}>
   <div>
-    <h2>{title}</h2>
+    <h3>{title}</h3>
     {@render children()}
   </div>
-  <div class="input-group output">
+  <div class="output">
+    <code>{text}</code>
     {#if target.channelId}
       <span aria-live="polite">
         {#if status === EXPIRED}<a href="/login" target="_blank">{status}</a>{:else}{status}{/if}
       </span>
       <button type="submit" aria-label="{title} senden" aria-disabled={target.sending}>Senden</button>
     {/if}
-    <code>{text}</code>
   </div>
 </form>
