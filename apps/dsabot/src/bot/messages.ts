@@ -1,4 +1,4 @@
-export const MAX_MESSAGE = 2000;
+const MAX_MESSAGE = 2000;
 const FENCE = "```";
 const CLOSE = `\n${FENCE}`;
 const LANGUAGE = /^[\w+#-]{0,16}$/u;

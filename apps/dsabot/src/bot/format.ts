@@ -49,11 +49,18 @@ function fullList(sides: number, counts: readonly StatisticCount[]): string {
 }
 
 function summary(sides: number, counts: readonly StatisticCount[]): string {
-  const rolls = counts.flatMap(({ roll, count }) => Array<number>(count).fill(roll));
-  const at = (index: number) => rolls[Math.floor(index)] ?? 0;
-  const median = (at((rolls.length - 1) / 2) + at(rolls.length / 2)) / 2;
-  const average = rolls.reduce((sum, roll) => sum + roll, 0) / rolls.length;
-  const throws = `${rolls.length} ${rolls.length === 1 ? "Wurf" : "Würfe"}`;
+  const total = counts.reduce((sum, { count }) => sum + count, 0);
+  const at = (index: number) => {
+    let seen = 0;
+    for (const { roll, count } of counts) {
+      seen += count;
+      if (seen > index) return roll;
+    }
+    return 0;
+  };
+  const median = (at((total - 1) / 2) + at(total / 2)) / 2;
+  const average = counts.reduce((sum, { roll, count }) => sum + roll * count, 0) / total;
+  const throws = `${total} ${total === 1 ? "Wurf" : "Würfe"}`;
   return `W${sides}: ${throws}, Median ${decimal(median)}, Durchschnitt ${decimal(average)}\n`;
 }
 

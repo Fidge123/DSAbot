@@ -38,6 +38,7 @@ describe("skill checks", () => {
     ["13", [1, 13], "\nKritischer Erfolg!\n"],
     ["13", [20, 13], "\nUnbestätigter Patzer\n"],
     ["S5x1h 12,12,12@1", [5], "\nProbe fehlgeschlagen nach 5 Runden"],
+    ["S2x1h 12,12,12@9", [5], "\nTeilerfolg"],
     ["S2x1h 12,12,12@9 +1FP", [12, 12, 15, 1, 1, 16], "= 5FP + 1  Kritischer Erfolg! QS2 verdoppelt = QS4\n\nTeilerfolg"],
     ["S1x1h 12,12,12@4 +2FP", [12, 12, 17], "=-1FP  Nicht bestanden\n"],
   ])("%s with %j shows how the result came about", (text, rolls, result) => {

@@ -89,6 +89,6 @@ export function showsImpossible(check: CheckState): boolean {
 
 /** The dice above their EEW, or null for a check that did not fail. */
 export function failedDice(check: SingleCheck): number[] | null {
-  if (showsRoutine(check) || showsImpossible(check) || verdict(check) !== "failed") return null;
+  if (showsImpossible(check) || verdict(check) !== "failed") return null;
   return diffs(eav(check), check.dice).flatMap((diff, i) => (diff < 0 ? [i] : []));
 }

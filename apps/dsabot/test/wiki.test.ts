@@ -49,9 +49,9 @@ describe("wikiAnswer", () => {
 
   test("ranks hits found in a body six times higher, and lists five pages once each", () => {
     const titles = [hit("A", 50), hit("B", 40)];
-    const bodies = [hit("A", 2), hit("B", 25), hit("C", 10), hit("D", 9), hit("E", 8)];
+    const bodies = [hit("A", 12), hit("B", 25), hit("C", 10), hit("D", 9), hit("E", 8), hit("F", 1)];
     const lines = wikiAnswer("<@1>", titles, bodies)[0]?.split("\n").slice(1);
-    expect(lines?.map((line) => line.split(":")[0])).toEqual(["B (25%)", "C (10%)", "D (9%)", "A (50%)", "E (8%)"]);
+    expect(lines?.map((line) => line.split(":")[0])).toEqual(["B (25%)", "A (12%)", "C (10%)", "D (9%)", "E (8%)"]);
   });
 
   test("adds the text of a good match", () => {

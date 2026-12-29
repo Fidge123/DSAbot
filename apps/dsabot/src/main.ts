@@ -67,7 +67,7 @@ client.once(Events.ClientReady, (ready) => {
     (error) => console.error("Could not register the slash commands:", error),
   );
 });
-client.on(Events.ClientReady, () => health.setConnected(true));
+client.on(Events.ShardReady, () => health.setConnected(true));
 client.on(Events.ShardResume, () => health.setConnected(true));
 client.on(Events.ShardDisconnect, () => health.setConnected(false));
 client.on(Events.ShardReconnecting, () => health.setConnected(false));

@@ -100,11 +100,11 @@ test("a check with more than 10 attributes is refused, not rolled as dice", asyn
   expect(await say("retry")).toEqual([]);
 });
 
-test("Schips and Begabung after a cumulative check are refused whatever its unused dice show", async () => {
-  const { say } = await bot([10, 10, 10, 20, 20, 1]);
-  await say("S1x1h 12,12,12@5");
-  expect(await say("schips r")).toEqual(["<@1> Einsatz von Schips bei Sammelproben (bisher) nicht unterstützt"]);
-  expect(await say("begabung 1")).toEqual(["<@1> Einsatz von Begabung bei Sammelproben (bisher) nicht unterstützt"]);
+test("Unfähig works after a botch, Begabung does not", async () => {
+  const { say } = await bot([20, 20, 5, 6]);
+  await say("12,12,12@5");
+  expect(await say("begabung 1")).toEqual(["<@1> Einsatz von Begabung nach einem Patzer nicht erlaubt"]);
+  expect((await say("unfähig"))[0]).toContain("Würfel:");
 });
 
 test("Schips cost nothing without a die to reroll", async () => {

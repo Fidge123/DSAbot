@@ -42,6 +42,12 @@ test("collects the links to dynamic pages of the same wiki, resolved against the
   expect(parsePage(index, `${DEFAULT_BASE}magie/zauberauswahl.html`).links).toEqual([SPELL]);
 });
 
+test("cuts a long list into several sections", () => {
+  const rows = Array.from({ length: 200 }, (_, i) => `<tr><td>Zeile ${i}</td><td>${"Text ".repeat(5)}</td></tr>`);
+  const { body } = parsePage(page(["T"], `<table>${rows.join("")}</table>`), `${DEFAULT_BASE}t.html`);
+  expect(body.split("\n\n").length).toBeGreaterThan(1);
+});
+
 test("keeps the text of table cells and spell boxes apart and complete", () => {
   const main = `<table><tr><td><p>eins</p><p>zwei</p></td><td>drei</td></tr></table>
     <div class="grid"><div class="header">T</div><div class="body">

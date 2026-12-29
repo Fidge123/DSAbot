@@ -3,6 +3,8 @@ import { type CheerioAPI, load } from "cheerio";
 import { type AnyNode, type Element, isTag, isText } from "domhandler";
 
 export const DEFAULT_BASE = "https://dsa.ulisses-regelwiki.de/";
+// The search in the text rates a page by its share of matching sections, so a long list must not be a single one.
+const MAX_SECTION = 1900;
 
 export interface ParsedPage {
   title: string;
@@ -212,6 +214,17 @@ function blocks($: CheerioAPI, nodes: AnyNode[]): string[] {
   return sections.filter((section) => section !== "");
 }
 
+function fit(section: string): string[] {
+  const parts = [""];
+  for (const line of section.split("\n")) {
+    const last = parts.length - 1;
+    if (parts[last] === "") parts[last] = line;
+    else if (`${parts[last]}\n${line}`.length <= MAX_SECTION) parts[last] += `\n${line}`;
+    else parts.push(line);
+  }
+  return parts;
+}
+
 // Whitespace is left out, since captures of one text differ in the whitespace between tags.
 export function textHash(title: string, html: string): string {
   const text = tidy(load(html).root().text()).replace(/\s+/g, "");
@@ -259,7 +272,7 @@ export function parsePage(input: string, url: string): ParsedPage {
   return {
     title,
     parents: crumbs.at(-1) === title ? crumbs.slice(0, -1) : crumbs,
-    body: blocks($, main.toArray()).join("\n\n"),
+    body: blocks($, main.toArray()).flatMap(fit).join("\n\n"),
     html,
     textHash: textHash(title, html),
     links: [...links],
