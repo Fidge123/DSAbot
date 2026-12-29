@@ -7,23 +7,15 @@ import { type Conversation, play, title } from "./transcript.ts";
 
 const USES_STORE = /^(s?chips?|fate|notes?|notiz|notizen|delete|stats)\b/iu;
 
-function titled(list: readonly Conversation[]): [string, Conversation][] {
-  const counts = new Map<string, number>();
-  return list.map((conversation) => {
-    const name = conversation.map(title).join(" | ");
-    const count = (counts.get(name) ?? 0) + 1;
-    counts.set(name, count);
-    return [count === 1 ? name : `${name} (${count})`, conversation];
-  });
-}
+const name = (conversation: Conversation) => conversation.map(title).join(" | ");
 
-const groups = Object.entries(conversations).map(([group, list]) => [group, titled(list)] as const);
-
-for (const [group, list] of groups) {
+for (const [group, list] of Object.entries(conversations)) {
   describe(group, () => {
-    test.each(list)("%s", async (_title, conversation) => {
-      expect(await play(conversation, new MemoryStore())).toMatchSnapshot();
-    });
+    for (const conversation of list) {
+      test(name(conversation), async () => {
+        expect(await play(conversation, new MemoryStore())).toMatchSnapshot();
+      });
+    }
   });
 }
 
@@ -34,13 +26,11 @@ describe("on PostgreSQL", () => {
     return database.stop;
   });
 
-  const storeCases = groups.flatMap(([group, list]) =>
-    list
-      .filter(([, conversation]) => conversation.some(([content]) => USES_STORE.test(content)))
-      .map(([name, conversation]) => [`${group} > ${name}`, conversation] as const),
-  );
-  test.each(storeCases)("%s", async (_title, conversation) => {
-    await database.reset();
-    expect(await play(conversation, new PgStore(database.db))).toBe(await play(conversation, new MemoryStore()));
-  });
+  for (const conversation of Object.values(conversations).flat()) {
+    if (!conversation.some(([content]) => USES_STORE.test(content))) continue;
+    test(name(conversation), async () => {
+      await database.reset();
+      expect(await play(conversation, new PgStore(database.db))).toBe(await play(conversation, new MemoryStore()));
+    });
+  }
 });

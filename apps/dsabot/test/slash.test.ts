@@ -1,20 +1,22 @@
-import type { SlashCommand, WikiSearch } from "@dsabot/db";
-import { MemoryStore } from "@dsabot/db/memory";
+import type { SlashCommand } from "@dsabot/db";
 import {
   type AutocompleteInteraction,
   type BaseMessageOptions,
   type ChatInputCommandInteraction,
+  type Client,
   type Interaction,
   MessageFlags,
   PermissionFlagsBits,
   PermissionsBitField,
 } from "discord.js";
 import { describe, expect, test, vi } from "vitest";
-import { Dispatcher, NOT_UNDERSTOOD } from "../src/bot/dispatch.ts";
+import { NOT_UNDERSTOOD } from "../src/bot/dispatch.ts";
 import { fromOptions } from "../src/bot/fromOptions.ts";
 import { NO_CHECK } from "../src/bot/handlers/checks.ts";
-import { FAILED, LastChecks, NOT_SUMMONED, onInteraction, type Posted } from "../src/discord.ts";
+import type { DispatchContext } from "../src/bot/types.ts";
+import { FAILED, LastChecks, NOT_SUMMONED, onInteraction } from "../src/discord.ts";
 import { commands, NO_ACCESS, onAutocomplete, onSlashCommand } from "../src/slash.ts";
+import { testDispatcher } from "./dispatcher.ts";
 
 type Values = Record<string, string | number | boolean>;
 
@@ -42,10 +44,11 @@ function commandOf(command: string, values: Values) {
   return { commandName, options: { getSubcommand: () => subcommand, data } };
 }
 
-function table({ dice = [], wiki = null }: { dice?: number[]; wiki?: WikiSearch | null } = {}) {
-  const store = new MemoryStore();
-  const dispatcher = new Dispatcher({ store, wiki, rng: { int: () => dice.shift() ?? 10 }, now: () => new Date(0) });
-  const lastChecks = new LastChecks(vi.fn(async (_posted: Posted) => undefined));
+const rolling = (dice: number[]) => ({ rng: { int: () => dice.shift() ?? 10 } });
+
+async function table(context?: Partial<DispatchContext>) {
+  const dispatcher = await testDispatcher(context);
+  const lastChecks = new LastChecks({ channels: { fetch: async () => null } } as unknown as Client);
   const place = { channelId: "4711", guildId: "1", user: { id: "42", username: "alrik", discriminator: "0" } };
   const run = async (command: string, values: Values = {}, permissions = PermissionsBitField.All, isThread = false) => {
     const interaction = {
@@ -108,8 +111,9 @@ test("every check but /sammelprobe requires its values and a modifier", () => {
 });
 
 test("the bot answers between /summon and /begone", async () => {
-  const { run } = table();
+  const { run } = await table();
   const refusal = { content: NOT_SUMMONED, flags: MessageFlags.Ephemeral };
+  expect((await run("begone")).reply).toHaveBeenCalledWith("I have left");
   expect((await run("w", { wurf: "1d6" })).reply).toHaveBeenCalledWith(refusal);
   const unseen = await run("summon", {}, PermissionFlagsBits.SendMessages);
   expect(unseen.reply).toHaveBeenCalledWith({ content: NO_ACCESS, flags: MessageFlags.Ephemeral });
@@ -118,8 +122,6 @@ test("the bot answers between /summon and /begone", async () => {
   expect((await run("summon")).reply).toHaveBeenCalledWith("I'm listening for rolls here!");
   expect((await run("summon")).reply).toHaveBeenCalledWith("I am already listening");
   expect((await run("w", { wurf: "1d6" })).editReply).toHaveBeenCalledOnce();
-  expect((await run("begone")).reply).toHaveBeenCalledWith("I have left");
-  expect((await run("begone")).reply).toHaveBeenCalledWith(refusal);
 });
 
 const attribute = { kind: "AttributeCheck", attributes: [12], modifier: 0 };
@@ -160,8 +162,7 @@ test("every command is understood", () => {
 
 describe("answers", () => {
   test("/talent, /zauber and /sammelprobe use all their options", async () => {
-    const { run, answer } = table();
-    await run("summon");
+    const { answer } = await table();
     const check = { eigenschaften: "14,14,14", fw: 18, modifikator: -1, "fp-modifikator": 2, kommentar: "-1 wegen Regen" };
     expect(await answer("talent", check)).toMatch(/^<@42> -1 wegen Regen\n```py\nRoutineprobe/);
     const rolled = /EEW: +13 +13 +13\n[\s\S]*= 18 FP \+ 2 = 20 FP\n/;
@@ -172,16 +173,14 @@ describe("answers", () => {
   });
 
   test("/w always rolls dice", async () => {
-    const { run, answer } = table();
-    await run("summon");
+    const { answer } = await table();
     expect(await answer("w", { wurf: "3 w6 Dolch" })).toBe("<@42> Dolch\n3d6: [10 + 10 + 10]\nErgebnis: **30**");
     expect(await answer("w", { wurf: "20" })).toContain("Ergebnis: **20**");
     expect(await answer("w", { wurf: "retry" })).toBe(`<@42> ${NOT_UNDERSTOOD}`);
   });
 
   test("every choice of /trefferzone is understood", async () => {
-    const { run, answer } = table();
-    await run("summon");
+    const { answer } = await table();
     const options = DEFINITIONS.find(({ name }) => name === "trefferzone")?.options ?? [];
     const [arten = [], größen = []] = options.map(({ choices = [] }) => choices.map(({ value }) => value));
     expect([arten.length, größen.length]).toEqual([2, 4]);
@@ -195,16 +194,14 @@ describe("answers", () => {
 
   test("a failure gets an answer", async () => {
     const error = vi.spyOn(console, "error").mockImplementation(() => {});
-    const { run, answer, dispatcher } = table();
-    await run("summon");
+    const { answer, dispatcher } = await table();
     dispatcher.context.store.listNotes = () => Promise.reject(new Error("database down"));
     expect(await answer("notiz liste")).toBe(FAILED);
     error.mockRestore();
   });
 
   test("a check has buttons that work", async () => {
-    const { run, dispatcher, lastChecks, place } = table({ dice: [20, 1, 18] });
-    await run("summon");
+    const { run, dispatcher, lastChecks, place } = await table(rolling([20, 1, 18]));
     const { editReply } = await run("talent", { eigenschaften: "14 14 15", fw: 10, modifikator: -3 });
     expect(editReply.mock.lastCall?.[0]).toMatchObject({ components: [expect.anything()] });
     const showModal = vi.fn();
@@ -214,8 +211,7 @@ describe("answers", () => {
   });
 
   test("/retry, /begabung and /schips follow up on the last check", async () => {
-    const { run, answer } = table({ dice: [20, 1, 18, 19, 9, 16, 3, 12, 7] });
-    await run("summon");
+    const { run, answer } = await table(rolling([20, 1, 18, 19, 9, 16, 3, 12, 7]));
     expect(await answer("retry")).toBe(`<@42> ${NO_CHECK}`);
     await run("talent", { eigenschaften: "14 14 15", fw: 10 });
     expect(await answer("retry")).toMatch(/Würfel: +19 +9 +16\n/);
@@ -227,8 +223,7 @@ describe("answers", () => {
   test("a long answer follows up in more messages", async () => {
     const body = ["a".repeat(1500), "b".repeat(1500)].join("\n\n");
     const hit = { title: "Ausweichen", url: "https://wiki/Ausweichen", body, score: 100 };
-    const { run } = table({ wiki: { find: async () => [hit], titles: async () => [] } });
-    await run("summon");
+    const { run } = await table({ wiki: { find: async () => [hit], titles: async () => [] } });
     const { editReply, followUp } = await run("wiki", { suche: "Ausweichen" });
     expect(editReply).toHaveBeenCalledOnce();
     expect(followUp).toHaveBeenCalledTimes(2);
@@ -237,10 +232,9 @@ describe("answers", () => {
 
 describe("autocomplete", () => {
   test("offers at most 25 notes with the term in them, the last changed ones first", async () => {
-    const { run, complete, dispatcher } = table();
+    const { run, complete, dispatcher } = await table();
     let seconds = 0;
     dispatcher.context.now = () => new Date(1000 * seconds++);
-    await run("summon");
     await run("notiz setzen", { name: "LeP_Al.rik", wert: 30 });
     for (let i = 0; i < 26; i++) await run("notiz setzen", { name: `Gold${i}`, wert: 5 });
     expect(await complete("notiz", "lep al.RIK")).toEqual(["LeP_Al.rik"]);
@@ -250,9 +244,11 @@ describe("autocomplete", () => {
   });
 
   test("offers wiki titles that fit into a choice, but nothing where the bot was not summoned", async () => {
-    const { run, complete } = table({ wiki: { find: async () => [], titles: async () => ["Ausweichen", "x".repeat(101)] } });
-    expect(await complete("wiki", "aus")).toEqual([]);
-    await run("summon");
+    const { run, complete } = await table({
+      wiki: { find: async () => [], titles: async () => ["Ausweichen", "x".repeat(101)] },
+    });
     expect(await complete("wiki", "aus")).toEqual(["Ausweichen"]);
+    await run("begone");
+    expect(await complete("wiki", "aus")).toEqual([]);
   });
 });

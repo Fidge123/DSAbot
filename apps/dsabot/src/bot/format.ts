@@ -39,44 +39,28 @@ function decimal(value: number): string {
   return String(Math.round(value * 10) / 10).replace(".", ",");
 }
 
-function median(counter: Map<number, number>, total: number): number {
-  const sorted = [...counter.entries()].sort(([a], [b]) => a - b);
-  const at = (index: number) => {
-    let seen = 0;
-    for (const [value, count] of sorted) {
-      seen += count;
-      if (index < seen) return value;
-    }
-    return Number.NaN;
-  };
-  return total % 2 === 1 ? at((total - 1) / 2) : (at(total / 2 - 1) + at(total / 2)) / 2;
-}
-
-function fullList(sides: number, counter: Map<number, number>): string {
+function fullList(sides: number, counts: readonly StatisticCount[]): string {
   let text = `W${sides}:\n`;
-  for (let i = 1; i <= sides; i++) text += `${String(i).padStart(2)} -> ${counter.get(i) ?? 0}\n`;
+  for (let i = 1; i <= sides; i++) {
+    const count = counts.find(({ roll }) => roll === i)?.count ?? 0;
+    text += `${String(i).padStart(2)} -> ${count}\n`;
+  }
   return text;
 }
 
-function summary(sides: number, counter: Map<number, number>): string | null {
-  const counts = [...counter.entries()];
-  const total = counts.reduce((sum, [, count]) => sum + count, 0);
-  if (total === 0) return null;
-  const average = counts.reduce((sum, [value, count]) => sum + value * count, 0) / total;
-  const throws = `${total} ${total === 1 ? "Wurf" : "Würfe"}`;
-  return `W${sides}: ${throws}, Median ${decimal(median(counter, total))}, Durchschnitt ${decimal(average)}\n`;
+function summary(sides: number, counts: readonly StatisticCount[]): string {
+  const rolls = counts.flatMap(({ roll, count }) => Array<number>(count).fill(roll));
+  const at = (index: number) => rolls[Math.floor(index)] ?? 0;
+  const median = (at((rolls.length - 1) / 2) + at(rolls.length / 2)) / 2;
+  const average = rolls.reduce((sum, roll) => sum + roll, 0) / rolls.length;
+  const throws = `${rolls.length} ${rolls.length === 1 ? "Wurf" : "Würfe"}`;
+  return `W${sides}: ${throws}, Median ${decimal(median)}, Durchschnitt ${decimal(average)}\n`;
 }
 
+/** The rows are sorted by sides and roll. */
 export function formatStatistics(rows: readonly StatisticCount[]): string | null {
-  const counts = new Map<number, Map<number, number>>();
-  for (const { sides, roll, count } of rows) {
-    const counter = counts.get(sides) ?? new Map<number, number>();
-    counts.set(sides, counter);
-    counter.set(roll, (counter.get(roll) ?? 0) + count);
-  }
-  const sorted = [...counts.entries()].sort(([a], [b]) => a - b);
-  const lists = sorted.filter(([sides]) => FULL_LIST.has(sides)).map(([sides, counter]) => fullList(sides, counter));
-  const summaries = sorted.flatMap(([sides, counter]) => (FULL_LIST.has(sides) ? [] : (summary(sides, counter) ?? [])));
-  const sections = summaries.length > 0 ? [...lists, summaries.join("")] : lists;
-  return sections.length > 0 ? sections.join("\n\n") : null;
+  const dice = [...Map.groupBy(rows, ({ sides }) => sides)];
+  const lists = dice.filter(([sides]) => FULL_LIST.has(sides)).map(([sides, counts]) => fullList(sides, counts));
+  const summaries = dice.filter(([sides]) => !FULL_LIST.has(sides)).map(([sides, counts]) => summary(sides, counts));
+  return [...lists, summaries.join("")].filter(Boolean).join("\n\n") || null;
 }

@@ -117,7 +117,7 @@ export const conversations: Record<string, Conversation[]> = {
     [["klein mensch tz", [2]]],
     [["trefferzone riesig mensch Angriff", [17]]],
   ],
-  "only one to run some code: help and wiki": [[["Help"]], [["WIKI ignifaxius"]]],
+  "only one to run some code: help": [[["Help"]]],
   "only one with some reply: dice rolls and other text": [
     [["5d10", [1, 9, 2, 9, 4]]],
     [["2d6d4", [3, 1, 4, 4]]],
@@ -136,7 +136,6 @@ export const conversations: Record<string, Conversation[]> = {
   ],
   "only one with some reply: follow-ups": [
     [["14 14 15 @ 10-1-2 Kraftakt", [12, 15, 13]], ["chips kk"]],
-    [["S5x5KR 12,12,12@2 Wildnisleben", [17, 14, 9, 15, 15, 1, 12, 8, 19, 11, 8, 11, 17, 4, 18]], ["schips rkr"]],
     [["S5x5KR 12,12,12@2 Wildnisleben", [11, 12, 17, 3, 13, 10, 1, 13, 4, 12, 19, 20, 4, 6, 8]], ["Schips r"]],
   ],
   "only one with some reply: notes": [

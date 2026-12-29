@@ -16,17 +16,12 @@ export interface Origin {
   serverId: string | null;
 }
 
-export interface IncomingMessage extends Origin {
-  content: string;
-  fromSelf: boolean;
-}
-
 /** A button under a check result; Schips offers the dice and preselects the failed ones. */
-export type Action = { kind: "force" } | { kind: "schips"; rolls: number[]; failed: number[] };
+export type Action = { kind: "force" } | { kind: "schips"; rolls: readonly number[]; failed: number[] };
 
 export interface DispatchContext {
   store: Store;
-  wiki: WikiSearch | null;
+  wiki: WikiSearch;
   rng: Rng;
   now: () => Date;
 }

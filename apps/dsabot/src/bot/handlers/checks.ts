@@ -13,8 +13,8 @@ import {
   showsRoutine,
 } from "@dsabot/rules";
 import type { CheckCommand, FollowUp, RerollCommand } from "../command.ts";
-import { changeNote } from "../notes.ts";
 import type { Action, Answer, Request } from "../types.ts";
+import { changeNote } from "./notes.ts";
 
 export const NO_CHECK = "Keine Probe zum Wiederholen gefunden";
 

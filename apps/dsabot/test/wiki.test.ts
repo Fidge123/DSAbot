@@ -1,25 +1,15 @@
 import type { WikiHit, WikiSearch } from "@dsabot/db";
-import { MemoryStore } from "@dsabot/db/memory";
 import { describe, expect, test } from "vitest";
-import { Dispatcher } from "../src/bot/dispatch.ts";
 import { wikiAnswer } from "../src/bot/handlers/wiki.ts";
-import type { Author } from "../src/bot/types.ts";
+import { origin, testDispatcher } from "./dispatcher.ts";
 
-const alrik: Author = { id: "1", tag: "alrik", mention: "<@1>", isMember: true };
 const hit = (title: string, score: number, body = ""): WikiHit => ({ title, url: `https://wiki/${title}`, body, score });
 
-async function ask(content: string, wiki: WikiSearch | null) {
-  const store = new MemoryStore();
-  await store.addChannel({ id: "4711", server: "1", addedAt: new Date(), addedBy: "alrik" });
-  const dispatcher = new Dispatcher({ store, wiki, rng: { int: () => 1 }, now: () => new Date() });
-  return (await dispatcher.handle({ content, author: alrik, channelId: "4711", serverId: "1", fromSelf: false })).send;
+async function ask(content: string, wiki: WikiSearch) {
+  return (await (await testDispatcher({ wiki })).handle(content, origin)).send;
 }
 
 describe("wiki", () => {
-  test("says when the search is not set up", async () => {
-    expect(await ask("wiki Ausweichen", null)).toEqual(["<@1> Die Wiki-Suche ist nicht eingerichtet."]);
-  });
-
   test("says when the search fails", async () => {
     const failing: WikiSearch = { find: async () => Promise.reject(new Error("timeout")), titles: async () => [] };
     expect(await ask("wiki (", failing)).toEqual(["<@1> Die Wiki-Suche ist gerade nicht erreichbar."]);
@@ -34,7 +24,7 @@ describe("wiki", () => {
       },
       titles: async () => [],
     });
-    await ask("wiki Ausweichen", search([hit("Ausweichen", 70)]));
+    await ask("WIKI Ausweichen", search([hit("Ausweichen", 70)]));
     expect(searched).toEqual([false]);
     searched.length = 0;
     expect(await ask("wiki Ausweichen", search([hit("Parade", 40)]))).toEqual([

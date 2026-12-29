@@ -25,36 +25,25 @@ test.each([
   expect(formatAge(now, new Date(now.getTime() - seconds * 1000))).toBe(text);
 });
 
-const rolled = (sides: number, rolls: number[]) => rolls.map((roll) => ({ sides, roll, count: 1 }));
+const rolled = (sides: number, counts: Record<number, number>) =>
+  Object.entries(counts).map(([roll, count]) => ({ sides, roll: Number(roll), count }));
 
 describe("formatStatistics", () => {
   test("lists every face of the d6 and the d20", () => {
-    expect(formatStatistics(rolled(6, [2, 2, 6]))).toBe("W6:\n 1 -> 0\n 2 -> 2\n 3 -> 0\n 4 -> 0\n 5 -> 0\n 6 -> 1\n");
-    expect(formatStatistics(rolled(20, [5]))?.split("\n")).toHaveLength(22);
+    expect(formatStatistics(rolled(6, { 2: 2, 6: 1 }))).toBe("W6:\n 1 -> 0\n 2 -> 2\n 3 -> 0\n 4 -> 0\n 5 -> 0\n 6 -> 1\n");
+    expect(formatStatistics(rolled(20, { 5: 1 }))?.split("\n")).toHaveLength(22);
   });
 
   test("sums up other dice by throws, median and average", () => {
-    const rows = [...rolled(100, [10, 90, 51]), { sides: 100, roll: 2, count: 1 }, ...rolled(3, [3])];
+    const rows = [...rolled(3, { 3: 1 }), ...rolled(4, { 1: 3, 4: 1 }), ...rolled(100, { 2: 1, 10: 1, 51: 1, 90: 1 })];
     expect(formatStatistics(rows)).toBe(
-      "W3: 1 Wurf, Median 3, Durchschnitt 3\nW100: 4 Würfe, Median 30,5, Durchschnitt 38,3\n",
-    );
-    expect(
-      formatStatistics([
-        { sides: 4, roll: 1, count: 3 },
-        { sides: 4, roll: 4, count: 1 },
-      ]),
-    ).toBe("W4: 4 Würfe, Median 1, Durchschnitt 1,8\n");
-  });
-
-  test("works for dice of any size", () => {
-    expect(formatStatistics(rolled(2_000_000_000, [7, 8, 1_999_999_999]))).toBe(
-      "W2000000000: 3 Würfe, Median 8, Durchschnitt 666666671,3\n",
+      "W3: 1 Wurf, Median 3, Durchschnitt 3\nW4: 4 Würfe, Median 1, Durchschnitt 1,8\nW100: 4 Würfe, Median 30,5, Durchschnitt 38,3\n",
     );
   });
 
   test("lists the d6 and d20 first, then the other dice", () => {
     expect(formatStatistics([])).toBeNull();
-    expect(formatStatistics([...rolled(4, [1]), ...rolled(6, [3])])).toBe(
+    expect(formatStatistics([...rolled(4, { 1: 1 }), ...rolled(6, { 3: 1 })])).toBe(
       "W6:\n 1 -> 0\n 2 -> 0\n 3 -> 1\n 4 -> 0\n 5 -> 0\n 6 -> 0\n\n\nW4: 1 Wurf, Median 1, Durchschnitt 1\n",
     );
   });

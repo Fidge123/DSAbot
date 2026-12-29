@@ -18,7 +18,7 @@ class FakeChannel {
   constructor() {
     this.dispatcher = new Dispatcher({
       store: this.store,
-      wiki: null,
+      wiki: { find: async () => [], titles: async () => [] },
       rng: cryptoRng,
       now: () => new Date(),
     });
@@ -41,12 +41,10 @@ class FakeChannel {
 
   async send(_channel: string, content: string) {
     const sent = this.post(DRIVER, content);
-    const reply = await this.dispatcher.handle({
-      content,
+    const reply = await this.dispatcher.handle(content, {
       author: { id: DRIVER, tag: "Phex Testing Runner#3592", mention: `<@${DRIVER}>`, isMember: true },
       channelId: "4711",
       serverId: "1",
-      fromSelf: false,
     });
     for (const text of reply.send) this.post(BOT, text);
     return sent;

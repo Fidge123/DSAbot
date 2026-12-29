@@ -6,7 +6,7 @@ import { roll } from "./handlers/roll.ts";
 import { stats } from "./handlers/statistics.ts";
 import { wiki } from "./handlers/wiki.ts";
 import { parseText } from "./parseText.ts";
-import type { Answer, DispatchContext, IncomingMessage, Origin, Request } from "./types.ts";
+import type { Answer, DispatchContext, Origin, Request } from "./types.ts";
 
 export const NOT_UNDERSTOOD = "Das habe ich nicht verstanden.";
 
@@ -18,9 +18,8 @@ export class Dispatcher {
     this.context = context;
   }
 
-  async handle(message: IncomingMessage): Promise<Answer> {
-    if (message.fromSelf) return { send: [] };
-    const answer = await this.run(parseText(message.content), message);
+  async handle(content: string, origin: Origin): Promise<Answer> {
+    const answer = await this.run(parseText(content), origin);
     return answer.unclear ? { send: [] } : answer;
   }
 

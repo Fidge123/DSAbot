@@ -175,7 +175,7 @@ export async function onAutocomplete({ context }: Dispatcher, interaction: Autoc
     let names: string[] = [];
     if (guildId && (await context.store.isPermitted(channelId))) {
       if (commandName === "wiki") {
-        names = (await context.wiki?.titles(focused)) ?? [];
+        names = await context.wiki.titles(focused);
       } else {
         const term = noteName(focused).toLowerCase();
         const notes = await context.store.listNotes(guildId);
