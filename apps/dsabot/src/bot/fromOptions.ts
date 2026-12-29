@@ -21,11 +21,12 @@ export function fromOptions({ name, options }: SlashCommand): Command | null {
       .filter(Boolean);
     if (attributes.length === 0 || attributes.some((value) => !/^\d+$/.test(value))) return null;
     const base = { attributes: attributes.map(Number), modifier: number("modifikator"), comment: text("kommentar") };
-    if (options.fw === undefined) {
+    const sr = number("fw");
+    if (attributes.length !== 3) {
+      if (name === "sammelprobe" || sr !== 0) return null;
       return { kind: "check", spec: { kind: attributes.length === 1 ? "AttributeCheck" : "GenericCheck", ...base } };
     }
-    if (attributes.length !== 3) return null;
-    const skill = { ...base, sr: number("fw"), modifierFP: number("fp-modifikator"), forced: options.erzwingen === true };
+    const skill = { ...base, sr, modifierFP: number("fp-modifikator"), forced: options.erzwingen === true };
     if (name === "probe") return { kind: "check", spec: { kind: "SkillCheck", ...skill } };
     const rounds = { tries: number("versuche"), time: number("zeit"), unit: text("einheit") };
     return { kind: "check", spec: { kind: "CumulativeCheck", ...skill, ...rounds } };

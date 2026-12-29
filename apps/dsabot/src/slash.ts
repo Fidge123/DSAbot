@@ -41,8 +41,13 @@ function choice(name: string, description: string, values: string[]): SlashComma
 
 const note = text("name", "Name der Notiz").setAutocomplete(true).setMaxLength(MAX_CHOICE_LENGTH);
 const attributes = text("eigenschaften", "Eigenschaftswerte, z.B. 12,12,14");
-const modifier = integer("modifikator", "Erleichterung (+) oder Erschwernis (-), z.B. -1", false);
-const skillPoints = integer("fp-modifikator", "Zusätzliche FP, z.B. 2 für eine Fertigkeitsspezialisierung", false);
+const modifier = (required: boolean) =>
+  integer("modifikator", "Erleichterung (+) oder Erschwernis (-), z.B. -1 oder 0", required);
+const skillPoints = integer(
+  "fp-modifikator",
+  "Zusätzliche FP bei gelungener Probe, z.B. 1 durch eine Sonderfertigkeit",
+  false,
+);
 const comment = text("kommentar", "Kommentar, z.B. Klettern", false);
 
 export const commands = (botName: string) => [
@@ -52,8 +57,8 @@ export const commands = (botName: string) => [
   command("w", "Beliebige Würfel werfen").addStringOption(text("wurf", "z.B. 3w6+3 Axt")),
   command("probe", "Talent- oder Eigenschaftsprobe würfeln")
     .addStringOption(attributes)
-    .addIntegerOption(integer("fw", "Fertigkeitswert, nur für Talentproben", false).setMinValue(0))
-    .addIntegerOption(modifier)
+    .addIntegerOption(integer("fw", "Fertigkeitswert, 0 für Eigenschaftsproben").setMinValue(0))
+    .addIntegerOption(modifier(true))
     .addIntegerOption(skillPoints)
     .addStringOption(comment)
     .addBooleanOption((option) =>
@@ -65,7 +70,7 @@ export const commands = (botName: string) => [
     .addStringOption(text("einheit", "Zeiteinheit, z.B. Min"))
     .addStringOption(attributes)
     .addIntegerOption(integer("fw", "Fertigkeitswert").setMinValue(0))
-    .addIntegerOption(modifier)
+    .addIntegerOption(modifier(false))
     .addIntegerOption(skillPoints)
     .addStringOption(comment),
   command("schips", "Würfel deiner letzten Probe mit einem Schip neu würfeln").addStringOption(

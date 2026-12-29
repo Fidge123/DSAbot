@@ -8,10 +8,9 @@ import {
   isImpossible,
   ql,
   routineSkillPoints,
+  type SkillOutcome,
   singleVerdict,
-  skillPoints,
-  skillVerdict,
-  type Verdict,
+  skillOutcome,
 } from "./evaluate.ts";
 import type { CumulativeSpec, SkillSpec } from "./parse.ts";
 
@@ -39,28 +38,36 @@ function formatDiffs(values: readonly number[]): string {
   return values.map((diff) => alignRight(diff === 0 ? "" : diff, 4)).join("");
 }
 
-function srWithModifier({ sr, modifierFP }: SkillSpec): string {
-  if (modifierFP === 0) return alignLeft(sr, 5);
-  return alignLeft(sr, 2) + alignLeft(modifierFP > 0 ? `+${modifierFP}` : String(modifierFP), 3);
+function signed(modifierFP: number): string {
+  return `${modifierFP < 0 ? "-" : "+"} ${Math.abs(modifierFP)}`;
 }
 
-function skillResult(points: number, verdict: Verdict): string {
-  if (verdict === "critical")
-    return points < 0 ? "Kritischer Erfolg! - Automatisch bestanden" : `Kritischer Erfolg! (QS ${ql(points)})`;
-  if (verdict === "botch") return points < 0 ? "Patzer!" : "Patzer! - Automatisch nicht bestanden";
-  return verdict === "failed" ? "Nicht bestanden" : `Bestanden mit QS ${ql(points)}`;
+function formatPoints(points: number, modifierFP: number): string {
+  return modifierFP === 0 ? `${points} FP` : `${points} FP ${signed(modifierFP)} = ${points + modifierFP} FP`;
+}
+
+function skillLines({ sr, modifierFP }: SkillSpec, { verdict, skillPoints, ql }: SkillOutcome): string {
+  if (verdict === "passed") return `${formatPoints(skillPoints, modifierFP)}\nBestanden mit QS ${ql}`;
+  const points = `${skillPoints} FP\n`;
+  if (verdict === "critical") {
+    return `${points}Kritischer Erfolg! Es zählt der doppelte FW: ${formatPoints(2 * sr, modifierFP)} = QS ${ql}`;
+  }
+  const unused = modifierFP === 0 ? "" : `\n(${signed(modifierFP)} FP zählen nur bei gelungener Probe)`;
+  if (verdict === "failed") return `${points}Nicht bestanden${unused}`;
+  return `${points}Patzer!${skillPoints < 0 ? "" : " - Automatisch nicht bestanden"}${unused}`;
 }
 
 function roundText(spec: CumulativeSpec, { eav: values, dice, outcome }: Round): string {
   if (!outcome) return `Probe nicht möglich  EEW${formatColumns(values)}`;
-  const { skillPoints: points, verdict } = outcome;
+  const { skillPoints, verdict, ql } = outcome;
   const result = {
-    critical: `Kritischer Erfolg! (QS${ql(points) * 2})`,
+    critical: `Kritischer Erfolg! QS${ql / 2} verdoppelt = QS${ql}`,
     botch: "Patzer!",
     failed: "Nicht bestanden",
-    passed: `QS${ql(points)}`,
+    passed: `QS${ql}`,
   }[verdict];
-  return `EEW${formatColumns(values)}  Würfel${formatDice(dice)}  FW${spec.sr}${formatDiffs(diffs(values, dice))}=${alignRight(points, 2)}FP  ${result}`;
+  const bonus = ql > 0 && spec.modifierFP !== 0 ? ` ${signed(spec.modifierFP)}` : "";
+  return `EEW${formatColumns(values)}  Würfel${formatDice(dice)}  FW${spec.sr}${formatDiffs(diffs(values, dice))}=${alignRight(skillPoints, 2)}FP${bonus}  ${result}`;
 }
 
 function renderCumulative(spec: CumulativeSpec, run: CumulativeRun): Rendered {
@@ -69,7 +76,7 @@ function renderCumulative(spec: CumulativeSpec, run: CumulativeRun): Rendered {
   if (run.totalQl < 6) text += "\n\nProbe fehlgeschlagen";
   else if (run.totalQl < 10) text += "\n\nTeilerfolg";
   else text += "\n\nProbe erfolgreich";
-  text += ` nach ${run.roundsPlayed} Runden (${spec.time * run.roundsPlayed}${spec.unit})\n${FENCE}`;
+  text += ` nach ${run.roundsPlayed} ${run.roundsPlayed === 1 ? "Runde" : "Runden"} (${spec.time * run.roundsPlayed}${spec.unit})\n${FENCE}`;
   const records = run.rounds.flatMap((round) =>
     round.outcome ? [{ rollType: spec.kind, rolls: [...round.dice.rolls], sides: 20 }] : [],
   );
@@ -81,7 +88,8 @@ export function renderCheck(state: CheckState): Rendered {
   const { spec, dice } = state;
   if (spec.kind === "SkillCheck" && showsRoutine(state)) {
     const points = routineSkillPoints(spec.sr);
-    return { text: block(spec.comment, `Routineprobe: ${points} FP = QS ${ql(points)}`), records: [] };
+    const result = `Routineprobe: ${formatPoints(points, spec.modifierFP)} = QS ${ql(points + spec.modifierFP)}`;
+    return { text: block(spec.comment, result), records: [] };
   }
   const values = eav(spec.attributes, state.modifier);
   if (isImpossible(values)) {
@@ -89,12 +97,10 @@ export function renderCheck(state: CheckState): Rendered {
   }
   const records = [{ rollType: spec.kind, rolls: [...dice.rolls], sides: 20 }];
   if (spec.kind === "SkillCheck") {
-    const points = skillPoints(spec, values, dice);
     const lines = [
       `EEW:    ${formatColumns(values)}`,
       `Würfel: ${formatDice(dice)}`,
-      `FW ${srWithModifier(spec)}${formatDiffs(diffs(values, dice))} = ${points} FP`,
-      skillResult(points, skillVerdict(points, dice)),
+      `FW ${alignLeft(spec.sr, 5)}${formatDiffs(diffs(values, dice))} = ${skillLines(spec, skillOutcome(spec, values, dice))}`,
     ];
     return { text: block(spec.comment, lines.join("\n")), records };
   }

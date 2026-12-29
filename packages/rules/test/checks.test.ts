@@ -2,7 +2,7 @@ import * as fc from "fast-check";
 import { describe, expect, test } from "vitest";
 import { type CheckState, createCheck, force, reroll } from "../src/checks/check.ts";
 import { type Dice, formatDice, isBotch, isCriticalSuccess, rerollDie, rollDice } from "../src/checks/dice.ts";
-import { eav, skillPoints } from "../src/checks/evaluate.ts";
+import { eav } from "../src/checks/evaluate.ts";
 import { renderCheck } from "../src/checks/format.ts";
 import { type CheckSpec, parseCheck, type SkillSpec } from "../src/checks/parse.ts";
 import type { Rng } from "../src/rng.ts";
@@ -45,13 +45,22 @@ describe("skill checks", () => {
     );
   });
 
-  test("skill points never exceed the skill rating plus the FP modifier", () => {
-    fc.assert(
-      fc.property(skillInput, (input) => {
-        const { spec, modifier, dice } = skillCheck(input);
-        expect(skillPoints(spec, eav(spec.attributes, modifier), dice)).toBeLessThanOrEqual(spec.sr + spec.modifierFP);
-      }),
-    );
+  test.each([
+    ["12,12,12@4 +2FP", [12, 12, 15], "= 1 FP + 2 = 3 FP\nBestanden mit QS 1\n"],
+    ["12,12,12@4 +2FP", [12, 12, 17], "= -1 FP\nNicht bestanden\n(+ 2 FP zählen nur bei gelungener Probe)\n"],
+    ["12,12,12@4 -2FP", [12, 12, 15], "= 1 FP - 2 = -1 FP\nBestanden mit QS 1\n"],
+    ["12,12,12@4 +2FP", [20, 20, 5], "= -12 FP\nPatzer!\n(+ 2 FP zählen nur bei gelungener Probe)\n"],
+    ["12,12,12@4", [1, 1, 18], "= -2 FP\nKritischer Erfolg! Es zählt der doppelte FW: 8 FP = QS 3\n"],
+    ["12,12,12@4 +2FP", [1, 1, 18], "= -2 FP\nKritischer Erfolg! Es zählt der doppelte FW: 8 FP + 2 = 10 FP = QS 4\n"],
+    ["14,14,14@12 +2FP", [], "\nRoutineprobe: 6 FP + 2 = 8 FP = QS 3\n"],
+    ["14,14,14@9 +2FP", [10], "= 9 FP + 2 = 11 FP\nBestanden mit QS 4\n"],
+    ["14,14,14@1 +4", [], "\nRoutineprobe: 1 FP = QS 1\n"],
+    ["14,14,14@0 +4", [10], "= 0 FP\nBestanden mit QS 1\n"],
+    ["S1x1h 12,12,12@4 +2FP", [12, 12, 14], "= 2FP + 2  QS2\n"],
+    ["S1x1h 12,12,12@4 +2FP", [12, 12, 17], "=-1FP  Nicht bestanden\n"],
+    ["S1x1h 12,12,12@4 +2FP", [1, 1, 14], "= 2FP + 2  Kritischer Erfolg! QS2 verdoppelt = QS4\n"],
+  ])("%s with %j shows how the result came about", (text, rolls, result) => {
+    expect(renderCheck(roll(text, dice(rolls))).text).toContain(result);
   });
 
   test("impossible checks show no dice and record none", () => {
@@ -145,7 +154,7 @@ describe("cumulative checks", () => {
     expect(check.spec.kind).toBe("CumulativeCheck");
     const { text } = renderCheck(check);
     expect(text).toContain("Patzer!");
-    expect(text).toContain("Probe fehlgeschlagen nach 1 Runden (2h)");
+    expect(text).toContain("Probe fehlgeschlagen nach 1 Runde (2h)");
   });
 
   test("end at the first round that is not possible", () => {
@@ -220,7 +229,11 @@ describe("parsing", () => {
     expect(parseCheck(text)).toMatchObject({ kind: "CumulativeCheck", ...spec });
   });
 
-  test.each([`${"1".repeat(1990)}a`, `S1x1h ${"1".repeat(1980)}a`, `f ${"1".repeat(1990)} @`])(
+  test("a cumulative check needs a time unit", () => {
+    expect(parseCheck("S5x5 12,12,12@2")).toBeNull();
+  });
+
+  test.each([`${"1".repeat(1990)}a`, `S1x${"1".repeat(1980)}`, `S1x1h ${"1".repeat(1980)}a`, `f ${"1".repeat(1990)} @`])(
     "rejects long runs of digits at once: %#",
     (text) => {
       const start = performance.now();

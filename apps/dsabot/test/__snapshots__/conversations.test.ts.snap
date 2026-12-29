@@ -113,15 +113,28 @@ exports[`examples from the README > 12,12,14 @ 4 - 1 1`] = `
   \`\`\`"
 `;
 
-exports[`examples from the README > 14 14 15 @ 10 -3 +2FP Fertigkeitsspezialisierung 1`] = `
-"> 14 14 15 @ 10 -3 +2FP Fertigkeitsspezialisierung
+exports[`examples from the README > 14 14 15 @ 10 -3 +1FP Sonderfertigkeit (2) 1`] = `
+"> 14 14 15 @ 10 -3 +1FP Sonderfertigkeit
   dice d20=15 d20=20 d20=12
-< @Alrik Fertigkeitsspezialisierung
+< @Alrik Sonderfertigkeit
   \`\`\`py
   EEW:      11  11  12
   Würfel:   15  20  12
-  FW 10+2   -4  -9     = -1 FP
+  FW 10     -4  -9     = -3 FP
   Nicht bestanden
+  (+ 1 FP zählen nur bei gelungener Probe)
+  \`\`\`"
+`;
+
+exports[`examples from the README > 14 14 15 @ 10 -3 +1FP Sonderfertigkeit 1`] = `
+"> 14 14 15 @ 10 -3 +1FP Sonderfertigkeit
+  dice d20=4 d20=5 d20=18
+< @Alrik Sonderfertigkeit
+  \`\`\`py
+  EEW:      11  11  12
+  Würfel:    4   5  18
+  FW 10             -6 = 4 FP + 1 = 5 FP
+  Bestanden mit QS 2
   \`\`\`"
 `;
 
@@ -217,7 +230,7 @@ exports[`examples from the README > 14 14 15 @ 10-1-2 Kraftakt | Unfähig 1`] = 
   EEW:      11  11  12
   Würfel:    1   1  18
   FW 10             -6 = 4 FP
-  Kritischer Erfolg! (QS 2)
+  Kritischer Erfolg! Es zählt der doppelte FW: 20 FP = QS 6
   \`\`\`
 > Unfähig
   dice d20=20
@@ -405,7 +418,7 @@ exports[`only one to run some code: follow-ups > 8 8 8 @ 3 -5 | unfähig 1`] = `
   EEW:       3   3   3
   Würfel:    1   1   1
   FW 3                 = 3 FP
-  Kritischer Erfolg! (QS 1)
+  Kritischer Erfolg! Es zählt der doppelte FW: 6 FP = QS 2
   \`\`\`
 > unfähig
   dice d20=12
@@ -414,7 +427,7 @@ exports[`only one to run some code: follow-ups > 8 8 8 @ 3 -5 | unfähig 1`] = `
   EEW:       3   3   3
   Würfel:   12   1   1
   FW 3      -9         = -6 FP
-  Kritischer Erfolg! - Automatisch bestanden
+  Kritischer Erfolg! Es zählt der doppelte FW: 6 FP = QS 2
   \`\`\`"
 `;
 
@@ -548,7 +561,7 @@ exports[`only one to run some code: follow-ups > S3x1h 12,12,12@2 | begabung 1 1
   \`\`\`py
   Runde  1: EEW  12  12  12  Würfel  20  20   5  FW2  -8  -8    =-14FP  Patzer!
   
-  Probe fehlgeschlagen nach 1 Runden (1h)
+  Probe fehlgeschlagen nach 1 Runde (1h)
   \`\`\`
 > begabung 1
 < @Alrik Einsatz von Begabung bei Sammelproben (bisher) nicht unterstützt"
@@ -559,7 +572,7 @@ exports[`only one to run some code: follow-ups > S3x1h 12,12,12@2 | unfähig 1`]
   dice d20=1 d20=1 d20=5 d20=13 d20=12 d20=3 d20=15 d20=8 d20=14 d20=14 d20=2 d20=4
 < @Alrik 
   \`\`\`py
-  Runde  1: EEW  12  12  12  Würfel   1   1   5  FW2            = 2FP  Kritischer Erfolg! (QS2)
+  Runde  1: EEW  12  12  12  Würfel   1   1   5  FW2            = 2FP  Kritischer Erfolg! QS1 verdoppelt = QS2
   Runde  2: EEW  12  12  12  Würfel  13  12   3  FW2  -1        = 1FP  QS1
   Runde  3: EEW  12  12  12  Würfel  15   8  14  FW2  -3      -2=-3FP  Nicht bestanden
   
@@ -683,7 +696,7 @@ exports[`only one to run some code: several follow-ups > F 12,19,18@16+0- 2 +2 -
   \`\`\`py
   EEW:      12  19  18
   Würfel:   13   8   8
-  FW 16-2   -1         = 13 FP
+  FW 16     -1         = 15 FP - 2 = 13 FP
   Bestanden mit QS 5
   \`\`\`
 > incompetent
@@ -692,7 +705,7 @@ exports[`only one to run some code: several follow-ups > F 12,19,18@16+0- 2 +2 -
   \`\`\`py
   EEW:      12  19  18
   Würfel:   13   8   6
-  FW 16-2   -1         = 13 FP
+  FW 16     -1         = 15 FP - 2 = 13 FP
   Bestanden mit QS 5
   \`\`\`
 > Retry
@@ -701,7 +714,7 @@ exports[`only one to run some code: several follow-ups > F 12,19,18@16+0- 2 +2 -
   \`\`\`py
   EEW:      11  18  17
   Würfel:   16  15   4
-  FW 16-2   -5         = 9 FP
+  FW 16     -5         = 11 FP - 2 = 9 FP
   Bestanden mit QS 3
   \`\`\`
 > incompetent
@@ -710,7 +723,7 @@ exports[`only one to run some code: several follow-ups > F 12,19,18@16+0- 2 +2 -
   \`\`\`py
   EEW:      11  18  17
   Würfel:   16  15   2
-  FW 16-2   -5         = 9 FP
+  FW 16     -5         = 11 FP - 2 = 9 FP
   Bestanden mit QS 3
   \`\`\`"
 `;
@@ -970,9 +983,9 @@ exports[`only one with some reply: skill and cumulative checks > f S 7x58 Min 16
   dice d20=11 d20=14 d20=4 d20=9 d20=18 d20=18 d20=17 d20=7 d20=1 d20=20 d20=1 d20=15
 < @Alrik Wildnisleben
   \`\`\`py
-  Runde  1: EEW  13  12  10  Würfel  11  14   4  FW18      -2    =17FP  QS6
-  Runde  2: EEW  13  12  10  Würfel   9  18  18  FW18      -6  -8= 5FP  QS2
-  Runde  3: EEW  13  12  10  Würfel  17   7   1  FW18  -4        =15FP  QS5
+  Runde  1: EEW  13  12  10  Würfel  11  14   4  FW18      -2    =16FP + 1  QS6
+  Runde  2: EEW  13  12  10  Würfel   9  18  18  FW18      -6  -8= 4FP + 1  QS2
+  Runde  3: EEW  13  12  10  Würfel  17   7   1  FW18  -4        =14FP + 1  QS5
   
   Probe erfolgreich nach 3 Runden (174Min)
   \`\`\`"

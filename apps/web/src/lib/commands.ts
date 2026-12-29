@@ -67,7 +67,7 @@ function checkOptions({ attributes, skill, modifier, fpModifier, comment }: Chec
   return {
     eigenschaften: attributes.join(","),
     fw: skill,
-    modifikator: modifier || undefined,
+    modifikator: modifier || 0,
     "fp-modifikator": fpModifier || undefined,
     kommentar: comment.trim() || undefined,
   };

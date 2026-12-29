@@ -109,14 +109,19 @@ const check = { modifier: 0, comment: "" };
 const skill = { ...check, kind: "SkillCheck", modifierFP: 0, forced: false };
 
 test.each<[string, SlashCommand["options"], unknown]>([
-  ["probe", { eigenschaften: "12," }, { kind: "check", spec: { ...check, kind: "AttributeCheck", attributes: [12] } }],
   [
     "probe",
-    { eigenschaften: "12 / 12;14, 9" },
+    { eigenschaften: "12,", fw: 0, modifikator: 0 },
+    { kind: "check", spec: { ...check, kind: "AttributeCheck", attributes: [12] } },
+  ],
+  [
+    "probe",
+    { eigenschaften: "12 / 12;14, 9", fw: 0, modifikator: 0 },
     { kind: "check", spec: { ...check, kind: "GenericCheck", attributes: [12, 12, 14, 9] } },
   ],
   ["probe", { eigenschaften: "12 12 14", fw: 0 }, { kind: "check", spec: { ...skill, attributes: [12, 12, 14], sr: 0 } }],
   ["probe", { eigenschaften: "12,12", fw: 4 }, null],
+  ["sammelprobe", { eigenschaften: "12,12", fw: 0 }, null],
   ["probe", { eigenschaften: "12,12,14 -1" }, null],
   ["probe", { eigenschaften: "," }, null],
   ["schips", { würfel: "R k, r" }, { kind: "schips", reroll: [0, 2] }],
@@ -145,7 +150,7 @@ describe("answers", () => {
     await run("summon");
     const check = { eigenschaften: "14,14,14", fw: 18, modifikator: -1, "fp-modifikator": 2, kommentar: "-1 wegen Regen" };
     expect(await answer("probe", check)).toMatch(/^<@42> -1 wegen Regen\n```py\nRoutineprobe/);
-    expect(await answer("probe", { ...check, erzwingen: true })).toMatch(/EEW: +13 +13 +13\n[\s\S]*= 20 FP/);
+    expect(await answer("probe", { ...check, erzwingen: true })).toMatch(/EEW: +13 +13 +13\n[\s\S]*= 18 FP \+ 2 = 20 FP\n/);
     const cumulative = { ...check, fw: 2, versuche: 2, zeit: 30, einheit: "Min." };
     expect(await answer("sammelprobe", cumulative)).toMatch(/^<@42> -1 wegen Regen\n[\s\S]*2 Runden \(60Min\.\)/);
   });

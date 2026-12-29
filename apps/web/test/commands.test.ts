@@ -17,8 +17,8 @@ const full = { ...check, skill: 4, modifier: -2, fpModifier: 1, comment: "Klette
 const note = { name: "Gold", add: true, value: -3, remove: false, list: false };
 
 describe("slashText", () => {
-  it("leaves out modifiers of 0 and an empty comment, but not a skill of 0", () => {
-    expect(slashText(talentprobe(check, false))).toBe("/probe eigenschaften:12,13,14 fw:0");
+  it("leaves out an FP modifier of 0 and an empty comment, but not the options /probe requires", () => {
+    expect(slashText(talentprobe(check, false))).toBe("/probe eigenschaften:12,13,14 fw:0 modifikator:0");
   });
 
   it("writes every option as Discord does", () => {

@@ -9,7 +9,7 @@ The bot answers slash commands in the channels where it listens. Results come as
 | Command                             | Does                                                               |
 | ----------------------------------- | ------------------------------------------------------------------ |
 | `/w`                                | Rolls dice.                                                        |
-| `/probe`                            | Rolls a check; with `fw` a skill check.                            |
+| `/probe`                            | Rolls a skill check or, with `fw:0`, an attribute check.           |
 | `/sammelprobe`                      | Rolls a cumulative check.                                          |
 | `/schips`, `/begabung`, `/unfähig`  | Rerolls dice of your last check.                                   |
 | `/retry`, `/repeat`                 | Rolls your last check again.                                       |
@@ -56,7 +56,7 @@ Replies longer than Discord's 2000 characters come in several messages.
 
 ## Skill Checks
 
-These are specific rolls for _Das Schwarze Auge_. A skill check consists of three twenty-sided dice, a skill rating and an optional modifier.
+These are specific rolls for _Das Schwarze Auge_. A skill check consists of three twenty-sided dice, a skill rating and a modifier, which is 0 for an ordinary check.
 
 If you want to roll for Kraftakt (Body Control) and you have a Fertigkeitswert (skill rating) of 4, Belastung (Encumbrance) of 1 and Gewandtheit (Agility) of 12 and Konstitution (Constitution) of 14, use the following:
 
@@ -81,6 +81,7 @@ Bestanden mit QS 1
 ```
 
 Critical successes and botches are detected automatically. You can also pass a comment.
+A critical success gets twice the skill rating as skill points (`FP`), whatever the dice left. Some skills have rules of their own for it.
 
 > /probe eigenschaften:14 14 15 fw:10 modifikator:-3 kommentar:Kraftakt
 
@@ -89,7 +90,7 @@ Critical successes and botches are detected automatically. You can also pass a c
 EEW:      11  11  12
 Würfel:    1   1  18
 FW 10             -6 = 4 FP
-Kritischer Erfolg! (QS 2)
+Kritischer Erfolg! Es zählt der doppelte FW: 20 FP = QS 6
 ```
 
 or
@@ -102,17 +103,28 @@ FW 10     -9  -9     = -8 FP
 Patzer!
 ```
 
-If you have a special abilities like a skill specialization, you may want to modify the resulting skill points (`FP`).
-That is the option `fp-modifikator`.
+A skill specialization raises the skill rating, so add its 2 points to `fw`.
+Other special abilities give additional skill points once a check has succeeded. That is the option `fp-modifikator`.
 
-> /probe eigenschaften:14 14 15 fw:10 modifikator:-3 fp-modifikator:2 kommentar:Fertigkeitsspezialisierung
+> /probe eigenschaften:14 14 15 fw:10 modifikator:-3 fp-modifikator:1 kommentar:Sonderfertigkeit
 
 ```
-@User Fertigkeitsspezialisierung
+@User Sonderfertigkeit
 EEW:      11  11  12
 Würfel:    4   5  18
-FW 10+2           -6 = 6 FP
+FW 10             -6 = 4 FP + 1 = 5 FP
 Bestanden mit QS 2
+```
+
+They do not turn a failure into a success:
+
+```
+@User Sonderfertigkeit
+EEW:      11  11  12
+Würfel:   15  20  12
+FW 10     -4  -9     = -3 FP
+Nicht bestanden
+(+ 1 FP zählen nur bei gelungener Probe)
 ```
 
 ### Impossible checks
@@ -259,7 +271,7 @@ This is interpreted as the lowest rolled number, using the lowest attribute valu
 EEW:      11  11  12
 Würfel:    1   1  18
 FW 10             -6 = 4 FP
-Kritischer Erfolg! (QS 2)
+Kritischer Erfolg! Es zählt der doppelte FW: 20 FP = QS 6
 ```
 
 > /unfähig
@@ -293,9 +305,9 @@ Usage of fate points is not (yet) supported for cumulative checks.
 
 ## Generic Checks
 
-`/probe` without `fw` rolls a check with up to ten attributes.
+With one, two or four to ten attributes and `fw:0`, `/probe` rolls a check without a skill rating.
 
-> /probe eigenschaften:12,12 modifikator:-1
+> /probe eigenschaften:12,12 fw:0 modifikator:-1
 
 ```
 @User
@@ -311,29 +323,9 @@ Würfel:   4  10
 Bestanden
 ```
 
-Critical successes and botches are detected if you roll for 1 or 3 attributes.
-
-> /probe eigenschaften:14 14 15 modifikator:-3 kommentar:Kraftakt
-
-```
-@User Kraftakt
-EEW:     11  11  12
-Würfel:   1   1  18
-Kritischer Erfolg!
-```
-
-or
-
-```
-@User Kraftakt
-EEW:     11  11  12
-Würfel:  20  20   1
-Patzer!
-```
-
 With a single attribute, a 1 or a 20 is confirmed with a second roll, which is shown after the arrow.
 
-> /probe eigenschaften:17 modifikator:-4 kommentar:Wuchtschlag II
+> /probe eigenschaften:17 fw:0 modifikator:-4 kommentar:Wuchtschlag II
 
 ```
 @User Wuchtschlag II
@@ -365,7 +357,7 @@ Unbestätigter Patzer
 
 Impossible checks are detected automatically.
 
-> /probe eigenschaften:8 modifikator:-9 kommentar:Angst Schmerz WuchtschlagII
+> /probe eigenschaften:8 fw:0 modifikator:-9 kommentar:Angst Schmerz WuchtschlagII
 
 ```
 @User Angst Schmerz WuchtschlagII
@@ -375,7 +367,7 @@ Probe nicht möglich
 
 `/schips` works here too, with one mark for each die.
 
-> /probe eigenschaften:11 modifikator:-4 kommentar:Parieren gegen Finte 2
+> /probe eigenschaften:11 fw:0 modifikator:-4 kommentar:Parieren gegen Finte 2
 
 ```
 @User Parieren gegen Finte 2
@@ -472,7 +464,7 @@ These messages do the same as the slash commands. Upper and lower case make no d
 | Text                                    | Slash command                                                                           |
 | --------------------------------------- | --------------------------------------------------------------------------------------- |
 | `3d6+3 Axt`                             | `/w wurf:3d6+3 Axt`                                                                     |
-| `17-4 Wuchtschlag II`                   | `/probe eigenschaften:17 modifikator:-4 kommentar:Wuchtschlag II`                       |
+| `17-4 Wuchtschlag II`                   | `/probe eigenschaften:17 fw:0 modifikator:-4 kommentar:Wuchtschlag II`                  |
 | `12,12,14 @ 4 -1 +2FP Kraftakt`         | `/probe eigenschaften:12,12,14 fw:4 modifikator:-1 fp-modifikator:2 kommentar:Kraftakt` |
 | `force 14 14 15 @ 17 -2`                | `/probe eigenschaften:14 14 15 fw:17 modifikator:-2 erzwingen:True`                     |
 | `S5x5KR 12,12,12 @ 2`                   | `/sammelprobe versuche:5 zeit:5 einheit:KR eigenschaften:12,12,12 fw:2`                 |

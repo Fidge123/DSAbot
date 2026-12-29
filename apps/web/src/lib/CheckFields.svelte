@@ -29,7 +29,10 @@ const id = $props.id();
 </div>
 
 <div class="input-group">
-  <label for="{id}-mod-fp">Modifikator FP</label>
+  <span>
+    <label for="{id}-mod-fp">Modifikator FP</label>
+    <Tooltip text="Zusätzliche FP, wenn die Probe gelingt. Eine Fertigkeitsspezialisierung erhöht stattdessen den Fertigkeitswert um 2." />
+  </span>
   <input type="number" id="{id}-mod-fp" min="-100" max="100" bind:value={check.fpModifier} />
 </div>
 

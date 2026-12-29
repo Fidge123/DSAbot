@@ -1,13 +1,13 @@
 import type { Rng } from "../rng.ts";
 import { type Dice, rerollDie, rollDice } from "./dice.ts";
-import { eav, isImpossible, isRoutine, ql, singleVerdict, skillPoints, skillVerdict, type Verdict } from "./evaluate.ts";
+import { eav, isImpossible, isRoutine, type SkillOutcome, singleVerdict, skillOutcome } from "./evaluate.ts";
 import { type CheckSpec, type CumulativeSpec, type GenericSpec, refusal, type SkillSpec } from "./parse.ts";
 
 export interface Round {
   eav: number[];
   dice: Dice;
   /** Null when the round was impossible. */
-  outcome: { skillPoints: number; verdict: Verdict } | null;
+  outcome: SkillOutcome | null;
 }
 
 export interface CumulativeRun {
@@ -46,19 +46,11 @@ function playRounds(spec: CumulativeSpec, initialModifier: number, first: Dice, 
     const values = eav(spec.attributes, modifier);
     let outcome: Round["outcome"] = null;
     if (!isImpossible(values)) {
-      const points = skillPoints(spec, values, dice);
-      const verdict = skillVerdict(points, dice);
-      outcome = { skillPoints: points, verdict };
-      if (verdict === "critical") {
-        totalQl += ql(points) * 2;
-        modifier = initialModifier;
-      } else if (verdict === "botch") {
-        totalQl = -1;
-      } else if (verdict === "failed") {
-        modifier -= 1;
-      } else {
-        totalQl += ql(points);
-      }
+      outcome = skillOutcome(spec, values, dice);
+      totalQl += outcome.ql;
+      if (outcome.verdict === "critical") modifier = initialModifier;
+      if (outcome.verdict === "botch") totalQl = -1;
+      if (outcome.verdict === "failed") modifier -= 1;
     }
     rounds.push({ eav: values, dice, outcome });
     dice = rollDice(spec.attributes.length, rng);
