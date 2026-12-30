@@ -1,3 +1,4 @@
+import { createHash, randomBytes } from "node:crypto";
 import { and, eq, gt, inArray, lte, sql } from "drizzle-orm";
 import type pg from "pg";
 import type { Channel } from "./model.ts";
@@ -6,16 +7,24 @@ import type { Database } from "./store.ts";
 
 export type WebSession = typeof webSession.$inferSelect;
 
-export async function createWebSession(db: Database, row: WebSession, now: Date): Promise<void> {
-  await db.delete(webSession).where(lte(webSession.expiresAt, now));
-  await db.insert(webSession).values(row);
+/** Only the hash is stored, because database errors with their parameters end up in the log. */
+function hash(token: string): string {
+  return createHash("sha256").update(token).digest("base64url");
 }
 
-export async function findWebSession(db: Database, id: string, now: Date): Promise<WebSession | null> {
+/** Returns the token for the user's cookie. */
+export async function createWebSession(db: Database, session: Omit<WebSession, "id">, now: Date): Promise<string> {
+  const token = randomBytes(32).toString("base64url");
+  await db.delete(webSession).where(lte(webSession.expiresAt, now));
+  await db.insert(webSession).values({ ...session, id: hash(token) });
+  return token;
+}
+
+export async function findWebSession(db: Database, token: string, now: Date): Promise<WebSession | null> {
   const rows = await db
     .select()
     .from(webSession)
-    .where(and(eq(webSession.id, id), gt(webSession.expiresAt, now)));
+    .where(and(eq(webSession.id, hash(token)), gt(webSession.expiresAt, now)));
   return rows[0] ?? null;
 }
 

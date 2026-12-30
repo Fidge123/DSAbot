@@ -1,4 +1,3 @@
-import { randomUUID } from "node:crypto";
 import { connect, createWebSession, PgStore } from "@dsabot/db";
 import { CASES, NOT_SUMMONED } from "./cases.ts";
 import { Rest, sleep } from "./rest.ts";
@@ -34,16 +33,15 @@ async function checkWebsite(): Promise<void> {
   );
   const now = new Date();
   const session = {
-    id: randomUUID(),
     userId: driver.id,
     name: driver.username,
     avatar: null,
     servers: [{ id: channel.guild_id, name: "E2E" }],
     expiresAt: new Date(now.getTime() + 60_000),
   };
-  await createWebSession(db, session, now);
+  const token = await createWebSession(db, session, now);
 
-  const headers = { cookie: `session=${session.id}`, "content-type": "application/json" };
+  const headers = { cookie: `session=${token}`, "content-type": "application/json" };
   const page = await (await fetch(websiteUrl, { headers })).text();
   if (!page.includes(`E2E #${channel.name}`)) throw new Mismatch(`the website does not list the channel #${channel.name}`);
 

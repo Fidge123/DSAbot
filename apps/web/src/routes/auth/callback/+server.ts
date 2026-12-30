@@ -1,4 +1,3 @@
-import { randomBytes } from "node:crypto";
 import { createWebSession } from "@dsabot/db";
 import { error, redirect } from "@sveltejs/kit";
 import { accessToken, requestDiscord } from "../../../lib/server/discord.ts";
@@ -22,14 +21,13 @@ export const GET: RequestHandler = async ({ cookies, url }) => {
   ]);
   const now = new Date();
   const session = {
-    id: randomBytes(32).toString("base64url"),
     userId: user.id,
     name: user.global_name ?? user.username,
     avatar: user.avatar,
     servers: servers.map(({ id, name }) => ({ id, name })),
     expiresAt: new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000),
   };
-  await createWebSession(database(), session, now);
-  cookies.set(SESSION_COOKIE, session.id, { expires: session.expiresAt });
+  const token = await createWebSession(database(), session, now);
+  cookies.set(SESSION_COOKIE, token, { expires: session.expiresAt });
   redirect(303, "/");
 };

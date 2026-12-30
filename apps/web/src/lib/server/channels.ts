@@ -31,6 +31,7 @@ function channelNames(server: string): Promise<Names> {
   const names = requestDiscord<Names>(`/guilds/${server}/channels`, `Bot ${required("DISCORD_TOKEN")}`).catch((error) => {
     const botLeft = error.cause === 403 || error.cause === 404;
     if (botLeft) return [];
+    cache.delete(server);
     throw error;
   });
   cache.set(server, { names, until: Date.now() + CACHE_MS });

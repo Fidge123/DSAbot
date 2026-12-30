@@ -1,6 +1,6 @@
 import { sql } from "drizzle-orm";
 import { beforeAll, beforeEach, describe, expect, onTestFinished, test, vi } from "vitest";
-import { regelwiki } from "../src/schema.ts";
+import { regelwiki, webSession } from "../src/schema.ts";
 import { PgStore, PgWikiSearch, STATISTICS_LIMIT } from "../src/store.ts";
 import { startDatabase, type TestDatabase } from "../src/testing.ts";
 import {
@@ -189,16 +189,19 @@ describe("wiki search", () => {
 });
 
 describe("web", () => {
-  const row = { id: "abc", userId: "42", name: "Alrik", avatar: null, servers: [{ id: "1", name: "Gareth" }], expiresAt: at };
+  const session = { userId: "42", name: "Alrik", avatar: null, servers: [{ id: "1", name: "Gareth" }], expiresAt: at };
 
   test("sessions are found until they expire", async () => {
-    await createWebSession(database.db, row, new Date(at.getTime() - 1000));
-    expect(await findWebSession(database.db, "abc", new Date(at.getTime() - 1))).toEqual(row);
-    expect(await findWebSession(database.db, "abc", at)).toBeNull();
-    await createWebSession(database.db, { ...row, id: "def", expiresAt: new Date(at.getTime() + 1000) }, at);
-    expect(await database.db.execute(sql`SELECT id FROM web_session`)).toMatchObject({ rows: [{ id: "def" }] });
-    await deleteWebSession(database.db, "def");
-    expect(await findWebSession(database.db, "def", at)).toBeNull();
+    const old = await createWebSession(database.db, session, new Date(at.getTime() - 1000));
+    expect(await findWebSession(database.db, old, new Date(at.getTime() - 1))).toMatchObject(session);
+    expect(await findWebSession(database.db, old, at)).toBeNull();
+    const token = await createWebSession(database.db, { ...session, expiresAt: new Date(at.getTime() + 1000) }, at);
+    const rows = await database.db.select().from(webSession);
+    expect(rows).toHaveLength(1);
+    const id = rows[0]?.id ?? "";
+    expect(await findWebSession(database.db, id, at)).toBeNull();
+    await deleteWebSession(database.db, id);
+    expect(await findWebSession(database.db, token, at)).toBeNull();
   });
 
   test("permitted channels are those of the given servers", async () => {

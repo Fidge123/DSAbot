@@ -32,6 +32,10 @@ describe("calc", () => {
     });
   });
 
+  test("a minus before dice subtracts them", () => {
+    expect(calc("-3d6", fixed(4, 4, 4))).toMatchObject({ value: -12, rolls: [dice(6, [4, 4, 4])] });
+  });
+
   test("chained dice roll every group but keep the last", () => {
     expect(calc("2d6d4", fixed(1, 2, 3, 4))).toMatchObject({
       value: 7,

@@ -11,7 +11,7 @@ const MAX_NUMBER = 1_000_000;
 const MAX_DICE = 100;
 const MAX_SIDES = 1000;
 
-/** Each of sum, product, dice, sign, die and atom reads such a term, or returns null if the text has none here. */
+/** Each of sum, product, signed, dice, die and atom reads such a term, or returns null if the text has none here. */
 class Parser {
   readonly text: string;
   readonly rng: Rng;
@@ -28,7 +28,7 @@ class Parser {
   }
 
   product(): Term | null {
-    return this.infix(/^ *([*/])/, () => this.dice());
+    return this.infix(/^ *([*/])/, () => this.signed(() => this.dice()));
   }
 
   infix(operator: RegExp, next: () => Term | null): Term | null {
@@ -38,23 +38,23 @@ class Parser {
     return () => rest.reduce((result, [op, term]) => calculate(result, op, term()), first());
   }
 
+  signed(next: () => Term | null): Term | null {
+    const sign = this.take(/^ *([+-])/);
+    if (!sign) return next();
+    const term = this.signed(next);
+    return term && sign === "-" ? () => -term() : term;
+  }
+
   /** "2d6d4" rolls both groups, but only the last one counts. */
   dice(): Term | null {
-    const amount = this.sign();
+    const amount = this.die();
     if (!amount) return null;
-    const groups = this.rest(/^ *([dw])/i, () => this.sign());
+    const groups = this.rest(/^ *([dw])/i, () => this.signed(() => this.die()));
     if (groups.length === 0) return amount;
     return () => {
       const count = amount();
       return groups.map(([, sides]) => this.roll(count, sides())).at(-1) ?? 0;
     };
-  }
-
-  sign(): Term | null {
-    const sign = this.take(/^ *([+-])/);
-    if (!sign) return this.die();
-    const term = this.sign();
-    return term && sign === "-" ? () => -term() : term;
   }
 
   die(): Term | null {
