@@ -1,4 +1,5 @@
 import { describe, expect, test, vi } from "vitest";
+import { Dispatcher } from "../src/bot/dispatch.ts";
 import { origin, testDispatcher } from "./dispatcher.ts";
 
 async function bot(dice: number[] = []) {
@@ -82,6 +83,13 @@ test("retry leaves the checks of others alone", async () => {
   const { say } = await bot();
   await say("12,12,12@5");
   expect(await say("retry", { ...origin.author, id: "2" })).toEqual([]);
+});
+
+test("retry works after a restart", async () => {
+  const dispatcher = await testDispatcher();
+  await dispatcher.handle("12,12,12@5", origin);
+  const { send } = await new Dispatcher(dispatcher.context).handle("retry", origin);
+  expect(send[0]).toMatch(/EEW: +11 +11 +11/);
 });
 
 test("chat about notes is no command", async () => {

@@ -1,3 +1,4 @@
+import type { CheckState } from "@dsabot/rules";
 import { getTableName } from "drizzle-orm";
 import type { PgColumn, PgColumnBuilderBase, PgTable } from "drizzle-orm/pg-core";
 import {
@@ -44,6 +45,13 @@ export const statistic = pgTable("statistic", {
   sides: integer().notNull(),
   server: text().notNull(),
   createdAt: utc("created_at"),
+});
+
+export const lastCheck = pgTable("last_check", {
+  userId: text("user_id").primaryKey(),
+  check: jsonb().$type<CheckState>().notNull(),
+  /** The message whose buttons work, null if the check has none. */
+  message: jsonb().$type<{ channelId: string; messageId: string }>(),
 });
 
 export const webSession = pgTable("web_session", {

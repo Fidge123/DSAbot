@@ -1,9 +1,20 @@
+import type { CheckState } from "@dsabot/rules";
 import { and, asc, count, eq, lte, min, sql } from "drizzle-orm";
 import type { NodePgDatabase } from "drizzle-orm/node-postgres";
-import type { Channel, Note, RollTableRow, StatisticCount, StatisticRecord, Store, WikiHit, WikiSearch } from "./model.ts";
+import type {
+  Channel,
+  LastCheck,
+  Note,
+  RollTableRow,
+  StatisticCount,
+  StatisticRecord,
+  Store,
+  WikiHit,
+  WikiSearch,
+} from "./model.ts";
 import * as schema from "./schema.ts";
 
-const { channel, note, statistic, regelwiki, wurftabelle, wurfergebnis } = schema;
+const { channel, lastCheck, note, statistic, regelwiki, wurftabelle, wurfergebnis } = schema;
 
 export type Database = NodePgDatabase<typeof schema>;
 
@@ -57,6 +68,19 @@ export class PgStore implements Store {
       .from(note)
       .where(eq(note.server, server))
       .orderBy(asc(note.changedAt), sql`${note.key} collate "C"`);
+  }
+
+  async getLastCheck(userId: string): Promise<LastCheck | null> {
+    const rows = await this.db.select().from(lastCheck).where(eq(lastCheck.userId, userId));
+    return rows[0] ?? null;
+  }
+
+  async putLastCheck(userId: string, check: CheckState): Promise<void> {
+    await this.db.insert(lastCheck).values({ userId, check }).onConflictDoUpdate({ target: lastCheck.userId, set: { check } });
+  }
+
+  async setLastMessage(userId: string, message: LastCheck["message"]): Promise<void> {
+    await this.db.update(lastCheck).set({ message }).where(eq(lastCheck.userId, userId));
   }
 
   async saveStatistic(row: StatisticRecord): Promise<void> {

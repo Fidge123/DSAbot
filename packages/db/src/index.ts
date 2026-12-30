@@ -1,5 +1,5 @@
 export { connect, DEFAULT_MIGRATIONS, runMigrations } from "./connect.ts";
-export type { Note, RollTableRow, StatisticCount, Store, WikiHit, WikiSearch } from "./model.ts";
+export type { LastCheck, Note, RollTableRow, StatisticCount, Store, WikiHit, WikiSearch } from "./model.ts";
 export * as schema from "./schema.ts";
 export { type Database, PgStore, PgWikiSearch } from "./store.ts";
 export * from "./web.ts";

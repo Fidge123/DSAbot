@@ -48,7 +48,7 @@ const rolling = (dice: number[]) => ({ rng: { int: () => dice.shift() ?? 10 } })
 
 async function table(context?: Partial<DispatchContext>) {
   const dispatcher = await testDispatcher(context);
-  const lastChecks = new LastChecks({ channels: { fetch: async () => null } } as unknown as Client);
+  const lastChecks = new LastChecks({ channels: { fetch: async () => null } } as unknown as Client, dispatcher.context.store);
   const place = { channelId: "4711", guildId: "1", user: { id: "42", username: "alrik", discriminator: "0" } };
   const run = async (command: string, values: Values = {}, permissions = PermissionsBitField.All, isThread = false) => {
     const interaction = {

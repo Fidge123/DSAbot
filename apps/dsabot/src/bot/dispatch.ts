@@ -12,7 +12,6 @@ export const NOT_UNDERSTOOD = "Das habe ich nicht verstanden.";
 
 export class Dispatcher {
   readonly context: DispatchContext;
-  private readonly checks = checks();
 
   constructor(context: DispatchContext) {
     this.context = context;
@@ -63,7 +62,7 @@ export class Dispatcher {
       case "deleteNote":
         return notes(command, request);
       default:
-        return this.checks(command, request);
+        return checks(command, request);
     }
   }
 }

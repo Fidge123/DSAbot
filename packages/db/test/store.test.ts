@@ -1,3 +1,4 @@
+import type { CheckState } from "@dsabot/rules";
 import { sql } from "drizzle-orm";
 import { beforeAll, beforeEach, describe, expect, onTestFinished, test, vi } from "vitest";
 import { regelwiki, webSession, wurfergebnis, wurftabelle } from "../src/schema.ts";
@@ -85,6 +86,25 @@ describe("notes", () => {
     await store.putNote({ ...lep, server: "2" });
     expect((await store.listNotes("1")).map((n) => n.key)).toEqual(["B", "b", "Ä", "a"]);
   });
+});
+
+test("the last check of a user is replaced and keeps its message", async () => {
+  const check: CheckState = {
+    kind: "AttributeCheck",
+    attributes: [12],
+    modifier: 0,
+    comment: "Klettern",
+    dice: { rolls: [20], confirmation: 7 },
+  };
+  const message = { channelId: "4711", messageId: "1" };
+  expect(await store.getLastCheck("42")).toBeNull();
+  await store.putLastCheck("42", check);
+  expect(await store.getLastCheck("42")).toEqual({ userId: "42", check, message: null });
+  await store.setLastMessage("42", message);
+  await store.putLastCheck("42", { ...check, modifier: -1 });
+  expect(await store.getLastCheck("42")).toEqual({ userId: "42", check: { ...check, modifier: -1 }, message });
+  await store.setLastMessage("42", null);
+  expect((await store.getLastCheck("42"))?.message).toBeNull();
 });
 
 describe("statistics", () => {

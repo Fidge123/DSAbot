@@ -1,4 +1,6 @@
-import type { WebCommand } from "@dsabot/db";
+import type { Store, WebCommand } from "@dsabot/db";
+import { MemoryStore } from "@dsabot/db/memory";
+import type { CheckState } from "@dsabot/rules";
 import {
   type BaseMessageOptions,
   type Client,
@@ -24,11 +26,11 @@ import { testDispatcher } from "./dispatcher.ts";
 
 const user = { id: "42", username: "alrik", discriminator: "0" };
 
-function channel(edit = vi.fn()) {
+function channel(store: Store, edit = vi.fn()) {
   let id = 0;
   const send = vi.fn(async (_message: BaseMessageOptions) => ({ id: String(++id) }));
   const client = { user: { id: "7" }, channels: { fetch: async () => ({ isTextBased: () => true, messages: { edit } }) } };
-  const lastChecks = new LastChecks(client as unknown as Client);
+  const lastChecks = new LastChecks(client as unknown as Client, store);
   const message = (content: string, fields = {}) =>
     ({
       content,
@@ -56,7 +58,7 @@ describe("onMessage", () => {
   test("splits long answers, pings only the author and puts the buttons under the last message", async () => {
     const dispatcher = await testDispatcher();
     dispatcher.handle = async () => ({ send: ["@everyone\n".repeat(300), "b"], actions: [{ kind: "force" }] });
-    const { send, lastChecks, message } = channel();
+    const { send, lastChecks, message } = channel(dispatcher.context.store);
     await onMessage(dispatcher, lastChecks, message("d20"));
     const messages = send.mock.calls.map(([message]) => message);
     expect(messages.map(({ components }) => components?.length)).toEqual([0, 0, 1]);
@@ -66,7 +68,7 @@ describe("onMessage", () => {
 
   test("answers neither the bot itself nor the rolls of webhooks", async () => {
     const dispatcher = await testDispatcher();
-    const { send, lastChecks, message } = channel();
+    const { send, lastChecks, message } = channel(dispatcher.context.store);
     await onMessage(dispatcher, lastChecks, message("d20", { author: { ...user, id: "7" } }));
     await onMessage(dispatcher, lastChecks, message("d20", { webhookId: "9" }));
     expect(send).not.toHaveBeenCalled();
@@ -78,7 +80,7 @@ describe("onMessage", () => {
     const error = vi.spyOn(console, "error").mockImplementation(() => {});
     const dispatcher = await testDispatcher();
     dispatcher.handle = () => Promise.reject(new Error("boom"));
-    const { lastChecks, message } = channel();
+    const { lastChecks, message } = channel(dispatcher.context.store);
     await onMessage(dispatcher, lastChecks, message("d20"));
     expect(error).toHaveBeenCalledOnce();
     error.mockRestore();
@@ -86,24 +88,41 @@ describe("onMessage", () => {
 });
 
 describe("LastChecks", () => {
-  const actions = [{ kind: "force" } as const];
+  const routine: CheckState = {
+    kind: "SkillCheck",
+    attributes: [14, 14, 14],
+    modifier: 0,
+    comment: "",
+    sr: 10,
+    modifierFP: 0,
+    forced: false,
+    dice: { rolls: [10, 10, 10], confirmation: undefined },
+  };
+  async function storeWithCheck() {
+    const store = new MemoryStore();
+    await store.putLastCheck("42", routine);
+    return store;
+  }
 
-  test("clears the buttons of the previous check and finds only the last one's", async () => {
-    const { edit, lastChecks } = channel();
-    await lastChecks.replace("42", { channelId: "4711", messageId: "1", actions });
-    await lastChecks.replace("42", { channelId: "4711", messageId: "2", actions: [] });
-    await lastChecks.replace("42", { channelId: "4711", messageId: "3", actions });
+  test("clears the buttons of the previous check and finds only the last one's, also after a restart", async () => {
+    const store = await storeWithCheck();
+    const { edit, lastChecks } = channel(store);
+    await lastChecks.replace("42", { channelId: "4711", messageId: "1" });
+    await lastChecks.replace("42", null);
+    await lastChecks.replace("42", { channelId: "4711", messageId: "3" });
     expect(edit.mock.calls).toEqual([["1", { components: [] }]]);
-    expect(lastChecks.action("42", "1", "force")).toBeUndefined();
-    expect(lastChecks.action("7", "3", "force")).toBeUndefined();
-    expect(lastChecks.action("42", "3", "force")).toEqual({ kind: "force" });
+    const restarted = channel(store).lastChecks;
+    expect(await restarted.action("42", "1", "force")).toBeUndefined();
+    expect(await restarted.action("7", "3", "force")).toBeUndefined();
+    expect(await restarted.action("42", "3", "force")).toEqual({ kind: "force" });
   });
 
   test("ignores a deleted message", async () => {
     const unknown = new DiscordAPIError({ code: 10008, message: "Unknown Message" }, 10008, 404, "PATCH", "/", {});
-    const { lastChecks } = channel(vi.fn().mockRejectedValue(unknown));
-    await lastChecks.replace("42", { channelId: "4711", messageId: "1", actions });
-    await expect(lastChecks.replace("42", { channelId: "4711", messageId: "2", actions })).resolves.toBeUndefined();
+    const { edit, lastChecks } = channel(await storeWithCheck(), vi.fn().mockRejectedValue(unknown));
+    await lastChecks.replace("42", { channelId: "4711", messageId: "1" });
+    await expect(lastChecks.replace("42", { channelId: "4711", messageId: "2" })).resolves.toBeUndefined();
+    expect(edit).toHaveBeenCalledOnce();
   });
 });
 
@@ -111,7 +130,7 @@ describe("onInteraction", () => {
   async function table() {
     const dice = [5, 18, 16, 20, 1, 18, 3, 15];
     const dispatcher = await testDispatcher({ rng: { int: () => dice.shift() ?? 10 } });
-    const { send, edit, lastChecks, message } = channel();
+    const { send, edit, lastChecks, message } = channel(dispatcher.context.store);
     const say = (content: string) => onMessage(dispatcher, lastChecks, message(content));
     const click = async (customId: string, userId: string, messageId: string, selected?: string[]) => {
       const interaction = {
@@ -209,7 +228,8 @@ describe("webCommands", () => {
       send,
     };
     const client = { channels: { fetch: async () => channel } } as unknown as Client;
-    const onWebCommand = webCommands(await testDispatcher(), new LastChecks(client), client);
+    const dispatcher = await testDispatcher();
+    const onWebCommand = webCommands(dispatcher, new LastChecks(client, dispatcher.context.store), client);
     for (let i = 0; i < times; i++) await onWebCommand({ userId: "42", channelId: "4711", ...command });
     return { send, fetchMember };
   }

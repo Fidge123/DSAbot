@@ -1,7 +1,9 @@
-import type { channel, note, statistic, wurfergebnis } from "./schema.ts";
+import type { CheckState } from "@dsabot/rules";
+import type { channel, lastCheck, note, statistic, wurfergebnis } from "./schema.ts";
 
 export type Channel = typeof channel.$inferSelect;
 export type Note = typeof note.$inferSelect;
+export type LastCheck = typeof lastCheck.$inferSelect;
 export type StatisticRecord = Omit<typeof statistic.$inferInsert, "id">;
 
 export interface Store {
@@ -12,6 +14,10 @@ export interface Store {
   putNote(note: Note): Promise<void>;
   deleteNote(key: string, server: string): Promise<void>;
   listNotes(server: string): Promise<Note[]>;
+  getLastCheck(userId: string): Promise<LastCheck | null>;
+  /** Keeps the message of the previous check until setLastMessage. */
+  putLastCheck(userId: string, check: CheckState): Promise<void>;
+  setLastMessage(userId: string, message: LastCheck["message"]): Promise<void>;
   saveStatistic(record: StatisticRecord): Promise<void>;
   statistics(server: string): Promise<StatisticCount[]>;
 }

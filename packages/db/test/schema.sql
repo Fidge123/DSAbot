@@ -557,6 +557,19 @@ CREATE TABLE public.kreaturkunde (
 ALTER TABLE public.kreaturkunde OWNER TO dsabot;
 
 --
+-- Name: last_check; Type: TABLE; Schema: public; Owner: dsabot
+--
+
+CREATE TABLE public.last_check (
+    user_id text NOT NULL,
+    "check" jsonb NOT NULL,
+    message jsonb
+);
+
+
+ALTER TABLE public.last_check OWNER TO dsabot;
+
+--
 -- Name: liturgie; Type: TABLE; Schema: public; Owner: dsabot
 --
 
@@ -1624,6 +1637,14 @@ ALTER TABLE ONLY public.kreaturangriff
 
 ALTER TABLE ONLY public.kreaturkunde
     ADD CONSTRAINT kreaturkunde_kreatur_id_nr_pk PRIMARY KEY (kreatur_id, nr);
+
+
+--
+-- Name: last_check last_check_pkey; Type: CONSTRAINT; Schema: public; Owner: dsabot
+--
+
+ALTER TABLE ONLY public.last_check
+    ADD CONSTRAINT last_check_pkey PRIMARY KEY (user_id);
 
 
 --

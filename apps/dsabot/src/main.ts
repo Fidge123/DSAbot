@@ -45,7 +45,7 @@ const dispatcher = new Dispatcher({
   now: () => new Date(),
 });
 
-const lastChecks = new LastChecks(client);
+const lastChecks = new LastChecks(client, dispatcher.context.store);
 const onWebCommand = webCommands(dispatcher, lastChecks, client);
 
 let stopping = false;

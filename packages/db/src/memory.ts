@@ -1,8 +1,10 @@
-import type { Channel, Note, StatisticCount, StatisticRecord, Store } from "./model.ts";
+import type { CheckState } from "@dsabot/rules";
+import type { Channel, LastCheck, Note, StatisticCount, StatisticRecord, Store } from "./model.ts";
 
 export class MemoryStore implements Store {
   readonly channels = new Map<string, Channel>();
   readonly notes = new Map<string, Note>();
+  readonly lastChecks = new Map<string, LastCheck>();
   readonly statisticRows: StatisticRecord[] = [];
 
   async isPermitted(channelId: string) {
@@ -33,6 +35,19 @@ export class MemoryStore implements Store {
     return [...this.notes.values()]
       .filter((note) => note.server === server)
       .sort((a, b) => a.changedAt.getTime() - b.changedAt.getTime() || (a.key < b.key ? -1 : 1));
+  }
+
+  async getLastCheck(userId: string) {
+    return this.lastChecks.get(userId) ?? null;
+  }
+
+  async putLastCheck(userId: string, check: CheckState) {
+    this.lastChecks.set(userId, { userId, check, message: this.lastChecks.get(userId)?.message ?? null });
+  }
+
+  async setLastMessage(userId: string, message: LastCheck["message"]) {
+    const last = this.lastChecks.get(userId);
+    if (last) this.lastChecks.set(userId, { ...last, message });
   }
 
   async saveStatistic(record: StatisticRecord) {

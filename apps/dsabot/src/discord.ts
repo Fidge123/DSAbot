@@ -1,4 +1,4 @@
-import type { WebCommand } from "@dsabot/db";
+import type { LastCheck, Store, WebCommand } from "@dsabot/db";
 import {
   ActionRowBuilder,
   type BaseMessageOptions,
@@ -20,6 +20,7 @@ import {
 import type { Command } from "./bot/command.ts";
 import type { Dispatcher } from "./bot/dispatch.ts";
 import { fromOptions } from "./bot/fromOptions.ts";
+import { actions } from "./bot/handlers/checks.ts";
 import { splitMessage } from "./bot/messages.ts";
 import type { Action, Answer, Author, Origin } from "./bot/types.ts";
 
@@ -39,25 +40,20 @@ function authorOf(user: User): Author {
   return { id: user.id, tag: userTag(user), mention: `<@${user.id}>`, isMember: true };
 }
 
-interface Posted {
-  channelId: string;
-  messageId: string;
-  actions: readonly Action[];
-}
-
 /** The message with each user's last check, whose buttons alone work. */
 export class LastChecks {
-  private readonly posted = new Map<string, Posted>();
   private readonly client: Client;
+  private readonly store: Store;
 
-  constructor(client: Client) {
+  constructor(client: Client, store: Store) {
     this.client = client;
+    this.store = store;
   }
 
-  async replace(userId: string, posted: Posted): Promise<void> {
-    const previous = this.posted.get(userId);
-    this.posted.set(userId, posted);
-    if (!previous?.actions.length) return;
+  async replace(userId: string, message: LastCheck["message"]): Promise<void> {
+    const previous = (await this.store.getLastCheck(userId))?.message;
+    await this.store.setLastMessage(userId, message);
+    if (!previous) return;
     try {
       const channel = await this.client.channels.fetch(previous.channelId);
       if (channel?.isTextBased()) await channel.messages.edit(previous.messageId, { components: [] });
@@ -66,9 +62,9 @@ export class LastChecks {
     }
   }
 
-  action(userId: string, messageId: string, kind: string): Action | undefined {
-    const posted = this.posted.get(userId);
-    return posted?.messageId === messageId ? posted.actions.find((action) => action.kind === kind) : undefined;
+  async action(userId: string, messageId: string, kind: string): Promise<Action | undefined> {
+    const last = await this.store.getLastCheck(userId);
+    return last?.message?.messageId === messageId ? actions(last.check).find((action) => action.kind === kind) : undefined;
   }
 }
 
@@ -107,7 +103,7 @@ async function deliver(
   for (const [i, content] of texts.entries()) {
     const last = i === texts.length - 1 ? actions : undefined;
     const sent = await post({ content, allowedMentions: { users: [author.id] }, components: buttons(last ?? []) });
-    if (last) await lastChecks.replace(author.id, { channelId, messageId: sent.id, actions: last });
+    if (last) await lastChecks.replace(author.id, last.length > 0 ? { channelId, messageId: sent.id } : null);
   }
 }
 
@@ -146,7 +142,7 @@ export async function runFor(
 export async function onInteraction(dispatcher: Dispatcher, lastChecks: LastChecks, interaction: Interaction): Promise<void> {
   if (!interaction.isButton() && !(interaction.isModalSubmit() && interaction.isFromMessage())) return;
   try {
-    const action = lastChecks.action(interaction.user.id, interaction.message.id, interaction.customId);
+    const action = await lastChecks.action(interaction.user.id, interaction.message.id, interaction.customId);
     if (!action) {
       await interaction.reply({ content: NOT_YOUR_CHECK, flags: MessageFlags.Ephemeral });
       return;

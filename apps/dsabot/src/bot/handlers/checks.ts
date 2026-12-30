@@ -63,35 +63,32 @@ async function followUp(command: FollowUp, check: CheckState, request: Request):
   }
 }
 
-function actions(state: CheckState): Action[] {
+export function actions(state: CheckState): Action[] {
   if (state.kind === "CumulativeCheck") return [];
   if (showsRoutine(state)) return [{ kind: "force" }];
   const failed = failedDice(state);
   return failed ? [{ kind: "schips", rolls: state.dice.rolls, failed }] : [];
 }
 
-/** Rolls checks and changes each author's last one. */
-export function checks() {
-  const lastCheck = new Map<string, CheckState>();
-  return async (command: CheckCommand, request: Request): Promise<Answer> => {
-    const { author, context } = request;
-    const last = lastCheck.get(author.id);
-    let state: CheckState | string | null = null;
-    if (command.kind === "check") {
-      state = createCheck(command.spec, context.rng);
-    } else if (last) {
-      state = await followUp(command, last, request);
-    }
-    if (state === null) return { send: [`${author.mention} ${NO_CHECK}`], unclear: true };
-    if (typeof state === "string") return { send: [`${author.mention} ${state}`] };
-    lastCheck.set(author.id, state);
-    const { text, records } = renderCheck(state);
-    const result = combatResult(state);
-    const effect = result && (await combatEffect(result, request));
-    return {
-      send: [author.mention + text + (effect ? `\n${effect.text}` : "")],
-      rolls: [...records, ...(effect?.rolls ?? [])],
-      actions: actions(state),
-    };
+/** Rolls a check or changes the author's last one. */
+export async function checks(command: CheckCommand, request: Request): Promise<Answer> {
+  const { author, context } = request;
+  let state: CheckState | string | null = null;
+  if (command.kind === "check") {
+    state = createCheck(command.spec, context.rng);
+  } else {
+    const last = await context.store.getLastCheck(author.id);
+    if (last) state = await followUp(command, last.check, request);
+  }
+  if (state === null) return { send: [`${author.mention} ${NO_CHECK}`], unclear: true };
+  if (typeof state === "string") return { send: [`${author.mention} ${state}`] };
+  await context.store.putLastCheck(author.id, state);
+  const { text, records } = renderCheck(state);
+  const result = combatResult(state);
+  const effect = result && (await combatEffect(result, request));
+  return {
+    send: [author.mention + text + (effect ? `\n${effect.text}` : "")],
+    rolls: [...records, ...(effect?.rolls ?? [])],
+    actions: actions(state),
   };
 }
