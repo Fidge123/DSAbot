@@ -36,9 +36,9 @@ export function fromOptions({ name, options }: SlashCommand): Command | null {
     return spec && { kind: "check", spec: { kind: "SkillCheck", ...spec } };
   };
 
-  const defence: Combat = {
-    critical: options.fernkampf === true ? "rangedDefence" : "meleeDefence",
-    botch: options.schild === true ? "shieldDefence" : "defence",
+  const defense: Combat = {
+    critical: options.fernkampf === true ? "rangedDefense" : "meleeDefense",
+    botch: options.schild === true ? "shieldDefense" : "defense",
   };
 
   switch (name) {
@@ -60,9 +60,9 @@ export function fromOptions({ name, options }: SlashCommand): Command | null {
     case "fk":
       return attributeCheck("Fernkampf", { critical: "attack", botch: "rangedAttack" });
     case "pa":
-      return attributeCheck("Parade", defence);
+      return attributeCheck("Parade", defense);
     case "aw":
-      return attributeCheck("Ausweichen", defence);
+      return attributeCheck("Ausweichen", defense);
     case "schips": {
       const marks = text("würfel").replace(/[\s,]/g, "");
       return /^[rk]+$/i.test(marks) ? { kind: "schips", reroll: rerolls(marks) } : null;

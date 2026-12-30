@@ -60,8 +60,8 @@ test.each([
   ["eigenschaft", "Finte", undefined],
   ["at", "Attacke Finte", { critical: "attack", botch: "meleeAttack" }],
   ["fk", "Fernkampf Finte", { critical: "attack", botch: "rangedAttack" }],
-  ["pa", "Parade Finte", { critical: "rangedDefence", botch: "shieldDefence" }],
-  ["aw", "Ausweichen Finte", { critical: "rangedDefence", botch: "defence" }],
+  ["pa", "Parade Finte", { critical: "rangedDefense", botch: "shieldDefense" }],
+  ["aw", "Ausweichen Finte", { critical: "rangedDefense", botch: "defense" }],
 ])("the bot understands /%s", (command, comment, combat) => {
   const spec = { kind: "AttributeCheck", attributes: [14], modifier: -2, comment, combat };
   const check = { command, value: 14, modifier: -2, shield: true, againstRanged: true, comment: "Finte" };

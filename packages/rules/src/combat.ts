@@ -1,11 +1,11 @@
 import { type CheckState, showsImpossible } from "./checks/check.ts";
 import { verdict } from "./checks/evaluate.ts";
 
-export type CriticalTable = "attack" | "meleeDefence" | "rangedDefence";
-export type BotchTable = "meleeAttack" | "rangedAttack" | "defence" | "shieldDefence";
+export type CriticalTable = "attack" | "meleeDefense" | "rangedDefense";
+export type BotchTable = "meleeAttack" | "rangedAttack" | "defense" | "shieldDefense";
 export type CombatTable = CriticalTable | BotchTable;
 
-/** The tables for the critical successes and botches of an attack or defence. */
+/** The tables for the critical successes and botches of an attack or defense. */
 export interface Combat {
   critical: CriticalTable;
   botch: BotchTable;
@@ -19,16 +19,16 @@ export interface CombatResult {
 
 const CRITICAL_EFFECTS: Record<CriticalTable, string> = {
   attack: "Verteidigung des Gegners halbiert, TP verdoppelt",
-  meleeDefence: "Sofortiger Passierschlag gegen den Gegner",
-  rangedDefence: "Nächste Verteidigung in dieser KR ohne den Abzug von -3",
+  meleeDefense: "Sofortiger Passierschlag gegen den Gegner",
+  rangedDefense: "Nächste Verteidigung in dieser KR ohne den Abzug von -3",
 };
 const UNCONFIRMED_EFFECTS: Record<CriticalTable, string | null> = {
   attack: "Verteidigung des Gegners halbiert",
-  meleeDefence: null,
-  rangedDefence: "Nächste Verteidigung in dieser KR nur um -2 statt -3 erschwert",
+  meleeDefense: null,
+  rangedDefense: "Nächste Verteidigung in dieser KR nur um -2 statt -3 erschwert",
 };
 
-/** Null for a check that is no attack or defence or has no special effect. */
+/** Null for a check that is no attack or defense or has no special effect. */
 export function combatResult(check: CheckState): CombatResult | null {
   if (check.kind !== "AttributeCheck" || !check.combat || showsImpossible(check)) return null;
   const { critical, botch } = check.combat;

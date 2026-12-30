@@ -5,12 +5,12 @@ import type { Request } from "../types.ts";
 const WIKI = "https://dsa.ulisses-regelwiki.de";
 const PAGES: Record<CombatTable, string> = {
   attack: `${WIKI}/opt_Kritische_Erfolge_beim_Angriff.html`,
-  meleeDefence: `${WIKI}/opt_Kritische_Erfolge_bei_Verteidigung_im_Nahkampf.html`,
-  rangedDefence: `${WIKI}/opt_Kritischer_Erfolg_bei_Verteidigung_im_Fernkampf.html`,
+  meleeDefense: `${WIKI}/opt_Kritische_Erfolge_bei_Verteidigung_im_Nahkampf.html`,
+  rangedDefense: `${WIKI}/opt_Kritischer_Erfolg_bei_Verteidigung_im_Fernkampf.html`,
   meleeAttack: `${WIKI}/Opt_Nahkampf-Patzertabelle.html`,
   rangedAttack: `${WIKI}/Opt_Fernkampf-Patzertabelle.html`,
-  defence: `${WIKI}/Opt_Verteidigung-Patzertabelle-oSchild.html`,
-  shieldDefence: `${WIKI}/Opt_Verteidigung-Patzertabelle-Schild.html`,
+  defense: `${WIKI}/Opt_Verteidigung-Patzertabelle-oSchild.html`,
+  shieldDefense: `${WIKI}/Opt_Verteidigung-Patzertabelle-Schild.html`,
 };
 
 const ROLL_AGAIN = /^noch ?mal würfeln/i;

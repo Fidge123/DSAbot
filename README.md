@@ -307,7 +307,7 @@ A critical success doubles the quality level of its round and ends the penalties
 
 Usage of fate points is not (yet) supported for cumulative checks.
 
-## Attribute Checks, Attacks and Defences
+## Attribute Checks, Attacks and Defenses
 
 `/eigenschaft` rolls against a single value. `/at` (Attacke), `/fk` (Fernkampf), `/pa` (Parade) and `/aw` (Ausweichen) do the same and name the roll in the answer.
 A 1 or a 20 is confirmed with a second roll, which is shown after the arrow.

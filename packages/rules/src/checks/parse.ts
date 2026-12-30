@@ -8,7 +8,7 @@ interface BaseSpec {
 
 export interface GenericSpec extends BaseSpec {
   kind: "GenericCheck" | "AttributeCheck";
-  /** Only for an attack or defence. */
+  /** Only for an attack or defense. */
   combat?: Combat | undefined;
 }
 
