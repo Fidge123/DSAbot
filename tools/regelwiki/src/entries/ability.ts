@@ -42,7 +42,7 @@ export function readSonderfertigkeit(page: GamePage): EntryOf<"sonderfertigkeit"
       traditionsgegenstand: text("Traditionsartefakt") ?? text("Zeremonialgegenstand"),
       aspKostenText: text("AsP-Kosten"),
       merkmal: list(merkmal),
-      volumen: singleNumberFrom("Volumen", text("Volumen")),
+      volumen: singleNumberFrom("Volumen"),
       volumenText: text("Volumen"),
       ...abenteuerpunkte(apWertText),
       anmerkung: joined(text("Anmerkung"), ...notes, ...merkmalNotes),

@@ -79,17 +79,6 @@ exports[`examples from the README > 11-4 Parieren gegen Finte 2 | Schips r 1`] =
   \`\`\`"
 `;
 
-exports[`examples from the README > 12,12 - 1 (2) 1`] = `
-"> 12,12 - 1
-  dice d20=4 d20=10
-< @Alrik 
-  \`\`\`py
-  EEW:     11  11
-  Würfel:   4  10
-  Bestanden
-  \`\`\`"
-`;
-
 exports[`examples from the README > 12,12 - 1 1`] = `
 "> 12,12 - 1
   dice d20=15 d20=8
@@ -98,6 +87,17 @@ exports[`examples from the README > 12,12 - 1 1`] = `
   EEW:     11  11
   Würfel:  15   8
   Nicht bestanden
+  \`\`\`"
+`;
+
+exports[`examples from the README > 12,12 - 1 2`] = `
+"> 12,12 - 1
+  dice d20=4 d20=10
+< @Alrik 
+  \`\`\`py
+  EEW:     11  11
+  Würfel:   4  10
+  Bestanden
   \`\`\`"
 `;
 
@@ -113,15 +113,28 @@ exports[`examples from the README > 12,12,14 @ 4 - 1 1`] = `
   \`\`\`"
 `;
 
-exports[`examples from the README > 14 14 15 @ 10 -3 +2FP Fertigkeitsspezialisierung 1`] = `
-"> 14 14 15 @ 10 -3 +2FP Fertigkeitsspezialisierung
+exports[`examples from the README > 14 14 15 @ 10 -3 +1FP Sonderfertigkeit 1`] = `
+"> 14 14 15 @ 10 -3 +1FP Sonderfertigkeit
+  dice d20=4 d20=5 d20=18
+< @Alrik Sonderfertigkeit
+  \`\`\`py
+  EEW:      11  11  12
+  Würfel:    4   5  18
+  FW 10             -6 = 4 FP + 1 = 5 FP
+  Bestanden mit QS 2
+  \`\`\`"
+`;
+
+exports[`examples from the README > 14 14 15 @ 10 -3 +1FP Sonderfertigkeit 2`] = `
+"> 14 14 15 @ 10 -3 +1FP Sonderfertigkeit
   dice d20=15 d20=20 d20=12
-< @Alrik Fertigkeitsspezialisierung
+< @Alrik Sonderfertigkeit
   \`\`\`py
   EEW:      11  11  12
   Würfel:   15  20  12
-  FW 10+2   -4  -9     = -1 FP
+  FW 10     -4  -9     = -3 FP
   Nicht bestanden
+  (+ 1 FP nur bei gelungener Probe)
   \`\`\`"
 `;
 
@@ -217,7 +230,7 @@ exports[`examples from the README > 14 14 15 @ 10-1-2 Kraftakt | Unfähig 1`] = 
   EEW:      11  11  12
   Würfel:    1   1  18
   FW 10             -6 = 4 FP
-  Kritischer Erfolg! (QS 2)
+  Kritischer Erfolg! Bestanden mit QS 2
   \`\`\`
 > Unfähig
   dice d20=20
@@ -259,17 +272,6 @@ exports[`examples from the README > 14 14 15 @ 17 -2 | Force 1`] = `
   \`\`\`"
 `;
 
-exports[`examples from the README > 14 14 15 -1-2 Kraftakt (2) 1`] = `
-"> 14 14 15 -1-2 Kraftakt
-  dice d20=20 d20=20 d20=1
-< @Alrik Kraftakt
-  \`\`\`py
-  EEW:     11  11  12
-  Würfel:  20  20   1
-  Patzer!
-  \`\`\`"
-`;
-
 exports[`examples from the README > 14 14 15 -1-2 Kraftakt 1`] = `
 "> 14 14 15 -1-2 Kraftakt
   dice d20=1 d20=1 d20=18
@@ -281,36 +283,14 @@ exports[`examples from the README > 14 14 15 -1-2 Kraftakt 1`] = `
   \`\`\`"
 `;
 
-exports[`examples from the README > 17-4 Wuchtschlag II (2) 1`] = `
-"> 17-4 Wuchtschlag II
-  dice d20=1 d20=18
-< @Alrik Wuchtschlag II
+exports[`examples from the README > 14 14 15 -1-2 Kraftakt 2`] = `
+"> 14 14 15 -1-2 Kraftakt
+  dice d20=20 d20=20 d20=1
+< @Alrik Kraftakt
   \`\`\`py
-  EEW:     13
-  Würfel:   1 --> 18
-  Unbestätigter kritischer Erfolg
-  \`\`\`"
-`;
-
-exports[`examples from the README > 17-4 Wuchtschlag II (3) 1`] = `
-"> 17-4 Wuchtschlag II
-  dice d20=20 d20=18
-< @Alrik Wuchtschlag II
-  \`\`\`py
-  EEW:     13
-  Würfel:  20 --> 18
+  EEW:     11  11  12
+  Würfel:  20  20   1
   Patzer!
-  \`\`\`"
-`;
-
-exports[`examples from the README > 17-4 Wuchtschlag II (4) 1`] = `
-"> 17-4 Wuchtschlag II
-  dice d20=20 d20=5
-< @Alrik Wuchtschlag II
-  \`\`\`py
-  EEW:     13
-  Würfel:  20 --> 5
-  Unbestätigter Patzer
   \`\`\`"
 `;
 
@@ -325,9 +305,42 @@ exports[`examples from the README > 17-4 Wuchtschlag II 1`] = `
   \`\`\`"
 `;
 
+exports[`examples from the README > 17-4 Wuchtschlag II 2`] = `
+"> 17-4 Wuchtschlag II
+  dice d20=1 d20=18
+< @Alrik Wuchtschlag II
+  \`\`\`py
+  EEW:     13
+  Würfel:   1 --> 18
+  Unbestätigter kritischer Erfolg
+  \`\`\`"
+`;
+
+exports[`examples from the README > 17-4 Wuchtschlag II 3`] = `
+"> 17-4 Wuchtschlag II
+  dice d20=20 d20=18
+< @Alrik Wuchtschlag II
+  \`\`\`py
+  EEW:     13
+  Würfel:  20 --> 18
+  Patzer!
+  \`\`\`"
+`;
+
+exports[`examples from the README > 17-4 Wuchtschlag II 4`] = `
+"> 17-4 Wuchtschlag II
+  dice d20=20 d20=5
+< @Alrik Wuchtschlag II
+  \`\`\`py
+  EEW:     13
+  Würfel:  20 --> 5
+  Unbestätigter Patzer
+  \`\`\`"
+`;
+
 exports[`examples from the README > S5x5KR 12,12,12@2 Wildnisleben 1`] = `
 "> S5x5KR 12,12,12@2 Wildnisleben
-  dice d20=9 d20=10 d20=6 d20=8 d20=5 d20=8 d20=6 d20=5 d20=3 d20=18 d20=7 d20=10 d20=1 d20=14 d20=5 d20=20 d20=1 d20=9
+  dice d20=9 d20=10 d20=6 d20=8 d20=5 d20=8 d20=6 d20=5 d20=3 d20=18 d20=7 d20=10 d20=1 d20=14 d20=5
 < @Alrik Wildnisleben
   \`\`\`py
   Runde  1: EEW  12  12  12  Würfel   9  10   6  FW2            = 2FP  QS1
@@ -358,44 +371,6 @@ exports[`examples from the README > force 14 14 15 @ 17 -2 1`] = `
   FW 17         -6  -3 = 8 FP
   Bestanden mit QS 3
   \`\`\`"
-`;
-
-exports[`only one to run some code: channel, help and wiki > @Phex SUMMON 1`] = `
-"> @Phex SUMMON
-< I am already listening"
-`;
-
-exports[`only one to run some code: channel, help and wiki > 1d6 | BEGONE | @Phex BEGONE | 1d6 | SUMMON | @Phex SUMMON | 1d6 1`] = `
-"> 1d6
-  dice d6=6
-< @Alrik 
-  1d6: [6]
-  Ergebnis: **6**
-> BEGONE
-  (no answer)
-> @Phex BEGONE
-< I have left
-> 1d6
-  (no answer)
-> SUMMON
-  (no answer)
-> @Phex SUMMON
-< I'm listening for rolls here!
-> 1d6
-  dice d6=4
-< @Alrik 
-  1d6: [4]
-  Ergebnis: **4**"
-`;
-
-exports[`only one to run some code: channel, help and wiki > Help 1`] = `
-"> Help
-< @Alrik Würfelhelfer: https://dsa.flori-richter.de/"
-`;
-
-exports[`only one to run some code: channel, help and wiki > WIKI ignifaxius 1`] = `
-"> WIKI ignifaxius
-< @Alrik Die Wiki-Suche ist nicht eingerichtet."
 `;
 
 exports[`only one to run some code: dice rolls and other text > (1+2)*3 1`] = `
@@ -443,7 +418,7 @@ exports[`only one to run some code: follow-ups > 8 8 8 @ 3 -5 | unfähig 1`] = `
   EEW:       3   3   3
   Würfel:    1   1   1
   FW 3                 = 3 FP
-  Kritischer Erfolg! (QS 1)
+  Kritischer Erfolg! Bestanden mit QS 1
   \`\`\`
 > unfähig
   dice d20=12
@@ -452,7 +427,7 @@ exports[`only one to run some code: follow-ups > 8 8 8 @ 3 -5 | unfähig 1`] = `
   EEW:       3   3   3
   Würfel:   12   1   1
   FW 3      -9         = -6 FP
-  Kritischer Erfolg! - Automatisch bestanden
+  Kritischer Erfolg! Bestanden mit QS 1
   \`\`\`"
 `;
 
@@ -501,19 +476,6 @@ exports[`only one to run some code: follow-ups > 12,12 - 1 | fate rrr 1`] = `
 < @Alrik Die Probe hat nur 2 Würfel."
 `;
 
-exports[`only one to run some code: follow-ups > 12,12,12 Probe | schips rrr (2) 1`] = `
-"> 12,12,12 Probe
-  dice d20=20 d20=20 d20=5
-< @Alrik Probe
-  \`\`\`py
-  EEW:     12  12  12
-  Würfel:  20  20   5
-  Patzer!
-  \`\`\`
-> schips rrr
-< @Alrik Einsatz von Schips nicht erlaubt"
-`;
-
 exports[`only one to run some code: follow-ups > 12,12,12 Probe | schips rrr 1`] = `
 "> 12,12,12 Probe
   dice d20=1 d20=1 d20=5
@@ -533,6 +495,19 @@ exports[`only one to run some code: follow-ups > 12,12,12 Probe | schips rrr 1`]
   \`\`\`"
 `;
 
+exports[`only one to run some code: follow-ups > 12,12,12 Probe | schips rrr 2`] = `
+"> 12,12,12 Probe
+  dice d20=20 d20=20 d20=5
+< @Alrik Probe
+  \`\`\`py
+  EEW:     12  12  12
+  Würfel:  20  20   5
+  Patzer!
+  \`\`\`
+> schips rrr
+< @Alrik Einsatz von Schips nach einem Patzer nicht erlaubt"
+`;
+
 exports[`only one to run some code: follow-ups > 14 14 15 @ 0 Kraftakt | schips rrr 1`] = `
 "> 14 14 15 @ 0 Kraftakt
   dice d20=20 d20=20 d20=1
@@ -544,7 +519,7 @@ exports[`only one to run some code: follow-ups > 14 14 15 @ 0 Kraftakt | schips 
   Patzer!
   \`\`\`
 > schips rrr
-< @Alrik Einsatz von Schips nicht erlaubt"
+< @Alrik Einsatz von Schips nach einem Patzer nicht erlaubt"
 `;
 
 exports[`only one to run some code: follow-ups > 17-4 Wuchtschlag II | begabung 1 1`] = `
@@ -557,7 +532,7 @@ exports[`only one to run some code: follow-ups > 17-4 Wuchtschlag II | begabung 
   Unbestätigter Patzer
   \`\`\`
 > begabung 1
-< @Alrik Einsatz von Begabung nicht erlaubt"
+< @Alrik Einsatz von Begabung nach einem Patzer nicht erlaubt"
 `;
 
 exports[`only one to run some code: follow-ups > 17-4 Wuchtschlag II | repeat 1`] = `
@@ -581,12 +556,12 @@ exports[`only one to run some code: follow-ups > 17-4 Wuchtschlag II | repeat 1`
 
 exports[`only one to run some code: follow-ups > S3x1h 12,12,12@2 | begabung 1 1`] = `
 "> S3x1h 12,12,12@2
-  dice d20=20 d20=20 d20=5 d20=6 d20=10 d20=18
+  dice d20=20 d20=20 d20=5
 < @Alrik 
   \`\`\`py
   Runde  1: EEW  12  12  12  Würfel  20  20   5  FW2  -8  -8    =-14FP  Patzer!
   
-  Probe fehlgeschlagen nach 1 Runden (1h)
+  Probe fehlgeschlagen nach 1 Runde (1h)
   \`\`\`
 > begabung 1
 < @Alrik Einsatz von Begabung bei Sammelproben (bisher) nicht unterstützt"
@@ -594,10 +569,10 @@ exports[`only one to run some code: follow-ups > S3x1h 12,12,12@2 | begabung 1 1
 
 exports[`only one to run some code: follow-ups > S3x1h 12,12,12@2 | unfähig 1`] = `
 "> S3x1h 12,12,12@2
-  dice d20=1 d20=1 d20=5 d20=13 d20=12 d20=3 d20=15 d20=8 d20=14 d20=14 d20=2 d20=4
+  dice d20=1 d20=1 d20=5 d20=13 d20=12 d20=3 d20=15 d20=8 d20=14
 < @Alrik 
   \`\`\`py
-  Runde  1: EEW  12  12  12  Würfel   1   1   5  FW2            = 2FP  Kritischer Erfolg! (QS2)
+  Runde  1: EEW  12  12  12  Würfel   1   1   5  FW2            = 2FP  Kritischer Erfolg! QS1 verdoppelt = QS2
   Runde  2: EEW  12  12  12  Würfel  13  12   3  FW2  -1        = 1FP  QS1
   Runde  3: EEW  12  12  12  Würfel  15   8  14  FW2  -3      -2=-3FP  Nicht bestanden
   
@@ -609,7 +584,7 @@ exports[`only one to run some code: follow-ups > S3x1h 12,12,12@2 | unfähig 1`]
 
 exports[`only one to run some code: follow-ups > S5x5KR 12,12,12@2 Wildnisleben | force 1`] = `
 "> S5x5KR 12,12,12@2 Wildnisleben
-  dice d20=8 d20=13 d20=17 d20=12 d20=5 d20=16 d20=1 d20=5 d20=11 d20=18 d20=9 d20=19 d20=18 d20=10 d20=3 d20=4 d20=1 d20=10
+  dice d20=8 d20=13 d20=17 d20=12 d20=5 d20=16 d20=1 d20=5 d20=11 d20=18 d20=9 d20=19 d20=18 d20=10 d20=3
 < @Alrik Wildnisleben
   \`\`\`py
   Runde  1: EEW  12  12  12  Würfel   8  13  17  FW2      -1  -5=-4FP  Nicht bestanden
@@ -626,6 +601,11 @@ exports[`only one to run some code: follow-ups > S5x5KR 12,12,12@2 Wildnisleben 
   
   Probe fehlgeschlagen nach 5 Runden (25KR)
   \`\`\`"
+`;
+
+exports[`only one to run some code: help > Help 1`] = `
+"> Help
+< @Alrik Würfelhelfer: https://dsa.flori-richter.de/"
 `;
 
 exports[`only one to run some code: hit zones > hz mensch klein 1`] = `
@@ -647,8 +627,7 @@ exports[`only one to run some code: hit zones > klein mensch tz 1`] = `
 exports[`only one to run some code: hit zones > trefferzone riesig mensch Angriff 1`] = `
 "> trefferzone riesig mensch Angriff
   dice d20=17
-< @Alrik - Ergebnis: 17
-  "
+< @Alrik Für riesige Humanoide gibt es keine Trefferzonen."
 `;
 
 exports[`only one to run some code: notes > delete note test_blub 1`] = `
@@ -685,12 +664,7 @@ exports[`only one to run some code: several follow-ups > 3, 3, 17@1 - 1- 6 | unf
   Probe nicht möglich
   \`\`\`
 > unfaehig
-  dice d20=12
-< @Alrik 
-  \`\`\`py
-  EEW:  -4  -4  10
-  Probe nicht möglich
-  \`\`\`
+< @Alrik Die Probe war nicht möglich, es gibt nichts neu zu würfeln.
 > force
 < @Alrik 
   \`\`\`py
@@ -705,19 +679,9 @@ exports[`only one to run some code: several follow-ups > 3, 3, 17@1 - 1- 6 | unf
   Probe nicht möglich
   \`\`\`
 > Begabung 2
-  dice d20=16
-< @Alrik 
-  \`\`\`py
-  EEW:  -5  -5   9
-  Probe nicht möglich
-  \`\`\`
+< @Alrik Die Probe war nicht möglich, es gibt nichts neu zu würfeln.
 > schips rkr
-  dice d20=19 d20=18
-< @Alrik 
-  \`\`\`py
-  EEW:  -5  -5   9
-  Probe nicht möglich
-  \`\`\`"
+< @Alrik Die Probe war nicht möglich, es gibt nichts neu zu würfeln."
 `;
 
 exports[`only one to run some code: several follow-ups > F 12,19,18@16+0- 2 +2 -2FP | incompetent | Retry | incompetent 1`] = `
@@ -727,7 +691,7 @@ exports[`only one to run some code: several follow-ups > F 12,19,18@16+0- 2 +2 -
   \`\`\`py
   EEW:      12  19  18
   Würfel:   13   8   8
-  FW 16-2   -1         = 13 FP
+  FW 16     -1         = 15 FP - 2 = 13 FP
   Bestanden mit QS 5
   \`\`\`
 > incompetent
@@ -736,7 +700,7 @@ exports[`only one to run some code: several follow-ups > F 12,19,18@16+0- 2 +2 -
   \`\`\`py
   EEW:      12  19  18
   Würfel:   13   8   6
-  FW 16-2   -1         = 13 FP
+  FW 16     -1         = 15 FP - 2 = 13 FP
   Bestanden mit QS 5
   \`\`\`
 > Retry
@@ -745,7 +709,7 @@ exports[`only one to run some code: several follow-ups > F 12,19,18@16+0- 2 +2 -
   \`\`\`py
   EEW:      11  18  17
   Würfel:   16  15   4
-  FW 16-2   -5         = 9 FP
+  FW 16     -5         = 11 FP - 2 = 9 FP
   Bestanden mit QS 3
   \`\`\`
 > incompetent
@@ -754,7 +718,7 @@ exports[`only one to run some code: several follow-ups > F 12,19,18@16+0- 2 +2 -
   \`\`\`py
   EEW:      11  18  17
   Würfel:   16  15   2
-  FW 16-2   -5         = 9 FP
+  FW 16     -5         = 11 FP - 2 = 9 FP
   Bestanden mit QS 3
   \`\`\`"
 `;
@@ -789,7 +753,7 @@ exports[`only one to run some code: several follow-ups > note:schips_Alrik#12345
 
 exports[`only one to run some code: skill and cumulative checks > force S10x25h 8,12,8 @ 8 -1 Wildnisleben 1`] = `
 "> force S10x25h 8,12,8 @ 8 -1 Wildnisleben
-  dice d20=7 d20=12 d20=16 d20=6 d20=5 d20=2 d20=3 d20=13 d20=13 d20=7 d20=6 d20=14 d20=18 d20=20 d20=11 d20=11 d20=10 d20=19 d20=4 d20=19 d20=19 d20=1 d20=11 d20=13 d20=12 d20=14 d20=2 d20=11 d20=18 d20=1
+  dice d20=7 d20=12 d20=16 d20=6 d20=5 d20=2 d20=3 d20=13 d20=13 d20=7 d20=6 d20=14 d20=18 d20=20 d20=11 d20=11 d20=10 d20=19 d20=4 d20=19 d20=19 d20=1 d20=11 d20=13 d20=12 d20=14 d20=2
 < @Alrik Wildnisleben
   \`\`\`py
   Runde  1: EEW   7  11   7  Würfel   7  12  16  FW8      -1  -9=-2FP  Nicht bestanden
@@ -953,18 +917,12 @@ exports[`only one with some reply: follow-ups > 14 14 15 @ 10-1-2 Kraftakt | chi
   Bestanden mit QS 2
   \`\`\`
 > chips kk
-< @Alrik Kraftakt
-  \`\`\`py
-  EEW:      11  11  12
-  Würfel:   12  15  13
-  FW 10     -1  -4  -1 = 4 FP
-  Bestanden mit QS 2
-  \`\`\`"
+< @Alrik Wähle mindestens einen Würfel zum Neuwürfeln."
 `;
 
 exports[`only one with some reply: follow-ups > S5x5KR 12,12,12@2 Wildnisleben | Schips r 1`] = `
 "> S5x5KR 12,12,12@2 Wildnisleben
-  dice d20=11 d20=12 d20=17 d20=3 d20=13 d20=10 d20=1 d20=13 d20=4 d20=12 d20=19 d20=20 d20=4 d20=6 d20=8 d20=18 d20=15 d20=16
+  dice d20=11 d20=12 d20=17 d20=3 d20=13 d20=10 d20=1 d20=13 d20=4 d20=12 d20=19 d20=20 d20=4 d20=6 d20=8
 < @Alrik Wildnisleben
   \`\`\`py
   Runde  1: EEW  12  12  12  Würfel  11  12  17  FW2          -5=-3FP  Nicht bestanden
@@ -976,23 +934,6 @@ exports[`only one with some reply: follow-ups > S5x5KR 12,12,12@2 Wildnisleben |
   Probe fehlgeschlagen nach 5 Runden (25KR)
   \`\`\`
 > Schips r
-< @Alrik Einsatz von Schips bei Sammelproben (bisher) nicht unterstützt"
-`;
-
-exports[`only one with some reply: follow-ups > S5x5KR 12,12,12@2 Wildnisleben | schips rkr 1`] = `
-"> S5x5KR 12,12,12@2 Wildnisleben
-  dice d20=17 d20=14 d20=9 d20=15 d20=15 d20=1 d20=12 d20=8 d20=19 d20=11 d20=8 d20=11 d20=17 d20=4 d20=18 d20=7 d20=12 d20=1
-< @Alrik Wildnisleben
-  \`\`\`py
-  Runde  1: EEW  12  12  12  Würfel  17  14   9  FW2  -5  -2    =-5FP  Nicht bestanden
-  Runde  2: EEW  11  11  11  Würfel  15  15   1  FW2  -4  -4    =-6FP  Nicht bestanden
-  Runde  3: EEW  10  10  10  Würfel  12   8  19  FW2  -2      -9=-9FP  Nicht bestanden
-  Runde  4: EEW   9   9   9  Würfel  11   8  11  FW2  -2      -2=-2FP  Nicht bestanden
-  Runde  5: EEW   8   8   8  Würfel  17   4  18  FW2  -9     -10=-17FP  Nicht bestanden
-  
-  Probe fehlgeschlagen nach 5 Runden (25KR)
-  \`\`\`
-> schips rkr
 < @Alrik Einsatz von Schips bei Sammelproben (bisher) nicht unterstützt"
 `;
 
@@ -1017,12 +958,12 @@ exports[`only one with some reply: notes > notes 1`] = `
 
 exports[`only one with some reply: skill and cumulative checks > f S 7x58 Min 16,15,13 @ 18 -3 +1FP Wildnisleben 1`] = `
 "> f S 7x58 Min 16,15,13 @ 18 -3 +1FP Wildnisleben
-  dice d20=11 d20=14 d20=4 d20=9 d20=18 d20=18 d20=17 d20=7 d20=1 d20=20 d20=1 d20=15
+  dice d20=11 d20=14 d20=4 d20=9 d20=18 d20=18 d20=17 d20=7 d20=1
 < @Alrik Wildnisleben
   \`\`\`py
-  Runde  1: EEW  13  12  10  Würfel  11  14   4  FW18      -2    =17FP  QS6
-  Runde  2: EEW  13  12  10  Würfel   9  18  18  FW18      -6  -8= 5FP  QS2
-  Runde  3: EEW  13  12  10  Würfel  17   7   1  FW18  -4        =15FP  QS5
+  Runde  1: EEW  13  12  10  Würfel  11  14   4  FW18      -2    =16FP + 1  QS6
+  Runde  2: EEW  13  12  10  Würfel   9  18  18  FW18      -6  -8= 4FP + 1  QS2
+  Runde  3: EEW  13  12  10  Würfel  17   7   1  FW18  -4        =14FP + 1  QS5
   
   Probe erfolgreich nach 3 Runden (174Min)
   \`\`\`"
@@ -1030,7 +971,7 @@ exports[`only one with some reply: skill and cumulative checks > f S 7x58 Min 16
 
 exports[`only one with some reply: skill and cumulative checks > f Sammelprobe10 x 32h 10,15,10 @ 13 -3 Heilkunde Wunden 1`] = `
 "> f Sammelprobe10 x 32h 10,15,10 @ 13 -3 Heilkunde Wunden
-  dice d20=20 d20=3 d20=2 d20=13 d20=18 d20=1 d20=11 d20=20 d20=17 d20=11 d20=19 d20=8 d20=4 d20=5 d20=3 d20=14 d20=8 d20=18 d20=17 d20=1 d20=17 d20=19 d20=3 d20=2 d20=18 d20=2 d20=15 d20=13 d20=8 d20=6 d20=19 d20=16 d20=17
+  dice d20=20 d20=3 d20=2 d20=13 d20=18 d20=1 d20=11 d20=20 d20=17 d20=11 d20=19 d20=8 d20=4 d20=5 d20=3 d20=14 d20=8 d20=18 d20=17 d20=1 d20=17 d20=19 d20=3 d20=2 d20=18 d20=2 d20=15 d20=13 d20=8 d20=6
 < @Alrik Heilkunde Wunden
   \`\`\`py
   Runde  1: EEW   7  12   7  Würfel  20   3   2  FW13 -13        = 0FP  QS1
@@ -1050,7 +991,7 @@ exports[`only one with some reply: skill and cumulative checks > f Sammelprobe10
 
 exports[`only one with some reply: skill and cumulative checks > force Sammelprobe5 x 4KR 15,13,12@10 1`] = `
 "> force Sammelprobe5 x 4KR 15,13,12@10
-  dice d20=11 d20=18 d20=14 d20=15 d20=11 d20=12 d20=11 d20=8 d20=1 d20=19 d20=19 d20=8 d20=14 d20=6 d20=5
+  dice d20=11 d20=18 d20=14 d20=15 d20=11 d20=12 d20=11 d20=8 d20=1 d20=19 d20=19 d20=8
 < @Alrik 
   \`\`\`py
   Runde  1: EEW  15  13  12  Würfel  11  18  14  FW10      -5  -2= 3FP  QS1

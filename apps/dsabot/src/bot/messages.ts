@@ -1,11 +1,14 @@
-import { charLength } from "@dsabot/rules";
-
-export const MAX_MESSAGE = 2000;
+const MAX_MESSAGE = 2000;
 const FENCE = "```";
 const CLOSE = `\n${FENCE}`;
 const LANGUAGE = /^[\w+#-]{0,16}$/u;
 /** A cut line leaves room to reopen and close a code block around it. */
 const WIDTH = MAX_MESSAGE - 32;
+
+/** Counts code points, so an umlaut or an emoji is one character, as Discord counts them. */
+export function charLength(text: string): number {
+  return [...text].length;
+}
 
 /** Cuts a line after its last space that fits, or anywhere if there is none. */
 function cut(line: string): string[] {

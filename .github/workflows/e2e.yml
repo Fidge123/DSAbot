@@ -4,8 +4,6 @@ on:
     inputs:
       image:
         description: Image to test, such as ghcr.io/fidge123/dsabot:1.42; empty builds the image of this commit
-        required: false
-        default: ""
   pull_request:
     paths:
       - apps/**
@@ -18,7 +16,6 @@ permissions: {}
 
 concurrency:
   group: discord-e2e
-  cancel-in-progress: false
 
 jobs:
   e2e:
@@ -112,7 +109,9 @@ jobs:
           E2E_DRIVER_TOKEN: ${{ secrets.E2E_DRIVER_TOKEN }}
           E2E_BOT_TOKEN: ${{ secrets.E2E_BOT_TOKEN }}
           E2E_CHANNEL_ID: ${{ vars.E2E_CHANNEL_ID }}
-        run: node tools/e2e/src/main.ts
+        run: |
+          node tools/e2e/src/main.ts
+          docker logs bot 2>&1 | grep "Registered the slash commands"
       - name: Logs
         if: always() && steps.setup.outputs.ready == 'true'
         run: |

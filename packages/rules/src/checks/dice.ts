@@ -1,20 +1,19 @@
 import type { Rng } from "../rng.ts";
-import { alignRight } from "../strings.ts";
 
 export interface Dice {
-  readonly rolls: readonly number[];
-  readonly confirmation: number | undefined;
+  rolls: number[];
+  /** Only for a single die that shows a 1 or 20. */
+  confirmation: number | undefined;
 }
 
-function confirmed(rolls: readonly number[], rng: Rng): Dice {
+function confirmed(rolls: number[], rng: Rng): Dice {
   const dice: Dice = { rolls, confirmation: undefined };
   const needsConfirmation = rolls.length === 1 && (isCriticalSuccess(dice) || isBotch(dice));
   return needsConfirmation ? { rolls, confirmation: rng.int(1, 20) } : dice;
 }
 
 export function rollDice(count: number, rng: Rng): Dice {
-  const rolls: number[] = [];
-  for (let i = 0; i < count; i++) rolls.push(rng.int(1, 20));
+  const rolls = Array.from({ length: count }, () => rng.int(1, 20));
   return confirmed(rolls, rng);
 }
 
@@ -27,21 +26,16 @@ export function rerollDie(dice: Dice, i: number, rng: Rng, keepBetter = false): 
   return confirmed(dice.rolls.with(i, roll), rng);
 }
 
-export function isCriticalSuccess({ rolls }: Dice): boolean {
-  const ones = rolls.filter((roll) => roll === 1).length;
-  return (rolls.length === 3 && ones >= 2) || (rolls.length === 1 && rolls[0] === 1);
+/** Two of three dice or a single die show the value. */
+function isSpecial({ rolls }: Dice, value: number): boolean {
+  const count = rolls.filter((roll) => roll === value).length;
+  return (rolls.length === 3 && count >= 2) || (rolls.length === 1 && count === 1);
 }
 
-export function isBotch({ rolls }: Dice): boolean {
-  const twenties = rolls.filter((roll) => roll === 20).length;
-  return (rolls.length === 3 && twenties >= 2) || (rolls.length === 1 && rolls[0] === 20);
+export function isCriticalSuccess(dice: Dice): boolean {
+  return isSpecial(dice, 1);
 }
 
-export function formatDice({ rolls, confirmation }: Dice): string {
-  if (confirmation !== undefined) return `${formatColumns(rolls.slice(0, 1))} --> ${confirmation}`;
-  return formatColumns(rolls);
-}
-
-export function formatColumns(values: readonly number[]): string {
-  return values.map((value) => alignRight(value, 4)).join("");
+export function isBotch(dice: Dice): boolean {
+  return isSpecial(dice, 20);
 }

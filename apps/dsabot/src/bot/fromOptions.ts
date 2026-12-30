@@ -1,0 +1,91 @@
+import type { SlashCommand } from "@dsabot/db";
+import type { Command } from "./command.ts";
+import { rerolls } from "./parseText.ts";
+
+export const CATEGORIES = { Humanoid: "humanoid", Kreatur: "nonHumanoid" } as const;
+export const SIZES = { klein: "s", mittel: "m", groß: "l", riesig: "xl" } as const;
+
+export function noteName(name: string): string {
+  return name.trim().replace(/[^\p{L}\p{N}_#.]/gu, "_");
+}
+
+/** Null for options that make no sense. */
+export function fromOptions({ name, options }: SlashCommand): Command | null {
+  const text = (key: string) => String(options[key] ?? "").trim();
+  const number = (key: string) => Number(options[key] ?? 0);
+  const note = noteName(text("name"));
+
+  const base = { modifier: number("modifikator"), comment: text("kommentar") };
+
+  const attributeCheck = (label = ""): Command => {
+    const comment = `${label} ${base.comment}`.trim();
+    return { kind: "check", spec: { ...base, kind: "AttributeCheck", attributes: [number("wert")], comment } };
+  };
+
+  const skill = (forced: boolean) => {
+    const attributes = text("eigenschaften")
+      .split(/[\s,;./|]+/)
+      .filter(Boolean);
+    if (attributes.length !== 3 || attributes.some((value) => !/^\d+$/.test(value))) return null;
+    return { ...base, attributes: attributes.map(Number), sr: number("fw"), modifierFP: number("fp-modifikator"), forced };
+  };
+
+  const skillCheck = (forced: boolean): Command | null => {
+    const spec = skill(forced);
+    return spec && { kind: "check", spec: { kind: "SkillCheck", ...spec } };
+  };
+
+  switch (name) {
+    case "w":
+      return { kind: "roll", text: text("wurf") };
+    case "talent":
+      return skillCheck(options.erzwingen === true);
+    case "zauber":
+      return skillCheck(true);
+    case "sammelprobe": {
+      const spec = skill(false);
+      const rounds = { tries: number("versuche"), time: number("zeit"), unit: text("einheit") };
+      return spec && { kind: "check", spec: { kind: "CumulativeCheck", ...spec, ...rounds } };
+    }
+    case "eigenschaft":
+      return attributeCheck();
+    case "at":
+      return attributeCheck("Attacke");
+    case "fk":
+      return attributeCheck("Fernkampf");
+    case "pa":
+      return attributeCheck("Parade");
+    case "aw":
+      return attributeCheck("Ausweichen");
+    case "schips": {
+      const marks = text("würfel").replace(/[\s,]/g, "");
+      return /^[rk]+$/i.test(marks) ? { kind: "schips", reroll: rerolls(marks) } : null;
+    }
+    case "begabung":
+      return { kind: "begabung", die: number("würfel") };
+    case "trefferzone": {
+      const category = CATEGORIES[text("art") as keyof typeof CATEGORIES];
+      const size = SIZES[text("größe") as keyof typeof SIZES];
+      return category && size ? { kind: "hitZone", size, category } : null;
+    }
+    case "notiz liste":
+      return { kind: "notes" };
+    case "notiz zeigen":
+      return note ? { kind: "note", name: note } : null;
+    case "notiz löschen":
+      return note ? { kind: "deleteNote", name: note } : null;
+    case "notiz setzen":
+    case "notiz ändern":
+      return note ? { kind: "setNote", name: note, value: BigInt(number("wert")), add: name === "notiz ändern" } : null;
+    case "wiki":
+      return { kind: "wiki", term: text("suche") };
+    case "help":
+    case "stats":
+    case "unfähig":
+    case "retry":
+    case "repeat":
+      return { kind: name };
+    default:
+      return null;
+  }
+}

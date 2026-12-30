@@ -3,7 +3,7 @@ import { required } from "./env.ts";
 const API = "https://discord.com/api/v10";
 const USER_AGENT = "DiscordBot (https://dsa.flori-richter.de, 1)";
 
-export const redirectUri = (url: URL): string => new URL("/auth/callback", url).href;
+const redirectUri = (url: URL): string => new URL("/auth/callback", url).href;
 
 export function authorizeUrl(url: URL, state: string): string {
   const params = new URLSearchParams({

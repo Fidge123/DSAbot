@@ -2,18 +2,9 @@ import { connect, DEFAULT_MIGRATIONS, listenForWebCommands, PgStore, PgWikiSearc
 import { Client, Events, GatewayIntentBits, Options } from "discord.js";
 import { Dispatcher } from "./bot/dispatch.ts";
 import { cryptoRng } from "./bot/rng.ts";
-import {
-  clearButtons,
-  deliveryFor,
-  isApplicationOwner,
-  LastChecks,
-  NO_MENTIONS,
-  onInteraction,
-  onMessage,
-  toIncoming,
-  WebCommands,
-} from "./discord.ts";
+import { LastChecks, onInteraction, onMessage, webCommands } from "./discord.ts";
 import { Health } from "./health.ts";
+import { commands, onAutocomplete, onSlashCommand } from "./slash.ts";
 
 function fail(message: string): never {
   console.error(message);
@@ -32,7 +23,7 @@ await runMigrations(db, process.env.MIGRATIONS_DIR || DEFAULT_MIGRATIONS);
 
 const client = new Client({
   intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildMessages, GatewayIntentBits.MessageContent],
-  allowedMentions: NO_MENTIONS,
+  allowedMentions: { parse: [] },
   makeCache: Options.cacheWithLimits({
     ...Options.DefaultMakeCacheSettings,
     MessageManager: 0,
@@ -52,18 +43,17 @@ const dispatcher = new Dispatcher({
   wiki: new PgWikiSearch(db),
   rng: cryptoRng,
   now: () => new Date(),
-  isOwner: (author) => isApplicationOwner(client, author.id),
 });
 
-const lastChecks = new LastChecks(clearButtons(client));
-const webCommands = new WebCommands(dispatcher, lastChecks, client);
+const lastChecks = new LastChecks(client);
+const onWebCommand = webCommands(dispatcher, lastChecks, client);
 
 let stopping = false;
 let stopListening = (): void => undefined;
 async function shutdown(code = 0): Promise<void> {
   if (stopping) return;
   stopping = true;
-  health.stop();
+  health.setConnected(false);
   stopListening();
   await client.destroy();
   await pool.end();
@@ -72,27 +62,29 @@ async function shutdown(code = 0): Promise<void> {
 
 client.once(Events.ClientReady, (ready) => {
   console.log(`${ready.user.tag} has connected to Discord!`);
+  ready.application.commands.set(commands(ready.user.username)).then(
+    () => console.log("Registered the slash commands"),
+    (error) => console.error("Could not register the slash commands:", error),
+  );
 });
-client.on(Events.ClientReady, () => {
-  health.setConnected(true);
-  health.startHeartbeat();
-});
+client.on(Events.ShardReady, () => health.setConnected(true));
 client.on(Events.ShardResume, () => health.setConnected(true));
 client.on(Events.ShardDisconnect, () => health.setConnected(false));
 client.on(Events.ShardReconnecting, () => health.setConnected(false));
 client.on(Events.MessageCreate, (message) => {
-  if (stopping) return;
-  void onMessage(dispatcher, toIncoming(message, client.user?.id), deliveryFor(message, lastChecks), () => void shutdown());
+  if (!stopping) void onMessage(dispatcher, lastChecks, message);
 });
 client.on(Events.InteractionCreate, (interaction) => {
   if (stopping) return;
-  void onInteraction(dispatcher, lastChecks, interaction);
+  if (interaction.isChatInputCommand()) void onSlashCommand(dispatcher, lastChecks, interaction);
+  else if (interaction.isAutocomplete()) void onAutocomplete(dispatcher, interaction);
+  else void onInteraction(dispatcher, lastChecks, interaction);
 });
 
 stopListening = await listenForWebCommands(
   pool,
   (command) => {
-    if (!stopping && client.isReady()) void webCommands.run(command);
+    if (!stopping && client.isReady()) void onWebCommand(command);
   },
   (error) => {
     console.error("Lost the connection for commands from the helper website:", error);

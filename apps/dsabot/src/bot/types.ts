@@ -9,51 +9,35 @@ export interface Author {
   isMember: boolean;
 }
 
-export interface IncomingMessage {
-  content: string;
+/** Who gave a command and where. */
+export interface Origin {
   author: Author;
   channelId: string;
   serverId: string | null;
-  fromSelf: boolean;
-  addressed: boolean;
 }
 
 /** A button under a check result; Schips offers the dice and preselects the failed ones. */
-export type Action = { kind: "force" } | { kind: "schips"; rolls: number[]; failed: number[] };
-
-export interface Reply {
-  send: string[];
-  die?: boolean;
-  /** Set for a new check, which takes the buttons from the author's previous check. */
-  actions?: Action[];
-}
+export type Action = { kind: "force" } | { kind: "schips"; rolls: readonly number[]; failed: number[] };
 
 export interface DispatchContext {
   store: Store;
-  wiki: WikiSearch | null;
+  wiki: WikiSearch;
   rng: Rng;
   now: () => Date;
-  isOwner: (author: Author) => Promise<boolean>;
 }
 
 export interface Request {
   author: Author;
-  content: string;
-  addressed: boolean;
-  channelId: string;
   server: string;
   context: DispatchContext;
 }
 
-/** The messages to send, and the dice rolled for the statistics. */
+/** The messages to send, none if there is nothing to answer, and the dice rolled for the statistics. */
 export interface Answer {
   send: string[];
   rolls?: RollRecord[];
+  /** Set if the command was not understood or fits no last check; text messages then get no answer. */
+  unclear?: boolean;
+  /** Set for a new check, which takes the buttons from the author's previous check. */
   actions?: Action[];
-}
-
-export type Handler = (request: Request) => Promise<Answer | null>;
-
-export function membersOnly(handler: Handler): Handler {
-  return async (request) => (request.author.isMember ? handler(request) : null);
 }

@@ -2,14 +2,8 @@
   "extends": "$app/tsconfig",
   "compilerOptions": {
     "noUncheckedIndexedAccess": true,
-    "exactOptionalPropertyTypes": true,
-    "allowImportingTsExtensions": true
+    "exactOptionalPropertyTypes": true
   },
   "include": ["src", "test", "*"],
-  "exclude": ["src/service-worker"],
-  "contentMappers": [
-    {
-      "package": "@sveltejs/ts-content-mapper"
-    }
-  ]
+  "contentMappers": [{ "package": "@sveltejs/ts-content-mapper" }]
 }

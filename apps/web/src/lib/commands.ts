@@ -1,11 +1,14 @@
+import type { SlashCommand } from "@dsabot/db";
+
 export interface Check {
-  force: boolean;
-  attributes: [number, number, number];
+  attributes: number[];
   skill: number;
   modifier: number;
   fpModifier: number;
   comment: string;
 }
+
+export const NEW_CHECK: Check = { attributes: [12, 12, 12], skill: 0, modifier: 0, fpModifier: 0, comment: "" };
 
 export interface Cumulative extends Check {
   tries: number;
@@ -13,59 +16,76 @@ export interface Cumulative extends Check {
   unit: string;
 }
 
+export interface ValueCheck {
+  command: string;
+  value: number;
+  modifier: number;
+  comment: string;
+}
+
 export interface Note {
   name: string;
-  operator: "->" | "=";
+  add: boolean;
   value: number;
   remove: boolean;
   list: boolean;
 }
 
-export function talentprobe(check: Check): string {
-  return join(check.force && "force", checkTerms(check));
+/** The command as Discord writes it, to paste it there. */
+export function slashText({ name, options }: SlashCommand): string {
+  const given = Object.entries(options).filter(([, value]) => value != null);
+  return [`/${name}`, ...given.map(([key, value]) => `${key}:${value === true ? "True" : value}`)].join(" ");
 }
 
-export function sammelprobe(check: Cumulative): string {
-  return join(check.force && "force", `S${check.tries}x${check.time}${check.unit}`, checkTerms(check));
+export function talentprobe(check: Check, force: boolean): SlashCommand {
+  return { name: "talent", options: { ...checkOptions(check), erzwingen: force || undefined } };
 }
 
-export function schips(reroll: boolean[]): string {
-  return `schips ${reroll.map((r) => (r ? "r" : "k")).join("")}`;
+export function zauber(check: Check): SlashCommand {
+  return { name: "zauber", options: checkOptions(check) };
 }
 
-export function hitzone(humanoid: boolean, size: string): string {
-  return `hitzone ${humanoid ? "humanoid" : "kreatur"} ${size}`;
+export function valueCheck({ command, value, modifier, comment }: ValueCheck): SlashCommand {
+  return { name: command, options: { wert: value, modifikator: modifier || 0, kommentar: comment.trim() || undefined } };
 }
 
-export function begabung(incompetent: boolean, die: number): string {
-  return incompetent ? "unfähig" : `begabung ${die}`;
+export function sammelprobe(check: Cumulative): SlashCommand {
+  const { tries, time, unit } = check;
+  return { name: "sammelprobe", options: { versuche: tries, zeit: time, einheit: unit, ...checkOptions(check) } };
 }
 
-export function note({ name, operator, value, remove, list }: Note): string {
-  const id = name.trim().replaceAll(" ", "_");
-  if (remove) return `delete note ${id}`;
-  if (list) return "notes";
-  return `note:${id}${operator}${value}`;
+export function schips(reroll: boolean[]): SlashCommand {
+  return { name: "schips", options: { würfel: reroll.map((r) => (r ? "r" : "k")).join("") } };
 }
 
-export function repeat(retry: boolean): string {
-  return retry ? "retry" : "repeat";
+export function trefferzone(humanoid: boolean, size: string): SlashCommand {
+  return { name: "trefferzone", options: { art: humanoid ? "Humanoid" : "Kreatur", größe: size } };
 }
 
-export function wiki(search: string): string {
-  return `wiki ${search}`;
+export function begabung(incompetent: boolean, die: number): SlashCommand {
+  return incompetent ? { name: "unfähig", options: {} } : { name: "begabung", options: { würfel: die } };
 }
 
-function checkTerms({ attributes, skill, modifier, fpModifier, comment }: Check): string {
-  return join(`${attributes.join(",")} @ ${skill}`, signed(modifier), fpModifier && `${signed(fpModifier)}FP`, comment.trim());
+export function notiz({ name, add, value, remove, list }: Note): SlashCommand {
+  if (list) return { name: "notiz liste", options: {} };
+  if (remove) return { name: "notiz löschen", options: { name } };
+  return { name: add ? "notiz ändern" : "notiz setzen", options: { name, wert: value } };
 }
 
-function signed(n: number): string {
-  if (n > 0) return `+${n}`;
-  if (n < 0) return `${n}`;
-  return "";
+export function repeat(retry: boolean): SlashCommand {
+  return { name: retry ? "retry" : "repeat", options: {} };
 }
 
-function join(...parts: (string | false | 0)[]): string {
-  return parts.filter(Boolean).join(" ");
+export function wiki(search: string): SlashCommand {
+  return { name: "wiki", options: { suche: search } };
+}
+
+function checkOptions({ attributes, skill, modifier, fpModifier, comment }: Check): SlashCommand["options"] {
+  return {
+    eigenschaften: attributes.join(","),
+    fw: skill,
+    modifikator: modifier || 0,
+    "fp-modifikator": fpModifier || undefined,
+    kommentar: comment.trim() || undefined,
+  };
 }

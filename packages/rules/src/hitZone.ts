@@ -1,5 +1,5 @@
-type Size = "s" | "m" | "l" | "xl";
-type Category = "humanoid" | "nonHumanoid";
+export type Size = "s" | "m" | "l" | "xl";
+export type Category = "humanoid" | "nonHumanoid";
 
 function byWord<T extends string>(groups: Record<T, string[]>): Map<string, T> {
   return new Map(Object.entries<string[]>(groups).flatMap(([value, words]) => words.map((word) => [word, value as T])));
@@ -19,10 +19,11 @@ const CATEGORIES = byWord<Category>({
 const KEYWORDS = ["hz", "hitzone", "tz", "trefferzone"];
 
 export function parseHitZone(message: string): { size: Size; category: Category } | null {
-  const words = message.split(" ");
-  const size = words.map((word) => SIZES.get(word.toLowerCase())).find((value) => value !== undefined);
-  const category = words.map((word) => CATEGORIES.get(word.toLowerCase())).find((value) => value !== undefined);
-  return words.some((word) => KEYWORDS.includes(word)) && size && category ? { size, category } : null;
+  const words = message.toLowerCase().split(" ");
+  if (!words.some((word) => KEYWORDS.includes(word))) return null;
+  const size = words.map((word) => SIZES.get(word)).find(Boolean);
+  const category = words.map((word) => CATEGORIES.get(word)).find(Boolean);
+  return size && category ? { size, category } : null;
 }
 
 const HUMANOID = ["Kopf", "Torso", "Arm", "Bein"];

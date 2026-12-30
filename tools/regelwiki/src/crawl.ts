@@ -104,7 +104,7 @@ export async function fetchPage(url: string): Promise<string | null> {
   throw new Error(`GET ${url}: redirected to ${response.url}`);
 }
 
-function errorMessage(error: unknown): string {
+export function errorMessage(error: unknown): string {
   if (!(error instanceof Error)) return String(error);
   return (error.cause instanceof Error && error.cause.message) || error.message;
 }
@@ -208,16 +208,21 @@ async function saveGameData(
   for (const [name, difference] of Object.entries(differences)) reportChange(name, ...difference);
 }
 
+async function latestVersion(db: Database | Transaction, url: string) {
+  const [latest] = await db
+    .select()
+    .from(regelwikiVersion)
+    .where(eq(regelwikiVersion.url, url))
+    .orderBy(desc(regelwikiVersion.seenFrom))
+    .limit(1);
+  return latest;
+}
+
 async function store(db: Database, url: string, page: ParsedPage, report: CrawlReport): Promise<"added" | "changed" | null> {
   return db.transaction(async (tx) => {
     const now = new Date();
     const [stored] = await tx.select().from(regelwiki).where(eq(regelwiki.url, url));
-    const [latest] = await tx
-      .select({ seenFrom: regelwikiVersion.seenFrom, textHash: regelwikiVersion.textHash, html: regelwikiVersion.html })
-      .from(regelwikiVersion)
-      .where(eq(regelwikiVersion.url, url))
-      .orderBy(desc(regelwikiVersion.seenFrom))
-      .limit(1);
+    const latest = await latestVersion(tx, url);
     const values = { title: page.title, body: page.body, parents: page.parents, lastSeen: now, removedAt: null };
     await tx
       .insert(regelwiki)
@@ -260,14 +265,9 @@ export async function reparse(db: Database): Promise<CrawlReport> {
     .orderBy(regelwiki.url);
   for (const page of pages) {
     try {
-      const [latest] = await db
-        .select({ html: regelwikiVersion.html })
-        .from(regelwikiVersion)
-        .where(eq(regelwikiVersion.url, page.url))
-        .orderBy(desc(regelwikiVersion.seenFrom))
-        .limit(1);
+      const latest = await latestVersion(db, page.url);
       if (!latest) continue;
-      await db.transaction((tx) => saveGameData(tx, { ...page, ...latest }, report, { reportUnparsed: true }));
+      await db.transaction((tx) => saveGameData(tx, { ...page, html: latest.html }, report, { reportUnparsed: true }));
       report.pages++;
     } catch (error) {
       report.failed.push({ url: page.url, error: errorMessage(error) });

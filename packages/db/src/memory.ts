@@ -1,10 +1,9 @@
-import { type Channel, type Note, type StatisticCount, type StatisticRecord, type Store, statisticsCutoff } from "./model.ts";
+import type { Channel, Note, StatisticCount, StatisticRecord, Store } from "./model.ts";
 
 export class MemoryStore implements Store {
   readonly channels = new Map<string, Channel>();
   readonly notes = new Map<string, Note>();
-  readonly statisticRows: (StatisticRecord & { id: number })[] = [];
-  private nextId = 1;
+  readonly statisticRows: StatisticRecord[] = [];
 
   async isPermitted(channelId: string) {
     return this.channels.has(channelId);
@@ -33,13 +32,11 @@ export class MemoryStore implements Store {
   async listNotes(server: string) {
     return [...this.notes.values()]
       .filter((note) => note.server === server)
-      .sort((a, b) => a.changedAt.getTime() - b.changedAt.getTime() || compareCodePoints(a.key, b.key));
+      .sort((a, b) => a.changedAt.getTime() - b.changedAt.getTime() || (a.key < b.key ? -1 : 1));
   }
 
   async saveStatistic(record: StatisticRecord) {
-    const cutoff = statisticsCutoff(this.statisticRows.length, this.statisticRows[0]?.id ?? null);
-    if (cutoff !== null) this.statisticRows.splice(0, this.statisticRows.filter((row) => row.id <= cutoff).length);
-    this.statisticRows.push({ ...record, id: this.nextId++ });
+    this.statisticRows.push(record);
   }
 
   async statistics(server: string): Promise<StatisticCount[]> {
@@ -54,14 +51,4 @@ export class MemoryStore implements Store {
     }
     return [...counts.values()].sort((a, b) => a.sides - b.sides || a.roll - b.roll);
   }
-}
-
-function compareCodePoints(a: string, b: string): number {
-  const x = [...a];
-  const y = [...b];
-  for (let i = 0; i < Math.min(x.length, y.length); i++) {
-    const diff = (x[i]?.codePointAt(0) ?? 0) - (y[i]?.codePointAt(0) ?? 0);
-    if (diff !== 0) return diff;
-  }
-  return x.length - y.length;
 }

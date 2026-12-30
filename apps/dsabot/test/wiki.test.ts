@@ -1,29 +1,17 @@
 import type { WikiHit, WikiSearch } from "@dsabot/db";
-import { MemoryStore } from "@dsabot/db/memory";
 import { describe, expect, test } from "vitest";
-import { Dispatcher } from "../src/bot/dispatch.ts";
 import { wikiAnswer } from "../src/bot/handlers/wiki.ts";
-import type { Author } from "../src/bot/types.ts";
+import { origin, testDispatcher } from "./dispatcher.ts";
 
-const alrik: Author = { id: "1", tag: "alrik", mention: "<@1>", isMember: true };
 const hit = (title: string, score: number, body = ""): WikiHit => ({ title, url: `https://wiki/${title}`, body, score });
 
-async function ask(content: string, wiki: WikiSearch | null) {
-  const store = new MemoryStore();
-  await store.addChannel({ id: "4711", server: "1", addedAt: new Date(), addedBy: "alrik" });
-  const dispatcher = new Dispatcher({ store, wiki, rng: { int: () => 1 }, now: () => new Date(), isOwner: async () => false });
-  return (
-    await dispatcher.handle({ content, author: alrik, channelId: "4711", serverId: "1", fromSelf: false, addressed: false })
-  ).send;
+async function ask(content: string, wiki: WikiSearch) {
+  return (await (await testDispatcher({ wiki })).handle(content, origin)).send;
 }
 
 describe("wiki", () => {
-  test("says when the search is not set up", async () => {
-    expect(await ask("wiki Ausweichen", null)).toEqual(["<@1> Die Wiki-Suche ist nicht eingerichtet."]);
-  });
-
   test("says when the search fails", async () => {
-    const failing: WikiSearch = { find: async () => Promise.reject(new Error("timeout")) };
+    const failing: WikiSearch = { find: async () => Promise.reject(new Error("timeout")), titles: async () => [] };
     expect(await ask("wiki (", failing)).toEqual(["<@1> Die Wiki-Suche ist gerade nicht erreichbar."]);
   });
 
@@ -34,8 +22,9 @@ describe("wiki", () => {
         searched.push(inBody);
         return inBody ? [hit("Attacke", 50)] : titles;
       },
+      titles: async () => [],
     });
-    await ask("wiki Ausweichen", search([hit("Ausweichen", 70)]));
+    await ask("WIKI Ausweichen", search([hit("Ausweichen", 70)]));
     expect(searched).toEqual([false]);
     searched.length = 0;
     expect(await ask("wiki Ausweichen", search([hit("Parade", 40)]))).toEqual([
@@ -58,23 +47,16 @@ describe("wikiAnswer", () => {
     );
   });
 
-  test("ranks hits found in a body six times higher, and keeps five", () => {
-    const titles = [hit("A", 30), hit("B", 25)];
-    const bodies = [hit("B", 25), hit("C", 10), hit("D", 9), hit("E", 8), hit("F", 7)];
+  test("ranks hits found in a body six times higher, and lists five pages once each", () => {
+    const titles = [hit("A", 50), hit("B", 40)];
+    const bodies = [hit("A", 12), hit("B", 25), hit("C", 10), hit("D", 9), hit("E", 8), hit("F", 1)];
     const lines = wikiAnswer("<@1>", titles, bodies)[0]?.split("\n").slice(1);
-    expect(lines?.map((line) => line.split(" ")[0])).toEqual(["B", "B", "C", "D", "E"]);
+    expect(lines?.map((line) => line.split(":")[0])).toEqual(["B (25%)", "A (12%)", "C (10%)", "D (9%)", "E (8%)"]);
   });
 
-  test("adds the text of a good match in messages of up to 2000 characters", () => {
-    const body = ["a".repeat(1500), "b".repeat(1500), "c".repeat(10)].join("\n\n");
-    const [, ...texts] = wikiAnswer("<@1>", [hit("Ausweichen", 90, body)], []);
-    expect(texts).toEqual([`**Ausweichen**\n${"a".repeat(1500)}`, `${"b".repeat(1500)}\n${"c".repeat(10)}`]);
-    expect(texts.every((text) => [...text].length <= 2000)).toBe(true);
-  });
-
-  test("puts a section longer than one message on its own, the line breaks counted", () => {
-    const body = ["a".repeat(1985), "b".repeat(4500)].join("\n\n");
-    const [, ...texts] = wikiAnswer("<@1>", [hit("Ausweichen", 90, body)], []);
-    expect(texts).toEqual([`**Ausweichen**\n${"a".repeat(1985)}`, "b".repeat(4500)]);
+  test("adds the text of a good match", () => {
+    const text = (score: number) => wikiAnswer("<@1>", [hit("Ausweichen", score, "Erstens\n\nZweitens")], [])[1];
+    expect(text(81)).toBe("**Ausweichen**\nErstens\nZweitens");
+    expect(text(80)).toBeUndefined();
   });
 });

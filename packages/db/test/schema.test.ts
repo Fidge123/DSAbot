@@ -1,15 +1,13 @@
 import { readFileSync } from "node:fs";
 import { sql } from "drizzle-orm";
-import { afterAll, beforeAll, expect, test } from "vitest";
+import { beforeAll, expect, test } from "vitest";
 import { runMigrations } from "../src/connect.ts";
 import { startDatabase, type TestDatabase } from "../src/testing.ts";
 
 let database: TestDatabase;
 beforeAll(async () => {
   database = await startDatabase();
-});
-afterAll(async () => {
-  await database?.stop();
+  return database.stop;
 });
 
 function normalize(dump: string): string {

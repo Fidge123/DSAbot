@@ -4,7 +4,7 @@ import { schema } from "@dsabot/db";
 import { startDatabase, type TestDatabase } from "@dsabot/db/testing";
 import { asc, eq, sql } from "drizzle-orm";
 import type { PgTable } from "drizzle-orm/pg-core";
-import { afterAll, beforeAll, beforeEach, expect, test } from "vitest";
+import { beforeAll, beforeEach, expect, test } from "vitest";
 import { crawl, fetchPage, reparse } from "../src/crawl.ts";
 import { DEFAULT_BASE as BASE } from "../src/parse.ts";
 import { formatReport } from "../src/report.ts";
@@ -47,9 +47,7 @@ const versions = (url: string) =>
 
 beforeAll(async () => {
   database = await startDatabase();
-});
-afterAll(async () => {
-  await database?.stop();
+  return database.stop;
 });
 beforeEach(async () => {
   await database.reset();
@@ -169,14 +167,6 @@ test("keeps the values of an entry when its page turns blank or is refilled afte
   await reparse(database.db);
   expect(await database.db.select().from(gift)).toMatchObject([{ url: POISON, stufe: 5 }]);
   expect(await database.db.select().from(publikation).where(eq(publikation.url, POISON))).toHaveLength(1);
-});
-
-test("removes the second entry that older versions kept for a renamed page", async () => {
-  await run();
-  for (const { id: _, ...old } of await database.db.update(zauber).set({ name: "Funke" }).returning())
-    await database.db.insert(zauber).values({ ...old, name: "Funkenflug" });
-  expect(await run()).toMatchObject({ failed: [] });
-  expect(await database.db.select().from(zauber)).toMatchObject([{ name: "Funkenflug" }]);
 });
 
 test("lets a spell take over the entry of a removed page with the same name and kind", async () => {

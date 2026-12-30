@@ -1,9 +1,7 @@
-import type { CheckKind } from "./checks/parse.ts";
-
-export type RollType = CheckKind | "DiceRoll" | "HitZone";
+import type { CheckSpec } from "./checks/parse.ts";
 
 export interface RollRecord {
-  rollType: RollType;
+  rollType: CheckSpec["kind"] | "DiceRoll" | "HitZone";
   rolls: number[];
   sides: number;
 }

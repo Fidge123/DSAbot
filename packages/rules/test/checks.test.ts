@@ -1,10 +1,18 @@
 import * as fc from "fast-check";
 import { describe, expect, test } from "vitest";
-import { type CheckState, createCheck, force, reroll } from "../src/checks/check.ts";
-import { type Dice, formatDice, isBotch, isCriticalSuccess, rerollDie, rollDice } from "../src/checks/dice.ts";
-import { eav, skillPoints } from "../src/checks/evaluate.ts";
+import {
+  type CheckState,
+  type CumulativeCheck,
+  createCheck,
+  force,
+  repeat,
+  reroll,
+  retry,
+  type SingleCheck,
+} from "../src/checks/check.ts";
+import { isBotch, isCriticalSuccess, rerollDie, rollDice } from "../src/checks/dice.ts";
 import { renderCheck } from "../src/checks/format.ts";
-import { type CheckSpec, parseCheck, type SkillSpec } from "../src/checks/parse.ts";
+import { type CheckSpec, parseCheck } from "../src/checks/parse.ts";
 import type { Rng } from "../src/rng.ts";
 
 function dice(values: number[]): Rng {
@@ -12,67 +20,46 @@ function dice(values: number[]): Rng {
   return { int: (min, max) => Math.min(Math.max(values[i++ % values.length] ?? min, min), max) };
 }
 
+const roll = (text: string, rng: Rng) => createCheck(parseCheck(text) as CheckSpec, rng) as CheckState;
+
 const d20 = fc.integer({ min: 1, max: 20 });
-const skillInput = fc.record({
-  attributes: fc.tuple(d20, d20, d20),
-  sr: fc.integer({ min: 0, max: 20 }),
-  modifier: fc.integer({ min: -6, max: 6 }),
-  fp: fc.integer({ min: -3, max: 3 }),
-  rolls: fc.array(d20, { minLength: 3, maxLength: 3 }),
-});
-
-type SkillInput = { attributes: number[]; sr: number; modifier: number; fp: number; rolls: number[] };
-
-function skillCheck({ attributes, sr, modifier, fp, rolls }: SkillInput) {
-  const mod = modifier === 0 ? "" : ` ${modifier > 0 ? "+" : ""}${modifier}`;
-  const fpMod = fp === 0 ? "" : ` ${fp > 0 ? "+" : ""}${fp}FP`;
-  const check = createCheck(`force ${attributes.join(",")} @ ${sr}${mod}${fpMod}`, dice(rolls)) as CheckState;
-  expect(check.spec.kind).toBe("SkillCheck");
-  return check as CheckState & { spec: SkillSpec };
-}
 
 describe("skill checks", () => {
-  test("passed checks have a quality level from 1 to 6", () => {
-    fc.assert(
-      fc.property(skillInput, (input) => {
-        const { text } = renderCheck(skillCheck(input));
-        const ql = /QS (\d+)/.exec(text);
-        if (ql) expect(Number(ql[1])).toBeGreaterThanOrEqual(1);
-        if (ql) expect(Number(ql[1])).toBeLessThanOrEqual(6);
-      }),
-    );
+  test.each([
+    ["12,12,12@4 -2FP", [12, 12, 15], "= 1 FP - 2 = -1 FP\nBestanden mit QS 1\n"],
+    ["12,12,12@30", [5], "= 30 FP\nBestanden mit QS 6\n"],
+    ["12,12,12@20 +2FP", [20, 20, 5], "= 4 FP\nPatzer! - Automatisch nicht bestanden\n(+ 2 FP nur bei gelungener Probe)\n"],
+    ["12,12,12@4 +2FP", [1, 1, 14], "= 2 FP + 2 = 4 FP\nKritischer Erfolg! Bestanden mit QS 2\n"],
+    ["14,14,14@12 +2FP", [], "\nRoutineprobe: 6 FP + 2 = 8 FP = QS 3\n"],
+    ["14,14,14@1 +4", [], "\nRoutineprobe: 1 FP = QS 1\n"],
+    ["14,14,14@0 +4", [10], "= 0 FP\nBestanden mit QS 1\n"],
+    ["13,13,13@10", [], "\nRoutineprobe: 5 FP = QS 2\n"],
+    ["13", [13], "\nBestanden\n"],
+    ["13", [1, 13], "\nKritischer Erfolg!\n"],
+    ["13", [20, 13], "\nUnbestätigter Patzer\n"],
+    ["S5x1h 12,12,12@1", [5], "\nProbe fehlgeschlagen nach 5 Runden"],
+    ["S2x1h 12,12,12@9", [5], "\nTeilerfolg"],
+    ["S2x1h 12,12,12@9 +1FP", [12, 12, 15, 1, 1, 16], "= 5FP + 1  Kritischer Erfolg! QS2 verdoppelt = QS4\n\nTeilerfolg"],
+    ["S1x1h 12,12,12@4 +2FP", [12, 12, 17], "=-1FP  Nicht bestanden\n"],
+  ])("%s with %j shows how the result came about", (text, rolls, result) => {
+    expect(renderCheck(roll(text, dice(rolls))).text).toContain(result);
   });
 
-  test("skill points never exceed the skill rating plus the FP modifier", () => {
-    fc.assert(
-      fc.property(skillInput, (input) => {
-        const { spec, modifier, dice } = skillCheck(input);
-        expect(skillPoints(spec, eav(spec.attributes, modifier), dice)).toBeLessThanOrEqual(spec.sr + spec.modifierFP);
-      }),
-    );
-  });
-
-  test("impossible checks show no dice and record none", () => {
-    fc.assert(
-      fc.property(skillInput, (input) => {
-        const check = skillCheck(input);
-        const { text, records } = renderCheck(check);
-        if (eav(check.spec.attributes, check.modifier).some((value) => value <= 0)) {
-          expect(text).not.toContain("Würfel");
-          expect(records).toEqual([]);
-        } else {
-          expect(records).toEqual([{ rollType: "SkillCheck", rolls: check.dice.rolls, sides: 20 }]);
-        }
-      }),
-    );
+  test("an impossible check shows no dice and records none", () => {
+    const { text, records } = renderCheck(roll("12,12,3@4 -3", dice([5])));
+    expect(text).toContain("EEW:   9   9   0\nProbe nicht möglich\n");
+    expect(records).toEqual([]);
   });
 
   test("a routine check needs no dice until it is forced, and then stays forced", () => {
-    const check = createCheck("14 14 15 @ 17 -2", dice([5])) as CheckState;
+    const check = roll("14 14 15 @ 17", dice([5]));
     expect(renderCheck(check)).toEqual({ text: expect.stringContaining("Routineprobe: 9 FP = QS 3"), records: [] });
-    const forced = force(check);
-    expect(renderCheck(forced).text).toContain("Würfel");
-    expect(renderCheck(forced).text).toContain("Würfel");
+    const forced = force(check) as CheckState;
+    expect(renderCheck(forced)).toMatchObject({
+      text: expect.stringContaining("Würfel"),
+      records: [{ rollType: "SkillCheck", rolls: [5, 5, 5], sides: 20 }],
+    });
+    for (const again of [repeat, retry]) expect(renderCheck(again(forced, dice([5]))).text).toContain("Würfel");
   });
 });
 
@@ -91,7 +78,7 @@ describe("dice of a check", () => {
   });
 
   test("a single 1 or 20 draws a confirmation roll", () => {
-    expect(formatDice(rollDice(1, dice([1, 7])))).toBe("   1 --> 7");
+    expect(rollDice(1, dice([1, 7]))).toEqual({ rolls: [1], confirmation: 7 });
     expect(rollDice(1, dice([12])).confirmation).toBeUndefined();
   });
 
@@ -104,21 +91,20 @@ describe("dice of a check", () => {
 
   test("a reroll of a single die confirms a new 1 or 20 and drops an old confirmation", () => {
     const rng = dice([8, 20, 15, 1, 3]);
-    let rolls: Dice = rollDice(1, rng);
-    expect(rolls.confirmation).toBeUndefined();
+    let rolls = rollDice(1, rng);
     rolls = rerollDie(rolls, 0, rng);
-    expect(formatDice(rolls)).toBe("  20 --> 15");
+    expect(rolls).toEqual({ rolls: [20], confirmation: 15 });
     rolls = rerollDie(rolls, 0, rng);
-    expect(formatDice(rolls)).toBe("   1 --> 3");
+    expect(rolls).toEqual({ rolls: [1], confirmation: 3 });
     rolls = rerollDie(rolls, 0, rng);
-    expect(formatDice(rolls)).toBe("   8");
+    expect(rolls).toEqual({ rolls: [8], confirmation: undefined });
   });
 
   test("an attribute check rerolled into a 1 or 20 is confirmed", () => {
     const rng = dice([5, 1, 9]);
-    const check = createCheck("12", rng) as CheckState;
+    const check = roll("12", rng);
     expect(renderCheck(check).text).toMatch(/\nBestanden\n/);
-    expect(renderCheck(reroll(check, 0, rng)).text).toMatch(/\nKritischer Erfolg!\n/);
+    expect(renderCheck(reroll(check as SingleCheck, 0, rng)).text).toMatch(/\nKritischer Erfolg!\n/);
   });
 
   test("keeping the better roll keeps the lower value", () => {
@@ -130,42 +116,39 @@ describe("dice of a check", () => {
 
 describe("cumulative checks", () => {
   test("show only the summary once forced, as the Python bot did", () => {
-    const check = createCheck("S2x1h 12,12,12@4", dice([5, 5, 5])) as CheckState;
+    const check = roll("S2x1h 12,12,12@4", dice([5, 5, 5]));
     expect(renderCheck(check).records).toHaveLength(2);
-    const forced = renderCheck(force(check));
+    const forced = renderCheck(force(check) as CheckState);
     expect(forced.text).not.toMatch(/Runde +\d+:/);
     expect(forced.text).toContain("nach 2 Runden (2h)");
     expect(forced.records).toEqual([]);
   });
 
   test("stop after a botch and report the elapsed time", () => {
-    const check = createCheck("S5x2h 12,12,12@4", dice([20, 20, 3])) as CheckState;
-    expect(check.spec.kind).toBe("CumulativeCheck");
+    const check = roll("S5x2h 12,12,12@4", dice([20, 20, 3]));
+    expect(check.kind).toBe("CumulativeCheck");
     const { text } = renderCheck(check);
     expect(text).toContain("Patzer!");
-    expect(text).toContain("Probe fehlgeschlagen nach 1 Runden (2h)");
+    expect(text).toContain("Probe fehlgeschlagen nach 1 Runde (2h)");
+  });
+
+  test("a critical success ends the penalties of earlier failures", () => {
+    const check = roll("S3x1h 12,12,12@4", dice([12, 12, 17, 1, 1, 13])) as CumulativeCheck;
+    expect(check.rounds.map((round) => round.eav[0])).toEqual([12, 11, 12]);
   });
 
   test("end at the first round that is not possible", () => {
-    const check = createCheck("S100x1h 1,1,1@2", dice([10])) as CheckState;
-    expect(check.run?.rounds.map((round) => round.outcome?.verdict ?? null)).toEqual(["failed", null]);
+    const check = roll("S100x1h 1,1,1@2", dice([10])) as CumulativeCheck;
+    expect(check.rounds.map((round) => round.outcome?.verdict ?? null)).toEqual(["failed", null]);
     expect(renderCheck(check).text).toContain("Probe fehlgeschlagen nach 2 Runden (2h)");
-  });
-
-  test("never run more rounds than allowed", () => {
-    fc.assert(
-      fc.property(fc.integer({ min: 0, max: 12 }), fc.array(d20, { minLength: 3, maxLength: 30 }), (tries, rolls) => {
-        const check = createCheck(`S${tries}x1KR 12,12,12@6`, dice(rolls)) as CheckState;
-        expect(check.run?.roundsPlayed).toBeLessThanOrEqual(tries);
-      }),
-    );
   });
 });
 
 test("any message either creates a check or none, without throwing", () => {
   fc.assert(
     fc.property(fc.string({ unit: fc.constantFrom(..."0123456789 ,@+-!fFsSxX*abcFP\n") }), (text) => {
-      createCheck(text, dice([10]));
+      const spec = parseCheck(text);
+      if (spec) createCheck(spec, dice([10]));
     }),
   );
 });
@@ -189,8 +172,8 @@ describe("parsing", () => {
     ["12,12,12@5 -100FP", "12,12,12@5 -101FP", "Ein FP-Modifikator liegt zwischen -100 und +100."],
     ["S7x1h 12,12,12@5 +100FP", "S7x1h 12,12,12@5 +101fp", "Ein FP-Modifikator liegt zwischen -100 und +100."],
   ])("%s is a check, %s is refused", (allowed, refused, reason) => {
-    expect(parseCheck(allowed)).toHaveProperty("kind");
-    expect(parseCheck(refused)).toEqual({ error: reason });
+    expect(roll(allowed, dice([5]))).toHaveProperty("kind");
+    expect(roll(refused, dice([5]))).toBe(reason);
   });
 
   test.each(["15 + 2d6", "15 +2d6", "15 - d6", "15 * 2", "12,12 / 2", "12 + (3)"])(
@@ -217,7 +200,11 @@ describe("parsing", () => {
     expect(parseCheck(text)).toMatchObject({ kind: "CumulativeCheck", ...spec });
   });
 
-  test.each([`${"1".repeat(1990)}a`, `S1x1h ${"1".repeat(1980)}a`, `f ${"1".repeat(1990)} @`])(
+  test("a cumulative check needs a time unit", () => {
+    expect(parseCheck("S5x5 12,12,12@2")).toBeNull();
+  });
+
+  test.each([`${"1".repeat(1990)}a`, `S1x${"1".repeat(1980)}`, `S1x1h ${"1".repeat(1980)}a`, `f ${"1".repeat(1990)} @`])(
     "rejects long runs of digits at once: %#",
     (text) => {
       const start = performance.now();

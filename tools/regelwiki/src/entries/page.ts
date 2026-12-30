@@ -43,7 +43,7 @@ export function gamePage(url: string, name: string, parents: string[], html: str
       return result;
     },
     numberFrom,
-    singleNumberFrom: (field: string, value: string | null) => {
+    singleNumberFrom: (field: string, value = fields.get(field) ?? null) => {
       if (value === null || !SEVERAL_NUMBERS.test(value)) return numberFrom(field, value);
       unparsed.push({ field, value });
       return null;

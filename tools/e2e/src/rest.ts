@@ -1,19 +1,15 @@
-export const API = "https://discord.com/api/v10";
+const API = "https://discord.com/api/v10";
 
 export interface DiscordMessage {
   id: string;
   content: string;
-  author: { id: string; bot?: boolean };
+  author: { id: string };
 }
 
-export type Fetch = (url: string, init: RequestInit) => Promise<Response>;
+type Fetch = (url: string, init: RequestInit) => Promise<Response>;
 export type Sleep = (ms: number) => Promise<void>;
 
 export const sleep: Sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
-
-export class DiscordError extends Error {
-  override name = "DiscordError";
-}
 
 export class Rest {
   private readonly token: string;
@@ -43,10 +39,10 @@ export class Rest {
         await this.sleep(Math.ceil(retryAfter * 1000) + 100);
         continue;
       }
-      if (!response.ok) throw new DiscordError(`${method} ${path}: ${response.status} ${await response.text()}`);
+      if (!response.ok) throw new Error(`${method} ${path}: ${response.status} ${await response.text()}`);
       return (await response.json()) as T;
     }
-    throw new DiscordError(`${method} ${path}: still rate limited after 5 attempts`);
+    throw new Error(`${method} ${path}: still rate limited after 5 attempts`);
   }
 
   me(): Promise<{ id: string; username: string }> {

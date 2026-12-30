@@ -1,4 +1,4 @@
-import { closeSync, openSync, rmSync, statSync, utimesSync } from "node:fs";
+import { rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -6,18 +6,9 @@ export const HEALTH_FILE = process.env.HEALTH_FILE || join(tmpdir(), "dsabot-hea
 export const INTERVAL_MS = 30_000;
 export const MAX_AGE_MS = 3 * INTERVAL_MS;
 
-function touch(file: string): void {
-  const now = new Date();
-  try {
-    utimesSync(file, now, now);
-  } catch {
-    closeSync(openSync(file, "a"));
-  }
-}
-
+/** Refreshes the file while connected. */
 export class Health {
-  readonly file: string;
-  private connected = false;
+  private readonly file: string;
   private timer: NodeJS.Timeout | undefined;
 
   constructor(file = HEALTH_FILE) {
@@ -25,21 +16,13 @@ export class Health {
   }
 
   setConnected(connected: boolean): void {
-    this.connected = connected;
-    if (connected) touch(this.file);
-    else rmSync(this.file, { force: true });
-  }
-
-  startHeartbeat(interval = INTERVAL_MS): void {
-    this.timer ??= setInterval(() => {
-      if (this.connected) touch(this.file);
-    }, interval);
-  }
-
-  stop(): void {
     clearInterval(this.timer);
-    this.timer = undefined;
-    this.setConnected(false);
+    if (connected) {
+      writeFileSync(this.file, "");
+      this.timer = setInterval(() => writeFileSync(this.file, ""), INTERVAL_MS);
+    } else {
+      rmSync(this.file, { force: true });
+    }
   }
 }
 

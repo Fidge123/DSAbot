@@ -1,8 +1,7 @@
 import { sql } from "drizzle-orm";
-import { afterAll, beforeAll, beforeEach, describe, expect, onTestFinished, test, vi } from "vitest";
-import { STATISTICS_LIMIT } from "../src/model.ts";
-import { regelwiki } from "../src/schema.ts";
-import { PgStore, PgWikiSearch } from "../src/store.ts";
+import { beforeAll, beforeEach, describe, expect, onTestFinished, test, vi } from "vitest";
+import { regelwiki, webSession } from "../src/schema.ts";
+import { PgStore, PgWikiSearch, STATISTICS_LIMIT } from "../src/store.ts";
 import { startDatabase, type TestDatabase } from "../src/testing.ts";
 import {
   createWebSession,
@@ -19,9 +18,7 @@ let store: PgStore;
 beforeAll(async () => {
   database = await startDatabase();
   store = new PgStore(database.db);
-});
-afterAll(async () => {
-  await database?.stop();
+  return database.stop;
 });
 beforeEach(async () => {
   await database.reset();
@@ -147,6 +144,14 @@ describe("wiki search", () => {
     expect(hits).toHaveLength(3);
   });
 
+  test("lists the shorter of equally similar titles first", async () => {
+    for (const title of ["Stille Finte", "Wilde Finte", "Rote Finte", "Neue Finte", "Alte Finte", "Finte", "Eine Finte"]) {
+      await page(title, "", []);
+    }
+    const hits = await new PgWikiSearch(database.db).find("Finte", false);
+    expect(hits.map((h) => h.title.length)).toEqual([5, 10, 10, 10, 10]);
+  });
+
   test("ranks bodies by occurrences and scores the share of sections", async () => {
     const hits = await new PgWikiSearch(database.db).find("ausweich", true);
     expect(hits.map((h) => [h.title, h.score])).toEqual([
@@ -167,28 +172,36 @@ describe("wiki search", () => {
     expect(await new PgWikiSearch(database.db).find("", true)).toEqual([]);
   });
 
-  test("cancels slow regular expressions", async () => {
-    await page("Langsam", `${"a".repeat(2000)}b${"a".repeat(2000)}ac`, []);
-    const search = new PgWikiSearch(database.db, 200);
-    const started = Date.now();
-    await expect(search.find(String.raw`(a*)(a*)b\1\2c`, true)).rejects.toThrow();
-    expect(Date.now() - started).toBeLessThan(5000);
-    const { rows } = await database.db.execute<{ statement_timeout: string }>(sql`SHOW statement_timeout`);
-    expect(rows[0]?.statement_timeout).toBe("0");
+  test("takes the term literally", async () => {
+    await page("Formel", "Schaden (1W6+2) TP", []);
+    const search = new PgWikiSearch(database.db);
+    expect((await search.find("(1W6+2)", true)).map((h) => h.title)).toEqual(["Formel"]);
+    expect(await search.find("a.t.c", true)).toEqual([]);
+  });
+
+  test("lists titles with the term in them, those that start with it first", async () => {
+    await page("Anderes Ausweichen", "", []);
+    await page("Ausweichen II", "", [], seen);
+    const search = new PgWikiSearch(database.db);
+    expect(await search.titles("AUS")).toEqual(["Ausweichen", "Anderes Ausweichen"]);
+    expect(await search.titles("")).toHaveLength(4);
   });
 });
 
 describe("web", () => {
-  const row = { id: "abc", userId: "42", name: "Alrik", avatar: null, servers: [{ id: "1", name: "Gareth" }], expiresAt: at };
+  const session = { userId: "42", name: "Alrik", avatar: null, servers: [{ id: "1", name: "Gareth" }], expiresAt: at };
 
   test("sessions are found until they expire", async () => {
-    await createWebSession(database.db, row, new Date(at.getTime() - 1000));
-    expect(await findWebSession(database.db, "abc", new Date(at.getTime() - 1))).toEqual(row);
-    expect(await findWebSession(database.db, "abc", at)).toBeNull();
-    await createWebSession(database.db, { ...row, id: "def", expiresAt: new Date(at.getTime() + 1000) }, at);
-    expect(await database.db.execute(sql`SELECT id FROM web_session`)).toMatchObject({ rows: [{ id: "def" }] });
-    await deleteWebSession(database.db, "def");
-    expect(await findWebSession(database.db, "def", at)).toBeNull();
+    const old = await createWebSession(database.db, session, new Date(at.getTime() - 1000));
+    expect(await findWebSession(database.db, old, new Date(at.getTime() - 1))).toMatchObject(session);
+    expect(await findWebSession(database.db, old, at)).toBeNull();
+    const token = await createWebSession(database.db, { ...session, expiresAt: new Date(at.getTime() + 1000) }, at);
+    const rows = await database.db.select().from(webSession);
+    expect(rows).toHaveLength(1);
+    const id = rows[0]?.id ?? "";
+    expect(await findWebSession(database.db, id, at)).toBeNull();
+    await deleteWebSession(database.db, id);
+    expect(await findWebSession(database.db, token, at)).toBeNull();
   });
 
   test("permitted channels are those of the given servers", async () => {
@@ -201,7 +214,7 @@ describe("web", () => {
     const received = Promise.withResolvers<WebCommand>();
     const release = await listenForWebCommands(database.pool, received.resolve, received.reject);
     onTestFinished(release);
-    const command = { userId: "42", channelId: "4711", content: "1d6" };
+    const command = { userId: "42", channelId: "4711", name: "w", options: { wurf: "1d6" }, text: "/w wurf:1d6" };
     await sendWebCommand(database.db, command);
     expect(await received.promise).toEqual(command);
   });

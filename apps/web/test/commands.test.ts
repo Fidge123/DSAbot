@@ -1,29 +1,68 @@
-import { describe, expect, it } from "vitest";
-import { begabung, note, sammelprobe, talentprobe } from "../src/lib/commands.ts";
+import { describe, expect, it, test } from "vitest";
+import { fromOptions } from "../../dsabot/src/bot/fromOptions.ts";
+import {
+  begabung,
+  notiz,
+  repeat,
+  sammelprobe,
+  schips,
+  slashText,
+  talentprobe,
+  trefferzone,
+  valueCheck,
+  wiki,
+  zauber,
+} from "../src/lib/commands.ts";
 
-const check = { force: false, attributes: [12, 13, 14] as [number, number, number], skill: 4, modifier: 0, fpModifier: 0 };
+const check = { attributes: [12, 13, 14], skill: 0, modifier: 0, fpModifier: 0, comment: " " };
+const full = { ...check, skill: 4, modifier: -2, fpModifier: 1, comment: "Klettern am Berg" };
+const note = { name: "Gold", add: true, value: -3, remove: false, list: false };
 
-describe("commands", () => {
-  it("leaves out modifiers of 0 and an empty comment", () => {
-    expect(talentprobe({ ...check, comment: " " })).toBe("12,13,14 @ 4");
+describe("slashText", () => {
+  it("leaves out an FP modifier of 0 and an empty comment, but not the options /talent requires", () => {
+    expect(slashText(talentprobe(check, false))).toBe("/talent eigenschaften:12,13,14 fw:0 modifikator:0");
   });
 
-  it("writes signed modifiers, FP and the comment", () => {
-    expect(talentprobe({ ...check, force: true, modifier: -2, fpModifier: 1, comment: "Klettern" })).toBe(
-      "force 12,13,14 @ 4 -2 +1FP Klettern",
+  it("writes every option as Discord does", () => {
+    expect(slashText(talentprobe(full, true))).toBe(
+      "/talent eigenschaften:12,13,14 fw:4 modifikator:-2 fp-modifikator:1 kommentar:Klettern am Berg erzwingen:True",
     );
-    expect(sammelprobe({ ...check, tries: 5, time: 2, unit: "h", modifier: 1, comment: "" })).toBe("S5x2h 12,13,14 @ 4 +1");
   });
+});
 
-  it("names a note without spaces and prefers delete over list", () => {
-    expect(note({ name: " Gold Dukaten ", operator: "->", value: -3, remove: false, list: false })).toBe(
-      "note:Gold_Dukaten->-3",
-    );
-    expect(note({ name: "gold", operator: "=", value: 0, remove: true, list: true })).toBe("delete note gold");
-  });
+const spec = { attributes: [12, 13, 14], sr: 4, modifier: -2, modifierFP: 1, comment: "Klettern am Berg" };
+const rounds = { tries: 5, time: 2, unit: "h" };
 
-  it("writes a single space after begabung", () => {
-    expect(begabung(false, 2)).toBe("begabung 2");
-    expect(begabung(true, 2)).toBe("unfähig");
-  });
+test.each([
+  [talentprobe(full, true), { kind: "check", spec: { ...spec, kind: "SkillCheck", forced: true } }],
+  [zauber(full), { kind: "check", spec: { ...spec, kind: "SkillCheck", forced: true } }],
+  [
+    sammelprobe({ ...full, ...rounds }),
+    { kind: "check", spec: { ...spec, ...rounds, kind: "CumulativeCheck", forced: false } },
+  ],
+  [schips([true, false, true]), { kind: "schips", reroll: [0, 2] }],
+  [begabung(false, 2), { kind: "begabung", die: 2 }],
+  [begabung(true, 2), { kind: "unfähig" }],
+  [repeat(true), { kind: "retry" }],
+  [repeat(false), { kind: "repeat" }],
+  [trefferzone(true, "klein"), { kind: "hitZone", size: "s", category: "humanoid" }],
+  [trefferzone(false, "riesig"), { kind: "hitZone", size: "xl", category: "nonHumanoid" }],
+  [notiz(note), { kind: "setNote", name: "Gold", value: -3n, add: true }],
+  [notiz({ ...note, add: false }), { kind: "setNote", name: "Gold", value: -3n, add: false }],
+  [notiz({ ...note, remove: true }), { kind: "deleteNote", name: "Gold" }],
+  [notiz({ ...note, remove: true, list: true }), { kind: "notes" }],
+  [wiki("Ausweichen"), { kind: "wiki", term: "Ausweichen" }],
+])("the bot understands %o", (command, understood) => {
+  expect(fromOptions(command)).toEqual(understood);
+});
+
+test.each([
+  ["eigenschaft", "Finte"],
+  ["at", "Attacke Finte"],
+  ["fk", "Fernkampf Finte"],
+  ["pa", "Parade Finte"],
+  ["aw", "Ausweichen Finte"],
+])("the bot understands /%s", (command, comment) => {
+  const spec = { kind: "AttributeCheck", attributes: [14], modifier: -2, comment };
+  expect(fromOptions(valueCheck({ command, value: 14, modifier: -2, comment: "Finte" }))).toEqual({ kind: "check", spec });
 });

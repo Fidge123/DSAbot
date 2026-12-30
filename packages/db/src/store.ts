@@ -1,21 +1,13 @@
-import { and, asc, count, eq, min, sql } from "drizzle-orm";
+import { and, asc, count, eq, lte, min, sql } from "drizzle-orm";
 import type { NodePgDatabase } from "drizzle-orm/node-postgres";
-import {
-  type Channel,
-  type Note,
-  type StatisticCount,
-  type StatisticRecord,
-  type Store,
-  statisticsCutoff,
-  type WikiHit,
-  type WikiSearch,
-} from "./model.ts";
+import type { Channel, Note, StatisticCount, StatisticRecord, Store, WikiHit, WikiSearch } from "./model.ts";
 import * as schema from "./schema.ts";
 
 const { channel, note, statistic, regelwiki } = schema;
 
 export type Database = NodePgDatabase<typeof schema>;
-type Transaction = Parameters<Parameters<Database["transaction"]>[0]>[0];
+
+export const STATISTICS_LIMIT = 20_000;
 
 export class PgStore implements Store {
   readonly db: Database;
@@ -25,8 +17,7 @@ export class PgStore implements Store {
   }
 
   async isPermitted(channelId: string): Promise<boolean> {
-    const rows = await this.db.select({ id: channel.id }).from(channel).where(eq(channel.id, channelId));
-    return rows.length > 0;
+    return (await this.db.$count(channel, eq(channel.id, channelId))) > 0;
   }
 
   async addChannel(row: Channel): Promise<void> {
@@ -71,8 +62,8 @@ export class PgStore implements Store {
   async saveStatistic(row: StatisticRecord): Promise<void> {
     await this.db.transaction(async (tx) => {
       const [stats] = await tx.select({ rows: count(), oldest: min(statistic.id) }).from(statistic);
-      const cutoff = statisticsCutoff(stats?.rows ?? 0, stats?.oldest ?? null);
-      if (cutoff !== null) await tx.delete(statistic).where(sql`${statistic.id} <= ${cutoff}`);
+      const excess = (stats?.rows ?? 0) - STATISTICS_LIMIT;
+      if (excess > 0) await tx.delete(statistic).where(lte(statistic.id, (stats?.oldest ?? 0) + excess + 100));
       await tx.insert(statistic).values(row);
     });
   }
@@ -90,42 +81,48 @@ export class PgStore implements Store {
 
 export class PgWikiSearch implements WikiSearch {
   readonly db: Database;
-  readonly timeoutMs: number;
 
-  constructor(db: Database, timeoutMs = 5000) {
+  constructor(db: Database) {
     this.db = db;
-    this.timeoutMs = timeoutMs;
   }
 
-  /** The term is a user-supplied regular expression, which Postgres can take minutes to run. */
-  find(term: string, inBody: boolean): Promise<WikiHit[]> {
-    if (inBody && term === "") return Promise.resolve([]);
-    return this.db.transaction(async (tx) => {
-      await tx.execute(sql.raw(`SET LOCAL statement_timeout = ${Math.trunc(this.timeoutMs)}`));
-      return inBody ? this.findInBody(tx, term) : this.findInTitle(tx, term);
-    });
+  async find(term: string, inBody: boolean): Promise<WikiHit[]> {
+    if (!inBody) return this.findInTitle(term);
+    return term === "" ? [] : this.findInBody(term);
   }
 
-  private async findInTitle(db: Transaction, term: string): Promise<WikiHit[]> {
-    const result = await db.execute<{ title: string; url: string; body: string; score: number }>(
+  async titles(term: string): Promise<string[]> {
+    const position = sql`strpos(lower(title), lower(${term}::text))`;
+    const result = await this.db.execute<{ title: string }>(sql`
+      SELECT title
+      FROM ${regelwiki}
+      WHERE ${regelwiki.removedAt} IS NULL AND ${position} > 0
+      GROUP BY title
+      ORDER BY min(${position}), title
+      LIMIT 25`);
+    return result.rows.map(({ title }) => title);
+  }
+
+  private async findInTitle(term: string): Promise<WikiHit[]> {
+    const result = await this.db.execute<{ title: string; url: string; body: string; score: number }>(
       sql`SELECT title, url, body, word_similarity(${term}, title) AS score
         FROM ${regelwiki}
         WHERE ${regelwiki.removedAt} IS NULL
-        ORDER BY 4 DESC
+        ORDER BY 4 DESC, length(title)
         LIMIT 5`,
     );
-    return result.rows.map((row) => ({ ...row, score: Math.trunc(Number(row.score) * 100) }));
+    return result.rows.map((row) => ({ ...row, score: Math.trunc(row.score * 100) }));
   }
 
-  private async findInBody(db: Transaction, term: string): Promise<WikiHit[]> {
-    const result = await db.execute<{ title: string; url: string; body: string }>(sql`
+  private async findInBody(term: string): Promise<WikiHit[]> {
+    const result = await this.db.execute<{ title: string; url: string; body: string }>(sql`
       SELECT title, url, body
       FROM
         (SELECT
           title,
           url,
           body,
-          (length(body) - length(regexp_replace(body, ${term}, '', 'gi'))) / length(${term}) AS o,
+          (length(body) - length(replace(lower(body), lower(${term}::text), ''))) / length(${term}::text) AS o,
           parents
         FROM ${regelwiki}
         WHERE ${regelwiki.removedAt} IS NULL

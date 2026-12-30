@@ -6,7 +6,7 @@ describe("parseHitZone", () => {
     ["hz s humanoid", "s", "humanoid"],
     ["small human tz", "s", "humanoid"],
     ["klein mensch hitzone", "s", "humanoid"],
-    ["trefferzone m non-humanoid", "m", "nonHumanoid"],
+    ["Trefferzone m non-humanoid", "m", "nonHumanoid"],
     ["hz medium non-human", "m", "nonHumanoid"],
     ["hz mittel wesen", "m", "nonHumanoid"],
     ["kreatur hitzone groß", "l", "nonHumanoid"],

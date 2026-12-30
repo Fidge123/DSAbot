@@ -5,9 +5,6 @@
   "exports": {
     "./rest": "./src/rest.ts"
   },
-  "scripts": {
-    "e2e": "node src/main.ts"
-  },
   "devDependencies": {
     "@dsabot/app": "workspace:*",
     "@dsabot/db": "workspace:*"
