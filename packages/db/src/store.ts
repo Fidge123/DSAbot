@@ -1,9 +1,9 @@
 import { and, asc, count, eq, lte, min, sql } from "drizzle-orm";
 import type { NodePgDatabase } from "drizzle-orm/node-postgres";
-import type { Channel, Note, StatisticCount, StatisticRecord, Store, WikiHit, WikiSearch } from "./model.ts";
+import type { Channel, Note, RollTableRow, StatisticCount, StatisticRecord, Store, WikiHit, WikiSearch } from "./model.ts";
 import * as schema from "./schema.ts";
 
-const { channel, note, statistic, regelwiki } = schema;
+const { channel, note, statistic, regelwiki, wurftabelle, wurfergebnis } = schema;
 
 export type Database = NodePgDatabase<typeof schema>;
 
@@ -26,6 +26,14 @@ export class PgStore implements Store {
 
   async removeChannel(channelId: string): Promise<void> {
     await this.db.delete(channel).where(eq(channel.id, channelId));
+  }
+
+  async usesCombatTables(channelId: string): Promise<boolean> {
+    return (await this.db.$count(channel, and(eq(channel.id, channelId), channel.combatTables))) > 0;
+  }
+
+  async setCombatTables(channelId: string, combatTables: boolean): Promise<void> {
+    await this.db.update(channel).set({ combatTables }).where(eq(channel.id, channelId));
   }
 
   async getNote(key: string, server: string): Promise<Note | null> {
@@ -101,6 +109,16 @@ export class PgWikiSearch implements WikiSearch {
       ORDER BY min(${position}), title
       LIMIT 25`);
     return result.rows.map(({ title }) => title);
+  }
+
+  async rollTable(url: string): Promise<RollTableRow[]> {
+    const { kategorie, von, bis, name, text } = wurfergebnis;
+    return this.db
+      .select({ kategorie, von, bis, name, text })
+      .from(wurfergebnis)
+      .innerJoin(wurftabelle, eq(wurfergebnis.eintragId, wurftabelle.id))
+      .where(eq(wurftabelle.url, url))
+      .orderBy(asc(wurfergebnis.nr));
   }
 
   private async findInTitle(term: string): Promise<WikiHit[]> {

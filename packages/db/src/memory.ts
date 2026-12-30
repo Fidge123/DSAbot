@@ -17,6 +17,15 @@ export class MemoryStore implements Store {
     this.channels.delete(channelId);
   }
 
+  async usesCombatTables(channelId: string) {
+    return this.channels.get(channelId)?.combatTables ?? false;
+  }
+
+  async setCombatTables(channelId: string, combatTables: boolean) {
+    const channel = this.channels.get(channelId);
+    if (channel) this.channels.set(channelId, { ...channel, combatTables });
+  }
+
   async getNote(key: string, server: string) {
     return this.notes.get(JSON.stringify([key, server])) ?? null;
   }

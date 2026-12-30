@@ -1,0 +1,1 @@
+ALTER TABLE "channel" ADD COLUMN "combat_tables" boolean DEFAULT false NOT NULL;

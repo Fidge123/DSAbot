@@ -1,6 +1,6 @@
 import { sql } from "drizzle-orm";
 import { beforeAll, beforeEach, describe, expect, onTestFinished, test, vi } from "vitest";
-import { regelwiki, webSession } from "../src/schema.ts";
+import { regelwiki, webSession, wurfergebnis, wurftabelle } from "../src/schema.ts";
 import { PgStore, PgWikiSearch, STATISTICS_LIMIT } from "../src/store.ts";
 import { startDatabase, type TestDatabase } from "../src/testing.ts";
 import {
@@ -39,6 +39,9 @@ describe("channels", () => {
     await store.addChannel({ id: "4711", server: "1", addedAt: at, addedBy: "Alrik" });
     expect(await store.isPermitted("4711")).toBe(true);
     expect(await store.isPermitted("4712")).toBe(false);
+    expect(await store.usesCombatTables("4711")).toBe(false);
+    await store.setCombatTables("4711", true);
+    expect(await store.usesCombatTables("4711")).toBe(true);
     await store.removeChannel("4711");
     expect(await store.isPermitted("4711")).toBe(false);
   });
@@ -186,6 +189,22 @@ describe("wiki search", () => {
     expect(await search.titles("AUS")).toEqual(["Ausweichen", "Anderes Ausweichen"]);
     expect(await search.titles("")).toHaveLength(4);
   });
+});
+
+test("a roll table is found by its page and keeps the order of its results", async () => {
+  const url = "https://example.org/Patzer";
+  await database.db.insert(regelwiki).values({ url, title: "Patzer", body: "", parents: [], lastSeen: at });
+  const [table] = await database.db.insert(wurftabelle).values({ url, name: "Patzer", art: "patzer" }).returning();
+  const eintragId = table?.id ?? 0;
+  const first = { kategorie: null, von: 2, bis: 12, name: "Sturz", text: "Du fällst." };
+  const second = { kategorie: "Sturz", von: 1, bis: 20, name: null, text: "Du fällst weich." };
+  await database.db.insert(wurfergebnis).values([
+    { eintragId, nr: 1, ...second },
+    { eintragId, nr: 0, ...first },
+  ]);
+  const search = new PgWikiSearch(database.db);
+  expect(await search.rollTable(url)).toEqual([first, second]);
+  expect(await search.rollTable("https://example.org/Kampf")).toEqual([]);
 });
 
 describe("web", () => {

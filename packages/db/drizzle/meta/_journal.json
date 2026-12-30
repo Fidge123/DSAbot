@@ -43,6 +43,13 @@
       "when": 1798280709766,
       "tag": "0005_web_session",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1798627282900,
+      "tag": "0006_combat_tables",
+      "breakpoints": true
     }
   ]
 }

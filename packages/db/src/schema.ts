@@ -22,6 +22,7 @@ export const channel = pgTable("channel", {
   server: text().notNull(),
   addedAt: utc("added_at"),
   addedBy: text("added_by").notNull(),
+  combatTables: boolean("combat_tables").notNull().default(false),
 });
 
 export const note = pgTable(

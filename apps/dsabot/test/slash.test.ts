@@ -15,8 +15,8 @@ import { fromOptions } from "../src/bot/fromOptions.ts";
 import { NO_CHECK } from "../src/bot/handlers/checks.ts";
 import type { DispatchContext } from "../src/bot/types.ts";
 import { FAILED, LastChecks, NOT_SUMMONED, onInteraction } from "../src/discord.ts";
-import { commands, NO_ACCESS, onAutocomplete, onSlashCommand } from "../src/slash.ts";
-import { testDispatcher } from "./dispatcher.ts";
+import { COMBAT_TABLES_OFF, COMBAT_TABLES_ON, commands, NO_ACCESS, onAutocomplete, onSlashCommand } from "../src/slash.ts";
+import { NO_WIKI, testDispatcher } from "./dispatcher.ts";
 
 type Values = Record<string, string | number | boolean>;
 
@@ -41,7 +41,7 @@ function commandOf(command: string, values: Values) {
     return { name, value };
   });
   const data = subcommand ? [{ name: subcommand, options: given }] : given;
-  return { commandName, options: { getSubcommand: () => subcommand, data } };
+  return { commandName, options: { getSubcommand: () => subcommand, getBoolean: (name: string) => values[name], data } };
 }
 
 const rolling = (dice: number[]) => ({ rng: { int: () => dice.shift() ?? 10 } });
@@ -90,6 +90,7 @@ test("only admins may use /summon and /begone by default", () => {
   expect(restricted.map((command) => [command.name, command.default_member_permissions])).toEqual([
     ["summon", String(PermissionFlagsBits.Administrator)],
     ["begone", String(PermissionFlagsBits.Administrator)],
+    ["kampftabellen", String(PermissionFlagsBits.Administrator)],
   ]);
 });
 
@@ -124,6 +125,15 @@ test("the bot answers between /summon and /begone", async () => {
   expect((await run("w", { wurf: "1d6" })).editReply).toHaveBeenCalledOnce();
 });
 
+test("/kampftabellen turns the combat tables of the channel on and off", async () => {
+  const { run, dispatcher } = await table();
+  const { store } = dispatcher.context;
+  expect((await run("kampftabellen", { aktiv: true })).reply).toHaveBeenCalledWith(COMBAT_TABLES_ON);
+  expect(await store.usesCombatTables("4711")).toBe(true);
+  expect((await run("kampftabellen", { aktiv: false })).reply).toHaveBeenCalledWith(COMBAT_TABLES_OFF);
+  expect(await store.usesCombatTables("4711")).toBe(false);
+});
+
 const attribute = { kind: "AttributeCheck", attributes: [12], modifier: 0 };
 const skill = {
   kind: "SkillCheck",
@@ -137,7 +147,11 @@ const skill = {
 
 test.each<[string, SlashCommand["options"], unknown]>([
   ["eigenschaft", { wert: 12, modifikator: -1 }, { kind: "check", spec: { ...attribute, modifier: -1, comment: "" } }],
-  ["at", { wert: 12, modifikator: 0 }, { kind: "check", spec: { ...attribute, comment: "Attacke" } }],
+  [
+    "at",
+    { wert: 12, modifikator: 0 },
+    { kind: "check", spec: { ...attribute, comment: "Attacke", combat: { critical: "attack", botch: "meleeAttack" } } },
+  ],
   ["talent", { eigenschaften: "12 / 12;14", fw: 0, modifikator: 0 }, { kind: "check", spec: skill }],
   ["talent", { eigenschaften: "12,12", fw: 4, modifikator: 0 }, null],
   ["talent", { eigenschaften: "12,12,14 -1", fw: 4, modifikator: 0 }, null],
@@ -154,7 +168,7 @@ test.each<[string, SlashCommand["options"], unknown]>([
 
 test("every command is understood", () => {
   const options = { eigenschaften: "12,12,12", würfel: "rrr", art: "Humanoid", größe: "klein", name: "LeP" };
-  const names = DEFINITIONS.filter(({ name }) => name !== "summon" && name !== "begone").flatMap((command) =>
+  const names = DEFINITIONS.filter(({ name }) => !["summon", "begone", "kampftabellen"].includes(name)).flatMap((command) =>
     command.name === "notiz" ? (command.options ?? []).map(({ name }) => `notiz ${name}`) : command.name,
   );
   for (const name of names) expect(fromOptions({ name, options }), name).not.toBeNull();
@@ -223,7 +237,7 @@ describe("answers", () => {
   test("a long answer follows up in more messages", async () => {
     const body = ["a".repeat(1500), "b".repeat(1500)].join("\n\n");
     const hit = { title: "Ausweichen", url: "https://wiki/Ausweichen", body, score: 100 };
-    const { run } = await table({ wiki: { find: async () => [hit], titles: async () => [] } });
+    const { run } = await table({ wiki: { ...NO_WIKI, find: async () => [hit] } });
     const { editReply, followUp } = await run("wiki", { suche: "Ausweichen" });
     expect(editReply).toHaveBeenCalledOnce();
     expect(followUp).toHaveBeenCalledTimes(2);
@@ -245,7 +259,7 @@ describe("autocomplete", () => {
 
   test("offers wiki titles that fit into a choice, but nothing where the bot was not summoned", async () => {
     const { run, complete } = await table({
-      wiki: { find: async () => [], titles: async () => ["Ausweichen", "x".repeat(101)] },
+      wiki: { ...NO_WIKI, titles: async () => ["Ausweichen", "x".repeat(101)] },
     });
     expect(await complete("wiki", "aus")).toEqual(["Ausweichen"]);
     await run("begone");

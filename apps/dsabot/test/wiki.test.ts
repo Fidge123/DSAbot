@@ -1,7 +1,7 @@
 import type { WikiHit, WikiSearch } from "@dsabot/db";
 import { describe, expect, test } from "vitest";
 import { wikiAnswer } from "../src/bot/handlers/wiki.ts";
-import { origin, testDispatcher } from "./dispatcher.ts";
+import { NO_WIKI, origin, testDispatcher } from "./dispatcher.ts";
 
 const hit = (title: string, score: number, body = ""): WikiHit => ({ title, url: `https://wiki/${title}`, body, score });
 
@@ -11,18 +11,18 @@ async function ask(content: string, wiki: WikiSearch) {
 
 describe("wiki", () => {
   test("says when the search fails", async () => {
-    const failing: WikiSearch = { find: async () => Promise.reject(new Error("timeout")), titles: async () => [] };
+    const failing: WikiSearch = { ...NO_WIKI, find: async () => Promise.reject(new Error("timeout")) };
     expect(await ask("wiki (", failing)).toEqual(["<@1> Die Wiki-Suche ist gerade nicht erreichbar."]);
   });
 
   test("searches the bodies only when no title matches well", async () => {
     const searched: boolean[] = [];
     const search = (titles: WikiHit[]): WikiSearch => ({
+      ...NO_WIKI,
       find: async (_term, inBody) => {
         searched.push(inBody);
         return inBody ? [hit("Attacke", 50)] : titles;
       },
-      titles: async () => [],
     });
     await ask("WIKI Ausweichen", search([hit("Ausweichen", 70)]));
     expect(searched).toEqual([false]);

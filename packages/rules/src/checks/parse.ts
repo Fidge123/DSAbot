@@ -1,3 +1,5 @@
+import type { Combat } from "../combat.ts";
+
 interface BaseSpec {
   attributes: number[];
   modifier: number;
@@ -6,6 +8,8 @@ interface BaseSpec {
 
 export interface GenericSpec extends BaseSpec {
   kind: "GenericCheck" | "AttributeCheck";
+  /** Only for an attack or defence. */
+  combat?: Combat | undefined;
 }
 
 interface SkillValues extends BaseSpec {

@@ -1,6 +1,6 @@
-import type { channel, note, statistic } from "./schema.ts";
+import type { channel, note, statistic, wurfergebnis } from "./schema.ts";
 
-export type Channel = typeof channel.$inferSelect;
+export type Channel = typeof channel.$inferInsert;
 export type Note = typeof note.$inferSelect;
 export type StatisticRecord = Omit<typeof statistic.$inferInsert, "id">;
 
@@ -8,6 +8,9 @@ export interface Store {
   isPermitted(channelId: string): Promise<boolean>;
   addChannel(channel: Channel): Promise<void>;
   removeChannel(channelId: string): Promise<void>;
+  /** Whether critical successes and botches are rolled on the tables of the optional rules. */
+  usesCombatTables(channelId: string): Promise<boolean>;
+  setCombatTables(channelId: string, combatTables: boolean): Promise<void>;
   getNote(key: string, server: string): Promise<Note | null>;
   putNote(note: Note): Promise<void>;
   deleteNote(key: string, server: string): Promise<void>;
@@ -25,8 +28,12 @@ export interface WikiHit {
   score: number;
 }
 
+export type RollTableRow = Pick<typeof wurfergebnis.$inferSelect, "kategorie" | "von" | "bis" | "name" | "text">;
+
 export interface WikiSearch {
   find(term: string, inBody: boolean): Promise<WikiHit[]>;
   /** Titles with the term in them, those that start with it first. */
   titles(term: string): Promise<string[]>;
+  /** The results in the order of the page, none if the page has no table. */
+  rollTable(url: string): Promise<RollTableRow[]>;
 }

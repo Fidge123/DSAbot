@@ -5,6 +5,7 @@ import {
   InteractionContextType,
   MessageFlags,
   PermissionFlagsBits,
+  SlashCommandBooleanOption,
   SlashCommandBuilder,
   SlashCommandIntegerOption,
   SlashCommandStringOption,
@@ -15,6 +16,8 @@ import { CATEGORIES, fromOptions, noteName, SIZES } from "./bot/fromOptions.ts";
 import { FAILED, type LastChecks, NOT_SUMMONED, runFor, userTag } from "./discord.ts";
 
 export const NO_ACCESS = "Mir fehlt in diesem Kanal das Recht, Nachrichten zu lesen und zu schreiben.";
+export const COMBAT_TABLES_ON = "Kritische Erfolge und Patzer im Kampf werden hier auf den Tabellen ausgewürfelt.";
+export const COMBAT_TABLES_OFF = "Für kritische Erfolge und Patzer im Kampf gelten hier die Grundregeln.";
 
 const MAX_CHOICES = 25;
 const MAX_CHOICE_LENGTH = 100;
@@ -35,6 +38,10 @@ function integer(name: string, description: string, required = true): SlashComma
   return new SlashCommandIntegerOption().setName(name).setDescription(description).setRequired(required);
 }
 
+function flag(name: string, description: string, required = false): SlashCommandBooleanOption {
+  return new SlashCommandBooleanOption().setName(name).setDescription(description).setRequired(required);
+}
+
 function choice(name: string, description: string, values: string[]): SlashCommandStringOption {
   return text(name, description).addChoices(values.map((value) => ({ name: value, value })));
 }
@@ -49,6 +56,7 @@ const skillPoints = integer(
   "Zusätzliche FP bei gelungener Probe, z.B. 1 durch eine Sonderfertigkeit",
   false,
 );
+const againstRanged = flag("fernkampf", "Gegen einen Fernkampfangriff");
 const comment = text("kommentar", "Kommentar, z.B. Klettern", false);
 
 const skillCheck = (name: string, description: string) =>
@@ -69,16 +77,21 @@ export const commands = (botName: string) => [
   command("help", "Zeige den Link zur Würfelhelfer-Website"),
   command("summon", `${botName} in diesem Kanal aktivieren`).setDefaultMemberPermissions(PermissionFlagsBits.Administrator),
   command("begone", `${botName} in diesem Kanal deaktivieren`).setDefaultMemberPermissions(PermissionFlagsBits.Administrator),
+  command("kampftabellen", "Kritische Erfolge und Patzer im Kampf hier auf den optionalen Tabellen auswürfeln")
+    .setDefaultMemberPermissions(PermissionFlagsBits.Administrator)
+    .addBooleanOption(flag("aktiv", "True: Tabellen, False: Grundregeln", true)),
   command("w", "Beliebige Würfel werfen").addStringOption(text("wurf", "z.B. 3w6+3 Axt")),
-  skillCheck("talent", "Talentprobe würfeln").addBooleanOption((option) =>
-    option.setName("erzwingen").setDescription("Auch auswürfeln, wenn eine Routineprobe möglich wäre"),
+  skillCheck("talent", "Talentprobe würfeln").addBooleanOption(
+    flag("erzwingen", "Auch auswürfeln, wenn eine Routineprobe möglich wäre"),
   ),
   skillCheck("zauber", "Probe auf einen Zauber oder eine Liturgie würfeln"),
   attributeCheck("eigenschaft", "Eigenschaftsprobe würfeln", "Eigenschaftswert"),
   attributeCheck("at", "Attacke würfeln", "Attackewert"),
   attributeCheck("fk", "Fernkampfangriff würfeln", "Fernkampfwert"),
-  attributeCheck("pa", "Parade würfeln", "Paradewert"),
-  attributeCheck("aw", "Ausweichen würfeln", "Ausweichwert"),
+  attributeCheck("pa", "Parade würfeln", "Paradewert")
+    .addBooleanOption(flag("schild", "Mit einem Schild"))
+    .addBooleanOption(againstRanged),
+  attributeCheck("aw", "Ausweichen würfeln", "Ausweichwert").addBooleanOption(againstRanged),
   command("sammelprobe", "Sammelprobe würfeln")
     .addIntegerOption(integer("versuche", "Maximale Anzahl der Versuche").setMinValue(1))
     .addIntegerOption(integer("zeit", "Dauer pro Versuch, z.B. 30").setMinValue(1))
@@ -132,7 +145,7 @@ export async function onSlashCommand(
   lastChecks: LastChecks,
   interaction: ChatInputCommandInteraction,
 ): Promise<void> {
-  const { commandName, channelId, guildId, user } = interaction;
+  const { commandName, channelId, guildId, options, user } = interaction;
   const { store, now } = dispatcher.context;
   try {
     if (!guildId) return;
@@ -154,6 +167,12 @@ export async function onSlashCommand(
     if (commandName === "begone") {
       await store.removeChannel(channelId);
       await interaction.reply("I have left");
+      return;
+    }
+    if (commandName === "kampftabellen") {
+      const active = options.getBoolean("aktiv", true);
+      await store.setCombatTables(channelId, active);
+      await interaction.reply(active ? COMBAT_TABLES_ON : COMBAT_TABLES_OFF);
       return;
     }
     await interaction.deferReply();

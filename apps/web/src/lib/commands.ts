@@ -20,6 +20,8 @@ export interface ValueCheck {
   command: string;
   value: number;
   modifier: number;
+  shield: boolean;
+  againstRanged: boolean;
   comment: string;
 }
 
@@ -45,8 +47,17 @@ export function zauber(check: Check): SlashCommand {
   return { name: "zauber", options: checkOptions(check) };
 }
 
-export function valueCheck({ command, value, modifier, comment }: ValueCheck): SlashCommand {
-  return { name: command, options: { wert: value, modifikator: modifier || 0, kommentar: comment.trim() || undefined } };
+export function valueCheck({ command, value, modifier, shield, againstRanged, comment }: ValueCheck): SlashCommand {
+  return {
+    name: command,
+    options: {
+      wert: value,
+      modifikator: modifier || 0,
+      schild: (command === "pa" && shield) || undefined,
+      fernkampf: ((command === "pa" || command === "aw") && againstRanged) || undefined,
+      kommentar: comment.trim() || undefined,
+    },
+  };
 }
 
 export function sammelprobe(check: Cumulative): SlashCommand {
