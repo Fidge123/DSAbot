@@ -24,7 +24,10 @@ const rowFor = (rows: RollTableRow[], die: number) => rows.find(({ von, bis }) =
 
 /** Rolls 2W6 and, if the result has its own table, 1W20 on that; null without a table. */
 export function rollOnTable(rows: RollTableRow[], rng: Rng): Effect | null {
-  const [main = [], ...details] = Map.groupBy(rows, ({ kategorie }) => kategorie).values();
+  const tables = Map.groupBy(rows, ({ kategorie }) => kategorie);
+  const main = tables.get(null) ?? [];
+  tables.delete(null);
+  const details = [...tables.values()];
   const dice = [rng.int(1, 6), rng.int(1, 6)];
   const total = dice.reduce((sum, die) => sum + die, 0);
   const result = rowFor(main, total);

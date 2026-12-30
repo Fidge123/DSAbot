@@ -64,6 +64,11 @@ test("a result without its own table shows its text", async () => {
   );
 });
 
+test("the 1W20 tables are not used without the 2W6 table", async () => {
+  const rows = TABLE.filter(({ kategorie }) => kategorie !== null);
+  expect((await roll("at", [20, 15, 1, 2], { rows })).effect).toBe("1W6+2 SP");
+});
+
 test.each([
   ["at", {}, "opt_Kritische_Erfolge_beim_Angriff", "Opt_Nahkampf-Patzertabelle"],
   ["fk", {}, "opt_Kritische_Erfolge_beim_Angriff", "Opt_Fernkampf-Patzertabelle"],
