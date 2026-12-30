@@ -1,5 +1,7 @@
 import { describe, expect, test, vi } from "vitest";
+import type { Command, NoteAccess } from "../src/bot/command.ts";
 import { Dispatcher } from "../src/bot/dispatch.ts";
+import type { Author } from "../src/bot/types.ts";
 import { origin, testDispatcher } from "./dispatcher.ts";
 
 async function bot(dice: number[] = []) {
@@ -65,6 +67,64 @@ describe("a note outside -1000000 to 1000000", () => {
     expect(await say(`note AsP = ${"9".repeat(100)}`)).toEqual([`<@1> ${range}`]);
     expect((await store.getNote("LeP", "1"))?.value).toBe(1000000n);
     expect(await store.getNote("AsP", "1")).toBeNull();
+  });
+});
+
+describe("notes with an owner", () => {
+  const other = { ...origin.author, id: "2", tag: "rondra", mention: "<@2>" };
+  const admin = { ...other, id: "3", mention: "<@3>", isAdmin: async () => true };
+
+  async function table(access: NoteAccess) {
+    const dispatcher = await testDispatcher();
+    const run = async (command: Command, author: Author = origin.author, canWhisper = true) => {
+      const { send, whisper } = await dispatcher.run(command, { ...origin, author, canWhisper });
+      return { send, whisper: whisper ?? [] };
+    };
+    await run({ kind: "setNote", name: "Gold", value: 5n, add: false, access });
+    return run;
+  }
+  const add: Command = { kind: "setNote", name: "Gold", value: 1n, add: true };
+  const takeOver: Command = { kind: "setNote", name: "Gold", value: 1n, add: false, access: "group" };
+  const show: Command = { kind: "note", name: "Gold" };
+  const remove: Command = { kind: "deleteNote", name: "Gold" };
+  const list: Command = { kind: "notes" };
+
+  test("a group note is changed by everyone", async () => {
+    const run = await table("group");
+    expect((await run(add, other)).send).toEqual(["<@2> Gold ist jetzt 6."]);
+  });
+
+  test("a public note is seen by everyone, but changed only by its owner and admins", async () => {
+    const run = await table("public");
+    expect((await run(list, other)).send[0]).toMatch(/Öffentliche Notizen:\n```Gold {2}5/);
+    for (const command of [add, takeOver, remove]) {
+      expect((await run(command, other)).send).toEqual(["<@2> Nur <@1> und Admins können Gold ändern."]);
+    }
+    expect((await run(show, other)).send).toEqual(["<@2> Gold ist 5."]);
+    expect((await run(add, admin)).send).toEqual(["<@3> Gold ist jetzt 6."]);
+    expect((await run(add)).send).toEqual(["<@1> Gold ist jetzt 7."]);
+  });
+
+  test("a private note is seen and changed only by its owner and admins", async () => {
+    const run = await table("private");
+    expect(await run(list, other)).toEqual({ send: ["<@2> Es gibt keine Notizen."], whisper: [] });
+    for (const command of [show, remove]) {
+      expect(await run(command, other)).toEqual({ send: ["<@2> Es gibt keine Notiz Gold."], whisper: [] });
+    }
+    for (const command of [add, takeOver]) {
+      expect(await run(command, other)).toEqual({ send: ["<@2> Der Name Gold ist schon vergeben."], whisper: [] });
+    }
+    expect(await run(add, admin)).toEqual({ send: [], whisper: ["<@3> Gold ist jetzt 6."] });
+    expect(await run(show)).toEqual({ send: [], whisper: ["<@1> Gold ist 6."] });
+    expect(await run(list)).toEqual({ send: [], whisper: [expect.stringContaining("Gold  6")] });
+  });
+
+  test("a private note is not shown where everyone would see it", async () => {
+    const run = await table("private");
+    const refused = { send: ["<@1> Private Notizen gehen nur mit dem Befehl /notiz in Discord."], whisper: [] };
+    for (const command of [show, add, remove]) expect(await run(command, origin.author, false)).toEqual(refused);
+    expect(await run(list, origin.author, false)).toEqual({ send: ["<@1> Es gibt keine Notizen."], whisper: [] });
+    expect(await run(show)).toEqual({ send: [], whisper: ["<@1> Gold ist 5."] });
   });
 });
 

@@ -12,8 +12,9 @@ import {
   SlashCommandSubcommandBuilder,
 } from "discord.js";
 import type { Dispatcher } from "./bot/dispatch.ts";
-import { CATEGORIES, fromOptions, noteName, SIZES } from "./bot/fromOptions.ts";
-import { FAILED, type LastChecks, NOT_SUMMONED, runFor, userTag } from "./discord.ts";
+import { CATEGORIES, fromOptions, NOTE_ACCESS, noteName, SIZES } from "./bot/fromOptions.ts";
+import { visibleNotes } from "./bot/handlers/notes.ts";
+import { FAILED, interactionAuthor, type LastChecks, NOT_SUMMONED, runFor, userTag, visibleTo } from "./discord.ts";
 
 export const NO_ACCESS = "Mir fehlt in diesem Kanal das Recht, Nachrichten zu lesen und zu schreiben.";
 
@@ -114,7 +115,14 @@ export const commands = (botName: string) => [
     .addSubcommand(
       subcommand("setzen", "Eine Notiz anlegen oder überschreiben")
         .addStringOption(note)
-        .addIntegerOption(integer("wert", "Neuer Wert")),
+        .addIntegerOption(integer("wert", "Neuer Wert"))
+        .addStringOption(
+          choice(
+            "art",
+            "Gruppe: alle ändern; Öffentlich: alle sehen, du änderst; Privat: nur für dich",
+            Object.keys(NOTE_ACCESS),
+          ).setRequired(false),
+        ),
     )
     .addSubcommand(
       subcommand("ändern", "Den Wert einer Notiz erhöhen oder senken")
@@ -164,15 +172,22 @@ export async function onSlashCommand(
       await interaction.reply("I have left");
       return;
     }
-    await interaction.deferReply();
+    // Whether everyone sees the answer is fixed when it is deferred, but only known with the answer to /notiz.
+    if (commandName !== "notiz") await interaction.deferReply();
     const command = fromOptions(slashCommand(interaction));
-    const answered = await runFor(dispatcher, lastChecks, interaction, command, (message) =>
-      interaction.replied ? interaction.followUp(message) : interaction.editReply(message),
-    );
-    if (!answered) await interaction.editReply(NOT_SUMMONED);
+    const answered = await runFor(dispatcher, lastChecks, interaction, command, (message, isWhisper) => {
+      if (interaction.deferred && !interaction.replied) return interaction.editReply(message);
+      const visible = visibleTo(isWhisper, message);
+      return interaction.replied ? interaction.followUp(visible) : interaction.reply(visible);
+    });
+    if (!answered) await (interaction.deferred ? interaction.editReply(NOT_SUMMONED) : interaction.reply(NOT_SUMMONED));
   } catch (error) {
     console.error(`Ignoring exception for command ${commandName}:`, error);
-    if (interaction.deferred && !interaction.replied) await interaction.editReply(FAILED).catch(() => undefined);
+    if (interaction.replied) return;
+    const answer = interaction.deferred
+      ? interaction.editReply(FAILED)
+      : interaction.reply({ content: FAILED, flags: MessageFlags.Ephemeral });
+    await answer.catch(() => undefined);
   }
 }
 
@@ -186,7 +201,7 @@ export async function onAutocomplete({ context }: Dispatcher, interaction: Autoc
         names = await context.wiki.titles(focused);
       } else {
         const term = noteName(focused).toLowerCase();
-        const notes = await context.store.listNotes(guildId);
+        const notes = await visibleNotes(await context.store.listNotes(guildId), interactionAuthor(interaction));
         const newestFirst = notes.map(({ key }) => key).reverse();
         names = newestFirst.filter((key) => key.toLowerCase().includes(term));
       }

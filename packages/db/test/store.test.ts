@@ -46,7 +46,7 @@ describe("channels", () => {
 });
 
 describe("notes", () => {
-  const lep = { key: "LeP", server: "1", value: 30n, changedAt: at, changedBy: "Alrik" };
+  const lep = { key: "LeP", server: "1", value: 30n, changedAt: at, changedBy: "Alrik", owner: null, isPrivate: false };
 
   test("round-trip the full int64 range", async () => {
     await store.putNote({ ...lep, value: 2n ** 63n - 1n });
@@ -65,8 +65,9 @@ describe("notes", () => {
   test("are replaced by key and server", async () => {
     await store.putNote(lep);
     await store.putNote({ ...lep, server: "2", value: 1n });
-    await store.putNote({ ...lep, value: 25n, changedBy: "Ælfrida" });
-    expect(await store.getNote("LeP", "1")).toEqual({ ...lep, value: 25n, changedBy: "Ælfrida" });
+    const changed = { ...lep, value: 25n, changedBy: "Ælfrida", owner: "42", isPrivate: true };
+    await store.putNote(changed);
+    expect(await store.getNote("LeP", "1")).toEqual(changed);
     expect((await store.getNote("LeP", "2"))?.value).toBe(1n);
     await store.deleteNote("LeP", "1");
     expect(await store.getNote("LeP", "1")).toBeNull();

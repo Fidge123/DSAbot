@@ -51,10 +51,7 @@ export class PgStore implements Store {
     await this.db
       .insert(note)
       .values(row)
-      .onConflictDoUpdate({
-        target: [note.key, note.server],
-        set: { value: row.value, changedAt: row.changedAt, changedBy: row.changedBy },
-      });
+      .onConflictDoUpdate({ target: [note.key, note.server], set: row });
   }
 
   async deleteNote(key: string, server: string): Promise<void> {

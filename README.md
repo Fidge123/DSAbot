@@ -17,7 +17,7 @@ The bot answers slash commands in the channels where it listens. Results come as
 | `/retry`, `/repeat`                 | Rolls your last check again.                                       |
 | `/trefferzone`                      | Rolls a hit zone.                                                  |
 | `/wiki`                             | Searches the regelwiki and suggests its titles.                    |
-| `/notiz liste`, `zeigen`, `löschen` | Shows or deletes the notes of the server and suggests their names. |
+| `/notiz liste`, `zeigen`, `löschen` | Shows or deletes [notes](#numeric-notes) and suggests their names. |
 | `/notiz setzen`, `ändern`           | `setzen` writes a note, `ändern` adds to its value.                |
 | `/stats`                            | Shows the statistics of the dice rolled on the server.             |
 | `/help`                             | Links to the [helper website](#helper-website).                    |
@@ -434,7 +434,7 @@ Ignisphaero (80%): <https://dsa.ulisses-regelwiki.de/zauber.html?zauber=Ignispha
 
 ## Numeric Notes
 
-A note is a number with a name, for everyone on the server. `/notiz ändern` adds to it, or creates it if there is none:
+A note is a number with a name. `/notiz ändern` adds to it, or creates it if there is none:
 
 > /notiz ändern name:LeP wert:42
 
@@ -450,7 +450,20 @@ A note is a number with a name, for everyone on the server. `/notiz ändern` add
 
 > @User LeP ist jetzt 30.
 
-`/notiz liste` shows all notes, `/notiz zeigen` one of them, and `/notiz löschen` deletes one.
+The option `art` of `/notiz setzen` decides who may see and change a note:
+
+| `art`        | Seen by              | Changed and deleted by |
+| ------------ | -------------------- | ---------------------- |
+| `Gruppe`     | everyone             | everyone               |
+| `Öffentlich` | everyone             | its owner and admins   |
+| `Privat`     | its owner and admins | its owner and admins   |
+
+New notes are group notes unless `art` says otherwise, and without `art` an existing note stays what it is.
+The owner is whoever makes a note public or private; admins are the members with the Administrator permission.
+Only `/notiz` in Discord can show and change private notes, with answers that nobody else sees. Text commands and the website cannot, as everyone in the channel sees their answers.
+
+`/notiz liste` shows all notes you may see, `/notiz zeigen` one of them, and `/notiz löschen` deletes one.
+A name can be used only once per server, whoever owns the note.
 Names consist of letters, digits, `_`, `#` and `.`; other characters become `_`.
 
 ## Hit Zones

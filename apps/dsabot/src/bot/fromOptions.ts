@@ -1,10 +1,12 @@
 import type { SlashCommand } from "@dsabot/db";
 import type { Combat } from "@dsabot/rules";
-import type { Command } from "./command.ts";
+import type { Command, NoteAccess } from "./command.ts";
 import { rerolls } from "./parseText.ts";
 
 export const CATEGORIES = { Humanoid: "humanoid", Kreatur: "nonHumanoid" } as const;
 export const SIZES = { klein: "s", mittel: "m", groß: "l", riesig: "xl" } as const;
+
+export const NOTE_ACCESS: Record<string, NoteAccess> = { Gruppe: "group", Öffentlich: "public", Privat: "private" };
 
 export function noteName(name: string): string {
   return name.trim().replace(/[^\p{L}\p{N}_#.]/gu, "_");
@@ -80,9 +82,13 @@ export function fromOptions({ name, options }: SlashCommand): Command | null {
       return note ? { kind: "note", name: note } : null;
     case "notiz löschen":
       return note ? { kind: "deleteNote", name: note } : null;
-    case "notiz setzen":
+    case "notiz setzen": {
+      const access = NOTE_ACCESS[text("art")];
+      if (!note || (options.art !== undefined && !access)) return null;
+      return { kind: "setNote", name: note, value: BigInt(number("wert")), add: false, access };
+    }
     case "notiz ändern":
-      return note ? { kind: "setNote", name: note, value: BigInt(number("wert")), add: name === "notiz ändern" } : null;
+      return note ? { kind: "setNote", name: note, value: BigInt(number("wert")), add: true } : null;
     case "wiki":
       return { kind: "wiki", term: text("suche") };
     case "help":

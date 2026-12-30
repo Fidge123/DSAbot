@@ -702,7 +702,9 @@ CREATE TABLE public.note (
     value bigint NOT NULL,
     server text NOT NULL,
     changed_at timestamp without time zone NOT NULL,
-    changed_by text NOT NULL
+    changed_by text NOT NULL,
+    owner text,
+    is_private boolean DEFAULT false NOT NULL
 );
 
 

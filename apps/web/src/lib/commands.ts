@@ -29,6 +29,8 @@ export interface Note {
   name: string;
   add: boolean;
   value: number;
+  /** Empty to leave it as it is. */
+  access: string;
   remove: boolean;
   list: boolean;
 }
@@ -77,10 +79,11 @@ export function begabung(incompetent: boolean, die: number): SlashCommand {
   return incompetent ? { name: "unfähig", options: {} } : { name: "begabung", options: { würfel: die } };
 }
 
-export function notiz({ name, add, value, remove, list }: Note): SlashCommand {
+export function notiz({ name, add, value, access, remove, list }: Note): SlashCommand {
   if (list) return { name: "notiz liste", options: {} };
   if (remove) return { name: "notiz löschen", options: { name } };
-  return { name: add ? "notiz ändern" : "notiz setzen", options: { name, wert: value } };
+  if (add) return { name: "notiz ändern", options: { name, wert: value } };
+  return { name: "notiz setzen", options: { name, wert: value, art: access || undefined } };
 }
 
 export function repeat(retry: boolean): SlashCommand {

@@ -21,8 +21,7 @@ export function formatAge(now: Date, then: Date): string {
   return "a long time ago";
 }
 
-export function formatNotes(notes: readonly Note[], now: Date): string | null {
-  if (notes.length === 0) return null;
+export function formatNotes(notes: readonly Note[], now: Date): string {
   const keyWidth = Math.max(...notes.map((note) => charLength(note.key)));
   const valueWidth = Math.max(...notes.map((note) => String(note.value).length));
   return notes

@@ -3,7 +3,9 @@ import {
   ActionRowBuilder,
   type BaseMessageOptions,
   ButtonBuilder,
+  type ButtonInteraction,
   ButtonStyle,
+  type ChatInputCommandInteraction,
   type Client,
   DiscordAPIError,
   type Interaction,
@@ -11,8 +13,10 @@ import {
   type Message,
   MessageFlags,
   ModalBuilder,
+  type ModalMessageModalSubmitInteraction,
   type OmitPartialGroupDMChannel,
   PermissionFlagsBits,
+  type PermissionsBitField,
   RESTJSONErrorCodes,
   StringSelectMenuBuilder,
   type User,
@@ -34,6 +38,14 @@ const LABELS = { force: "Force", schips: "Schips" } as const;
 
 export function userTag(user: Pick<User, "username" | "discriminator">): string {
   return user.discriminator && user.discriminator !== "0" ? `${user.username}#${user.discriminator}` : user.username;
+}
+
+function isAdministrator(permissions: Readonly<PermissionsBitField> | null | undefined): boolean {
+  return permissions?.has(PermissionFlagsBits.Administrator) ?? false;
+}
+
+export function interactionAuthor({ user, memberPermissions }: Pick<Interaction, "user" | "memberPermissions">): Author {
+  return { ...authorOf(user), isAdmin: async () => isAdministrator(memberPermissions) };
 }
 
 function authorOf(user: User): Author {
@@ -90,11 +102,18 @@ function schipsModal({ rolls, failed }: Extract<Action, { kind: "schips" }>): Mo
     .addLabelComponents(new LabelBuilder().setLabel("Welche Würfel neu würfeln?").setStringSelectMenuComponent(dice));
 }
 
-type Post = (message: BaseMessageOptions) => Promise<{ id: string }>;
+type Post = (message: BaseMessageOptions, isWhisper: boolean) => Promise<{ id: string }>;
+
+export function visibleTo(
+  isWhisper: boolean,
+  message: BaseMessageOptions,
+): BaseMessageOptions & { flags?: MessageFlags.Ephemeral } {
+  return isWhisper ? { ...message, flags: MessageFlags.Ephemeral } : message;
+}
 
 /** The buttons for a new check come with its last message. */
 async function deliver(
-  { send, actions }: Answer,
+  { send, whisper = [], actions }: Answer,
   { author, channelId }: Origin,
   lastChecks: LastChecks,
   post: Post,
@@ -102,9 +121,10 @@ async function deliver(
   const texts = send.flatMap(splitMessage);
   for (const [i, content] of texts.entries()) {
     const last = i === texts.length - 1 ? actions : undefined;
-    const sent = await post({ content, allowedMentions: { users: [author.id] }, components: buttons(last ?? []) });
+    const sent = await post({ content, allowedMentions: { users: [author.id] }, components: buttons(last ?? []) }, false);
     if (last) await lastChecks.replace(author.id, last.length > 0 ? { channelId, messageId: sent.id } : null);
   }
+  for (const content of whisper.flatMap(splitMessage)) await post({ content }, true);
 }
 
 export async function onMessage(
@@ -114,7 +134,8 @@ export async function onMessage(
 ): Promise<void> {
   if (message.author.id === message.client.user.id) return;
   // message.member comes from the member cache, which main.ts keeps empty.
-  const author = { ...authorOf(message.author), isMember: message.webhookId === null };
+  const isAdmin = async () => isAdministrator((await message.guild?.members.fetch(message.author.id))?.permissions);
+  const author = { ...authorOf(message.author), isMember: message.webhookId === null, isAdmin };
   const origin = { author, channelId: message.channelId, serverId: message.guildId };
   try {
     const answer = await dispatcher.handle(message.content, origin);
@@ -128,14 +149,15 @@ export async function onMessage(
 export async function runFor(
   dispatcher: Dispatcher,
   lastChecks: LastChecks,
-  { user, channelId, guildId }: { user: User; channelId: string; guildId: string | null },
+  interaction: ChatInputCommandInteraction | ButtonInteraction | ModalMessageModalSubmitInteraction,
   command: Command | null,
   post: Post,
 ): Promise<boolean> {
-  const origin = { author: authorOf(user), channelId, serverId: guildId };
+  const { channelId, guildId } = interaction;
+  const origin = { author: interactionAuthor(interaction), channelId, serverId: guildId, canWhisper: true };
   const answer = await dispatcher.run(command, origin);
   await deliver(answer, origin, lastChecks, post);
-  return answer.send.length > 0;
+  return answer.send.length > 0 || (answer.whisper ?? []).length > 0;
 }
 
 /** A click on a button, or the Schips form sent, does what its command does. */
@@ -155,7 +177,9 @@ export async function onInteraction(dispatcher: Dispatcher, lastChecks: LastChec
     const command: Command = interaction.isModalSubmit()
       ? { kind: "schips", reroll: interaction.fields.getStringSelectValues("dice").map(Number) }
       : { kind: "force" };
-    const answered = await runFor(dispatcher, lastChecks, interaction, command, (message) => interaction.followUp(message));
+    const answered = await runFor(dispatcher, lastChecks, interaction, command, (message, isWhisper) =>
+      interaction.followUp(visibleTo(isWhisper, message)),
+    );
     if (!answered) await interaction.followUp({ content: NOT_SUMMONED, flags: MessageFlags.Ephemeral });
   } catch (error) {
     console.error(`Ignoring exception for interaction ${interaction.customId}:`, error);
@@ -186,7 +210,8 @@ export function webCommands(dispatcher: Dispatcher, lastChecks: LastChecks, clie
       if (channel.isVoiceBased()) required.push(PermissionFlagsBits.Connect);
       if (!channel.permissionsFor(member).has(required)) return;
       if (member.pending || member.isCommunicationDisabled()) return;
-      const origin = { author: authorOf(member.user), channelId, serverId: channel.guildId };
+      const author = { ...authorOf(member.user), isAdmin: async () => isAdministrator(member.permissions) };
+      const origin = { author, channelId, serverId: channel.guildId };
       const answer = await dispatcher.run(fromOptions({ name, options }), origin);
       const send = answer.send.map((message, i) => (i === 0 ? `> ${text}\n${message}` : message));
       await deliver({ ...answer, send }, origin, lastChecks, (message) => channel.send(message));

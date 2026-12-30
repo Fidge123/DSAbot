@@ -58,7 +58,10 @@ async function table(context?: Partial<DispatchContext>) {
       appPermissions: new PermissionsBitField(permissions),
       deferred: false,
       replied: false,
-      reply: vi.fn(),
+      reply: vi.fn(async (_message: string | BaseMessageOptions) => {
+        interaction.replied = true;
+        return { id: "100" };
+      }),
       deferReply: vi.fn(async () => {
         interaction.deferred = true;
       }),
@@ -73,7 +76,8 @@ async function table(context?: Partial<DispatchContext>) {
     return interaction;
   };
   const answer = async (command: string, values?: Values) => {
-    const message = (await run(command, values)).editReply.mock.lastCall?.[0];
+    const { editReply, reply } = await run(command, values);
+    const message = (editReply.mock.lastCall ?? reply.mock.lastCall)?.[0];
     return typeof message === "string" ? message : message?.content;
   };
   const complete = async (commandName: string, focused: string) => {
@@ -151,17 +155,26 @@ test.each<[string, SlashCommand["options"], unknown]>([
   ["notiz zeigen", { name: "LeP=5" }, { kind: "note", name: "LeP_5" }],
   ["notiz setzen", { name: "schips_al.rik", wert: -3 }, { kind: "setNote", name: "schips_al.rik", value: -3n, add: false }],
   ["notiz ändern", { name: " LeP Alrik", wert: 5 }, { kind: "setNote", name: "LeP_Alrik", value: 5n, add: true }],
+  [
+    "notiz setzen",
+    { name: "LeP", wert: 5, art: "Privat" },
+    { kind: "setNote", name: "LeP", value: 5n, add: false, access: "private" },
+  ],
+  ["notiz setzen", { name: "LeP", wert: 5, art: "privat?" }, null],
   ["notiz setzen", { name: " ", wert: 5 }, null],
 ])("/%s %o", (name, options, command) => {
   expect(fromOptions({ name, options })).toEqual(command);
 });
 
 test("every command is understood", () => {
-  const options = { eigenschaften: "12,12,12", würfel: "rrr", art: "Humanoid", größe: "klein", name: "LeP" };
+  const options = { eigenschaften: "12,12,12", würfel: "rrr", größe: "klein", name: "LeP" };
   const names = DEFINITIONS.filter(({ name }) => name !== "summon" && name !== "begone").flatMap((command) =>
     command.name === "notiz" ? (command.options ?? []).map(({ name }) => `notiz ${name}`) : command.name,
   );
-  for (const name of names) expect(fromOptions({ name, options }), name).not.toBeNull();
+  for (const name of names) {
+    const art = name === "trefferzone" ? "Humanoid" : "Privat";
+    expect(fromOptions({ name, options: { ...options, art } }), name).not.toBeNull();
+  }
 });
 
 describe("answers", () => {
@@ -235,6 +248,25 @@ describe("answers", () => {
 });
 
 describe("autocomplete", () => {
+  test("shows private notes to their owner alone", async () => {
+    const { run, complete, dispatcher } = await table();
+    const secret = { flags: MessageFlags.Ephemeral };
+    const set = await run("notiz setzen", { name: "Geheimnis", wert: 5, art: "Privat" });
+    expect(set.reply).toHaveBeenCalledExactlyOnceWith({ content: "<@42> Geheimnis ist jetzt 5.", ...secret });
+    await run("notiz setzen", { name: "Gold", wert: 7 });
+    const { reply, followUp } = await run("notiz liste");
+    expect(reply).toHaveBeenCalledExactlyOnceWith(expect.not.objectContaining(secret));
+    expect(reply).toHaveBeenCalledWith({
+      ...(reply.mock.lastCall?.[0] as object),
+      content: expect.not.stringContaining("Geheimnis"),
+    });
+    expect(followUp).toHaveBeenCalledExactlyOnceWith({ content: expect.stringContaining("Geheimnis"), ...secret });
+    expect(await complete("notiz", "geheim")).toEqual(["Geheimnis"]);
+    const note = await dispatcher.context.store.getNote("Geheimnis", "1");
+    if (note) await dispatcher.context.store.putNote({ ...note, owner: "7" });
+    expect(await complete("notiz", "geheim")).toEqual([]);
+  });
+
   test("offers at most 25 notes with the term in them, the last changed ones first", async () => {
     const { run, complete, dispatcher } = await table();
     let seconds = 0;

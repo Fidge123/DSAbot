@@ -23,11 +23,11 @@ export class Dispatcher {
   }
 
   /** Null is a command that makes no sense. */
-  async run(command: Command | null, { author, channelId, serverId }: Origin): Promise<Answer> {
+  async run(command: Command | null, { author, channelId, serverId, canWhisper = false }: Origin): Promise<Answer> {
     const { context } = this;
     if (serverId === null || !(await context.store.isPermitted(channelId))) return { send: [] };
     if (!author.isMember && command?.kind !== "help" && command?.kind !== "wiki") return { send: [] };
-    const answer = (command && (await this.answer(command, { author, server: serverId, context }))) ?? {
+    const answer = (command && (await this.answer(command, { author, server: serverId, canWhisper, context }))) ?? {
       send: [`${author.mention} ${NOT_UNDERSTOOD}`],
       unclear: true,
     };

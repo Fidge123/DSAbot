@@ -33,6 +33,10 @@ export const note = pgTable(
     server: text().notNull(),
     changedAt: utc("changed_at"),
     changedBy: text("changed_by").notNull(),
+    /** The user who, besides admins, may change the note; null for a group note, which everyone may change. */
+    owner: text(),
+    /** Only its owner and admins may see it. */
+    isPrivate: boolean("is_private").notNull().default(false),
   },
   (table) => [primaryKey({ name: "note_pkey", columns: [table.key, table.server] })],
 );
