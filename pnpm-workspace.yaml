@@ -19,4 +19,5 @@ permissions:
 # Security fixes for transitive dependencies whose parents still pin vulnerable ranges.
 overrides:
   css-what: ^8.1.0
+  parse5: ^8.1.1
   esbuild@<0.25.0: ^0.25.12
