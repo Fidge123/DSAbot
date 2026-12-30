@@ -10,9 +10,9 @@
   "dependencies": {
     "@dsabot/db": "workspace:*",
     "@dsabot/rules": "workspace:*",
-    "discord.js": "^14.28.1"
+    "discord.js": "^14.29.0"
   },
   "devDependencies": {
-    "tsdown": "^0.23.11"
+    "tsdown": "^0.23.13"
   }
 }

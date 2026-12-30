@@ -703,6 +703,16 @@ test("reads botch and critical tables with the detail tables of their results", 
       { kategorie: "Funkenregen", von: 1, bis: 20, name: null, text: "nochmal würfeln" },
     ],
   });
+  const collapsed = botch().replace(
+    /<p><strong>Funken verloren.*?nochmal würfeln<\/p>/s,
+    `<details><summary>Funken verloren (1W20)</summary>
+    <div><p><strong>1–10</strong> · Die Funken sind weg.</p>
+    <p><strong>11–20</strong> · Die Funken glimmen<br>noch.</p></div>
+    </details><details><summary>Funkenregen (1W20)</summary>
+    <div><p><strong>1–20</strong> · nochmal würfeln</p></div></details>`,
+  );
+  expect(collapsed).toContain("<details>");
+  expect(read(collapsed).entry).toEqual(read(botch()).entry);
   const critical = botch(["Regeln", "Optionale Regeln", "Kritische Erfolge", "Funkentreffer"]);
   expect(read(critical).entry?.values).toEqual({ art: "kritisch" });
 });

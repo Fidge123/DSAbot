@@ -1,4 +1,4 @@
-import type { channel, note, statistic } from "./schema.ts";
+import type { channel, note, statistic, wurfergebnis } from "./schema.ts";
 
 export type Channel = typeof channel.$inferSelect;
 export type Note = typeof note.$inferSelect;
@@ -25,8 +25,12 @@ export interface WikiHit {
   score: number;
 }
 
+export type RollTableRow = Pick<typeof wurfergebnis.$inferSelect, "kategorie" | "von" | "bis" | "name" | "text">;
+
 export interface WikiSearch {
   find(term: string, inBody: boolean): Promise<WikiHit[]>;
   /** Titles with the term in them, those that start with it first. */
   titles(term: string): Promise<string[]>;
+  /** The results in the order of the page, none if the page has no table. */
+  rollTable(url: string): Promise<RollTableRow[]>;
 }

@@ -18,7 +18,7 @@ class FakeChannel {
   constructor() {
     this.dispatcher = new Dispatcher({
       store: this.store,
-      wiki: { find: async () => [], titles: async () => [] },
+      wiki: { find: async () => [], titles: async () => [], rollTable: async () => [] },
       rng: cryptoRng,
       now: () => new Date(),
     });

@@ -57,12 +57,13 @@ test.each([
 });
 
 test.each([
-  ["eigenschaft", "Finte"],
-  ["at", "Attacke Finte"],
-  ["fk", "Fernkampf Finte"],
-  ["pa", "Parade Finte"],
-  ["aw", "Ausweichen Finte"],
-])("the bot understands /%s", (command, comment) => {
-  const spec = { kind: "AttributeCheck", attributes: [14], modifier: -2, comment };
-  expect(fromOptions(valueCheck({ command, value: 14, modifier: -2, comment: "Finte" }))).toEqual({ kind: "check", spec });
+  ["eigenschaft", "Finte", undefined],
+  ["at", "Attacke Finte", { critical: "attack", botch: "meleeAttack" }],
+  ["fk", "Fernkampf Finte", { critical: "attack", botch: "rangedAttack" }],
+  ["pa", "Parade Finte", { critical: "rangedDefense", botch: "shieldDefense" }],
+  ["aw", "Ausweichen Finte", { critical: "rangedDefense", botch: "defense" }],
+])("the bot understands /%s", (command, comment, combat) => {
+  const spec = { kind: "AttributeCheck", attributes: [14], modifier: -2, comment, combat };
+  const check = { command, value: 14, modifier: -2, shield: true, againstRanged: true, comment: "Finte" };
+  expect(fromOptions(valueCheck(check))).toEqual({ kind: "check", spec });
 });

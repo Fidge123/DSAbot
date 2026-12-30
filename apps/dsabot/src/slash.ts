@@ -5,6 +5,7 @@ import {
   InteractionContextType,
   MessageFlags,
   PermissionFlagsBits,
+  SlashCommandBooleanOption,
   SlashCommandBuilder,
   SlashCommandIntegerOption,
   SlashCommandStringOption,
@@ -35,6 +36,10 @@ function integer(name: string, description: string, required = true): SlashComma
   return new SlashCommandIntegerOption().setName(name).setDescription(description).setRequired(required);
 }
 
+function flag(name: string, description: string): SlashCommandBooleanOption {
+  return new SlashCommandBooleanOption().setName(name).setDescription(description);
+}
+
 function choice(name: string, description: string, values: string[]): SlashCommandStringOption {
   return text(name, description).addChoices(values.map((value) => ({ name: value, value })));
 }
@@ -49,6 +54,7 @@ const skillPoints = integer(
   "Zusätzliche FP bei gelungener Probe, z.B. 1 durch eine Sonderfertigkeit",
   false,
 );
+const againstRanged = flag("fernkampf", "Gegen einen Fernkampfangriff");
 const comment = text("kommentar", "Kommentar, z.B. Klettern", false);
 
 const skillCheck = (name: string, description: string) =>
@@ -70,15 +76,17 @@ export const commands = (botName: string) => [
   command("summon", `${botName} in diesem Kanal aktivieren`).setDefaultMemberPermissions(PermissionFlagsBits.Administrator),
   command("begone", `${botName} in diesem Kanal deaktivieren`).setDefaultMemberPermissions(PermissionFlagsBits.Administrator),
   command("w", "Beliebige Würfel werfen").addStringOption(text("wurf", "z.B. 3w6+3 Axt")),
-  skillCheck("talent", "Talentprobe würfeln").addBooleanOption((option) =>
-    option.setName("erzwingen").setDescription("Auch auswürfeln, wenn eine Routineprobe möglich wäre"),
+  skillCheck("talent", "Talentprobe würfeln").addBooleanOption(
+    flag("erzwingen", "Auch auswürfeln, wenn eine Routineprobe möglich wäre"),
   ),
   skillCheck("zauber", "Probe auf einen Zauber oder eine Liturgie würfeln"),
   attributeCheck("eigenschaft", "Eigenschaftsprobe würfeln", "Eigenschaftswert"),
   attributeCheck("at", "Attacke würfeln", "Attackewert"),
   attributeCheck("fk", "Fernkampfangriff würfeln", "Fernkampfwert"),
-  attributeCheck("pa", "Parade würfeln", "Paradewert"),
-  attributeCheck("aw", "Ausweichen würfeln", "Ausweichwert"),
+  attributeCheck("pa", "Parade würfeln", "Paradewert")
+    .addBooleanOption(flag("schild", "Mit einem Schild"))
+    .addBooleanOption(againstRanged),
+  attributeCheck("aw", "Ausweichen würfeln", "Ausweichwert").addBooleanOption(againstRanged),
   command("sammelprobe", "Sammelprobe würfeln")
     .addIntegerOption(integer("versuche", "Maximale Anzahl der Versuche").setMinValue(1))
     .addIntegerOption(integer("zeit", "Dauer pro Versuch, z.B. 30").setMinValue(1))

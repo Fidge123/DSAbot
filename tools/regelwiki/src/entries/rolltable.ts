@@ -1,9 +1,9 @@
 import type { Detail, EntryOf } from "./entry.ts";
 import type { GamePage } from "./page.ts";
 
-const WURF_KATEGORIE = /^\*\*(.+?) \(1W20\)\*\*$/;
+const WURF_KATEGORIE = /^(?:\*\*)?(.+?) \(1W20\)(?:\*\*)?$/;
 const WURF_ERGEBNIS = /^(?<von>\d+)(?: (?<name>[^:]+))?: (?<text>.+)$/;
-const WURF_BEREICH = /^(?<von>\d+)-(?<bis>\d+)\):? ?(?<text>.+)$/;
+const WURF_BEREICH = /^(?:\*\*)?(?<von>\d+)[-–](?<bis>\d+)(?:\):?|\*\* ·) ?(?<text>.+)$/;
 
 function wurfergebnisse(markdown: string): Detail<"wurfergebnis">[] {
   const result: Detail<"wurfergebnis">[] = [];

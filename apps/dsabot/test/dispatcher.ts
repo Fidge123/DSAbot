@@ -6,7 +6,7 @@ import type { DispatchContext } from "../src/bot/types.ts";
 const alrik = { id: "1", tag: "alrik", mention: "<@1>", isMember: true };
 export const origin = { author: alrik, channelId: "4711", serverId: "1" };
 
-export const NO_WIKI: WikiSearch = { find: async () => [], titles: async () => [] };
+export const NO_WIKI: WikiSearch = { find: async () => [], titles: async () => [], rollTable: async () => [] };
 
 /** Listens in channel 4711 and rolls only tens, unless told otherwise. */
 export async function testDispatcher(context: Partial<DispatchContext> = {}): Promise<Dispatcher> {

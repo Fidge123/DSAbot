@@ -16,7 +16,7 @@ import { NO_CHECK } from "../src/bot/handlers/checks.ts";
 import type { DispatchContext } from "../src/bot/types.ts";
 import { FAILED, LastChecks, NOT_SUMMONED, onInteraction } from "../src/discord.ts";
 import { commands, NO_ACCESS, onAutocomplete, onSlashCommand } from "../src/slash.ts";
-import { testDispatcher } from "./dispatcher.ts";
+import { NO_WIKI, testDispatcher } from "./dispatcher.ts";
 
 type Values = Record<string, string | number | boolean>;
 
@@ -137,7 +137,11 @@ const skill = {
 
 test.each<[string, SlashCommand["options"], unknown]>([
   ["eigenschaft", { wert: 12, modifikator: -1 }, { kind: "check", spec: { ...attribute, modifier: -1, comment: "" } }],
-  ["at", { wert: 12, modifikator: 0 }, { kind: "check", spec: { ...attribute, comment: "Attacke" } }],
+  [
+    "at",
+    { wert: 12, modifikator: 0 },
+    { kind: "check", spec: { ...attribute, comment: "Attacke", combat: { critical: "attack", botch: "meleeAttack" } } },
+  ],
   ["talent", { eigenschaften: "12 / 12;14", fw: 0, modifikator: 0 }, { kind: "check", spec: skill }],
   ["talent", { eigenschaften: "12,12", fw: 4, modifikator: 0 }, null],
   ["talent", { eigenschaften: "12,12,14 -1", fw: 4, modifikator: 0 }, null],
@@ -223,7 +227,7 @@ describe("answers", () => {
   test("a long answer follows up in more messages", async () => {
     const body = ["a".repeat(1500), "b".repeat(1500)].join("\n\n");
     const hit = { title: "Ausweichen", url: "https://wiki/Ausweichen", body, score: 100 };
-    const { run } = await table({ wiki: { find: async () => [hit], titles: async () => [] } });
+    const { run } = await table({ wiki: { ...NO_WIKI, find: async () => [hit] } });
     const { editReply, followUp } = await run("wiki", { suche: "Ausweichen" });
     expect(editReply).toHaveBeenCalledOnce();
     expect(followUp).toHaveBeenCalledTimes(2);
@@ -245,7 +249,7 @@ describe("autocomplete", () => {
 
   test("offers wiki titles that fit into a choice, but nothing where the bot was not summoned", async () => {
     const { run, complete } = await table({
-      wiki: { find: async () => [], titles: async () => ["Ausweichen", "x".repeat(101)] },
+      wiki: { ...NO_WIKI, titles: async () => ["Ausweichen", "x".repeat(101)] },
     });
     expect(await complete("wiki", "aus")).toEqual(["Ausweichen"]);
     await run("begone");

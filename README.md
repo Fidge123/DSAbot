@@ -307,7 +307,7 @@ A critical success doubles the quality level of its round and ends the penalties
 
 Usage of fate points is not (yet) supported for cumulative checks.
 
-## Attribute Checks, Attacks and Defences
+## Attribute Checks, Attacks and Defenses
 
 `/eigenschaft` rolls against a single value. `/at` (Attacke), `/fk` (Fernkampf), `/pa` (Parade) and `/aw` (Ausweichen) do the same and name the roll in the answer.
 A 1 or a 20 is confirmed with a second roll, which is shown after the arrow.
@@ -321,6 +321,8 @@ Würfel:   1 --> 3
 Kritischer Erfolg!
 ```
 
+> Verteidigung des Gegners halbiert, TP verdoppelt
+
 ```
 @User Attacke Wuchtschlag II
 EEW:     13
@@ -328,12 +330,16 @@ Würfel:   1 --> 18
 Unbestätigter kritischer Erfolg
 ```
 
+> Verteidigung des Gegners halbiert
+
 ```
 @User Attacke Wuchtschlag II
 EEW:     13
 Würfel:  20 --> 18
 Patzer!
 ```
+
+> 1W6+2 SP
 
 ```
 @User Attacke Wuchtschlag II
@@ -371,6 +377,29 @@ EEW:      7
 Würfel:   5
 Bestanden
 ```
+
+### Combat Tables
+
+Below a critical success or botch, `/at`, `/fk`, `/pa` and `/aw` show its effect by the basic rules.
+For confirmed ones the bot also rolls on the tables of the optional rules, for groups that use them instead: 2W6 for the result, then 1W20 if the result has a table of its own.
+
+> /at wert:17 modifikator:-4
+
+```
+@User Attacke
+EEW:     13
+Würfel:   1 --> 3
+Kritischer Erfolg!
+```
+
+> Verteidigung des Gegners halbiert, TP verdoppelt
+> Optional 2W6: [4 + 6] = **10 Aus dem Gleichgewicht gebracht**
+> 1W20: [13]
+> …
+
+`/pa` has the options `schild` and `fernkampf`, `/aw` only `fernkampf`: with a shield and against a ranged attack other tables apply.
+The tables come from the [local copy of the regelwiki](#create-local-copy-of-regelwiki); without it the bot shows only the basic effect.
+Text commands and `/eigenschaft` show no effect, as the bot does not know what they are for.
 
 ## Regelwiki Integration
 

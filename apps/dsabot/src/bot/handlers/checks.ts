@@ -1,5 +1,6 @@
 import {
   type CheckState,
+  combatResult,
   createCheck,
   failedDice,
   force,
@@ -14,6 +15,7 @@ import {
 } from "@dsabot/rules";
 import type { CheckCommand, FollowUp, RerollCommand } from "../command.ts";
 import type { Action, Answer, Request } from "../types.ts";
+import { combatEffect } from "./combat.ts";
 import { changeNote } from "./notes.ts";
 
 export const NO_CHECK = "Keine Probe zum Wiederholen gefunden";
@@ -84,6 +86,12 @@ export function checks() {
     if (typeof state === "string") return { send: [`${author.mention} ${state}`] };
     lastCheck.set(author.id, state);
     const { text, records } = renderCheck(state);
-    return { send: [author.mention + text], rolls: records, actions: actions(state) };
+    const result = combatResult(state);
+    const effect = result && (await combatEffect(result, request));
+    return {
+      send: [author.mention + text + (effect ? `\n${effect.text}` : "")],
+      rolls: [...records, ...(effect?.rolls ?? [])],
+      actions: actions(state),
+    };
   };
 }

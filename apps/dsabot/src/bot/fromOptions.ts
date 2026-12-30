@@ -1,4 +1,5 @@
 import type { SlashCommand } from "@dsabot/db";
+import type { Combat } from "@dsabot/rules";
 import type { Command } from "./command.ts";
 import { rerolls } from "./parseText.ts";
 
@@ -17,9 +18,9 @@ export function fromOptions({ name, options }: SlashCommand): Command | null {
 
   const base = { modifier: number("modifikator"), comment: text("kommentar") };
 
-  const attributeCheck = (label = ""): Command => {
+  const attributeCheck = (label = "", combat?: Combat): Command => {
     const comment = `${label} ${base.comment}`.trim();
-    return { kind: "check", spec: { ...base, kind: "AttributeCheck", attributes: [number("wert")], comment } };
+    return { kind: "check", spec: { ...base, kind: "AttributeCheck", attributes: [number("wert")], comment, combat } };
   };
 
   const skill = (forced: boolean) => {
@@ -33,6 +34,11 @@ export function fromOptions({ name, options }: SlashCommand): Command | null {
   const skillCheck = (forced: boolean): Command | null => {
     const spec = skill(forced);
     return spec && { kind: "check", spec: { kind: "SkillCheck", ...spec } };
+  };
+
+  const defense: Combat = {
+    critical: options.fernkampf === true ? "rangedDefense" : "meleeDefense",
+    botch: options.schild === true ? "shieldDefense" : "defense",
   };
 
   switch (name) {
@@ -50,13 +56,13 @@ export function fromOptions({ name, options }: SlashCommand): Command | null {
     case "eigenschaft":
       return attributeCheck();
     case "at":
-      return attributeCheck("Attacke");
+      return attributeCheck("Attacke", { critical: "attack", botch: "meleeAttack" });
     case "fk":
-      return attributeCheck("Fernkampf");
+      return attributeCheck("Fernkampf", { critical: "attack", botch: "rangedAttack" });
     case "pa":
-      return attributeCheck("Parade");
+      return attributeCheck("Parade", defense);
     case "aw":
-      return attributeCheck("Ausweichen");
+      return attributeCheck("Ausweichen", defense);
     case "schips": {
       const marks = text("würfel").replace(/[\s,]/g, "");
       return /^[rk]+$/i.test(marks) ? { kind: "schips", reroll: rerolls(marks) } : null;
