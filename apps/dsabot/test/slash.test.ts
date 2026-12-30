@@ -15,7 +15,7 @@ import { fromOptions } from "../src/bot/fromOptions.ts";
 import { NO_CHECK } from "../src/bot/handlers/checks.ts";
 import type { DispatchContext } from "../src/bot/types.ts";
 import { FAILED, LastChecks, NOT_SUMMONED, onInteraction } from "../src/discord.ts";
-import { COMBAT_TABLES_OFF, COMBAT_TABLES_ON, commands, NO_ACCESS, onAutocomplete, onSlashCommand } from "../src/slash.ts";
+import { commands, NO_ACCESS, onAutocomplete, onSlashCommand } from "../src/slash.ts";
 import { NO_WIKI, testDispatcher } from "./dispatcher.ts";
 
 type Values = Record<string, string | number | boolean>;
@@ -41,7 +41,7 @@ function commandOf(command: string, values: Values) {
     return { name, value };
   });
   const data = subcommand ? [{ name: subcommand, options: given }] : given;
-  return { commandName, options: { getSubcommand: () => subcommand, getBoolean: (name: string) => values[name], data } };
+  return { commandName, options: { getSubcommand: () => subcommand, data } };
 }
 
 const rolling = (dice: number[]) => ({ rng: { int: () => dice.shift() ?? 10 } });
@@ -90,7 +90,6 @@ test("only admins may use /summon and /begone by default", () => {
   expect(restricted.map((command) => [command.name, command.default_member_permissions])).toEqual([
     ["summon", String(PermissionFlagsBits.Administrator)],
     ["begone", String(PermissionFlagsBits.Administrator)],
-    ["kampftabellen", String(PermissionFlagsBits.Administrator)],
   ]);
 });
 
@@ -123,15 +122,6 @@ test("the bot answers between /summon and /begone", async () => {
   expect((await run("summon")).reply).toHaveBeenCalledWith("I'm listening for rolls here!");
   expect((await run("summon")).reply).toHaveBeenCalledWith("I am already listening");
   expect((await run("w", { wurf: "1d6" })).editReply).toHaveBeenCalledOnce();
-});
-
-test("/kampftabellen turns the combat tables of the channel on and off", async () => {
-  const { run, dispatcher } = await table();
-  const { store } = dispatcher.context;
-  expect((await run("kampftabellen", { aktiv: true })).reply).toHaveBeenCalledWith(COMBAT_TABLES_ON);
-  expect(await store.usesCombatTables("4711")).toBe(true);
-  expect((await run("kampftabellen", { aktiv: false })).reply).toHaveBeenCalledWith(COMBAT_TABLES_OFF);
-  expect(await store.usesCombatTables("4711")).toBe(false);
 });
 
 const attribute = { kind: "AttributeCheck", attributes: [12], modifier: 0 };
@@ -168,7 +158,7 @@ test.each<[string, SlashCommand["options"], unknown]>([
 
 test("every command is understood", () => {
   const options = { eigenschaften: "12,12,12", würfel: "rrr", art: "Humanoid", größe: "klein", name: "LeP" };
-  const names = DEFINITIONS.filter(({ name }) => !["summon", "begone", "kampftabellen"].includes(name)).flatMap((command) =>
+  const names = DEFINITIONS.filter(({ name }) => name !== "summon" && name !== "begone").flatMap((command) =>
     command.name === "notiz" ? (command.options ?? []).map(({ name }) => `notiz ${name}`) : command.name,
   );
   for (const name of names) expect(fromOptions({ name, options }), name).not.toBeNull();

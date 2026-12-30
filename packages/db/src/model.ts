@@ -1,6 +1,6 @@
 import type { channel, note, statistic, wurfergebnis } from "./schema.ts";
 
-export type Channel = typeof channel.$inferInsert;
+export type Channel = typeof channel.$inferSelect;
 export type Note = typeof note.$inferSelect;
 export type StatisticRecord = Omit<typeof statistic.$inferInsert, "id">;
 
@@ -8,9 +8,6 @@ export interface Store {
   isPermitted(channelId: string): Promise<boolean>;
   addChannel(channel: Channel): Promise<void>;
   removeChannel(channelId: string): Promise<void>;
-  /** Whether critical successes and botches are rolled on the tables of the optional rules. */
-  usesCombatTables(channelId: string): Promise<boolean>;
-  setCombatTables(channelId: string, combatTables: boolean): Promise<void>;
   getNote(key: string, server: string): Promise<Note | null>;
   putNote(note: Note): Promise<void>;
   deleteNote(key: string, server: string): Promise<void>;

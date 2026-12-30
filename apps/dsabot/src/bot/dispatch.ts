@@ -28,7 +28,7 @@ export class Dispatcher {
     const { context } = this;
     if (serverId === null || !(await context.store.isPermitted(channelId))) return { send: [] };
     if (!author.isMember && command?.kind !== "help" && command?.kind !== "wiki") return { send: [] };
-    const answer = (command && (await this.answer(command, { author, channelId, server: serverId, context }))) ?? {
+    const answer = (command && (await this.answer(command, { author, server: serverId, context }))) ?? {
       send: [`${author.mention} ${NOT_UNDERSTOOD}`],
       unclear: true,
     };

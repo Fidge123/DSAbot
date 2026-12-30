@@ -30,7 +30,7 @@ export function rollOnTable(rows: RollTableRow[], rng: Rng): Effect | null {
   const result = rowFor(main, total);
   if (!result) return null;
   const rolls: RollRecord[] = [{ rollType: "CombatTable", rolls: dice, sides: 6 }];
-  const lines = [`2W6: [${dice.join(" + ")}] = **${[total, result.name].filter(Boolean).join(" ")}**`];
+  const lines = [`Optional 2W6: [${dice.join(" + ")}] = **${[total, result.name].filter(Boolean).join(" ")}**`];
   // Found by position, because the wiki names some results differently above their own table.
   const detail = (details[main.indexOf(result)] ?? []).filter(({ text }) => !ROLL_AGAIN.test(text));
   if (detail.length === 0) return { text: [...lines, result.text].join("\n"), rolls };
@@ -46,9 +46,7 @@ export function rollOnTable(rows: RollTableRow[], rng: Rng): Effect | null {
   return { text: lines.join("\n"), rolls };
 }
 
-export async function combatEffect({ effect, table }: CombatResult, { channelId, context }: Request): Promise<Effect> {
-  const { store, wiki, rng } = context;
-  const optional =
-    table && (await store.usesCombatTables(channelId)) ? rollOnTable(await wiki.rollTable(PAGES[table]), rng) : null;
-  return optional ?? { text: effect, rolls: [] };
+export async function combatEffect({ effect, table }: CombatResult, { context }: Request): Promise<Effect> {
+  const optional = table && rollOnTable(await context.wiki.rollTable(PAGES[table]), context.rng);
+  return optional ? { text: `${effect}\n${optional.text}`, rolls: optional.rolls } : { text: effect, rolls: [] };
 }

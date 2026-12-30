@@ -28,14 +28,6 @@ export class PgStore implements Store {
     await this.db.delete(channel).where(eq(channel.id, channelId));
   }
 
-  async usesCombatTables(channelId: string): Promise<boolean> {
-    return (await this.db.$count(channel, and(eq(channel.id, channelId), channel.combatTables))) > 0;
-  }
-
-  async setCombatTables(channelId: string, combatTables: boolean): Promise<void> {
-    await this.db.update(channel).set({ combatTables }).where(eq(channel.id, channelId));
-  }
-
   async getNote(key: string, server: string): Promise<Note | null> {
     const rows = await this.db
       .select()

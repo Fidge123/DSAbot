@@ -230,8 +230,7 @@ CREATE TABLE public.channel (
     id text NOT NULL,
     server text NOT NULL,
     added_at timestamp without time zone NOT NULL,
-    added_by text NOT NULL,
-    combat_tables boolean DEFAULT false NOT NULL
+    added_by text NOT NULL
 );
 
 

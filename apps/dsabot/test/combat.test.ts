@@ -20,16 +20,15 @@ const TABLE = [
   row("Funkenregen", 19, 20, null, "noch mal würfeln."),
 ];
 
-type RollOptions = { tables?: boolean; rows?: RollTableRow[]; schild?: boolean; fernkampf?: boolean };
+type RollOptions = { rows?: RollTableRow[]; schild?: boolean; fernkampf?: boolean };
 
-async function roll(name: string, dice: number[], { tables = false, rows = TABLE, ...options }: RollOptions = {}) {
+async function roll(name: string, dice: number[], { rows = [], ...options }: RollOptions = {}) {
   const urls: string[] = [];
   const rollTable = async (url: string) => {
     urls.push(url);
     return rows;
   };
   const dispatcher = await testDispatcher({ wiki: { ...NO_WIKI, rollTable }, rng: { int: () => dice.shift() ?? 10 } });
-  await dispatcher.context.store.setCombatTables(origin.channelId, tables);
   const answer = await dispatcher.run(fromOptions({ name, options: { wert: 12, ...options } }), origin);
   return { effect: answer.send[0]?.split("\n```\n")[1], rolls: answer.rolls, urls };
 }
@@ -49,8 +48,10 @@ test.each([
 });
 
 test("a result is rolled on its own table until it is final", async () => {
-  const { effect, rolls } = await roll("at", [1, 5, 1, 2, 19, 7], { tables: true });
-  expect(effect).toBe("2W6: [1 + 2] = **3 Funkenregen**\n1W20: [19], nochmal [7]\nEs regnet viele Funken.");
+  const { effect, rolls } = await roll("at", [1, 5, 1, 2, 19, 7], { rows: TABLE });
+  expect(effect).toBe(
+    "Verteidigung des Gegners halbiert, TP verdoppelt\nOptional 2W6: [1 + 2] = **3 Funkenregen**\n1W20: [19], nochmal [7]\nEs regnet viele Funken.",
+  );
   expect(rolls?.slice(1)).toEqual([
     { rollType: "CombatTable", rolls: [1, 2], sides: 6 },
     { rollType: "CombatTable", rolls: [19, 7], sides: 20 },
@@ -58,11 +59,9 @@ test("a result is rolled on its own table until it is final", async () => {
 });
 
 test("a result without its own table shows its text", async () => {
-  expect((await roll("at", [20, 15, 2, 2], { tables: true })).effect).toBe("2W6: [2 + 2] = **4 Funkenflug**\nFunken fliegen.");
-});
-
-test("the basic effect applies without a table", async () => {
-  expect((await roll("at", [20, 15], { tables: true, rows: [] })).effect).toBe("1W6+2 SP");
+  expect((await roll("at", [20, 15, 2, 2], { rows: TABLE })).effect).toBe(
+    "1W6+2 SP\nOptional 2W6: [2 + 2] = **4 Funkenflug**\nFunken fliegen.",
+  );
 });
 
 test.each([
@@ -71,7 +70,7 @@ test.each([
   ["pa", { schild: true }, "opt_Kritische_Erfolge_bei_Verteidigung_im_Nahkampf", "Opt_Verteidigung-Patzertabelle-Schild"],
   ["aw", { fernkampf: true }, "opt_Kritischer_Erfolg_bei_Verteidigung_im_Fernkampf", "Opt_Verteidigung-Patzertabelle-oSchild"],
 ])("/%s %o uses its tables", async (name, options, ...pages) => {
-  const critical = await roll(name, [1, 5, 2, 2], { tables: true, ...options });
-  const botch = await roll(name, [20, 15, 2, 2], { tables: true, ...options });
+  const critical = await roll(name, [1, 5, 2, 2], { rows: TABLE, ...options });
+  const botch = await roll(name, [20, 15, 2, 2], { rows: TABLE, ...options });
   expect([...critical.urls, ...botch.urls]).toEqual(pages.map((page) => `https://dsa.ulisses-regelwiki.de/${page}.html`));
 });

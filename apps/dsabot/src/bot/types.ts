@@ -28,7 +28,6 @@ export interface DispatchContext {
 
 export interface Request {
   author: Author;
-  channelId: string;
   server: string;
   context: DispatchContext;
 }

@@ -22,9 +22,8 @@ The bot answers slash commands in the channels where it listens. Results come as
 | `/stats`                            | Shows the statistics of the dice rolled on the server.             |
 | `/help`                             | Links to the [helper website](#helper-website).                    |
 | `/summon`, `/begone`                | Makes the bot listen in a channel or leave it.                     |
-| `/kampftabellen`                    | Turns the [combat tables](#combat-tables) of a channel on or off.  |
 
-Only server admins can use `/summon`, `/begone` and `/kampftabellen`, unless they allow others in the server settings under _Integrations_.
+Only server admins can use `/summon` and `/begone`, unless they allow others in the server settings under _Integrations_.
 Most commands can also be [typed as text](#text-commands).
 
 ## Normal Rolls
@@ -382,7 +381,7 @@ Bestanden
 ### Combat Tables
 
 Below a critical success or botch, `/at`, `/fk`, `/pa` and `/aw` show its effect by the basic rules.
-`/kampftabellen aktiv:True` makes the bot roll confirmed ones on the tables of the optional rules in this channel instead: 2W6 for the result, then 1W20 if the result has a table of its own.
+For confirmed ones the bot also rolls on the tables of the optional rules, for groups that use them instead: 2W6 for the result, then 1W20 if the result has a table of its own.
 
 > /at wert:17 modifikator:-4
 
@@ -393,13 +392,14 @@ Würfel:   1 --> 3
 Kritischer Erfolg!
 ```
 
-> 2W6: [4 + 6] = **10 Aus dem Gleichgewicht gebracht**
+> Verteidigung des Gegners halbiert, TP verdoppelt
+> Optional 2W6: [4 + 6] = **10 Aus dem Gleichgewicht gebracht**
 > 1W20: [13]
 > …
 
 `/pa` has the options `schild` and `fernkampf`, `/aw` only `fernkampf`: with a shield and against a ranged attack other tables apply.
-The tables come from the [local copy of the regelwiki](#create-local-copy-of-regelwiki); without it the bot shows the basic effect.
-`/begone` resets the setting. Text commands and `/eigenschaft` show no effect, as the bot does not know what they are for.
+The tables come from the [local copy of the regelwiki](#create-local-copy-of-regelwiki); without it the bot shows only the basic effect.
+Text commands and `/eigenschaft` show no effect, as the bot does not know what they are for.
 
 ## Regelwiki Integration
 

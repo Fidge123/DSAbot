@@ -39,9 +39,6 @@ describe("channels", () => {
     await store.addChannel({ id: "4711", server: "1", addedAt: at, addedBy: "Alrik" });
     expect(await store.isPermitted("4711")).toBe(true);
     expect(await store.isPermitted("4712")).toBe(false);
-    expect(await store.usesCombatTables("4711")).toBe(false);
-    await store.setCombatTables("4711", true);
-    expect(await store.usesCombatTables("4711")).toBe(true);
     await store.removeChannel("4711");
     expect(await store.isPermitted("4711")).toBe(false);
   });
