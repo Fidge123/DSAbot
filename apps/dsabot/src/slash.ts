@@ -1,4 +1,4 @@
-import type { SlashCommand } from "@dsabot/db";
+import { noteName, type SlashCommand, visibleNotes } from "@dsabot/db";
 import {
   type AutocompleteInteraction,
   type ChatInputCommandInteraction,
@@ -12,8 +12,7 @@ import {
   SlashCommandSubcommandBuilder,
 } from "discord.js";
 import type { Dispatcher } from "./bot/dispatch.ts";
-import { CATEGORIES, fromOptions, NOTE_ACCESS, noteName, SIZES } from "./bot/fromOptions.ts";
-import { visibleNotes } from "./bot/handlers/notes.ts";
+import { CATEGORIES, fromOptions, NOTE_ACCESS, SIZES } from "./bot/fromOptions.ts";
 import { FAILED, interactionAuthor, type LastChecks, NOT_SUMMONED, runFor, userTag, visibleTo } from "./discord.ts";
 
 export const NO_ACCESS = "Mir fehlt in diesem Kanal das Recht, Nachrichten zu lesen und zu schreiben.";

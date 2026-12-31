@@ -1,5 +1,6 @@
 <script lang="ts">
 import "../app.css";
+import ServerNotes from "../lib/ServerNotes.svelte";
 import Begabung from "../lib/sections/Begabung.svelte";
 import EigenschaftUndKampf from "../lib/sections/EigenschaftUndKampf.svelte";
 import Notizen from "../lib/sections/Notizen.svelte";
@@ -14,6 +15,7 @@ import { target } from "../lib/target.svelte.ts";
 import type { PageProps } from "./$types";
 
 let { data }: PageProps = $props();
+const server = $derived(data.channels?.find(({ id }) => id === target.channelId)?.server);
 $effect.pre(() => {
   const last = data.user && localStorage.getItem("channel");
   target.channelId = (data.channels?.find(({ id }) => id === last) ?? data.channels?.[0])?.id ?? "";
@@ -72,4 +74,10 @@ $effect.pre(() => {
     <Notizen />
     <Wiki />
   </div>
+
+  {#if server}
+    {#key server.id}
+      <ServerNotes {server} />
+    {/key}
+  {/if}
 </main>

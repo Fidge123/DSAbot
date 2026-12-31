@@ -33,7 +33,7 @@ let n: Note = $state({ name: "notiz_id", add: true, value: 0, access: "", remove
     <span>
       <label for={id}>Art</label>
       <Tooltip
-        text="Gruppennotizen können alle ändern, öffentliche nur du und Admins. Private Notizen gehen nur mit /notiz in Discord."
+        text="Gruppennotizen können alle ändern, öffentliche nur du und Admins. Private Notizen gehen nur mit /notiz in Discord oder in der Notizliste, die nach der Anmeldung unten steht."
       />
     </span>
     <select {id} disabled={n.add || n.remove || n.list} bind:value={n.access}>

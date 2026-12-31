@@ -1,14 +1,10 @@
-import type { Store, WikiSearch } from "@dsabot/db";
+import type { NoteUser, Store, WikiSearch } from "@dsabot/db";
 import type { Rng, RollRecord } from "@dsabot/rules";
 
-export interface Author {
-  id: string;
-  tag: string;
+export interface Author extends NoteUser {
   mention: string;
   /** False for webhooks, which may not roll or take notes. */
   isMember: boolean;
-  /** Asked only when needed, as it can take a request to Discord. */
-  isAdmin?: () => Promise<boolean>;
 }
 
 /** Who gave a command and where. */

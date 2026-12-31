@@ -1,5 +1,6 @@
+import type { NoteAccess } from "@dsabot/db";
 import { describe, expect, test, vi } from "vitest";
-import type { Command, NoteAccess } from "../src/bot/command.ts";
+import type { Command } from "../src/bot/command.ts";
 import { Dispatcher } from "../src/bot/dispatch.ts";
 import type { Author } from "../src/bot/types.ts";
 import { origin, testDispatcher } from "./dispatcher.ts";
@@ -121,7 +122,10 @@ describe("notes with an owner", () => {
 
   test("a private note is not shown where everyone would see it", async () => {
     const run = await table("private");
-    const refused = { send: ["<@1> Private Notizen gehen nur mit dem Befehl /notiz in Discord."], whisper: [] };
+    const refused = {
+      send: ["<@1> Private Notizen gehen nur mit /notiz in Discord oder in der Notizliste der Website."],
+      whisper: [],
+    };
     for (const command of [show, add, remove]) expect(await run(command, origin.author, false)).toEqual(refused);
     expect(await run(list, origin.author, false)).toEqual({ send: ["<@1> Es gibt keine Notizen."], whisper: [] });
     expect(await run(show)).toEqual({ send: [], whisper: ["<@1> Gold ist 5."] });

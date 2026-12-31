@@ -460,7 +460,7 @@ The option `art` of `/notiz setzen` decides who may see and change a note:
 
 New notes are group notes unless `art` says otherwise, and without `art` an existing note stays what it is.
 The owner is whoever makes a note public or private; admins are the members with the Administrator permission.
-Only `/notiz` in Discord can show and change private notes, with answers that nobody else sees. Text commands and the website cannot, as everyone in the channel sees their answers.
+Private notes are shown and changed with `/notiz` in Discord, with answers that nobody else sees, or in the list of notes on the [helper website](#helper-website). Text commands and commands sent from the website cannot, as everyone in the channel sees their answers.
 
 `/notiz liste` shows all notes you may see, `/notiz zeigen` one of them, and `/notiz löschen` deletes one.
 A name can be used only once per server, whoever owns the note.
@@ -507,6 +507,10 @@ https://dsa.flori-richter.de writes the slash commands for the bot, to copy them
 After logging in with Discord, you can pick a channel where the bot listens, on a server you are a member of, and send a command there with **Senden** instead of copying it.
 The bot runs it as if you had used it there and quotes the command above its answer.
 It ignores the command if you may not write in the channel, or if you send a second one there within two seconds or the channel's slowmode.
+
+The website also lists the notes of the server of that channel. You can add, change and delete them there without a message in Discord, with the same rules for who may see and change a note.
+It checks with Discord that you are still a member and whether you are an admin; changes there take up to a minute to apply.
+
 Threads are not supported, and a server you join after logging in shows up when you log in again.
 
 # Development
@@ -531,7 +535,7 @@ The bot needs PostgreSQL; it creates its tables and the `pg_trgm` extension on s
 
 mise exports it whenever it is active in the project (see below); a `.env` file is not read.
 
-The helper website also needs `DATABASE_URL` and `DISCORD_TOKEN`, for the names of the channels, and for the login with Discord:
+The helper website also needs `DATABASE_URL` and `DISCORD_TOKEN`, for the names of the channels and the rights of members, and for the login with Discord:
 
 - `DISCORD_CLIENT_ID` and `DISCORD_CLIENT_SECRET` from the **OAuth2** section of the app
 - the redirect `<website>/auth/callback` added under _Redirects_ in the same section, e.g. `http://localhost:5173/auth/callback` for `mise run web:dev`
