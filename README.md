@@ -634,7 +634,8 @@ A message must draw exactly the dice listed for it; when a change draws more or 
 
 ## Docker image
 
-Every push to `main` builds the image `ghcr.io/fidge123/dsabot:1.<run number>` (`.github/workflows/image.yml`) and attests its provenance.
+A push to `main` that changes what is in the image builds `ghcr.io/fidge123/dsabot:1.<run number>` (`.github/workflows/image.yml`), attests its provenance and starts the workflow in `Fidge123/nix` that opens a pull request for it.
+Changes to docs, tests or workflows alone do not.
 The container reads `DISCORD_TOKEN` and `DATABASE_URL` from its environment and migrates the database on start.
 It runs read-only as uid 10001 and reports healthy while the bot is connected to Discord (`apps/dsabot/src/health.ts`).
 

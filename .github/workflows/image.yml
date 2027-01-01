@@ -3,6 +3,19 @@ name: Image
 on:
   push:
     branches: [main]
+    # Only what ends up in the image, as every run also leads to a pull request in Fidge123/nix.
+    paths:
+      - Dockerfile
+      - .dockerignore
+      - package.json
+      - pnpm-lock.yaml
+      - pnpm-workspace.yaml
+      - tsconfig.json
+      - apps/**
+      - packages/**
+      - tools/regelwiki/**
+      - "!**/test/**"
+      - "!**/*.md"
 
 permissions: {}
 
