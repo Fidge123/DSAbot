@@ -212,14 +212,11 @@ export async function onSlashCommand(
 async function noteChoices({ context }: Dispatcher, interaction: AutocompleteInteraction<"cached" | "raw">) {
   const author = interactionAuthor(interaction);
   const isSearch = interaction.options.getSubcommand() === "zeigen";
-  const term = noteName(interaction.options.getFocused()).toLowerCase();
+  const normalized = (text: string) => noteName(text).toLowerCase();
+  const term = normalized(interaction.options.getFocused());
   const notes = (await context.store.listNotes(interaction.guildId))
     .filter((note) => (isSearch ? maySee(note, author) : mayChange(note.owner, author)))
-    .filter((note) =>
-      noteName(isSearch ? note.key : noteLabel(note))
-        .toLowerCase()
-        .includes(term),
-    )
+    .filter((note) => normalized(note.key).includes(term) || (!isSearch && normalized(noteLabel(note)).startsWith(term)))
     .reverse();
   if (term) notes.sort((a, b) => a.key.length - b.key.length);
   if (isSearch) return [...new Set(notes.map(({ key }) => key))].map(asChoice);

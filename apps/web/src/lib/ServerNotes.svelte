@@ -1,38 +1,23 @@
 <script lang="ts">
-import { onMount } from "svelte";
+import { onMount, untrack } from "svelte";
 import NoteForm from "./NoteForm.svelte";
 import { type Drafts, isSame, NEW, type NoteValues, noteLabel, unsavedDrafts, type WebNote } from "./notes.ts";
 
 const EMPTY: NoteValues = { name: "", value: 0, access: "group" };
 
 let { server, userId }: { server: { id: string; name: string }; userId: string } = $props();
+// A request can outlive the component, whose server is then the newly chosen one.
+const storageKey = untrack(() => `notes ${userId} ${server.id}`);
 let notes: WebNote[] | null = $state(null);
 let drafts: Drafts = $state({});
-/** The drafts from before the last load, until they are restored or discarded. */
-let unsaved: Drafts = $state({});
-const unsavedNames = $derived([
-  ...(notes ?? []).filter(({ id }) => unsaved[id]).map(noteLabel),
-  ...(unsaved[NEW] ? [`${unsaved[NEW].name} (neu)`] : []),
-]);
+/** The drafts from before the last load. */
+let previous: Drafts = $state({});
+const changed = $derived(unsavedDrafts(drafts, notes ?? []));
+const restorable = $derived(unsavedDrafts(previous, notes ?? []));
 let status = $state("");
 let isLoggedOut = $state(false);
 let busy = $state(false);
 let reload: HTMLButtonElement | undefined = $state();
-
-function stored(): Drafts {
-  return JSON.parse(localStorage.getItem(`notes ${userId} ${server.id}`) ?? "{}");
-}
-
-function store(all: Drafts) {
-  localStorage.setItem(`notes ${userId} ${server.id}`, JSON.stringify(all));
-}
-
-/** Leaves the drafts of other notes alone, which can come from another tab. */
-function setDraft(id: string | number, draft: Partial<NoteValues> | undefined) {
-  if (draft) drafts[id] = draft;
-  else delete drafts[id];
-  store({ ...stored(), [id]: { ...unsaved[id], ...draft } });
-}
 
 /** The answer, or null after showing why there is none. */
 async function request(method: string, body?: object): Promise<Response | null> {
@@ -55,35 +40,21 @@ async function load() {
   const response = await request("GET");
   if (!response) return;
   const loaded = sorted(await response.json());
-  unsaved = unsavedDrafts(stored(), loaded);
-  store(unsaved);
+  if (notes) previous = { ...restorable, ...changed };
   drafts = {};
   notes = loaded;
-  if (unsavedNames.length > 0) status = "Über der Liste stehen nicht gespeicherte Änderungen";
 }
 
 function restore() {
-  for (const [id, draft] of Object.entries(unsaved)) drafts[id] = { ...draft, ...drafts[id] };
-  unsaved = {};
-  status = "Wiederhergestellt, aber noch nicht gespeichert";
+  const isReplacing = Object.keys(changed).length > 0;
+  if (isReplacing && !confirm("Deine neuen Eingaben werden dabei gelöscht. Trotzdem wiederherstellen?")) return;
+  drafts = restorable;
+  previous = {};
   reload?.focus();
 }
 
-function discard() {
-  const ids = Object.keys(unsaved);
-  unsaved = {};
-  for (const id of ids) setDraft(id, drafts[id]);
-  status = "Verworfen";
-  reload?.focus();
-}
-
-function edit(note: WebNote, changes: Partial<NoteValues>) {
-  const draft = { ...drafts[note.id], ...changes };
-  setDraft(note.id, isSame({ ...note, ...draft }, note) ? undefined : draft);
-}
-
-function editNew(changes: Partial<NoteValues>) {
-  setDraft(NEW, { ...drafts[NEW], ...changes });
+function edit(id: string | number, changes: Partial<NoteValues>) {
+  drafts[id] = { ...drafts[id], ...changes };
 }
 
 async function add() {
@@ -92,7 +63,8 @@ async function add() {
   if (!response) return;
   const added: WebNote = await response.json();
   notes = sorted([...(notes ?? []), added]);
-  if (isSame({ ...EMPTY, ...drafts[NEW] }, values)) setDraft(NEW, { access: values.access });
+  if (isSame({ ...EMPTY, ...drafts[NEW] }, values)) drafts[NEW] = { access: values.access };
+  previous = {};
   status = `${noteLabel(added)} gespeichert`;
 }
 
@@ -100,9 +72,11 @@ async function change(note: WebNote) {
   const { value, access } = { ...note, ...drafts[note.id] };
   const response = await request("PUT", { id: note.id, value, access, loaded: { value: note.value, access: note.access } });
   if (!response) return;
-  Object.assign(note, await response.json());
-  delete unsaved[note.id];
-  edit(note, {});
+  const saved = await response.json();
+  // Keeps what was typed while saving, even if it is the old value.
+  edit(note.id, { value: note.value, access: note.access, ...drafts[note.id] });
+  Object.assign(note, saved);
+  previous = {};
   status = `${noteLabel(note)} gespeichert`;
 }
 
@@ -111,8 +85,6 @@ async function remove(note: WebNote) {
   if (busy || !confirm(`Notiz ${noteLabel(note)} mit dem Wert ${value} löschen?`)) return;
   if (!(await request("DELETE", { id, loaded: { value, access } }))) return;
   notes = notes?.filter((other) => other.id !== id) ?? null;
-  delete unsaved[id];
-  setDraft(id, undefined);
   status = `${noteLabel(note)} gelöscht`;
   reload?.focus();
 }
@@ -122,7 +94,12 @@ function sorted(list: WebNote[]): WebNote[] {
 }
 
 onMount(() => {
+  previous = JSON.parse(localStorage.getItem(storageKey) ?? "{}");
   load();
+  return () => localStorage.removeItem(storageKey);
+});
+$effect(() => {
+  if (notes) localStorage.setItem(storageKey, JSON.stringify({ ...restorable, ...changed }));
 });
 </script>
 
@@ -133,22 +110,15 @@ onMount(() => {
     Admins; private können auch nur diese sehen.
   </p>
   {#if notes}
-    {#if unsavedNames.length > 0}
-      <div class="restore">
-        <span>Nicht gespeichert: {unsavedNames.join(", ")}</span>
-        <button type="button" onclick={restore}>Wiederherstellen</button>
-        <button type="button" onclick={discard}>Verwerfen</button>
-      </div>
-    {/if}
     <div>
-      <NoteForm values={{ ...EMPTY, ...drafts[NEW] }} edit={editNew} save={add}>
+      <NoteForm values={{ ...EMPTY, ...drafts[NEW] }} edit={(changes) => edit(NEW, changes)} save={add}>
         <button type="submit" aria-disabled={busy}>Hinzufügen</button>
       </NoteForm>
       {#each notes as note (note.id)}
         <NoteForm
           {note}
           values={{ ...note, ...drafts[note.id] }}
-          edit={(changes) => edit(note, changes)}
+          edit={(changes) => edit(note.id, changes)}
           save={() => change(note)}
         >
           <button type="submit" aria-label="{noteLabel(note)} speichern" aria-disabled={busy}>Speichern</button>
@@ -162,6 +132,17 @@ onMount(() => {
     </div>
   {/if}
   <div class="output">
+    <span aria-live="polite">
+      {#if Object.keys(restorable).length > 0}
+        <button type="button" onclick={restore}>
+          <svg viewBox="0 0 20 18" width="20" height="18" aria-hidden="true">
+            <path d="M10 1 19 17H1Z" fill="#ffd43b" stroke="#ffd43b" stroke-width="2" stroke-linejoin="round" />
+            <path d="M10 6v5m0 3v.1" stroke="#222" stroke-width="2" stroke-linecap="round" />
+          </svg>
+          Nicht gespeicherte Änderungen wiederherstellen
+        </button>
+      {/if}
+    </span>
     <span aria-live="polite">
       {#if isLoggedOut}<a href="/login" target="_blank">{status}</a>{:else}{status}{/if}
     </span>

@@ -158,6 +158,11 @@ test.each<[string, SlashCommand["options"], unknown]>([
   ["notiz löschen", { name: "Gold" }, { kind: "unpickedNote" }],
   ["notiz setzen", { name: "Gold (Gruppe)", wert: 5 }, { kind: "unpickedNote" }],
   ["notiz ändern", { name: "Gold (privat, alrik)", wert: 5 }, { kind: "unpickedNote" }],
+  [
+    "notiz setzen",
+    { name: "Kasse (Gruppenkasse)", wert: 5 },
+    { kind: "setNote", note: "Kasse__Gruppenkasse_", value: 5n, add: false },
+  ],
   ["notiz ändern", { name: "id:57", wert: -3 }, { kind: "setNote", note: 57, value: -3n, add: true }],
   ["notiz setzen", { name: " LeP Al.rik", wert: 5 }, { kind: "setNote", note: "LeP_Al.rik", value: 5n, add: false }],
   [
@@ -308,10 +313,14 @@ describe("autocomplete", () => {
     await run("notiz setzen", { name: "Gold", wert: 5 });
     for (let i = 0; i < 26; i++) await run("notiz setzen", { name: `Gold${i}`, wert: 5 });
     expect((await complete("notiz löschen", "gold"))?.[0]?.name).toBe("Gold (Gruppe)");
+    await run("notiz setzen", { name: "Gruft", wert: 1 });
+    expect(await complete("notiz löschen", "gru")).toMatchObject([{ name: "Gruft (Gruppe)" }]);
+    await run("notiz setzen", { name: "x".repeat(100), wert: 1 });
+    expect(await complete("notiz löschen", "xx")).toMatchObject([{ name: `${"x".repeat(91)} (Gruppe)` }]);
     expect(await complete("notiz zeigen", "lep al.RIK")).toMatchObject([{ value: "LeP_Al.rik" }]);
     const all = await complete("notiz löschen", "");
     expect(all).toHaveLength(25);
-    expect(all?.[0]?.name).toBe("Gold25 (Gruppe)");
+    expect(all?.[2]?.name).toBe("Gold25 (Gruppe)");
   });
 
   test("offers wiki titles that fit into a choice, but nothing where the bot was not summoned", async () => {

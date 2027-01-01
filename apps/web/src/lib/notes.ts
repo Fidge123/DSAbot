@@ -12,7 +12,7 @@ export interface WebNote {
 
 export type NoteValues = Pick<WebNote, "name" | "value" | "access">;
 
-/** Only what was changed, by the id of the note or NEW. */
+/** What was changed, by the id of the note or NEW. */
 export type Drafts = Record<string, Partial<NoteValues>>;
 export const NEW = "new";
 
@@ -27,12 +27,15 @@ export function isSame(a: NoteValues, b: NoteValues): boolean {
   return a.name === b.name && a.value === b.value && a.access === b.access;
 }
 
-/** The drafts that would still change something. */
+/** The changes in the drafts that differ from what is saved. */
 export function unsavedDrafts(drafts: Drafts, notes: WebNote[]): Drafts {
-  const isUnsaved = ([id, draft]: [string, Partial<NoteValues>]) => {
-    if (id === NEW) return Boolean(draft.name);
-    const note = notes.find((note) => String(note.id) === id);
-    return note?.mayChange && !isSame({ ...note, ...draft }, note);
-  };
-  return Object.fromEntries(Object.entries(drafts).filter(isUnsaved));
+  const unsaved: Drafts = {};
+  if (drafts[NEW]?.name || drafts[NEW]?.value) unsaved[NEW] = drafts[NEW];
+  for (const note of notes.filter(({ mayChange }) => mayChange)) {
+    const changes = Object.entries(drafts[note.id] ?? {}).filter(
+      ([field, value]) => note[field as keyof NoteValues] !== value,
+    );
+    if (changes.length > 0) unsaved[note.id] = Object.fromEntries(changes);
+  }
+  return unsaved;
 }

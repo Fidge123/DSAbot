@@ -512,7 +512,7 @@ It ignores the command if you may not write in the channel, or if you send a sec
 
 The website also lists the notes of the server of that channel. You can add, change and delete them there without a message in Discord, with the same rules for who may see and change a note.
 Every member of the server can do this, even without access to the channel.
-Changing or deleting a note is refused if it has changed since you loaded it. Your browser keeps changes that are not saved yet until you log out, and offers to restore them after loading the notes again.
+Changing or deleting a note is refused if it has changed since you loaded it. After loading the notes again, a button restores the changes you have not saved. They are discarded when you save any note, choose a channel on another server or log out.
 It checks with Discord that you are still a member and whether you are an admin; changes there take up to a minute to apply.
 
 Threads are not supported, and a server you join after logging in shows up when you log in again.

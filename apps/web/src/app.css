@@ -19,7 +19,7 @@
 
 /* Keeps focused fields clear of the sticky bar of the notes. */
 html {
-  scroll-padding-bottom: 8rem;
+  scroll-padding-bottom: 10rem;
 }
 
 body {
@@ -316,12 +316,8 @@ code {
   color: var(--accent);
 }
 
-.notes .restore {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.75rem;
-  overflow-wrap: anywhere;
+.output svg {
+  vertical-align: text-bottom;
 }
 
 .notes .output {

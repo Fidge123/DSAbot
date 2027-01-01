@@ -252,10 +252,12 @@ describe("webCommands", () => {
     expect((await run({ command, permission })).send.mock.lastCall?.[0].content).toContain(answer);
   });
 
-  test("does not quote a command about a private note", async () => {
-    const options = { name: "Geheim", wert: 77, art: "Privat" };
+  test.each([
+    [{ name: "Geheim", wert: 77, art: "Privat" }, "Private Notizen"],
+    [{ name: "Geheim (privat, alrik)", wert: 77 }, "Wähle die Notiz"],
+  ])("does not quote a command about a private note like %o", async (options, answer) => {
     const { send } = await run({ command: { name: "notiz setzen", options, text: "/notiz setzen name:Geheim wert:77" } });
-    expect(send.mock.lastCall?.[0].content).toMatch(/^<@42> Private Notizen/);
+    expect(send.mock.lastCall?.[0].content.startsWith(`<@42> ${answer}`)).toBe(true);
   });
 
   test.each([

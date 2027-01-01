@@ -12,7 +12,7 @@ const USER_ID = /^\d+$/;
 // Names have no colon.
 const NOTE_ID = /^id:(\d{1,9})$/;
 // Suggestions look like this, and noteName would turn one into the name of another note.
-const NOTE_LABEL = /\((Gruppe|öffentlich|privat)/;
+const NOTE_LABEL = / \((Gruppe|(öffentlich|privat), .+)\)$/;
 
 /** Null for options that make no sense. */
 export function fromOptions({ name, options }: SlashCommand): Command | null {
