@@ -47,15 +47,8 @@
     {
       "idx": 6,
       "version": "7",
-      "when": 1798669923854,
-      "tag": "0006_last_check",
-      "breakpoints": true
-    },
-    {
-      "idx": 7,
-      "version": "7",
-      "when": 1798800952003,
-      "tag": "0007_note_owner_and_schips",
+      "when": 1798812342515,
+      "tag": "0006_note_owner_schips_last_check",
       "breakpoints": true
     }
   ]

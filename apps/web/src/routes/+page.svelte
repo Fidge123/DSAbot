@@ -75,9 +75,9 @@ $effect.pre(() => {
     <Wiki />
   </div>
 
-  {#if server}
+  {#if data.user && server}
     {#key server.id}
-      <ServerNotes {server} />
+      <ServerNotes {server} userId={data.user.id} />
     {/key}
   {/if}
 </main>

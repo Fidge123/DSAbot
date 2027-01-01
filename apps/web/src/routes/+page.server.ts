@@ -8,5 +8,5 @@ export const load: PageServerLoad = async ({ locals: { session } }) => {
     console.error("Could not load the channels:", error);
     return null;
   });
-  return { user: { name: session.name, avatar: avatarUrl(session) }, channels };
+  return { user: { id: session.userId, name: session.name, avatar: avatarUrl(session) }, channels };
 };

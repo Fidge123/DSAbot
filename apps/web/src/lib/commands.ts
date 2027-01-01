@@ -31,7 +31,6 @@ export interface Note {
   value: number;
   /** Empty for the own note with the name, if there is one, else the group note. */
   access: string;
-  remove: boolean;
   show: boolean;
 }
 
@@ -79,9 +78,8 @@ export function begabung(incompetent: boolean, die: number): SlashCommand {
   return incompetent ? { name: "unfähig", options: {} } : { name: "begabung", options: { würfel: die } };
 }
 
-export function notiz({ name, add, value, access, remove, show }: Note): SlashCommand {
+export function notiz({ name, add, value, access, show }: Note): SlashCommand {
   if (show) return { name: "notiz zeigen", options: { suche: name } };
-  if (remove) return { name: "notiz löschen", options: { name, art: access === "Gruppe" ? access : undefined } };
   return { name: add ? "notiz ändern" : "notiz setzen", options: { name, wert: value, art: access || undefined } };
 }
 

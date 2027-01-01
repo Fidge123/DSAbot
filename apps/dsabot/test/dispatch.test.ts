@@ -57,28 +57,14 @@ describe("buttons under a check", () => {
   });
 });
 
-describe("a note outside -1000000 to 1000000", () => {
-  const range = "Eine Notiz kann nur Werte von -1000000 bis 1000000 speichern.";
-
-  test("is refused with a reply and leaves the note as it was", async () => {
-    const { say, store } = await bot();
-    expect(await say("note LeP = 1000000")).toEqual(["<@1> LeP ist jetzt 1000000."]);
-    expect(await say("note LeP -> 1")).toEqual([`<@1> ${range}`]);
-    expect(await say("note AsP = -1000001")).toEqual([`<@1> ${range}`]);
-    expect(await say(`note AsP = ${"9".repeat(100)}`)).toEqual([`<@1> ${range}`]);
-    expect((await store.getNote("LeP", "1", null))?.value).toBe(1000000n);
-    expect(await store.getNote("AsP", "1", null)).toBeNull();
-  });
-});
-
-describe("notes with an owner", () => {
+describe("notes", () => {
   const other = { ...origin.author, id: "2", tag: "rondra", mention: "<@2>" };
-  const admin = { ...other, id: "3", mention: "<@3>", isAdmin: async () => true };
-  const add = { kind: "setNote", name: "Gold", value: 1n, add: true } as const;
-  const remove = { kind: "deleteNote", name: "Gold" } as const;
+  const admin = { ...other, id: "3", mention: "<@3>", isAdmin: true };
+  const add = { kind: "setNote", note: "Gold", value: 1n, add: true } as const;
   const show = { kind: "showNotes", term: "gold" } as const;
-  const isHidden = ["<@2> Es gibt keine Notiz Gold von <@1>."];
+  const isMissing = { send: ["<@2> Diese Notiz gibt es nicht."], whisper: [] };
 
+  /** The author has the note Gold with 5, which gets the id 1. */
   async function table(access: NoteAccess) {
     const dispatcher = await testDispatcher();
     const run = async (command: Command, author: Author = origin.author, canWhisper = true) => {
@@ -89,48 +75,69 @@ describe("notes with an owner", () => {
     return run;
   }
 
-  test("a group note is changed by everyone", async () => {
+  test("outside -1000000 to 1000000 are refused", async () => {
     const run = await table("group");
-    expect((await run(add, other)).send).toEqual(["<@2> Gold ist jetzt 6."]);
+    const range = ["<@1> Eine Notiz kann nur Werte von -1000000 bis 1000000 speichern."];
+    expect((await run({ ...add, value: 999_996n })).send).toEqual(range);
+    expect((await run({ ...add, value: -1_000_001n, add: false })).send).toEqual(range);
+    expect((await run(add)).send).toEqual(["<@1> Gold (Gruppe) ist jetzt 6."]);
   });
 
-  test("everyone has their own note with the same name besides the group note", async () => {
+  test("of the group are changed by everyone", async () => {
+    const run = await table("group");
+    expect((await run(add, other)).send).toEqual(["<@2> Gold (Gruppe) ist jetzt 6."]);
+    expect((await run({ kind: "deleteNote", note: 1 }, other)).send).toEqual([
+      "<@2> Gold (Gruppe) war 6 und wurde nun gelöscht.",
+    ]);
+  });
+
+  test("with the same name are told apart", async () => {
     const run = await table("private");
     await run({ ...add, value: 10n, access: "private" }, other);
     await run({ ...add, value: 100n, access: "group" }, other);
-    expect((await run(add)).whisper).toEqual(["<@1> Gold ist jetzt 6."]);
-    expect((await run(add, other)).whisper).toEqual(["<@2> Gold ist jetzt 11."]);
-    expect((await run({ ...add, access: "group" })).send).toEqual(["<@1> Gold ist jetzt 101."]);
-    await run(remove);
-    expect((await run(add)).send).toEqual(["<@1> Gold ist jetzt 102."]);
+    expect((await run(add)).whisper).toEqual(["<@1> Gold (privat, alrik) ist jetzt 6."]);
+    expect((await run(add, other)).whisper).toEqual(["<@2> Gold (privat, rondra) ist jetzt 11."]);
+    expect((await run({ ...add, access: "group" })).send).toEqual(["<@1> Gold (Gruppe) ist jetzt 101."]);
+    await run({ kind: "deleteNote", note: 1 });
+    expect((await run(add)).send).toEqual(["<@1> Gold (Gruppe) ist jetzt 102."]);
   });
 
-  test("a public note is seen by everyone, but changed only by its owner and admins", async () => {
+  test("are deleted only by id", async () => {
+    const run = await table("group");
+    expect((await run({ kind: "deleteNote", note: "Gold" })).send[0]).toContain("Wähle zum Löschen");
+    expect((await run(show)).send[0]).toContain("Gold  5");
+    await run({ kind: "deleteNote", note: 1 });
+    expect((await run({ kind: "deleteNote", note: 1 }, other)).send).toEqual(isMissing.send);
+  });
+
+  test("that are public are seen by everyone, but changed only by their owner and admins", async () => {
     const run = await table("public");
     expect((await run(show, other)).send[0]).toMatch(/Öffentliche Notizen:\n```Gold \(alrik\) {2}5/);
-    for (const command of [add, remove]) {
-      const refused = await run({ ...command, owner: "1" }, other);
-      expect(refused.send).toEqual(["<@2> Nur <@1> und Admins können Gold ändern."]);
+    for (const command of [{ ...add, note: 1 }, { kind: "deleteNote", note: 1 } as const]) {
+      expect((await run(command, other)).send).toEqual(["<@2> Nur <@1> und Admins können Gold ändern."]);
     }
-    expect((await run({ ...add, owner: "1" }, admin)).send).toEqual(["<@3> Gold ist jetzt 6."]);
-    expect((await run(add)).send).toEqual(["<@1> Gold ist jetzt 7."]);
+    expect((await run({ ...add, note: 1 }, admin)).send).toEqual(["<@3> Gold (öffentlich, alrik) ist jetzt 6."]);
+    expect((await run(add)).send).toEqual(["<@1> Gold (öffentlich, alrik) ist jetzt 7."]);
   });
 
-  test("a private note is seen and changed only by its owner and admins", async () => {
+  test("that are private are seen and changed only by their owner and admins", async () => {
     const run = await table("private");
     expect(await run(show, other)).toEqual({ send: ["<@2> Es gibt keine Notiz mit gold im Namen."], whisper: [] });
-    for (const command of [add, remove]) {
-      expect(await run({ ...command, owner: "1" }, other)).toEqual({ send: isHidden, whisper: [] });
+    for (const command of [{ ...add, note: 1 }, { kind: "deleteNote", note: 1 } as const]) {
+      expect(await run(command, other)).toEqual(isMissing);
     }
-    expect(await run({ ...add, owner: "1" }, admin)).toEqual({ send: [], whisper: ["<@3> Gold ist jetzt 6."] });
+    expect(await run({ ...add, note: 1 }, admin)).toEqual({
+      send: [],
+      whisper: ["<@3> Gold (privat, alrik) ist jetzt 6."],
+    });
     for (const author of [origin.author, admin]) {
       expect(await run(show, author)).toEqual({ send: [], whisper: [expect.stringContaining("Gold (alrik)  6")] });
     }
   });
 
-  test("a private note is not shown where everyone would see it", async () => {
+  test("that are private are not shown where everyone would see them", async () => {
     const run = await table("private");
-    for (const command of [add, remove]) {
+    for (const command of [add, { kind: "deleteNote", note: 1 } as const]) {
       const { send } = await run(command, origin.author, false);
       expect(send).toEqual(["<@1> Private Notizen gehen nur mit /notiz in Discord oder in der Notizliste der Website."]);
     }
@@ -138,19 +145,36 @@ describe("notes with an owner", () => {
     expect((await run(show)).whisper[0]).toContain("Gold (alrik)  5");
   });
 
-  test("at most 20 notes are shown, an exact match first", async () => {
+  test("get a new value and change between public and private, but not to the group", async () => {
+    const run = await table("public");
+    const set = { ...add, note: 1, value: 7n, add: false };
+    await run({ ...set, access: "private" });
+    expect((await run(show, other)).send).toEqual(["<@2> Es gibt keine Notiz mit gold im Namen."]);
+    expect((await run({ ...set, access: "group" })).whisper[0]).toContain("keinen Besitzer");
+    expect((await run(show)).whisper[0]).toContain("Gold (alrik)  7");
+  });
+
+  test("of another server are not found", async () => {
+    const dispatcher = await testDispatcher();
+    await dispatcher.context.store.addChannel({ id: "2", server: "2", addedAt: new Date(), addedBy: "alrik" });
+    await dispatcher.run(add, origin);
+    const elsewhere = { ...origin, channelId: "2", serverId: "2" };
+    expect((await dispatcher.run({ ...add, note: 1 }, elsewhere)).send).toEqual(["<@1> Diese Notiz gibt es nicht."]);
+  });
+
+  test("are shown up to 20, an exact match first, and only the author is told of more", async () => {
     const run = await table("group");
-    for (let i = 0; i < 20; i++) await run({ ...add, name: `Altgold${i}` });
-    const [answer = ""] = (await run(show)).send;
-    expect(answer).toMatch(/```Gold /);
-    expect(answer.match(/gold/giu)).toHaveLength(20);
-    expect(answer).toContain("noch mehr Treffer");
+    for (let i = 0; i < 20; i++) await run({ ...add, note: `Altgold${i}` });
+    const { send, whisper } = await run(show);
+    expect(send[0]).toMatch(/```Gold /);
+    expect(send[0]?.match(/gold/giu)).toHaveLength(20);
+    expect(whisper).toEqual([expect.stringContaining("noch mehr Treffer")]);
   });
 });
 
 test("Schips are seen by everyone, but changed only by admins", async () => {
   const dispatcher = await testDispatcher();
-  const admin = { ...origin.author, id: "3", mention: "<@3>", isAdmin: async () => true };
+  const admin = { ...origin.author, id: "3", mention: "<@3>", isAdmin: true };
   const run = async (command: Omit<SchipsCommand, "kind">, author: Author = origin.author) =>
     (await dispatcher.run({ kind: "schipsLeft", ...command }, { ...origin, author })).send;
   const add = (value: number) => ({ change: { value, add: true }, player: "1" });
@@ -184,6 +208,13 @@ test("retry leaves the checks of others alone", async () => {
   expect(await say("retry", { ...origin.author, id: "2" })).toEqual([]);
 });
 
+test("retry leaves the checks on other servers alone", async () => {
+  const dispatcher = await testDispatcher();
+  await dispatcher.context.store.addChannel({ id: "2", server: "2", addedAt: new Date(), addedBy: "alrik" });
+  await dispatcher.handle("12,12,12@5", origin);
+  expect((await dispatcher.handle("retry", { ...origin, channelId: "2", serverId: "2" })).send).toEqual([]);
+});
+
 test("retry works after a restart", async () => {
   const dispatcher = await testDispatcher();
   await dispatcher.handle("12,12,12@5", origin);
@@ -191,9 +222,11 @@ test("retry works after a restart", async () => {
   expect(send[0]).toMatch(/EEW: +11 +11 +11/);
 });
 
-test("chat about notes is no command", async () => {
+test("text about notes and Schips is no command", async () => {
   const { say } = await bot();
-  for (const content of ["Notizen.", "Notizbuch.", "Note 2.5", "Schips!"]) expect(await say(content)).toEqual([]);
+  for (const content of ["notes", "Notizen", "note LeP", "note:LeP=5", "delete note LeP", "Schips!"]) {
+    expect(await say(content)).toEqual([]);
+  }
 });
 
 test("a message starting with ! is no roll or check", async () => {
@@ -257,7 +290,7 @@ describe("retry, repeat and force", () => {
 test("webhooks may only use the commands for everyone", async () => {
   const { say, int } = await bot();
   const webhook = { ...origin.author, isMember: false };
-  for (const content of ["d20", "13 14 15 @ 5", "note LeP", "stats"]) expect(await say(content, webhook)).toEqual([]);
+  for (const content of ["d20", "13 14 15 @ 5", "schips", "stats"]) expect(await say(content, webhook)).toEqual([]);
   expect(await say("help", webhook)).toHaveLength(1);
   expect(int).not.toHaveBeenCalled();
 });

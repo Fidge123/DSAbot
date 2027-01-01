@@ -6,11 +6,11 @@ export type NoteAccess = "group" | "public" | "private";
 export interface NoteUser {
   id: string;
   tag: string;
-  /** Asked only when needed, as it can take a request to Discord. */
-  isAdmin?: () => Promise<boolean>;
+  isAdmin: boolean;
 }
 
 const MAX_NOTE = 1_000_000n;
+export const MAX_NOTE_NAME = 100;
 export const NOTE_RANGE = `Eine Notiz kann nur Werte von -${MAX_NOTE} bis ${MAX_NOTE} speichern.`;
 
 export function noteName(name: string): string {
@@ -23,20 +23,22 @@ export function accessOf({ owner, isPrivate }: Pick<Note, "owner" | "isPrivate">
 }
 
 /** The owner is null for a group note. */
-export async function mayChange(owner: string | null, user: NoteUser): Promise<boolean> {
-  return owner === null || owner === user.id || ((await user.isAdmin?.()) ?? false);
+export function mayChange(owner: string | null, user: NoteUser): boolean {
+  return owner === null || owner === user.id || user.isAdmin;
 }
 
-export async function visibleNotes(notes: Note[], user: NoteUser): Promise<Note[]> {
-  const visible = await Promise.all(notes.map(async ({ isPrivate, owner }) => !isPrivate || (await mayChange(owner, user))));
-  return notes.filter((_, i) => visible[i]);
+export function maySee({ owner, isPrivate }: Pick<Note, "owner" | "isPrivate">, user: NoteUser): boolean {
+  return !isPrivate || mayChange(owner, user);
 }
 
-export type NoteChange = Pick<Note, "key" | "server" | "owner" | "ownerName" | "isPrivate" | "value">;
-
-/** False if the value is out of range. Does not check who may change the note. */
-export async function saveNote(store: Store, change: NoteChange, user: NoteUser, now: Date): Promise<boolean> {
-  if (change.value < -MAX_NOTE || change.value > MAX_NOTE) return false;
-  await store.putNote({ ...change, changedAt: now, changedBy: user.tag });
-  return true;
+/** Null if the value is out of range. Does not check who may change the note. */
+export async function saveNote(
+  store: Store,
+  note: Omit<Note, "id" | "changedAt" | "changedBy">,
+  user: NoteUser,
+  now: Date,
+): Promise<Note | null> {
+  if (note.value < -MAX_NOTE || note.value > MAX_NOTE) return null;
+  const ownerName = note.owner === user.id ? user.tag : note.ownerName;
+  return store.putNote({ ...note, ownerName, changedAt: now, changedBy: user.tag });
 }

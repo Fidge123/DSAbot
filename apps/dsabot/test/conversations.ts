@@ -102,11 +102,6 @@ export const conversations: Record<string, Conversation[]> = {
       ["incompetent", [2]],
     ],
   ],
-  "only one to run some code: notes": [
-    [["delete note test_blub"]],
-    [["note AsP"]],
-    [["notiz gold#1 = 13"], ["note:gold#1->24"], ["Note: gold#1->+3"], ["note gold#1"], ["delete notiz gold#1"]],
-  ],
   "only one to run some code: statistics": [
     [["STATS"]],
     [["3d6", [2, 3, 4]], ["12,12,12@5", [3, 15, 11]], ["hz mensch mittel", [20]], ["2w20", [15, 2], "Ælfrida"], ["stats"]],
@@ -137,8 +132,5 @@ export const conversations: Record<string, Conversation[]> = {
   "only one with some reply: follow-ups": [
     [["14 14 15 @ 10-1-2 Kraftakt", [12, 15, 13]], ["chips kk"]],
     [["S5x5KR 12,12,12@2 Wildnisleben", [11, 12, 17, 3, 13, 10, 1, 13, 4, 12, 19, 20, 4, 6, 8]], ["Schips r"]],
-  ],
-  "only one with some reply: notes": [
-    [["note:gold#1->-1"], ["Note: gold#1->+3"], ["Note: gold#1->+3"], ["Note: gold#1->+3"], ["Notiz gold"]],
   ],
 };

@@ -177,7 +177,7 @@ Bestanden mit QS 3
 
 ### Retry and Repeat
 
-`/retry` rolls your last check again with -1 on top of its modifier, `/repeat` with the same modifier.
+`/retry` rolls your last check on the server again with -1 on top of its modifier, `/repeat` with the same modifier.
 
 > /talent eigenschaften:14 14 15 fw:10 modifikator:-3 kommentar:Kraftakt
 
@@ -219,7 +219,7 @@ You start with 3 Schips on each server; when none is left, the bot answers `Kein
 
 A failed check has a **Schips** button, which opens a form with the dice above their EEW already selected.
 
-Only the person who rolled can use the buttons, and only under their last check.
+Only the person who rolled can use the buttons, and only under their last check on the server.
 
 > /talent eigenschaften:14 14 15 fw:10 modifikator:-3 kommentar:Kraftakt
 
@@ -440,17 +440,17 @@ A note is a number with a name. `/notiz ändern` adds to it, or creates it if th
 
 > /notiz ändern name:LeP wert:42
 
-> @User LeP ist jetzt 42.
+> @User LeP (Gruppe) ist jetzt 42.
 
 > /notiz ändern name:LeP wert:-2
 
-> @User LeP ist jetzt 40.
+> @User LeP (Gruppe) ist jetzt 40.
 
 `/notiz setzen` overwrites the value:
 
 > /notiz setzen name:LeP wert:30
 
-> @User LeP ist jetzt 30.
+> @User LeP (Gruppe) ist jetzt 30.
 
 The option `art` decides who may see and change a note:
 
@@ -462,11 +462,11 @@ The option `art` decides who may see and change a note:
 
 Public and private notes belong to the user who creates them, so everyone can have their own `LeP` besides the one of the group.
 Without `art`, a command means your own note with that name if you have one, else the group note. `art:Gruppe` always means the group note.
-Admins, the members with the Administrator permission, pick the note of someone else with the option `besitzer`.
+While you type a name, Discord suggests the notes that you may change, with their owner. Picking one always means exactly that note; this is also how admins, the members with the Administrator permission, change the notes of others.
 
-`/notiz zeigen suche:LeP` shows up to 20 notes with `LeP` in their name, and `/notiz löschen` deletes a note. The [helper website](#helper-website) lists all notes.
-Private notes work with `/notiz` in Discord, with answers that nobody else sees, and in the list on the website. Text commands and commands sent from the website refuse them, as everyone in the channel sees their answers.
-Names consist of letters, digits, `_`, `#` and `.`; other characters become `_`.
+`/notiz zeigen suche:LeP` shows up to 20 notes with `LeP` in their name, and `/notiz löschen` deletes one that you pick from the suggestions. The [helper website](#helper-website) lists all notes.
+Private notes work with `/notiz` in Discord, with answers that nobody else sees, and in the list on the website. Commands sent from the website neither show nor change them, as everyone in the channel sees their answers.
+Names have up to 100 characters and consist of letters, digits, `_`, `#` and `.`; other characters become `_`.
 
 ## Hit Zones
 
@@ -478,7 +478,7 @@ Names consist of letters, digits, `_`, `#` and `.`; other characters become `_`.
 
 ## Text Commands
 
-These messages do the same as the slash commands. Upper and lower case make no difference, except in the names of notes.
+These messages do the same as the slash commands. Upper and lower case make no difference. Notes have only slash commands.
 
 | Text                                    | Slash command                                                                            |
 | --------------------------------------- | ---------------------------------------------------------------------------------------- |
@@ -494,15 +494,12 @@ These messages do the same as the slash commands. Upper and lower case make no d
 | `force`                                 | only the **Force** button                                                                |
 | `hitzone humanoid klein`                | `/trefferzone art:Humanoid größe:klein`                                                  |
 | `wiki Wuchtschlag`                      | `/wiki suche:Wuchtschlag`                                                                |
-| `note LeP`, `delete note LeP`           | `/notiz zeigen suche:LeP`, `/notiz löschen name:LeP`                                     |
-| `note:LeP=42`, `note:LeP->-2`           | `/notiz setzen name:LeP wert:42`, `/notiz ändern name:LeP wert:-2`                       |
 | `stats`, `help`                         | `/stats`, `/help`                                                                        |
 
 Several modifiers such as `-1-2` are summed up; an FP modifier comes after them.
 `retry`, `repeat` and `force` have to be at the start of the message.
 A number followed by `*`, `/` or a die, such as `15 + 2d6`, is a calculation; `15 + 2` and `15 - Klettern` are attribute checks.
 Text can also roll two to ten attributes at once without a skill rating, such as `12,12 -1`.
-Names of notes with a dot, such as `LeP_al.rik`, do not work in text commands.
 
 ## Helper Website
 
@@ -512,6 +509,7 @@ The bot runs it as if you had used it there and quotes the command above its ans
 It ignores the command if you may not write in the channel, or if you send a second one there within two seconds or the channel's slowmode.
 
 The website also lists the notes of the server of that channel. You can add, change and delete them there without a message in Discord, with the same rules for who may see and change a note.
+A change is refused if someone else has changed the note since you loaded it. Your browser keeps changes that are not saved yet and offers to restore them after loading the notes again.
 It checks with Discord that you are still a member and whether you are an admin; changes there take up to a minute to apply.
 
 Threads are not supported, and a server you join after logging in shows up when you log in again.
@@ -626,7 +624,7 @@ The bot applies new migrations when it starts.
 
 `apps/dsabot/test/conversations.ts` lists conversations with the dice each message draws.
 Besides the README examples as text commands, each conversation adds something no other one has: code only it runs or a reply only it shows, as its group name says.
-The tests play them and compare the bot's answers with `apps/dsabot/test/__snapshots__/conversations.test.ts.snap`; conversations with notes, Schips or statistics also run on PostgreSQL.
+The tests play them and compare the bot's answers with `apps/dsabot/test/__snapshots__/conversations.test.ts.snap`; conversations with Schips or statistics also run on PostgreSQL.
 When a change to an answer is intended, update the snapshots and review their diff:
 
 ```sh-session

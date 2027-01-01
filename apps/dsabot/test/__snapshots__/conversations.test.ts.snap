@@ -630,30 +630,6 @@ exports[`only one to run some code: hit zones > trefferzone riesig mensch Angrif
 < @Alrik Für riesige Humanoide gibt es keine Trefferzonen."
 `;
 
-exports[`only one to run some code: notes > delete note test_blub 1`] = `
-"> delete note test_blub
-< @Alrik Es gibt keine Notiz test_blub."
-`;
-
-exports[`only one to run some code: notes > note AsP 1`] = `
-"> note AsP
-< @Alrik Es gibt keine Notiz mit AsP im Namen."
-`;
-
-exports[`only one to run some code: notes > notiz gold#1 = 13 | note:gold#1->24 | Note: gold#1->+3 | note gold#1 | delete notiz gold#1 1`] = `
-"> notiz gold#1 = 13
-< @Alrik gold#1 ist jetzt 13.
-> note:gold#1->24
-< @Alrik gold#1 ist jetzt 37.
-> Note: gold#1->+3
-< @Alrik gold#1 ist jetzt 40.
-> note gold#1
-< @Alrik
-  \`\`\`gold#1  40      -- a few moments ago\`\`\`
-> delete notiz gold#1
-< @Alrik gold#1 war 40 und wurde nun gelöscht."
-`;
-
 exports[`only one to run some code: several follow-ups > 3, 3, 17@1 - 1- 6 | unfaehig | force | retry | Begabung 2 | schips rkr 1`] = `
 "> 3, 3, 17@1 - 1- 6
   dice d20=11 d20=20 d20=13
@@ -929,20 +905,6 @@ exports[`only one with some reply: follow-ups > S5x5KR 12,12,12@2 Wildnisleben |
   \`\`\`
 > Schips r
 < @Alrik Einsatz von Schips bei Sammelproben (bisher) nicht unterstützt"
-`;
-
-exports[`only one with some reply: notes > note:gold#1->-1 | Note: gold#1->+3 | Note: gold#1->+3 | Note: gold#1->+3 | Notiz gold 1`] = `
-"> note:gold#1->-1
-< @Alrik gold#1 ist jetzt -1.
-> Note: gold#1->+3
-< @Alrik gold#1 ist jetzt 2.
-> Note: gold#1->+3
-< @Alrik gold#1 ist jetzt 5.
-> Note: gold#1->+3
-< @Alrik gold#1 ist jetzt 8.
-> Notiz gold
-< @Alrik
-  \`\`\`gold#1  8      -- a few moments ago\`\`\`"
 `;
 
 exports[`only one with some reply: skill and cumulative checks > f S 7x58 Min 16,15,13 @ 18 -3 +1FP Wildnisleben 1`] = `

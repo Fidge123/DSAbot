@@ -1,4 +1,4 @@
-import { noteName, type SlashCommand, visibleNotes } from "@dsabot/db";
+import { mayChange, maySee, noteName, type SlashCommand } from "@dsabot/db";
 import {
   type AutocompleteInteraction,
   type ChatInputCommandInteraction,
@@ -13,6 +13,7 @@ import {
   SlashCommandUserOption,
 } from "discord.js";
 import type { Dispatcher } from "./bot/dispatch.ts";
+import { noteLabel } from "./bot/format.ts";
 import { CATEGORIES, fromOptions, NOTE_ACCESS, SIZES } from "./bot/fromOptions.ts";
 import { FAILED, interactionAuthor, type LastChecks, NOT_SUMMONED, runFor, userTag, visibleTo } from "./discord.ts";
 
@@ -45,13 +46,12 @@ function choice(name: string, description: string, values: string[]): SlashComma
   return text(name, description).addChoices(values.map((value) => ({ name: value, value })));
 }
 
-const note = text("name", "Name der Notiz").setAutocomplete(true).setMaxLength(MAX_CHOICE_LENGTH);
+const note = text("name", "Name oder einer der Vorschläge").setAutocomplete(true).setMaxLength(MAX_CHOICE_LENGTH);
 const access = choice(
   "art",
   "Gruppe: alle ändern; Öffentlich: nur du und Admins ändern; Privat: nur du und Admins sehen",
   Object.keys(NOTE_ACCESS),
 ).setRequired(false);
-const owner = new SlashCommandUserOption().setName("besitzer").setDescription("Für Admins: die Notiz eines anderen");
 const player = new SlashCommandUserOption().setName("spieler").setDescription("Wessen Schips, ohne Angabe deine eigenen");
 const attributes = text("eigenschaften", "Eigenschaftswerte, z.B. 12,12,14");
 const skillRating = integer("fw", "Fertigkeitswert").setMinValue(0);
@@ -138,24 +138,15 @@ export const commands = (botName: string) => [
       subcommand("setzen", "Eine Notiz anlegen oder überschreiben")
         .addStringOption(note)
         .addIntegerOption(integer("wert", "Neuer Wert"))
-        .addStringOption(access)
-        .addUserOption(owner),
+        .addStringOption(access),
     )
     .addSubcommand(
       subcommand("ändern", "Den Wert einer Notiz erhöhen oder senken")
         .addStringOption(note)
         .addIntegerOption(integer("wert", "Änderung, z.B. -2"))
-        .addStringOption(access)
-        .addUserOption(owner),
+        .addStringOption(access),
     )
-    .addSubcommand(
-      subcommand("löschen", "Eine Notiz löschen")
-        .addStringOption(note)
-        .addStringOption(
-          choice("art", "Gruppe, falls du auch eine eigene Notiz so genannt hast", ["Gruppe"]).setRequired(false),
-        )
-        .addUserOption(owner),
-    ),
+    .addSubcommand(subcommand("löschen", "Eine der vorgeschlagenen Notizen löschen").addStringOption(note)),
   command("stats", "Würfelstatistik des Servers anzeigen"),
   command("wiki", "Im Regelwiki suchen").addStringOption(text("suche", "Titel oder Suchbegriff").setAutocomplete(true)),
 ];
@@ -217,23 +208,33 @@ export async function onSlashCommand(
   }
 }
 
-export async function onAutocomplete({ context }: Dispatcher, interaction: AutocompleteInteraction): Promise<void> {
-  const { commandName, channelId, guildId } = interaction;
+/** To search, notes are suggested by name; to change one, by id, as several can have the same name. */
+async function noteChoices({ context }: Dispatcher, interaction: AutocompleteInteraction<"cached" | "raw">) {
+  const author = interactionAuthor(interaction);
+  const term = noteName(interaction.options.getFocused()).toLowerCase();
+  const notes = (await context.store.listNotes(interaction.guildId))
+    .filter((note) => note.key.toLowerCase().includes(term) && maySee(note, author))
+    .reverse();
+  if (interaction.options.getSubcommand() === "zeigen") return [...new Set(notes.map(({ key }) => key))].map(asChoice);
+  return notes
+    .filter(({ owner }) => mayChange(owner, author))
+    .map((note) => ({ name: noteLabel(note).slice(0, MAX_CHOICE_LENGTH), value: `id:${note.id}` }));
+}
+
+const asChoice = (name: string) => ({ name, value: name });
+
+export async function onAutocomplete(dispatcher: Dispatcher, interaction: AutocompleteInteraction): Promise<void> {
+  const { commandName, channelId } = interaction;
+  const { store, wiki } = dispatcher.context;
   try {
-    const focused = interaction.options.getFocused();
-    let names: string[] = [];
-    if (guildId && (await context.store.isPermitted(channelId))) {
-      if (commandName === "wiki") {
-        names = await context.wiki.titles(focused);
-      } else {
-        const term = noteName(focused).toLowerCase();
-        const notes = await visibleNotes(await context.store.listNotes(guildId), interactionAuthor(interaction));
-        const newestFirst = [...new Set(notes.map(({ key }) => key).reverse())];
-        names = newestFirst.filter((key) => key.toLowerCase().includes(term));
-      }
+    let choices: { name: string; value: string }[] = [];
+    if (interaction.inGuild() && (await store.isPermitted(channelId))) {
+      choices =
+        commandName === "wiki"
+          ? (await wiki.titles(interaction.options.getFocused())).map(asChoice)
+          : await noteChoices(dispatcher, interaction);
     }
-    const choices = names.filter((name) => name.length <= MAX_CHOICE_LENGTH).slice(0, MAX_CHOICES);
-    await interaction.respond(choices.map((name) => ({ name, value: name })));
+    await interaction.respond(choices.filter(({ value }) => value.length <= MAX_CHOICE_LENGTH).slice(0, MAX_CHOICES));
   } catch (error) {
     console.error(`Ignoring exception for the choices of command ${commandName}:`, error);
   }

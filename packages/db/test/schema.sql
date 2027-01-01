@@ -562,6 +562,7 @@ ALTER TABLE public.kreaturkunde OWNER TO dsabot;
 
 CREATE TABLE public.last_check (
     user_id text NOT NULL,
+    server text NOT NULL,
     "check" jsonb NOT NULL,
     message jsonb
 );
@@ -703,6 +704,7 @@ CREATE TABLE public.note (
     server text NOT NULL,
     changed_at timestamp without time zone NOT NULL,
     changed_by text NOT NULL,
+    id integer NOT NULL,
     owner text,
     owner_name text,
     is_private boolean DEFAULT false NOT NULL
@@ -710,6 +712,28 @@ CREATE TABLE public.note (
 
 
 ALTER TABLE public.note OWNER TO dsabot;
+
+--
+-- Name: note_id_seq; Type: SEQUENCE; Schema: public; Owner: dsabot
+--
+
+CREATE SEQUENCE public.note_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+ALTER SEQUENCE public.note_id_seq OWNER TO dsabot;
+
+--
+-- Name: note_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: dsabot
+--
+
+ALTER SEQUENCE public.note_id_seq OWNED BY public.note.id;
+
 
 --
 -- Name: pflanze; Type: TABLE; Schema: public; Owner: dsabot
@@ -1419,6 +1443,13 @@ ALTER TABLE ONLY public.material ALTER COLUMN id SET DEFAULT nextval('public.mat
 
 
 --
+-- Name: note id; Type: DEFAULT; Schema: public; Owner: dsabot
+--
+
+ALTER TABLE ONLY public.note ALTER COLUMN id SET DEFAULT nextval('public.note_id_seq'::regclass);
+
+
+--
 -- Name: pflanze id; Type: DEFAULT; Schema: public; Owner: dsabot
 --
 
@@ -1660,7 +1691,7 @@ ALTER TABLE ONLY public.kreaturkunde
 --
 
 ALTER TABLE ONLY public.last_check
-    ADD CONSTRAINT last_check_pkey PRIMARY KEY (user_id);
+    ADD CONSTRAINT last_check_pkey PRIMARY KEY (user_id, server);
 
 
 --
@@ -1717,6 +1748,14 @@ ALTER TABLE ONLY public.materialverwendung
 
 ALTER TABLE ONLY public.note
     ADD CONSTRAINT note_key_server_owner_unique UNIQUE NULLS NOT DISTINCT (key, server, owner);
+
+
+--
+-- Name: note note_pkey; Type: CONSTRAINT; Schema: public; Owner: dsabot
+--
+
+ALTER TABLE ONLY public.note
+    ADD CONSTRAINT note_pkey PRIMARY KEY (id);
 
 
 --

@@ -3,7 +3,8 @@ import type { Channel, LastCheck, Note, StatisticCount, StatisticRecord, Store }
 
 export class MemoryStore implements Store {
   readonly channels = new Map<string, Channel>();
-  readonly notes = new Map<string, Note>();
+  readonly notes = new Map<number, Note>();
+  private nextNoteId = 1;
   readonly schips = new Map<string, number>();
   readonly lastChecks = new Map<string, LastCheck>();
   readonly statisticRows: StatisticRecord[] = [];
@@ -20,16 +21,23 @@ export class MemoryStore implements Store {
     this.channels.delete(channelId);
   }
 
-  async getNote(key: string, server: string, owner: string | null) {
-    return this.notes.get(JSON.stringify([key, server, owner])) ?? null;
+  async getNote(id: number) {
+    return this.notes.get(id) ?? null;
   }
 
-  async putNote(note: Note) {
-    this.notes.set(JSON.stringify([note.key, note.server, note.owner]), { ...note });
+  async findNote(key: string, server: string, owner: string | null) {
+    return [...this.notes.values()].find((n) => n.key === key && n.server === server && n.owner === owner) ?? null;
   }
 
-  async deleteNote(key: string, server: string, owner: string | null) {
-    this.notes.delete(JSON.stringify([key, server, owner]));
+  async putNote(note: Omit<Note, "id">) {
+    const id = (await this.findNote(note.key, note.server, note.owner))?.id ?? this.nextNoteId++;
+    const saved = { ...note, id };
+    this.notes.set(id, saved);
+    return saved;
+  }
+
+  async deleteNote(id: number) {
+    this.notes.delete(id);
   }
 
   async listNotes(server: string) {
@@ -46,17 +54,18 @@ export class MemoryStore implements Store {
     this.schips.set(JSON.stringify([userId, server]), value);
   }
 
-  async getLastCheck(userId: string) {
-    return this.lastChecks.get(userId) ?? null;
+  async getLastCheck(userId: string, server: string) {
+    return this.lastChecks.get(JSON.stringify([userId, server])) ?? null;
   }
 
-  async putLastCheck(userId: string, check: CheckState) {
-    this.lastChecks.set(userId, { userId, check, message: this.lastChecks.get(userId)?.message ?? null });
+  async putLastCheck(userId: string, server: string, check: CheckState) {
+    const message = (await this.getLastCheck(userId, server))?.message ?? null;
+    this.lastChecks.set(JSON.stringify([userId, server]), { userId, server, check, message });
   }
 
-  async setLastMessage(userId: string, message: LastCheck["message"]) {
-    const last = this.lastChecks.get(userId);
-    if (last) this.lastChecks.set(userId, { ...last, message });
+  async setLastMessage(userId: string, server: string, message: LastCheck["message"]) {
+    const last = await this.getLastCheck(userId, server);
+    if (last) this.lastChecks.set(JSON.stringify([userId, server]), { ...last, message });
   }
 
   async saveStatistic(record: StatisticRecord) {

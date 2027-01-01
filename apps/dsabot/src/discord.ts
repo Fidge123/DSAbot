@@ -40,19 +40,16 @@ export function userTag(user: Pick<User, "username" | "discriminator">): string 
   return user.discriminator && user.discriminator !== "0" ? `${user.username}#${user.discriminator}` : user.username;
 }
 
-function isAdministrator(permissions: Readonly<PermissionsBitField> | null | undefined): boolean {
-  return permissions?.has(PermissionFlagsBits.Administrator) ?? false;
-}
-
 export function interactionAuthor({ user, memberPermissions }: Pick<Interaction, "user" | "memberPermissions">): Author {
-  return { ...authorOf(user), isAdmin: async () => isAdministrator(memberPermissions) };
+  return authorOf(user, memberPermissions);
 }
 
-function authorOf(user: User): Author {
-  return { id: user.id, tag: userTag(user), mention: `<@${user.id}>`, isMember: true };
+function authorOf(user: User, permissions: Readonly<PermissionsBitField> | null): Author {
+  const isAdmin = permissions?.has(PermissionFlagsBits.Administrator) ?? false;
+  return { id: user.id, tag: userTag(user), mention: `<@${user.id}>`, isMember: true, isAdmin };
 }
 
-/** The message with each user's last check, whose buttons alone work. */
+/** The message with each user's last check on a server, whose buttons alone work. */
 export class LastChecks {
   private readonly client: Client;
   private readonly store: Store;
@@ -62,9 +59,9 @@ export class LastChecks {
     this.store = store;
   }
 
-  async replace(userId: string, message: LastCheck["message"]): Promise<void> {
-    const previous = (await this.store.getLastCheck(userId))?.message;
-    await this.store.setLastMessage(userId, message);
+  async replace(userId: string, server: string, message: LastCheck["message"]): Promise<void> {
+    const previous = (await this.store.getLastCheck(userId, server))?.message;
+    await this.store.setLastMessage(userId, server, message);
     if (!previous) return;
     try {
       const channel = await this.client.channels.fetch(previous.channelId);
@@ -74,8 +71,8 @@ export class LastChecks {
     }
   }
 
-  async action(userId: string, messageId: string, kind: string): Promise<Action | undefined> {
-    const last = await this.store.getLastCheck(userId);
+  async action(userId: string, server: string, messageId: string, kind: string): Promise<Action | undefined> {
+    const last = await this.store.getLastCheck(userId, server);
     return last?.message?.messageId === messageId ? actions(last.check).find((action) => action.kind === kind) : undefined;
   }
 }
@@ -114,7 +111,7 @@ export function visibleTo(
 /** The buttons for a new check come with its last message. */
 async function deliver(
   { send, whisper = [], actions }: Answer,
-  { author, channelId }: Origin,
+  { author, channelId, serverId }: Origin,
   lastChecks: LastChecks,
   post: Post,
 ): Promise<void> {
@@ -122,7 +119,8 @@ async function deliver(
   for (const [i, content] of texts.entries()) {
     const last = i === texts.length - 1 ? actions : undefined;
     const sent = await post({ content, allowedMentions: { users: [author.id] }, components: buttons(last ?? []) }, false);
-    if (last) await lastChecks.replace(author.id, last.length > 0 ? { channelId, messageId: sent.id } : null);
+    if (last && serverId)
+      await lastChecks.replace(author.id, serverId, last.length > 0 ? { channelId, messageId: sent.id } : null);
   }
   for (const content of whisper.flatMap(splitMessage)) await post({ content }, true);
 }
@@ -133,9 +131,8 @@ export async function onMessage(
   message: OmitPartialGroupDMChannel<Message>,
 ): Promise<void> {
   if (message.author.id === message.client.user.id) return;
-  // message.member comes from the member cache, which main.ts keeps empty.
-  const isAdmin = async () => isAdministrator((await message.guild?.members.fetch(message.author.id))?.permissions);
-  const author = { ...authorOf(message.author), isMember: message.webhookId === null, isAdmin };
+  // No text command needs the rights of an admin.
+  const author = { ...authorOf(message.author, null), isMember: message.webhookId === null };
   const origin = { author, channelId: message.channelId, serverId: message.guildId };
   try {
     const answer = await dispatcher.handle(message.content, origin);
@@ -164,7 +161,8 @@ export async function runFor(
 export async function onInteraction(dispatcher: Dispatcher, lastChecks: LastChecks, interaction: Interaction): Promise<void> {
   if (!interaction.isButton() && !(interaction.isModalSubmit() && interaction.isFromMessage())) return;
   try {
-    const action = await lastChecks.action(interaction.user.id, interaction.message.id, interaction.customId);
+    const { user, guildId, message, customId } = interaction;
+    const action = guildId && (await lastChecks.action(user.id, guildId, message.id, customId));
     if (!action) {
       await interaction.reply({ content: NOT_YOUR_CHECK, flags: MessageFlags.Ephemeral });
       return;
@@ -208,7 +206,7 @@ export function webCommands(dispatcher: Dispatcher, lastChecks: LastChecks, clie
       if (channel.isVoiceBased()) required.push(PermissionFlagsBits.Connect);
       if (!channel.permissionsFor(member).has(required)) return;
       if (member.pending || member.isCommunicationDisabled()) return;
-      const author = { ...authorOf(member.user), isAdmin: async () => isAdministrator(member.permissions) };
+      const author = authorOf(member.user, member.permissions);
       const origin = { author, channelId, serverId: channel.guildId };
       const answer = await dispatcher.run(fromOptions({ name, options }), origin);
       const send = answer.send.map((message, i) => (i === 0 && !answer.isSecret ? `> ${text}\n${message}` : message));

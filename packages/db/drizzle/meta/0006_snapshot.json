@@ -1,5 +1,5 @@
 {
-  "id": "5a3b0d18-2aa0-41c6-ac8e-119748564766",
+  "id": "b54388ab-9478-4c8b-89fd-d83d940eb18e",
   "prevId": "f60c384a-45c4-4ab0-a940-980f8c678c7a",
   "version": "7",
   "dialect": "postgresql",
@@ -1497,7 +1497,13 @@
         "user_id": {
           "name": "user_id",
           "type": "text",
-          "primaryKey": true,
+          "primaryKey": false,
+          "notNull": true
+        },
+        "server": {
+          "name": "server",
+          "type": "text",
+          "primaryKey": false,
           "notNull": true
         },
         "check": {
@@ -1515,7 +1521,15 @@
       },
       "indexes": {},
       "foreignKeys": {},
-      "compositePrimaryKeys": {},
+      "compositePrimaryKeys": {
+        "last_check_pkey": {
+          "name": "last_check_pkey",
+          "columns": [
+            "user_id",
+            "server"
+          ]
+        }
+      },
       "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {},
@@ -1908,6 +1922,12 @@
       "name": "note",
       "schema": "",
       "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
         "key": {
           "name": "key",
           "type": "text",
@@ -1937,20 +1957,41 @@
           "type": "text",
           "primaryKey": false,
           "notNull": true
+        },
+        "owner": {
+          "name": "owner",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "owner_name": {
+          "name": "owner_name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "is_private": {
+          "name": "is_private",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
         }
       },
       "indexes": {},
       "foreignKeys": {},
-      "compositePrimaryKeys": {
-        "note_pkey": {
-          "name": "note_pkey",
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "note_key_server_owner_unique": {
+          "name": "note_key_server_owner_unique",
+          "nullsNotDistinct": true,
           "columns": [
             "key",
-            "server"
+            "server",
+            "owner"
           ]
         }
       },
-      "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {},
       "isRLSEnabled": false
@@ -2719,6 +2760,45 @@
           ]
         }
       },
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.schips": {
+      "name": "schips",
+      "schema": "",
+      "columns": {
+        "user_id": {
+          "name": "user_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "server": {
+          "name": "server",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "value": {
+          "name": "value",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {
+        "schips_pkey": {
+          "name": "schips_pkey",
+          "columns": [
+            "user_id",
+            "server"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {},
       "isRLSEnabled": false

@@ -17,6 +17,11 @@
   box-sizing: border-box;
 }
 
+/* Keeps focused fields clear of the sticky bar of the notes. */
+html {
+  scroll-padding-bottom: 8rem;
+}
+
 body {
   max-width: 68rem;
   margin: 0 auto;

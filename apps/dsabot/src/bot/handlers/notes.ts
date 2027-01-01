@@ -1,6 +1,6 @@
-import { accessOf, mayChange, NOTE_RANGE, type NoteAccess, noteName, saveNote, visibleNotes } from "@dsabot/db";
+import { accessOf, mayChange, maySee, NOTE_RANGE, type Note, type NoteAccess, noteName, saveNote } from "@dsabot/db";
 import type { ChangeNoteCommand, NoteCommand } from "../command.ts";
-import { formatNotes } from "../format.ts";
+import { formatNotes, noteLabel } from "../format.ts";
 import type { Answer, Request } from "../types.ts";
 
 const MAX_SHOWN = 20;
@@ -8,7 +8,7 @@ const MAX_SHOWN = 20;
 async function showNotes(term: string, { author, server, canWhisper, context }: Request): Promise<Answer> {
   const name = noteName(term);
   const matching = (await context.store.listNotes(server)).filter(({ key }) => key.toLowerCase().includes(name.toLowerCase()));
-  const visible = canWhisper ? await visibleNotes(matching, author) : matching.filter(({ isPrivate }) => !isPrivate);
+  const visible = matching.filter((note) => (canWhisper ? maySee(note, author) : !note.isPrivate));
   const shown = visible.sort((a, b) => a.key.length - b.key.length).slice(0, MAX_SHOWN);
 
   const table = (title: string, access: NoteAccess) => {
@@ -19,53 +19,62 @@ async function showNotes(term: string, { author, server, canWhisper, context }: 
   const hidden = table("Private Notizen:", "private");
   const more = visible.length > MAX_SHOWN ? "\nEs gibt noch mehr Treffer, alle Notizen stehen auf der Website." : "";
   if (!shared && !hidden) return { send: [`${author.mention} Es gibt keine Notiz mit ${name} im Namen.`] };
-  return { send: shared ? [author.mention + shared + more] : [], whisper: hidden ? [hidden + (shared ? "" : more)] : [] };
+  // In the channel, the hint could tell of private notes.
+  const whispered = canWhisper ? (hidden + more).trim() : "";
+  return {
+    send: shared ? [author.mention + shared + (canWhisper ? "" : more)] : [],
+    whisper: whispered ? [whispered] : [],
+  };
 }
 
-/** Without an owner or access, a name means the author's own note if there is one, else the group note. */
-async function ownerOf({ name, owner, access }: ChangeNoteCommand, { author, server, context }: Request) {
-  if (owner) return owner;
-  if (access) return access === "group" ? null : author.id;
-  return (await context.store.getNote(name, server, author.id)) ? author.id : null;
+/** Without access, a name means the author's own note if there is one, else the group note. */
+async function findNote(command: ChangeNoteCommand, { author, server, context: { store } }: Request): Promise<Note | null> {
+  if (typeof command.note === "number") {
+    const note = await store.getNote(command.note);
+    return note?.server === server && maySee(note, author) ? note : null;
+  }
+  const access = command.kind === "setNote" ? command.access : undefined;
+  const own = access === "group" ? null : await store.findNote(command.note, server, author.id);
+  return own ?? (!access || access === "group" ? store.findNote(command.note, server, null) : null);
 }
 
 export async function notes(command: NoteCommand, request: Request): Promise<Answer> {
   if (command.kind === "showNotes") return showNotes(command.term, request);
 
   const { author, server, canWhisper, context } = request;
-  const { name, access } = command;
-  const owner = await ownerOf(command, request);
-  const note = await context.store.getNote(name, server, owner);
-  const allowed = await mayChange(owner, author);
-  const isPrivate = allowed && (note?.isPrivate || access === "private");
-  if (isPrivate && !canWhisper) {
-    return {
-      send: [`${author.mention} Private Notizen gehen nur mit /notiz in Discord oder in der Notizliste der Website.`],
-      isSecret: true,
-    };
-  }
-  const say = (text: string): Answer => {
+  const say = (text: string, isPrivate = false): Answer => {
     const message = `${author.mention} ${text}`;
     return isPrivate ? { send: [], whisper: [message] } : { send: [message] };
   };
-
-  const isOthers = owner !== null && owner !== author.id;
-  const missing = `Es gibt keine Notiz ${name}${isOthers ? ` von <@${owner}>` : ""}.`;
-  if (!allowed) return say(note && !note.isPrivate ? `Nur <@${owner}> und Admins können ${name} ändern.` : missing);
-  if (!note && (isOthers || command.kind === "deleteNote")) return say(missing);
-
-  if (command.kind === "setNote") {
-    const value = note && command.add ? note.value + command.value : command.value;
-    const change = {
-      key: name,
-      server,
-      owner,
-      ownerName: owner === author.id ? author.tag : (note?.ownerName ?? null),
-      isPrivate: access ? access === "private" : (note?.isPrivate ?? false),
-      value,
-    };
-    return say((await saveNote(context.store, change, author, context.now())) ? `${name} ist jetzt ${value}.` : NOTE_RANGE);
+  if (command.kind === "deleteNote" && typeof command.note === "string") {
+    return say("Wähle zum Löschen eine der Notizen aus, die Discord beim Tippen vorschlägt.");
   }
-  await context.store.deleteNote(name, server, owner);
-  return say(`${name} war ${note?.value} und wurde nun gelöscht.`);
+
+  const found = await findNote(command, request);
+  if (!found && typeof command.note === "number") return say("Diese Notiz gibt es nicht.");
+  if (found && !mayChange(found.owner, author)) return say(`Nur <@${found.owner}> und Admins können ${found.key} ändern.`);
+
+  const access = command.kind === "setNote" ? command.access : undefined;
+  const isPrivate = found?.isPrivate || access === "private";
+  if (isPrivate && !canWhisper) {
+    return { ...say("Private Notizen gehen nur mit /notiz in Discord oder in der Notizliste der Website."), isSecret: true };
+  }
+  if (command.kind === "deleteNote") {
+    if (!found) return say("Diese Notiz gibt es nicht.");
+    await context.store.deleteNote(found.id);
+    return say(`${noteLabel(found)} war ${found.value} und wurde nun gelöscht.`, isPrivate);
+  }
+
+  if (found && access && (access === "group") !== (found.owner === null)) {
+    return say("Eine Notiz der Gruppe bekommt keinen Besitzer und umgekehrt. Lege dafür eine neue an.", isPrivate);
+  }
+  const owner = !access || access === "group" ? null : author.id;
+  const note = found ?? { key: String(command.note), server, owner, ownerName: null, isPrivate: false, value: 0n };
+  const change = {
+    ...note,
+    isPrivate: access ? access === "private" : note.isPrivate,
+    value: command.add ? note.value + command.value : command.value,
+  };
+  const saved = await saveNote(context.store, change, author, context.now());
+  return say(saved ? `${noteLabel(saved)} ist jetzt ${saved.value}.` : NOTE_RANGE, isPrivate);
 }

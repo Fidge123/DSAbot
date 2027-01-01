@@ -80,11 +80,13 @@ async function table(context?: Partial<DispatchContext>) {
     const message = (editReply.mock.lastCall ?? reply.mock.lastCall)?.[0];
     return typeof message === "string" ? message : message?.content;
   };
-  const complete = async (commandName: string, focused: string) => {
+  const complete = async (command: string, focused: string) => {
+    const [commandName, subcommand] = command.split(" ");
     const respond = vi.fn(async (_choices: { name: string; value: string }[]) => undefined);
-    const interaction = { ...place, commandName, options: { getFocused: () => focused }, respond };
+    const options = { getFocused: () => focused, getSubcommand: () => subcommand };
+    const interaction = { ...place, commandName, options, respond, inGuild: () => true };
     await onAutocomplete(dispatcher, interaction as unknown as AutocompleteInteraction);
-    return respond.mock.lastCall?.[0].map(({ value }) => value);
+    return respond.mock.lastCall?.[0];
   };
   return { run, answer, complete, dispatcher, lastChecks, place };
 }
@@ -152,18 +154,16 @@ test.each<[string, SlashCommand["options"], unknown]>([
   ["sammelprobe", { eigenschaften: "12,12", fw: 0 }, null],
   ["schips", { würfel: "R k, r" }, { kind: "schips", reroll: [0, 2] }],
   ["schips", { würfel: "1" }, null],
-  ["notiz löschen", { name: "LeP=5" }, { kind: "deleteNote", name: "LeP_5" }],
-  ["notiz setzen", { name: "schips_al.rik", wert: -3 }, { kind: "setNote", name: "schips_al.rik", value: -3n, add: false }],
-  ["notiz ändern", { name: " LeP Alrik", wert: 5 }, { kind: "setNote", name: "LeP_Alrik", value: 5n, add: true }],
+  ["notiz löschen", { name: "id:57" }, { kind: "deleteNote", note: 57 }],
+  ["notiz ändern", { name: "id:57", wert: -3 }, { kind: "setNote", note: 57, value: -3n, add: true }],
+  ["notiz setzen", { name: " LeP Al.rik", wert: 5 }, { kind: "setNote", note: "LeP_Al.rik", value: 5n, add: false }],
   [
     "notiz setzen",
     { name: "LeP", wert: 5, art: "Privat" },
-    { kind: "setNote", name: "LeP", value: 5n, add: false, access: "private" },
+    { kind: "setNote", note: "LeP", value: 5n, add: false, access: "private" },
   ],
   ["notiz setzen", { name: "LeP", wert: 5, art: "privat?" }, null],
-  ["notiz löschen", { name: "LeP", besitzer: "7" }, { kind: "deleteNote", name: "LeP", owner: "7" }],
-  ["notiz löschen", { name: "LeP", besitzer: "alrik" }, null],
-  ["notiz löschen", { name: "LeP", besitzer: "7", art: "Gruppe" }, null],
+  ["notiz setzen", { name: "x".repeat(101), wert: 5 }, null],
   ["schipsstand zeigen", {}, { kind: "schipsLeft" }],
   ["schipsstand setzen", { wert: 0, spieler: "7" }, { kind: "schipsLeft", player: "7", change: { value: 0, add: false } }],
   ["schipsstand ändern", { wert: -1 }, { kind: "schipsLeft", change: { value: -1, add: true } }],
@@ -222,13 +222,22 @@ describe("answers", () => {
     const { run } = await table();
     const secret = { flags: MessageFlags.Ephemeral };
     const set = await run("notiz setzen", { name: "Geheimgold", wert: 5, art: "Privat" });
-    expect(set.reply).toHaveBeenCalledExactlyOnceWith({ content: "<@42> Geheimgold ist jetzt 5.", ...secret });
+    expect(set.reply).toHaveBeenCalledExactlyOnceWith({ content: "<@42> Geheimgold (privat, alrik) ist jetzt 5.", ...secret });
     await run("notiz setzen", { name: "Gold", wert: 7 });
     const { reply, followUp } = await run("notiz zeigen", { suche: "gold" });
     expect(reply).toHaveBeenCalledOnce();
     expect(reply.mock.lastCall?.[0]).not.toHaveProperty("flags");
     expect(reply.mock.lastCall?.[0]).toMatchObject({ content: expect.not.stringContaining("Geheimgold") });
     expect(followUp).toHaveBeenCalledExactlyOnceWith({ content: expect.stringContaining("Geheimgold"), ...secret });
+  });
+
+  test.each([
+    ["Administrator", "<@42> Schips übrig: 5"],
+    ["SendMessages", "<@42> Nur Admins können Schips ändern."],
+  ] as const)("/schipsstand setzen with the permission %s: %s", async (permission, expected) => {
+    const { answer, place } = await table();
+    Object.assign(place, { memberPermissions: new PermissionsBitField(permission) });
+    expect(await answer("schipsstand setzen", { wert: 5 })).toBe(expected);
   });
 
   test("a failure gets an answer", async () => {
@@ -270,14 +279,21 @@ describe("answers", () => {
 });
 
 describe("autocomplete", () => {
-  test("offers private notes to their owner alone", async () => {
-    const { run, complete, dispatcher } = await table();
-    await run("notiz setzen", { name: "Geheimnis", wert: 5, art: "Privat" });
-    expect(await complete("notiz", "geheim")).toEqual(["Geheimnis"]);
-    const [note] = await dispatcher.context.store.listNotes("1");
-    await dispatcher.context.store.deleteNote("Geheimnis", "1", "42");
-    if (note) await dispatcher.context.store.putNote({ ...note, owner: "7" });
-    expect(await complete("notiz", "geheim")).toEqual([]);
+  test("offers only notes that the command can show or change", async () => {
+    const { complete, dispatcher } = await table();
+    const note = { server: "1", value: 5n, changedAt: new Date(), changedBy: "x", ownerName: null, isPrivate: false };
+    const { store } = dispatcher.context;
+    await store.putNote({ ...note, key: "Gold", owner: null });
+    await store.putNote({ ...note, key: "Gold", owner: "42", ownerName: "alrik", isPrivate: true });
+    await store.putNote({ ...note, key: "Goldmine", owner: "7", ownerName: "rondra" });
+    await store.putNote({ ...note, key: "Geheimgold", owner: "7", ownerName: "rondra", isPrivate: true });
+    expect((await complete("notiz zeigen", "gold"))?.map(({ value }) => value)).toEqual(["Goldmine", "Gold"]);
+    for (const command of ["notiz setzen", "notiz ändern", "notiz löschen"]) {
+      expect(await complete(command, "gold")).toEqual([
+        { name: "Gold (privat, alrik)", value: "id:2" },
+        { name: "Gold (Gruppe)", value: "id:1" },
+      ]);
+    }
   });
 
   test("offers at most 25 notes with the term in them, the last changed ones first", async () => {
@@ -286,17 +302,17 @@ describe("autocomplete", () => {
     dispatcher.context.now = () => new Date(1000 * seconds++);
     await run("notiz setzen", { name: "LeP_Al.rik", wert: 30 });
     for (let i = 0; i < 26; i++) await run("notiz setzen", { name: `Gold${i}`, wert: 5 });
-    expect(await complete("notiz", "lep al.RIK")).toEqual(["LeP_Al.rik"]);
-    const all = await complete("notiz", "");
+    expect(await complete("notiz zeigen", "lep al.RIK")).toMatchObject([{ value: "LeP_Al.rik" }]);
+    const all = await complete("notiz löschen", "");
     expect(all).toHaveLength(25);
-    expect(all?.[0]).toBe("Gold25");
+    expect(all?.[0]?.name).toBe("Gold25 (Gruppe)");
   });
 
   test("offers wiki titles that fit into a choice, but nothing where the bot was not summoned", async () => {
     const { run, complete } = await table({
       wiki: { ...NO_WIKI, titles: async () => ["Ausweichen", "x".repeat(101)] },
     });
-    expect(await complete("wiki", "aus")).toEqual(["Ausweichen"]);
+    expect(await complete("wiki", "aus")).toEqual([{ name: "Ausweichen", value: "Ausweichen" }]);
     await run("begone");
     expect(await complete("wiki", "aus")).toEqual([]);
   });

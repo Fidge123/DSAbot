@@ -62,17 +62,17 @@ export function actions(state: CheckState): Action[] {
 
 /** Rolls a check or changes the author's last one. */
 export async function checks(command: CheckCommand, request: Request): Promise<Answer> {
-  const { author, context } = request;
+  const { author, server, context } = request;
   let state: CheckState | string | null = null;
   if (command.kind === "check") {
     state = createCheck(command.spec, context.rng);
   } else {
-    const last = await context.store.getLastCheck(author.id);
+    const last = await context.store.getLastCheck(author.id, server);
     if (last) state = await followUp(command, last.check, request);
   }
   if (state === null) return { send: [`${author.mention} ${NO_CHECK}`], unclear: true };
   if (typeof state === "string") return { send: [`${author.mention} ${state}`] };
-  await context.store.putLastCheck(author.id, state);
+  await context.store.putLastCheck(author.id, server, state);
   const { text, records } = renderCheck(state);
   const result = combatResult(state);
   const effect = result && (await combatEffect(result, request));

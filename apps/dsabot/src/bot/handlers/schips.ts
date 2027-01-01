@@ -24,7 +24,7 @@ export async function schips({ change, player }: SchipsCommand, request: Request
   const userId = player ?? author.id;
   let left = await schipsLeft(userId, request);
   if (change) {
-    if (!(await author.isAdmin?.())) return say("Nur Admins können Schips ändern.");
+    if (!author.isAdmin) return say("Nur Admins können Schips ändern.");
     left = change.add ? left + change.value : change.value;
     if (left < 0 || left > MAX_SCHIPS) return say(`Möglich sind 0 bis ${MAX_SCHIPS} Schips.`);
     await context.store.setSchips(userId, server, left);

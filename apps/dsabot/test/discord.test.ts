@@ -77,34 +77,6 @@ describe("onMessage", () => {
     expect(send).toHaveBeenCalledOnce();
   });
 
-  test.each([
-    ["Administrator", "<@42> Gold war 5 und wurde nun gelöscht."],
-    ["SendMessages", "<@42> Nur <@7> und Admins können Gold ändern."],
-  ] as const)("a member with the permission %s deletes the note of another: %s", async (permission, answer) => {
-    const dispatcher = await testDispatcher();
-    const { store } = dispatcher.context;
-    const note = { server: "1", value: 5n, changedAt: new Date(), changedBy: "rondra", ownerName: "rondra" };
-    await store.putNote({ ...note, key: "Gold", owner: "7", isPrivate: false });
-    dispatcher.handle = (_content, origin) => dispatcher.run({ kind: "deleteNote", name: "Gold", owner: "7" }, origin);
-    const { send, lastChecks, message } = channel(store);
-    const guild = { members: { fetch: async () => ({ permissions: new PermissionsBitField(permission) }) } };
-    await onMessage(dispatcher, lastChecks, message("", { guild }));
-    expect(send.mock.lastCall?.[0].content).toBe(answer);
-  });
-
-  test("text about a private note is refused without its value", async () => {
-    const dispatcher = await testDispatcher();
-    const { store } = dispatcher.context;
-    const note = { server: "1", value: 5n, changedAt: new Date(), changedBy: "alrik", ownerName: "alrik" };
-    await store.putNote({ ...note, key: "Gold", owner: "42", isPrivate: true });
-    const { send, lastChecks, message } = channel(store);
-    for (const content of ["note:Gold->1", "note Gold"]) await onMessage(dispatcher, lastChecks, message(content));
-    expect(send.mock.calls.map(([{ content }]) => content)).toEqual([
-      expect.stringContaining("Private Notizen gehen nur mit /notiz"),
-      "<@42> Es gibt keine Notiz mit Gold im Namen.",
-    ]);
-  });
-
   test("logs failures and stays up", async () => {
     const error = vi.spyOn(console, "error").mockImplementation(() => {});
     const dispatcher = await testDispatcher();
@@ -129,28 +101,28 @@ describe("LastChecks", () => {
   };
   async function storeWithCheck() {
     const store = new MemoryStore();
-    await store.putLastCheck("42", routine);
+    await store.putLastCheck("42", "1", routine);
     return store;
   }
 
   test("clears the buttons of the previous check and finds only the last one's, also after a restart", async () => {
     const store = await storeWithCheck();
     const { edit, lastChecks } = channel(store);
-    await lastChecks.replace("42", { channelId: "4711", messageId: "1" });
-    await lastChecks.replace("42", null);
-    await lastChecks.replace("42", { channelId: "4711", messageId: "3" });
+    await lastChecks.replace("42", "1", { channelId: "4711", messageId: "1" });
+    await lastChecks.replace("42", "1", null);
+    await lastChecks.replace("42", "1", { channelId: "4711", messageId: "3" });
     expect(edit.mock.calls).toEqual([["1", { components: [] }]]);
     const restarted = channel(store).lastChecks;
-    expect(await restarted.action("42", "1", "force")).toBeUndefined();
-    expect(await restarted.action("7", "3", "force")).toBeUndefined();
-    expect(await restarted.action("42", "3", "force")).toEqual({ kind: "force" });
+    expect(await restarted.action("42", "1", "1", "force")).toBeUndefined();
+    expect(await restarted.action("7", "1", "3", "force")).toBeUndefined();
+    expect(await restarted.action("42", "1", "3", "force")).toEqual({ kind: "force" });
   });
 
   test("ignores a deleted message", async () => {
     const unknown = new DiscordAPIError({ code: 10008, message: "Unknown Message" }, 10008, 404, "PATCH", "/", {});
     const { edit, lastChecks } = channel(await storeWithCheck(), vi.fn().mockRejectedValue(unknown));
-    await lastChecks.replace("42", { channelId: "4711", messageId: "1" });
-    await expect(lastChecks.replace("42", { channelId: "4711", messageId: "2" })).resolves.toBeUndefined();
+    await lastChecks.replace("42", "1", { channelId: "4711", messageId: "1" });
+    await expect(lastChecks.replace("42", "1", { channelId: "4711", messageId: "2" })).resolves.toBeUndefined();
     expect(edit).toHaveBeenCalledOnce();
   });
 });
@@ -241,9 +213,15 @@ describe("webCommands", () => {
     pending = false,
     thread = false,
     times = 1,
+    permission = "SendMessages" as "SendMessages" | "Administrator",
   }) {
     const send = vi.fn(async (_options: { content: string }) => ({ id: "1" }));
-    const fetchMember = vi.fn(async () => ({ user, pending, isCommunicationDisabled: () => timedOut }));
+    const fetchMember = vi.fn(async () => ({
+      user,
+      pending,
+      permissions: new PermissionsBitField(permission),
+      isCommunicationDisabled: () => timedOut,
+    }));
     const channel = {
       id: "4711",
       isTextBased: () => true,
@@ -264,6 +242,14 @@ describe("webCommands", () => {
 
   test("quotes the command above the answer", async () => {
     expect((await run({})).send.mock.lastCall?.[0].content).toBe("> /w wurf:1d6\n<@42> \n1d6: [10]\nErgebnis: **10**");
+  });
+
+  test.each([
+    ["Administrator", "Schips übrig: 5"],
+    ["SendMessages", "Nur Admins können Schips ändern."],
+  ] as const)("Schips set with the permission %s: %s", async (permission, answer) => {
+    const command = { name: "schipsstand setzen", options: { wert: 5 }, text: "/schipsstand setzen wert:5" };
+    expect((await run({ command, permission })).send.mock.lastCall?.[0].content).toContain(answer);
   });
 
   test("does not quote a command about a private note", async () => {

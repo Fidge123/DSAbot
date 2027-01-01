@@ -29,5 +29,5 @@ export async function memberOf({ userId, servers }: WebSession, server: string):
   // The role for everyone has the id of the server.
   const roles = guild.roles.filter(({ id }) => id === server || member.roles.includes(id));
   const isAdmin = guild.owner_id === userId || roles.some(({ permissions }) => (BigInt(permissions) & ADMINISTRATOR) !== 0n);
-  return { id: userId, tag: member.user.username, isAdmin: async () => isAdmin };
+  return { id: userId, tag: member.user.username, isAdmin };
 }

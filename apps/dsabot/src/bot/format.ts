@@ -1,4 +1,4 @@
-import type { Note, StatisticCount } from "@dsabot/db";
+import { accessOf, type Note, type StatisticCount } from "@dsabot/db";
 import { charLength } from "./messages.ts";
 
 const MINUTE = 60;
@@ -19,6 +19,11 @@ export function formatAge(now: Date, then: Date): string {
   if (totalSeconds < 70 * DAY) return ago(Math.floor(days / 7), "week");
   if (totalSeconds < 300 * DAY) return ago(Math.floor(days / 30), "month");
   return "a long time ago";
+}
+
+export function noteLabel(note: Note): string {
+  const access = accessOf(note);
+  return `${note.key} (${access === "group" ? "Gruppe" : `${access === "public" ? "öffentlich" : "privat"}, ${note.ownerName}`})`;
 }
 
 export function formatNotes(notes: readonly Note[], now: Date): string {

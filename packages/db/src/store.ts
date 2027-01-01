@@ -20,8 +20,8 @@ export type Database = NodePgDatabase<typeof schema>;
 
 export const STATISTICS_LIMIT = 20_000;
 
-function isNote(key: string, server: string, owner: string | null) {
-  return and(eq(note.key, key), eq(note.server, server), owner === null ? isNull(note.owner) : eq(note.owner, owner));
+function isLastCheck(userId: string, server: string) {
+  return and(eq(lastCheck.userId, userId), eq(lastCheck.server, server));
 }
 
 export class PgStore implements Store {
@@ -43,23 +43,31 @@ export class PgStore implements Store {
     await this.db.delete(channel).where(eq(channel.id, channelId));
   }
 
-  async getNote(key: string, server: string, owner: string | null): Promise<Note | null> {
-    const rows = await this.db
-      .select()
-      .from(note)
-      .where(isNote(key, server, owner));
+  async getNote(id: number): Promise<Note | null> {
+    const rows = await this.db.select().from(note).where(eq(note.id, id));
     return rows[0] ?? null;
   }
 
-  async putNote(row: Note): Promise<void> {
-    await this.db
-      .insert(note)
-      .values(row)
-      .onConflictDoUpdate({ target: [note.key, note.server, note.owner], set: row });
+  async findNote(key: string, server: string, owner: string | null): Promise<Note | null> {
+    const isOwner = owner === null ? isNull(note.owner) : eq(note.owner, owner);
+    const rows = await this.db
+      .select()
+      .from(note)
+      .where(and(eq(note.key, key), eq(note.server, server), isOwner));
+    return rows[0] ?? null;
   }
 
-  async deleteNote(key: string, server: string, owner: string | null): Promise<void> {
-    await this.db.delete(note).where(isNote(key, server, owner));
+  async putNote(row: Omit<Note, "id">): Promise<Note> {
+    const [saved] = await this.db
+      .insert(note)
+      .values(row)
+      .onConflictDoUpdate({ target: [note.key, note.server, note.owner], set: row })
+      .returning();
+    return saved as Note;
+  }
+
+  async deleteNote(id: number): Promise<void> {
+    await this.db.delete(note).where(eq(note.id, id));
   }
 
   /** Keys compare by code point, whatever the database's collation. */
@@ -86,17 +94,20 @@ export class PgStore implements Store {
       .onConflictDoUpdate({ target: [schips.userId, schips.server], set: { value } });
   }
 
-  async getLastCheck(userId: string): Promise<LastCheck | null> {
-    const rows = await this.db.select().from(lastCheck).where(eq(lastCheck.userId, userId));
+  async getLastCheck(userId: string, server: string): Promise<LastCheck | null> {
+    const rows = await this.db.select().from(lastCheck).where(isLastCheck(userId, server));
     return rows[0] ?? null;
   }
 
-  async putLastCheck(userId: string, check: CheckState): Promise<void> {
-    await this.db.insert(lastCheck).values({ userId, check }).onConflictDoUpdate({ target: lastCheck.userId, set: { check } });
+  async putLastCheck(userId: string, server: string, check: CheckState): Promise<void> {
+    await this.db
+      .insert(lastCheck)
+      .values({ userId, server, check })
+      .onConflictDoUpdate({ target: [lastCheck.userId, lastCheck.server], set: { check } });
   }
 
-  async setLastMessage(userId: string, message: LastCheck["message"]): Promise<void> {
-    await this.db.update(lastCheck).set({ message }).where(eq(lastCheck.userId, userId));
+  async setLastMessage(userId: string, server: string, message: LastCheck["message"]): Promise<void> {
+    await this.db.update(lastCheck).set({ message }).where(isLastCheck(userId, server));
   }
 
   async saveStatistic(row: StatisticRecord): Promise<void> {

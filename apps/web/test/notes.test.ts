@@ -28,9 +28,9 @@ beforeAll(async () => {
   vi.stubEnv("DATABASE_URL", database.container.getConnectionUri());
   vi.stubEnv("DISCORD_TOKEN", "token");
   vi.stubGlobal("fetch", async (url: string) => {
-    const [, server, userId] = /guilds\/(\d+)(?:\/members\/(\w+))?$/.exec(url) ?? [];
+    const [, userId] = /guilds\/\d+(?:\/members\/(\w+))?$/.exec(url) ?? [];
     const member = MEMBERS[userId ?? ""];
-    if (server === "3" || (userId && !member)) return new Response(null, { status: 404 });
+    if (userId && !member) return new Response(null, { status: 404 });
     return Response.json(userId ? { user: { username: userId }, ...member } : GUILD);
   });
 });
@@ -81,49 +81,57 @@ test("someone who leaves the server loses access within a minute", async () => {
   vi.useRealTimers();
 });
 
-const loaded = { value: 5, access: "group" };
-const group = { ...gold, owner: null };
+/** The id of a new note, and its state as the page sends it back. */
+async function create(userId: string, note: typeof gold) {
+  const { body } = await call("POST", userId, note);
+  return { id: body.id as number, loaded: { value: note.value, access: note.access } };
+}
 
 test("a group note is changed and deleted by everyone", async () => {
-  expect(await call("POST", "alrik", { ...gold, name: " Gold Truhe" })).toMatchObject({ body: { name: "Gold_Truhe" } });
-  const note = { ...group, name: "Gold_Truhe" };
-  expect((await call("POST", "rondra", note)).status).toBe(409);
-  expect((await call("PUT", "rondra", { ...note, value: 7, loaded })).status).toBe(200);
-  expect((await call("GET", "alrik")).body).toEqual([{ ...note, value: 7, ownerName: null, mayChange: true }]);
-  expect((await call("DELETE", "rondra", note)).status).toBe(204);
-  expect((await call("PUT", "alrik", { ...note, loaded })).status).toBe(404);
+  const { id, loaded } = await create("alrik", { ...gold, name: " Gold Truhe" });
+  expect((await call("POST", "rondra", { ...gold, name: "Gold_Truhe" })).status).toBe(409);
+  expect((await call("PUT", "rondra", { id, value: 7, access: "group", loaded })).status).toBe(200);
+  const note = { id, name: "Gold_Truhe", ownerName: null, value: 7, access: "group", mayChange: true };
+  expect((await call("GET", "alrik")).body).toEqual([note]);
+  const change = { id, loaded: { ...loaded, value: 7 } };
+  expect((await call("DELETE", "rondra", change)).status).toBe(204);
+  expect((await call("DELETE", "rondra", change)).status).toBe(404);
 });
 
-test("a note that changed since the page loaded it is not overwritten", async () => {
-  await call("POST", "alrik", { ...gold, access: "public" });
-  const note = { ...gold, owner: "alrik", value: 9 };
-  const stale = { value: 5, access: "public" };
-  expect((await call("PUT", "alrik", { ...note, access: "private", loaded: stale })).status).toBe(200);
-  for (const loaded of [stale, { value: 9, access: "public" }, { value: 5, access: "private" }, undefined]) {
-    expect((await call("PUT", "alrik", { ...note, access: "public", loaded })).status).toBe(409);
+test("a note that changed since the page loaded it is neither overwritten nor deleted", async () => {
+  const { id, loaded } = await create("alrik", { ...gold, access: "public" });
+  const change = { id, value: 9, access: "private" };
+  expect((await call("PUT", "alrik", { ...change, loaded })).status).toBe(200);
+  for (const stale of [loaded, { value: 9, access: "public" }, { value: 5, access: "private" }, undefined]) {
+    expect((await call("PUT", "alrik", { ...change, loaded: stale })).status).toBe(409);
+    expect((await call("DELETE", "alrik", { id, loaded: stale })).status).toBe(409);
   }
-  expect((await call("GET", "rondra")).body).toEqual([]);
 });
 
 test.each([
   ["public", 403],
   ["private", 404],
 ])("a %s note is changed only by its owner and admins", async (access, refused) => {
-  const note = { ...gold, access, owner: "alrik" };
-  const change = { ...note, loaded: { value: 5, access } };
-  const seen = { ...note, ownerName: "alrik" };
-  expect((await call("POST", "alrik", note)).status).toBe(200);
+  const { id, loaded } = await create("alrik", { ...gold, access });
+  const change = { id, value: 5, access, loaded };
+  const seen = { id, name: "Gold", ownerName: "alrik", value: 5, access };
   expect((await call("GET", "rondra")).body).toEqual(access === "public" ? [{ ...seen, mayChange: false }] : []);
   expect((await call("PUT", "rondra", change)).status).toBe(refused);
-  expect((await call("DELETE", "rondra", note)).status).toBe(refused);
+  expect((await call("DELETE", "rondra", change)).status).toBe(refused);
   expect((await call("PUT", "alrik", { ...change, access: "group" })).status).toBe(400);
   for (const userId of ["admin", "owner", "alrik"]) {
     expect((await call("PUT", userId, change)).status).toBe(200);
     expect((await call("GET", userId)).body).toEqual([{ ...seen, mayChange: true }]);
   }
-  expect((await call("POST", "rondra", note)).status).toBe(200);
-  expect((await call("DELETE", "admin", note)).status).toBe(204);
-  expect((await call("GET", "admin")).body).toMatchObject([{ name: "Gold", owner: "rondra" }]);
+  await create("rondra", { ...gold, access });
+  expect((await call("DELETE", "admin", change)).status).toBe(204);
+  expect((await call("GET", "admin")).body).toMatchObject([{ name: "Gold", ownerName: "rondra" }]);
+});
+
+test("a note of another server is not found", async () => {
+  const note = { key: "Gold", server: "2", value: 5n, owner: null, ownerName: null, isPrivate: false };
+  const { id } = await new PgStore(database.db).putNote({ ...note, changedAt: new Date(), changedBy: "x" });
+  expect((await call("DELETE", "admin", { id, loaded: { value: 5, access: "group" } })).status).toBe(404);
 });
 
 test.each([

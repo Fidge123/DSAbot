@@ -7,15 +7,10 @@ export type FollowUp = RerollCommand | { kind: "retry" | "repeat" | "force" };
 
 export type CheckCommand = { kind: "check"; spec: CheckSpec } | FollowUp;
 
-export interface NoteTarget {
-  name: string;
-  /** Picks the group note or the author's own one, and sets who may see that. */
-  access?: NoteAccess | undefined;
-  /** The id of another owner. */
-  owner?: string | undefined;
-}
-
-export type ChangeNoteCommand = NoteTarget & ({ kind: "setNote"; value: bigint; add: boolean } | { kind: "deleteNote" });
+/** A note is given by its id if it was picked from the suggestions, else by its name. */
+export type ChangeNoteCommand =
+  | { kind: "setNote"; note: number | string; access?: NoteAccess | undefined; value: bigint; add: boolean }
+  | { kind: "deleteNote"; note: number | string };
 
 export type NoteCommand = { kind: "showNotes"; term: string } | ChangeNoteCommand;
 

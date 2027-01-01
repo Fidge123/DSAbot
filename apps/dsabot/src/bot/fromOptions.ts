@@ -1,6 +1,6 @@
-import { type NoteAccess, noteName, type SlashCommand } from "@dsabot/db";
+import { MAX_NOTE_NAME, type NoteAccess, noteName, type SlashCommand } from "@dsabot/db";
 import type { Combat } from "@dsabot/rules";
-import type { Command, NoteTarget } from "./command.ts";
+import type { Command } from "./command.ts";
 import { rerolls } from "./parseText.ts";
 
 export const CATEGORIES = { Humanoid: "humanoid", Kreatur: "nonHumanoid" } as const;
@@ -9,18 +9,19 @@ export const SIZES = { klein: "s", mittel: "m", groß: "l", riesig: "xl" } as co
 export const NOTE_ACCESS: Record<string, NoteAccess> = { Gruppe: "group", Öffentlich: "public", Privat: "private" };
 
 const USER_ID = /^\d+$/;
+// Names have no colon.
+const NOTE_ID = /^id:(\d{1,9})$/;
+
+const isNote = (note: number | string) => typeof note === "number" || (note !== "" && note.length <= MAX_NOTE_NAME);
 
 /** Null for options that make no sense. */
 export function fromOptions({ name, options }: SlashCommand): Command | null {
   const text = (key: string) => String(options[key] ?? "").trim();
   const number = (key: string) => Number(options[key] ?? 0);
 
-  const noteTarget = (): NoteTarget | null => {
-    const note = noteName(text("name"));
-    const access = NOTE_ACCESS[text("art")];
-    const owner = text("besitzer") || undefined;
-    const unclear = !note || (options.art !== undefined && !access) || (owner && (access === "group" || !USER_ID.test(owner)));
-    return unclear ? null : { name: note, access, owner };
+  const note = (): number | string => {
+    const id = NOTE_ID.exec(text("name"))?.[1];
+    return id ? Number(id) : noteName(text("name"));
   };
 
   const base = { modifier: number("modifikator"), comment: text("kommentar") };
@@ -93,13 +94,13 @@ export function fromOptions({ name, options }: SlashCommand): Command | null {
       return text("suche") ? { kind: "showNotes", term: text("suche") } : null;
     case "notiz setzen":
     case "notiz ändern": {
-      const target = noteTarget();
-      return target && { kind: "setNote", ...target, value: BigInt(number("wert")), add: name === "notiz ändern" };
+      const target = note();
+      const access = NOTE_ACCESS[text("art")];
+      if (!isNote(target) || (options.art !== undefined && !access)) return null;
+      return { kind: "setNote", note: target, access, value: BigInt(number("wert")), add: name === "notiz ändern" };
     }
-    case "notiz löschen": {
-      const target = noteTarget();
-      return target && { kind: "deleteNote", ...target };
-    }
+    case "notiz löschen":
+      return { kind: "deleteNote", note: note() };
     case "wiki":
       return { kind: "wiki", term: text("suche") };
     case "help":

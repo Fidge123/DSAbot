@@ -11,7 +11,7 @@ const CHANNEL = "4711";
 const SERVER = "123456789";
 
 function author(name: string): Author {
-  return { id: name, tag: `${name}#${SERVER}`, mention: `@${name}`, isMember: true };
+  return { id: name, tag: `${name}#${SERVER}`, mention: `@${name}`, isMember: true, isAdmin: false };
 }
 
 export async function play(conversation: Conversation, store: Store): Promise<string> {

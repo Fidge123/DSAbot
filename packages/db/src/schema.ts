@@ -28,6 +28,7 @@ export const channel = pgTable("channel", {
 export const note = pgTable(
   "note",
   {
+    id: serial().primaryKey(),
     key: text().notNull(),
     value: bigint({ mode: "bigint" }).notNull(),
     server: text().notNull(),
@@ -62,12 +63,17 @@ export const schips = pgTable(
   (table) => [primaryKey({ name: "schips_pkey", columns: [table.userId, table.server] })],
 );
 
-export const lastCheck = pgTable("last_check", {
-  userId: text("user_id").primaryKey(),
-  check: jsonb().$type<CheckState>().notNull(),
-  /** The message whose buttons work, null if the check has none. */
-  message: jsonb().$type<{ channelId: string; messageId: string }>(),
-});
+export const lastCheck = pgTable(
+  "last_check",
+  {
+    userId: text("user_id").notNull(),
+    server: text().notNull(),
+    check: jsonb().$type<CheckState>().notNull(),
+    /** The message whose buttons work, null if the check has none. */
+    message: jsonb().$type<{ channelId: string; messageId: string }>(),
+  },
+  (table) => [primaryKey({ name: "last_check_pkey", columns: [table.userId, table.server] })],
+);
 
 export const webSession = pgTable("web_session", {
   id: text().primaryKey(),

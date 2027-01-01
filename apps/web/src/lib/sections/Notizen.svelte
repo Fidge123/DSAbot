@@ -7,14 +7,14 @@ import Tooltip from "../Tooltip.svelte";
 
 const id = $props.id();
 
-let n: Note = $state({ name: "notiz_id", add: true, value: 0, access: "", remove: false, show: false });
+let n: Note = $state({ name: "notiz_id", add: true, value: 0, access: "", show: false });
 </script>
 
 <Section title="Notizen" command={notiz(n)}>
   <Field label="Name" type="text" required bind:value={n.name} />
 
   <div class="input-group">
-    <select aria-label="Art der Änderung" disabled={n.remove || n.show} bind:value={n.add}>
+    <select aria-label="Art der Änderung" disabled={n.show} bind:value={n.add}>
       <option value={true}>Wertveränderung</option>
       <option value={false}>Neuer Wert</option>
     </select>
@@ -24,7 +24,7 @@ let n: Note = $state({ name: "notiz_id", add: true, value: 0, access: "", remove
       required
       min="-1000000"
       max="1000000"
-      disabled={n.remove || n.show}
+      disabled={n.show}
       bind:value={n.value}
     />
   </div>
@@ -43,6 +43,5 @@ let n: Note = $state({ name: "notiz_id", add: true, value: 0, access: "", remove
     </select>
   </div>
 
-  <Checkbox label="Löschen" disabled={n.show} bind:checked={n.remove} />
-  <Checkbox label="Notizen mit diesem Namen zeigen" disabled={n.remove} bind:checked={n.show} />
+  <Checkbox label="Notizen mit diesem Text im Namen zeigen" bind:checked={n.show} />
 </Section>

@@ -5,7 +5,7 @@ import { beforeAll, describe, expect, test } from "vitest";
 import { conversations } from "./conversations.ts";
 import { type Conversation, play, title } from "./transcript.ts";
 
-const USES_STORE = /^(s?chips?|fate|note|notiz|delete|stats)\b/iu;
+const USES_STORE = /^(s?chips?|fate|stats)\b/iu;
 
 const name = (conversation: Conversation) => conversation.map(title).join(" | ");
 
