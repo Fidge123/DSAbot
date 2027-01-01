@@ -35,10 +35,11 @@ export const note = pgTable(
     changedBy: text("changed_by").notNull(),
     /** The user who, besides admins, may change the note; null for a group note, which everyone may change. */
     owner: text(),
+    ownerName: text("owner_name"),
     /** Only its owner and admins may see it. */
     isPrivate: boolean("is_private").notNull().default(false),
   },
-  (table) => [primaryKey({ name: "note_pkey", columns: [table.key, table.server] })],
+  (table) => [unique("note_key_server_owner_unique").on(table.key, table.server, table.owner).nullsNotDistinct()],
 );
 
 export const statistic = pgTable("statistic", {
@@ -50,6 +51,16 @@ export const statistic = pgTable("statistic", {
   server: text().notNull(),
   createdAt: utc("created_at"),
 });
+
+export const schips = pgTable(
+  "schips",
+  {
+    userId: text("user_id").notNull(),
+    server: text().notNull(),
+    value: integer().notNull(),
+  },
+  (table) => [primaryKey({ name: "schips_pkey", columns: [table.userId, table.server] })],
+);
 
 export const lastCheck = pgTable("last_check", {
   userId: text("user_id").primaryKey(),

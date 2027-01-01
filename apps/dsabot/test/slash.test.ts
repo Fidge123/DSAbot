@@ -152,7 +152,7 @@ test.each<[string, SlashCommand["options"], unknown]>([
   ["sammelprobe", { eigenschaften: "12,12", fw: 0 }, null],
   ["schips", { würfel: "R k, r" }, { kind: "schips", reroll: [0, 2] }],
   ["schips", { würfel: "1" }, null],
-  ["notiz zeigen", { name: "LeP=5" }, { kind: "note", name: "LeP_5" }],
+  ["notiz löschen", { name: "LeP=5" }, { kind: "deleteNote", name: "LeP_5" }],
   ["notiz setzen", { name: "schips_al.rik", wert: -3 }, { kind: "setNote", name: "schips_al.rik", value: -3n, add: false }],
   ["notiz ändern", { name: " LeP Alrik", wert: 5 }, { kind: "setNote", name: "LeP_Alrik", value: 5n, add: true }],
   [
@@ -161,13 +161,18 @@ test.each<[string, SlashCommand["options"], unknown]>([
     { kind: "setNote", name: "LeP", value: 5n, add: false, access: "private" },
   ],
   ["notiz setzen", { name: "LeP", wert: 5, art: "privat?" }, null],
+  ["notiz löschen", { name: "LeP", besitzer: "7" }, { kind: "deleteNote", name: "LeP", owner: "7" }],
+  ["notiz löschen", { name: "LeP", besitzer: "alrik" }, null],
+  ["notiz löschen", { name: "LeP", besitzer: "7", art: "Gruppe" }, null],
+  ["schipsstand", {}, { kind: "schipsLeft" }],
+  ["schipsstand", { wert: 0 }, { kind: "schipsLeft", value: 0 }],
   ["notiz setzen", { name: " ", wert: 5 }, null],
 ])("/%s %o", (name, options, command) => {
   expect(fromOptions({ name, options })).toEqual(command);
 });
 
 test("every command is understood", () => {
-  const options = { eigenschaften: "12,12,12", würfel: "rrr", größe: "klein", name: "LeP" };
+  const options = { eigenschaften: "12,12,12", würfel: "rrr", größe: "klein", name: "LeP", suche: "LeP" };
   const names = DEFINITIONS.filter(({ name }) => name !== "summon" && name !== "begone").flatMap((command) =>
     command.name === "notiz" ? (command.options ?? []).map(({ name }) => `notiz ${name}`) : command.name,
   );
@@ -209,11 +214,24 @@ describe("answers", () => {
     }
   });
 
+  test("private notes are shown to their owner alone", async () => {
+    const { run } = await table();
+    const secret = { flags: MessageFlags.Ephemeral };
+    const set = await run("notiz setzen", { name: "Geheimgold", wert: 5, art: "Privat" });
+    expect(set.reply).toHaveBeenCalledExactlyOnceWith({ content: "<@42> Geheimgold ist jetzt 5.", ...secret });
+    await run("notiz setzen", { name: "Gold", wert: 7 });
+    const { reply, followUp } = await run("notiz zeigen", { suche: "gold" });
+    expect(reply).toHaveBeenCalledOnce();
+    expect(reply.mock.lastCall?.[0]).not.toHaveProperty("flags");
+    expect(reply.mock.lastCall?.[0]).toMatchObject({ content: expect.not.stringContaining("Geheimgold") });
+    expect(followUp).toHaveBeenCalledExactlyOnceWith({ content: expect.stringContaining("Geheimgold"), ...secret });
+  });
+
   test("a failure gets an answer", async () => {
     const error = vi.spyOn(console, "error").mockImplementation(() => {});
     const { answer, dispatcher } = await table();
     dispatcher.context.store.listNotes = () => Promise.reject(new Error("database down"));
-    expect(await answer("notiz liste")).toBe(FAILED);
+    expect(await answer("notiz zeigen", { suche: "Gold" })).toBe(FAILED);
     error.mockRestore();
   });
 
@@ -248,21 +266,12 @@ describe("answers", () => {
 });
 
 describe("autocomplete", () => {
-  test("shows private notes to their owner alone", async () => {
+  test("offers private notes to their owner alone", async () => {
     const { run, complete, dispatcher } = await table();
-    const secret = { flags: MessageFlags.Ephemeral };
-    const set = await run("notiz setzen", { name: "Geheimnis", wert: 5, art: "Privat" });
-    expect(set.reply).toHaveBeenCalledExactlyOnceWith({ content: "<@42> Geheimnis ist jetzt 5.", ...secret });
-    await run("notiz setzen", { name: "Gold", wert: 7 });
-    const { reply, followUp } = await run("notiz liste");
-    expect(reply).toHaveBeenCalledExactlyOnceWith(expect.not.objectContaining(secret));
-    expect(reply).toHaveBeenCalledWith({
-      ...(reply.mock.lastCall?.[0] as object),
-      content: expect.not.stringContaining("Geheimnis"),
-    });
-    expect(followUp).toHaveBeenCalledExactlyOnceWith({ content: expect.stringContaining("Geheimnis"), ...secret });
+    await run("notiz setzen", { name: "Geheimnis", wert: 5, art: "Privat" });
     expect(await complete("notiz", "geheim")).toEqual(["Geheimnis"]);
-    const note = await dispatcher.context.store.getNote("Geheimnis", "1");
+    const [note] = await dispatcher.context.store.listNotes("1");
+    await dispatcher.context.store.deleteNote("Geheimnis", "1", "42");
     if (note) await dispatcher.context.store.putNote({ ...note, owner: "7" });
     expect(await complete("notiz", "geheim")).toEqual([]);
   });

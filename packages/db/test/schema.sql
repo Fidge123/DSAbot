@@ -704,6 +704,7 @@ CREATE TABLE public.note (
     changed_at timestamp without time zone NOT NULL,
     changed_by text NOT NULL,
     owner text,
+    owner_name text,
     is_private boolean DEFAULT false NOT NULL
 );
 
@@ -957,6 +958,19 @@ ALTER SEQUENCE public.ruestung_id_seq OWNER TO dsabot;
 
 ALTER SEQUENCE public.ruestung_id_seq OWNED BY public.ruestung.id;
 
+
+--
+-- Name: schips; Type: TABLE; Schema: public; Owner: dsabot
+--
+
+CREATE TABLE public.schips (
+    user_id text NOT NULL,
+    server text NOT NULL,
+    value integer NOT NULL
+);
+
+
+ALTER TABLE public.schips OWNER TO dsabot;
 
 --
 -- Name: sonderfertigkeit; Type: TABLE; Schema: public; Owner: dsabot
@@ -1698,11 +1712,11 @@ ALTER TABLE ONLY public.materialverwendung
 
 
 --
--- Name: note note_pkey; Type: CONSTRAINT; Schema: public; Owner: dsabot
+-- Name: note note_key_server_owner_unique; Type: CONSTRAINT; Schema: public; Owner: dsabot
 --
 
 ALTER TABLE ONLY public.note
-    ADD CONSTRAINT note_pkey PRIMARY KEY (key, server);
+    ADD CONSTRAINT note_key_server_owner_unique UNIQUE NULLS NOT DISTINCT (key, server, owner);
 
 
 --
@@ -1791,6 +1805,14 @@ ALTER TABLE ONLY public.ruestung
 
 ALTER TABLE ONLY public.ruestung
     ADD CONSTRAINT ruestung_url_unique UNIQUE (url);
+
+
+--
+-- Name: schips schips_pkey; Type: CONSTRAINT; Schema: public; Owner: dsabot
+--
+
+ALTER TABLE ONLY public.schips
+    ADD CONSTRAINT schips_pkey PRIMARY KEY (user_id, server);
 
 
 --

@@ -635,11 +635,9 @@ exports[`only one to run some code: notes > delete note test_blub 1`] = `
 < @Alrik Es gibt keine Notiz test_blub."
 `;
 
-exports[`only one to run some code: notes > note AsP | Notizen 1`] = `
+exports[`only one to run some code: notes > note AsP 1`] = `
 "> note AsP
-< @Alrik Es gibt keine Notiz AsP.
-> Notizen
-< @Alrik Es gibt keine Notizen."
+< @Alrik Es gibt keine Notiz mit AsP im Namen."
 `;
 
 exports[`only one to run some code: notes > notiz gold#1 = 13 | note:gold#1->24 | Note: gold#1->+3 | note gold#1 | delete notiz gold#1 1`] = `
@@ -650,7 +648,8 @@ exports[`only one to run some code: notes > notiz gold#1 = 13 | note:gold#1->24 
 > Note: gold#1->+3
 < @Alrik gold#1 ist jetzt 40.
 > note gold#1
-< @Alrik gold#1 ist 40.
+< @Alrik
+  \`\`\`gold#1  40      -- a few moments ago\`\`\`
 > delete notiz gold#1
 < @Alrik gold#1 war 40 und wurde nun gelöscht."
 `;
@@ -723,9 +722,9 @@ exports[`only one to run some code: several follow-ups > F 12,19,18@16+0- 2 +2 -
   \`\`\`"
 `;
 
-exports[`only one to run some code: several follow-ups > note:schips_Alrik#123456789->1 | 12,12,12@5 | schips rrr | schips rrr | notes 1`] = `
-"> note:schips_Alrik#123456789->1
-< @Alrik schips_Alrik#123456789 ist jetzt 1.
+exports[`only one to run some code: several follow-ups > schips = 1 | 12,12,12@5 | schips rrr | schips rrr | schips 1`] = `
+"> schips = 1
+< @Alrik Schips übrig: 1
 > 12,12,12@5
   dice d20=11 d20=9 d20=2
 < @Alrik 
@@ -746,9 +745,8 @@ exports[`only one to run some code: several follow-ups > note:schips_Alrik#12345
   \`\`\`
 > schips rrr
 < @Alrik Keine Schips übrig!
-> notes
-< @Alrik
-  \`\`\`schips_Alrik#123456789  0      -- a few moments ago\`\`\`"
+> schips
+< @Alrik Schips übrig: 0"
 `;
 
 exports[`only one to run some code: skill and cumulative checks > force S10x25h 8,12,8 @ 8 -1 Wildnisleben 1`] = `
@@ -937,7 +935,7 @@ exports[`only one with some reply: follow-ups > S5x5KR 12,12,12@2 Wildnisleben |
 < @Alrik Einsatz von Schips bei Sammelproben (bisher) nicht unterstützt"
 `;
 
-exports[`only one with some reply: notes > note:gold#1->-1 | Note: gold#1->+3 | Note: gold#1->+3 | Note: gold#1->+3 | Notizen 1`] = `
+exports[`only one with some reply: notes > note:gold#1->-1 | Note: gold#1->+3 | Note: gold#1->+3 | Note: gold#1->+3 | Notiz gold 1`] = `
 "> note:gold#1->-1
 < @Alrik gold#1 ist jetzt -1.
 > Note: gold#1->+3
@@ -946,14 +944,9 @@ exports[`only one with some reply: notes > note:gold#1->-1 | Note: gold#1->+3 | 
 < @Alrik gold#1 ist jetzt 5.
 > Note: gold#1->+3
 < @Alrik gold#1 ist jetzt 8.
-> Notizen
+> Notiz gold
 < @Alrik
   \`\`\`gold#1  8      -- a few moments ago\`\`\`"
-`;
-
-exports[`only one with some reply: notes > notes 1`] = `
-"> notes
-< @Alrik Es gibt keine Notizen."
 `;
 
 exports[`only one with some reply: skill and cumulative checks > f S 7x58 Min 16,15,13 @ 18 -3 +1FP Wildnisleben 1`] = `

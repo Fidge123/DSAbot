@@ -1,5 +1,5 @@
 import type { CheckState } from "@dsabot/rules";
-import { and, asc, count, eq, lte, min, sql } from "drizzle-orm";
+import { and, asc, count, eq, isNull, lte, min, sql } from "drizzle-orm";
 import type { NodePgDatabase } from "drizzle-orm/node-postgres";
 import type {
   Channel,
@@ -14,11 +14,15 @@ import type {
 } from "./model.ts";
 import * as schema from "./schema.ts";
 
-const { channel, lastCheck, note, statistic, regelwiki, wurftabelle, wurfergebnis } = schema;
+const { channel, lastCheck, note, schips, statistic, regelwiki, wurftabelle, wurfergebnis } = schema;
 
 export type Database = NodePgDatabase<typeof schema>;
 
 export const STATISTICS_LIMIT = 20_000;
+
+function isNote(key: string, server: string, owner: string | null) {
+  return and(eq(note.key, key), eq(note.server, server), owner === null ? isNull(note.owner) : eq(note.owner, owner));
+}
 
 export class PgStore implements Store {
   readonly db: Database;
@@ -39,11 +43,11 @@ export class PgStore implements Store {
     await this.db.delete(channel).where(eq(channel.id, channelId));
   }
 
-  async getNote(key: string, server: string): Promise<Note | null> {
+  async getNote(key: string, server: string, owner: string | null): Promise<Note | null> {
     const rows = await this.db
       .select()
       .from(note)
-      .where(and(eq(note.key, key), eq(note.server, server)));
+      .where(isNote(key, server, owner));
     return rows[0] ?? null;
   }
 
@@ -51,11 +55,11 @@ export class PgStore implements Store {
     await this.db
       .insert(note)
       .values(row)
-      .onConflictDoUpdate({ target: [note.key, note.server], set: row });
+      .onConflictDoUpdate({ target: [note.key, note.server, note.owner], set: row });
   }
 
-  async deleteNote(key: string, server: string): Promise<void> {
-    await this.db.delete(note).where(and(eq(note.key, key), eq(note.server, server)));
+  async deleteNote(key: string, server: string, owner: string | null): Promise<void> {
+    await this.db.delete(note).where(isNote(key, server, owner));
   }
 
   /** Keys compare by code point, whatever the database's collation. */
@@ -65,6 +69,21 @@ export class PgStore implements Store {
       .from(note)
       .where(eq(note.server, server))
       .orderBy(asc(note.changedAt), sql`${note.key} collate "C"`);
+  }
+
+  async getSchips(userId: string, server: string): Promise<number | null> {
+    const rows = await this.db
+      .select()
+      .from(schips)
+      .where(and(eq(schips.userId, userId), eq(schips.server, server)));
+    return rows[0]?.value ?? null;
+  }
+
+  async setSchips(userId: string, server: string, value: number): Promise<void> {
+    await this.db
+      .insert(schips)
+      .values({ userId, server, value })
+      .onConflictDoUpdate({ target: [schips.userId, schips.server], set: { value } });
   }
 
   async getLastCheck(userId: string): Promise<LastCheck | null> {

@@ -16,7 +16,7 @@ import {
 
 const check = { attributes: [12, 13, 14], skill: 0, modifier: 0, fpModifier: 0, comment: " " };
 const full = { ...check, skill: 4, modifier: -2, fpModifier: 1, comment: "Klettern am Berg" };
-const note = { name: "Gold", add: true, value: -3, access: "", remove: false, list: false };
+const note = { name: "Gold", add: true, value: -3, access: "", remove: false, show: false };
 
 describe("slashText", () => {
   it("leaves out an FP modifier of 0 and an empty comment, but not the options /talent requires", () => {
@@ -54,7 +54,7 @@ test.each([
     { kind: "setNote", name: "Gold", value: -3n, add: false, access: "public" },
   ],
   [notiz({ ...note, remove: true }), { kind: "deleteNote", name: "Gold" }],
-  [notiz({ ...note, remove: true, list: true }), { kind: "notes" }],
+  [notiz({ ...note, show: true }), { kind: "showNotes", term: "Gold" }],
   [wiki("Ausweichen"), { kind: "wiki", term: "Ausweichen" }],
 ])("the bot understands %o", (command, understood) => {
   expect(fromOptions(command)).toEqual(understood);

@@ -30,7 +30,7 @@ beforeAll(async () => {
   vi.stubGlobal("fetch", async (url: string) => {
     const [, server, userId] = /guilds\/(\d+)(?:\/members\/(\w+))?$/.exec(url) ?? [];
     const member = MEMBERS[userId ?? ""];
-    if (server !== "1" || (userId && !member)) return new Response(null, { status: 404 });
+    if (server === "3" || (userId && !member)) return new Response(null, { status: 404 });
     return Response.json(userId ? { user: { username: userId }, ...member } : GUILD);
   });
 });
@@ -71,29 +71,59 @@ test.each([
   expect((await call("POST", userId, gold, server)).status).toBe(status);
 });
 
+test("someone who leaves the server loses access within a minute", async () => {
+  vi.useFakeTimers({ toFake: ["setTimeout"] });
+  MEMBERS.leaver = { roles: [] };
+  expect((await call("GET", "leaver")).status).toBe(200);
+  delete MEMBERS.leaver;
+  vi.advanceTimersByTime(60_000);
+  expect((await call("GET", "leaver")).status).toBe(403);
+  vi.useRealTimers();
+});
+
+const loaded = { value: 5, access: "group" };
+const group = { ...gold, owner: null };
+
 test("a group note is changed and deleted by everyone", async () => {
   expect(await call("POST", "alrik", { ...gold, name: " Gold Truhe" })).toMatchObject({ body: { name: "Gold_Truhe" } });
-  const name = "Gold_Truhe";
-  expect((await call("POST", "rondra", { ...gold, name })).status).toBe(409);
-  expect((await call("PUT", "rondra", { ...gold, name, value: 7 })).status).toBe(200);
-  expect((await call("GET", "alrik")).body).toEqual([{ name, value: 7, access: "group", mayChange: true }]);
-  expect((await call("DELETE", "rondra", { name })).status).toBe(204);
-  expect((await call("PUT", "alrik", { ...gold, name })).status).toBe(404);
+  const note = { ...group, name: "Gold_Truhe" };
+  expect((await call("POST", "rondra", note)).status).toBe(409);
+  expect((await call("PUT", "rondra", { ...note, value: 7, loaded })).status).toBe(200);
+  expect((await call("GET", "alrik")).body).toEqual([{ ...note, value: 7, ownerName: null, mayChange: true }]);
+  expect((await call("DELETE", "rondra", note)).status).toBe(204);
+  expect((await call("PUT", "alrik", { ...note, loaded })).status).toBe(404);
+});
+
+test("a note that changed since the page loaded it is not overwritten", async () => {
+  await call("POST", "alrik", { ...gold, access: "public" });
+  const note = { ...gold, owner: "alrik", value: 9 };
+  const stale = { value: 5, access: "public" };
+  expect((await call("PUT", "alrik", { ...note, access: "private", loaded: stale })).status).toBe(200);
+  for (const loaded of [stale, { value: 9, access: "public" }, { value: 5, access: "private" }, undefined]) {
+    expect((await call("PUT", "alrik", { ...note, access: "public", loaded })).status).toBe(409);
+  }
+  expect((await call("GET", "rondra")).body).toEqual([]);
 });
 
 test.each([
-  ["public", 403, [{ ...gold, access: "public", mayChange: false }]],
-  ["private", 404, []],
-])("a %s note is changed only by its owner and admins", async (access, refused, seen) => {
-  await call("POST", "alrik", { ...gold, access });
-  expect((await call("GET", "rondra")).body).toEqual(seen);
-  expect((await call("PUT", "rondra", gold)).status).toBe(refused);
-  expect((await call("DELETE", "rondra", gold)).status).toBe(refused);
+  ["public", 403],
+  ["private", 404],
+])("a %s note is changed only by its owner and admins", async (access, refused) => {
+  const note = { ...gold, access, owner: "alrik" };
+  const change = { ...note, loaded: { value: 5, access } };
+  const seen = { ...note, ownerName: "alrik" };
+  expect((await call("POST", "alrik", note)).status).toBe(200);
+  expect((await call("GET", "rondra")).body).toEqual(access === "public" ? [{ ...seen, mayChange: false }] : []);
+  expect((await call("PUT", "rondra", change)).status).toBe(refused);
+  expect((await call("DELETE", "rondra", note)).status).toBe(refused);
+  expect((await call("PUT", "alrik", { ...change, access: "group" })).status).toBe(400);
   for (const userId of ["admin", "owner", "alrik"]) {
-    expect((await call("GET", userId)).body).toEqual([{ ...gold, access, mayChange: true }]);
-    expect((await call("PUT", userId, { ...gold, access })).status).toBe(200);
+    expect((await call("PUT", userId, change)).status).toBe(200);
+    expect((await call("GET", userId)).body).toEqual([{ ...seen, mayChange: true }]);
   }
-  expect((await call("GET", "rondra")).body).toEqual(seen);
+  expect((await call("POST", "rondra", note)).status).toBe(200);
+  expect((await call("DELETE", "admin", note)).status).toBe(204);
+  expect((await call("GET", "admin")).body).toMatchObject([{ name: "Gold", owner: "rondra" }]);
 });
 
 test.each([

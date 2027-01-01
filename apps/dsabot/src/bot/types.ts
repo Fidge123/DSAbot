@@ -38,6 +38,8 @@ export interface Answer {
   send: string[];
   /** Messages that only the author may see. */
   whisper?: string[];
+  /** Set if the command must not be quoted, as it is about a private note. */
+  isSecret?: boolean;
   rolls?: RollRecord[];
   /** Set if the command was not understood or fits no last check; text messages then get no answer. */
   unclear?: boolean;

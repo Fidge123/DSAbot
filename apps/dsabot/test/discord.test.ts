@@ -8,6 +8,7 @@ import {
   type Interaction,
   MessageFlags,
   PermissionFlagsBits,
+  PermissionsBitField,
 } from "discord.js";
 import { describe, expect, test, vi } from "vitest";
 import { NOT_UNDERSTOOD } from "../src/bot/dispatch.ts";
@@ -74,6 +75,34 @@ describe("onMessage", () => {
     expect(send).not.toHaveBeenCalled();
     await onMessage(dispatcher, lastChecks, message("d20"));
     expect(send).toHaveBeenCalledOnce();
+  });
+
+  test.each([
+    ["Administrator", "<@42> Gold war 5 und wurde nun gelöscht."],
+    ["SendMessages", "<@42> Nur <@7> und Admins können Gold ändern."],
+  ] as const)("a member with the permission %s deletes the note of another: %s", async (permission, answer) => {
+    const dispatcher = await testDispatcher();
+    const { store } = dispatcher.context;
+    const note = { server: "1", value: 5n, changedAt: new Date(), changedBy: "rondra", ownerName: "rondra" };
+    await store.putNote({ ...note, key: "Gold", owner: "7", isPrivate: false });
+    dispatcher.handle = (_content, origin) => dispatcher.run({ kind: "deleteNote", name: "Gold", owner: "7" }, origin);
+    const { send, lastChecks, message } = channel(store);
+    const guild = { members: { fetch: async () => ({ permissions: new PermissionsBitField(permission) }) } };
+    await onMessage(dispatcher, lastChecks, message("", { guild }));
+    expect(send.mock.lastCall?.[0].content).toBe(answer);
+  });
+
+  test("text about a private note is refused without its value", async () => {
+    const dispatcher = await testDispatcher();
+    const { store } = dispatcher.context;
+    const note = { server: "1", value: 5n, changedAt: new Date(), changedBy: "alrik", ownerName: "alrik" };
+    await store.putNote({ ...note, key: "Gold", owner: "42", isPrivate: true });
+    const { send, lastChecks, message } = channel(store);
+    for (const content of ["note:Gold->1", "note Gold"]) await onMessage(dispatcher, lastChecks, message(content));
+    expect(send.mock.calls.map(([{ content }]) => content)).toEqual([
+      expect.stringContaining("Private Notizen gehen nur mit /notiz"),
+      "<@42> Es gibt keine Notiz mit Gold im Namen.",
+    ]);
   });
 
   test("logs failures and stays up", async () => {
@@ -169,7 +198,7 @@ describe("onInteraction", () => {
 
   test("opens the Schips form and rerolls the selected dice", async () => {
     const { say, click, send } = await table();
-    await say("note schips_alrik = 3");
+    await say("schips = 3");
     await say("14 14 15 @ 10-1-2");
     expect((await click("schips", "42", "2")).showModal).toHaveBeenCalledOnce();
     await click("schips", "42", "2", ["0", "2"]);
@@ -236,6 +265,12 @@ describe("webCommands", () => {
 
   test("quotes the command above the answer", async () => {
     expect((await run({})).send.mock.lastCall?.[0].content).toBe("> /w wurf:1d6\n<@42> \n1d6: [10]\nErgebnis: **10**");
+  });
+
+  test("does not quote a command about a private note", async () => {
+    const options = { name: "Geheim", wert: 77, art: "Privat" };
+    const { send } = await run({ command: { name: "notiz setzen", options, text: "/notiz setzen name:Geheim wert:77" } });
+    expect(send.mock.lastCall?.[0].content).toMatch(/^<@42> Private Notizen/);
   });
 
   test.each([

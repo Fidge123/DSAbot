@@ -22,12 +22,13 @@ export function formatAge(now: Date, then: Date): string {
 }
 
 export function formatNotes(notes: readonly Note[], now: Date): string {
-  const keyWidth = Math.max(...notes.map((note) => charLength(note.key)));
+  const label = ({ key, ownerName }: Note) => (ownerName ? `${key} (${ownerName})` : key);
+  const labelWidth = Math.max(...notes.map((note) => charLength(label(note))));
   const valueWidth = Math.max(...notes.map((note) => String(note.value).length));
   return notes
     .map(
       (note) =>
-        `${note.key}${" ".repeat(keyWidth - charLength(note.key))}  ${String(note.value).padStart(valueWidth)}      -- ${formatAge(now, note.changedAt)}`,
+        `${label(note)}${" ".repeat(labelWidth - charLength(label(note)))}  ${String(note.value).padStart(valueWidth)}      -- ${formatAge(now, note.changedAt)}`,
     )
     .join("\n");
 }

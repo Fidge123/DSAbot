@@ -4,7 +4,7 @@ A bot that makes it easy to roll skill checks for 5th edition Das Schwarze Auge 
 
 # Commands
 
-The bot answers slash commands in the channels where it listens. Results come as normal messages that everyone in the channel sees.
+The bot answers slash commands in the channels where it listens. Results come as normal messages that everyone in the channel sees, except for those about [private notes](#numeric-notes).
 
 | Command                             | Does                                                               |
 | ----------------------------------- | ------------------------------------------------------------------ |
@@ -14,10 +14,11 @@ The bot answers slash commands in the channels where it listens. Results come as
 | `/at`, `/fk`, `/pa`, `/aw`          | Rolls an attack, a ranged attack, a parry or a dodge.              |
 | `/sammelprobe`                      | Rolls a cumulative check.                                          |
 | `/schips`, `/begabung`, `/unfähig`  | Rerolls dice of your last check.                                   |
+| `/schipsstand`                      | Shows or sets your Schips.                                         |
 | `/retry`, `/repeat`                 | Rolls your last check again.                                       |
 | `/trefferzone`                      | Rolls a hit zone.                                                  |
 | `/wiki`                             | Searches the regelwiki and suggests its titles.                    |
-| `/notiz liste`, `zeigen`, `löschen` | Shows or deletes [notes](#numeric-notes) and suggests their names. |
+| `/notiz zeigen`, `löschen`          | Shows [notes](#numeric-notes) by name or deletes one.              |
 | `/notiz setzen`, `ändern`           | `setzen` writes a note, `ändern` adds to its value.                |
 | `/stats`                            | Shows the statistics of the dice rolled on the server.             |
 | `/help`                             | Links to the [helper website](#helper-website).                    |
@@ -213,7 +214,8 @@ Bestanden mit QS 2
 ### Fate Points / Schips
 
 `/schips` takes a **k** (keep) or an **r** (reroll) for each die. This uses one of your Schips and re-rolls only the dice you marked with **r**. This is not possible on botches, routine checks or impossible checks.
-Your Schips are kept in the note `schips_<your name>`, which starts at 3; when it reaches 0, the bot answers `Keine Schips übrig!`.
+You start with 3 Schips on each server; when none is left, the bot answers `Keine Schips übrig!`.
+`/schipsstand` shows how many you have left, and `/schipsstand wert:3` sets them.
 
 A failed check has a **Schips** button, which opens a form with the dice above their EEW already selected.
 
@@ -450,7 +452,7 @@ A note is a number with a name. `/notiz ändern` adds to it, or creates it if th
 
 > @User LeP ist jetzt 30.
 
-The option `art` of `/notiz setzen` decides who may see and change a note:
+The option `art` decides who may see and change a note:
 
 | `art`        | Seen by              | Changed and deleted by |
 | ------------ | -------------------- | ---------------------- |
@@ -458,12 +460,12 @@ The option `art` of `/notiz setzen` decides who may see and change a note:
 | `Öffentlich` | everyone             | its owner and admins   |
 | `Privat`     | its owner and admins | its owner and admins   |
 
-New notes are group notes unless `art` says otherwise, and without `art` an existing note stays what it is.
-The owner is whoever makes a note public or private; admins are the members with the Administrator permission.
-Private notes are shown and changed with `/notiz` in Discord, with answers that nobody else sees, or in the list of notes on the [helper website](#helper-website). Text commands and commands sent from the website cannot, as everyone in the channel sees their answers.
+Public and private notes belong to the user who creates them, so everyone can have their own `LeP` besides the one of the group.
+Without `art`, a command means your own note with that name if you have one, else the group note. `art:Gruppe` always means the group note.
+Admins, the members with the Administrator permission, pick the note of someone else with the option `besitzer`.
 
-`/notiz liste` shows all notes you may see, `/notiz zeigen` one of them, and `/notiz löschen` deletes one.
-A name can be used only once per server, whoever owns the note.
+`/notiz zeigen suche:LeP` shows up to 20 notes with `LeP` in their name, and `/notiz löschen` deletes a note. The [helper website](#helper-website) lists all notes.
+Private notes work with `/notiz` in Discord, with answers that nobody else sees, and in the list on the website. Text commands and commands sent from the website refuse them, as everyone in the channel sees their answers.
 Names consist of letters, digits, `_`, `#` and `.`; other characters become `_`.
 
 ## Hit Zones
@@ -486,12 +488,13 @@ These messages do the same as the slash commands. Upper and lower case make no d
 | `force 14 14 15 @ 17 -2`                | `/talent eigenschaften:14 14 15 fw:17 modifikator:-2 erzwingen:True`                     |
 | `S5x5KR 12,12,12 @ 2`                   | `/sammelprobe versuche:5 zeit:5 einheit:KR eigenschaften:12,12,12 fw:2`                  |
 | `schips rkr`, `schips reroll keep keep` | `/schips würfel:rkr`, `/schips würfel:rkk`                                               |
+| `schips`, `schips = 3`                  | `/schipsstand`, `/schipsstand wert:3`                                                    |
 | `begabung 1`, `unfähig`                 | `/begabung würfel:1`, `/unfähig`                                                         |
 | `retry`, `repeat`                       | `/retry`, `/repeat`                                                                      |
 | `force`                                 | only the **Force** button                                                                |
 | `hitzone humanoid klein`                | `/trefferzone art:Humanoid größe:klein`                                                  |
 | `wiki Wuchtschlag`                      | `/wiki suche:Wuchtschlag`                                                                |
-| `notes`, `note LeP`, `delete note LeP`  | `/notiz liste`, `/notiz zeigen name:LeP`, `/notiz löschen name:LeP`                      |
+| `note LeP`, `delete note LeP`           | `/notiz zeigen suche:LeP`, `/notiz löschen name:LeP`                                     |
 | `note:LeP=42`, `note:LeP->-2`           | `/notiz setzen name:LeP wert:42`, `/notiz ändern name:LeP wert:-2`                       |
 | `stats`, `help`                         | `/stats`, `/help`                                                                        |
 
@@ -499,7 +502,7 @@ Several modifiers such as `-1-2` are summed up; an FP modifier comes after them.
 `retry`, `repeat` and `force` have to be at the start of the message.
 A number followed by `*`, `/` or a die, such as `15 + 2d6`, is a calculation; `15 + 2` and `15 - Klettern` are attribute checks.
 Text can also roll two to ten attributes at once without a skill rating, such as `12,12 -1`.
-Names with a dot, such as `schips_al.rik`, only work in the slash commands.
+Names of notes with a dot, such as `LeP_al.rik`, do not work in text commands.
 
 ## Helper Website
 
@@ -582,7 +585,7 @@ Dependencies are added or updated with pnpm, e.g. `pnpm --filter @dsabot/app add
 The workspace has these packages:
 
 - `packages/rules`: dice, checks, hit zones and the texts of their results, without Discord or a database
-- `packages/db`: the PostgreSQL schema, its migrations in `packages/db/drizzle`, the `Store` interface with its PostgreSQL and in-memory implementations, the website's sessions and commands, and `@dsabot/db/testing` to start a test database
+- `packages/db`: the PostgreSQL schema, its migrations in `packages/db/drizzle`, the `Store` interface with its PostgreSQL and in-memory implementations, the rules for who may see and change a note, the website's sessions and commands, and `@dsabot/db/testing` to start a test database
 - `apps/dsabot`: the Discord bot
 - `apps/web`: the helper website at https://dsa.flori-richter.de, a SvelteKit app that writes the slash commands for the bot and sends them to it
 - `tools/regelwiki`: the scraper for the local copy of the regelwiki
@@ -635,7 +638,7 @@ A message must draw exactly the dice listed for it; when a change draws more or 
 ## Docker image
 
 A push to `main` that changes what is in the image builds `ghcr.io/fidge123/dsabot:1.<run number>` (`.github/workflows/image.yml`), attests its provenance and starts the workflow in `Fidge123/nix` that opens a pull request for it.
-Changes to docs, tests or workflows alone do not.
+Changes to docs, tests or workflows alone do not; the workflow can also be started by hand.
 The container reads `DISCORD_TOKEN` and `DATABASE_URL` from its environment and migrates the database on start.
 It runs read-only as uid 10001 and reports healthy while the bot is connected to Discord (`apps/dsabot/src/health.ts`).
 

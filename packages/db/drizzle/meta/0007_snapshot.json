@@ -1,5 +1,5 @@
 {
-  "id": "c7faac18-c3c8-4f62-8903-64987db35b7e",
+  "id": "50e02e99-b6f6-4cb1-b8fb-3c3c159d351a",
   "prevId": "5a3b0d18-2aa0-41c6-ac8e-119748564766",
   "version": "7",
   "dialect": "postgresql",
@@ -1944,6 +1944,12 @@
           "primaryKey": false,
           "notNull": false
         },
+        "owner_name": {
+          "name": "owner_name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
         "is_private": {
           "name": "is_private",
           "type": "boolean",
@@ -1954,16 +1960,18 @@
       },
       "indexes": {},
       "foreignKeys": {},
-      "compositePrimaryKeys": {
-        "note_pkey": {
-          "name": "note_pkey",
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "note_key_server_owner_unique": {
+          "name": "note_key_server_owner_unique",
+          "nullsNotDistinct": true,
           "columns": [
             "key",
-            "server"
+            "server",
+            "owner"
           ]
         }
       },
-      "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {},
       "isRLSEnabled": false
@@ -2732,6 +2740,45 @@
           ]
         }
       },
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.schips": {
+      "name": "schips",
+      "schema": "",
+      "columns": {
+        "user_id": {
+          "name": "user_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "server": {
+          "name": "server",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "value": {
+          "name": "value",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {
+        "schips_pkey": {
+          "name": "schips_pkey",
+          "columns": [
+            "user_id",
+            "server"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {},
       "isRLSEnabled": false

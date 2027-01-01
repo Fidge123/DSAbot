@@ -4,6 +4,7 @@ import type { Channel, LastCheck, Note, StatisticCount, StatisticRecord, Store }
 export class MemoryStore implements Store {
   readonly channels = new Map<string, Channel>();
   readonly notes = new Map<string, Note>();
+  readonly schips = new Map<string, number>();
   readonly lastChecks = new Map<string, LastCheck>();
   readonly statisticRows: StatisticRecord[] = [];
 
@@ -19,22 +20,30 @@ export class MemoryStore implements Store {
     this.channels.delete(channelId);
   }
 
-  async getNote(key: string, server: string) {
-    return this.notes.get(JSON.stringify([key, server])) ?? null;
+  async getNote(key: string, server: string, owner: string | null) {
+    return this.notes.get(JSON.stringify([key, server, owner])) ?? null;
   }
 
   async putNote(note: Note) {
-    this.notes.set(JSON.stringify([note.key, note.server]), { ...note });
+    this.notes.set(JSON.stringify([note.key, note.server, note.owner]), { ...note });
   }
 
-  async deleteNote(key: string, server: string) {
-    this.notes.delete(JSON.stringify([key, server]));
+  async deleteNote(key: string, server: string, owner: string | null) {
+    this.notes.delete(JSON.stringify([key, server, owner]));
   }
 
   async listNotes(server: string) {
     return [...this.notes.values()]
       .filter((note) => note.server === server)
       .sort((a, b) => a.changedAt.getTime() - b.changedAt.getTime() || (a.key < b.key ? -1 : 1));
+  }
+
+  async getSchips(userId: string, server: string) {
+    return this.schips.get(JSON.stringify([userId, server])) ?? null;
+  }
+
+  async setSchips(userId: string, server: string, value: number) {
+    this.schips.set(JSON.stringify([userId, server]), value);
   }
 
   async getLastCheck(userId: string) {

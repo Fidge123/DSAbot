@@ -1,6 +1,6 @@
 import { type NoteAccess, noteName, type SlashCommand } from "@dsabot/db";
 import type { Combat } from "@dsabot/rules";
-import type { Command } from "./command.ts";
+import type { Command, NoteTarget } from "./command.ts";
 import { rerolls } from "./parseText.ts";
 
 export const CATEGORIES = { Humanoid: "humanoid", Kreatur: "nonHumanoid" } as const;
@@ -12,7 +12,14 @@ export const NOTE_ACCESS: Record<string, NoteAccess> = { Gruppe: "group", Öffen
 export function fromOptions({ name, options }: SlashCommand): Command | null {
   const text = (key: string) => String(options[key] ?? "").trim();
   const number = (key: string) => Number(options[key] ?? 0);
-  const note = noteName(text("name"));
+
+  const noteTarget = (): NoteTarget | null => {
+    const note = noteName(text("name"));
+    const access = NOTE_ACCESS[text("art")];
+    const owner = text("besitzer") || undefined;
+    const unclear = !note || (options.art !== undefined && !access) || (owner && (access === "group" || !/^\d+$/.test(owner)));
+    return unclear ? null : { name: note, access, owner };
+  };
 
   const base = { modifier: number("modifikator"), comment: text("kommentar") };
 
@@ -72,19 +79,19 @@ export function fromOptions({ name, options }: SlashCommand): Command | null {
       const size = SIZES[text("größe") as keyof typeof SIZES];
       return category && size ? { kind: "hitZone", size, category } : null;
     }
-    case "notiz liste":
-      return { kind: "notes" };
+    case "schipsstand":
+      return { kind: "schipsLeft", value: options.wert === undefined ? undefined : number("wert") };
     case "notiz zeigen":
-      return note ? { kind: "note", name: note } : null;
-    case "notiz löschen":
-      return note ? { kind: "deleteNote", name: note } : null;
-    case "notiz setzen": {
-      const access = NOTE_ACCESS[text("art")];
-      if (!note || (options.art !== undefined && !access)) return null;
-      return { kind: "setNote", name: note, value: BigInt(number("wert")), add: false, access };
+      return text("suche") ? { kind: "showNotes", term: text("suche") } : null;
+    case "notiz setzen":
+    case "notiz ändern": {
+      const target = noteTarget();
+      return target && { kind: "setNote", ...target, value: BigInt(number("wert")), add: name === "notiz ändern" };
     }
-    case "notiz ändern":
-      return note ? { kind: "setNote", name: note, value: BigInt(number("wert")), add: true } : null;
+    case "notiz löschen": {
+      const target = noteTarget();
+      return target && { kind: "deleteNote", ...target };
+    }
     case "wiki":
       return { kind: "wiki", term: text("suche") };
     case "help":

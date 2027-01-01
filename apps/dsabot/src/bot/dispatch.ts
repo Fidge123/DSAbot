@@ -3,6 +3,7 @@ import { checks } from "./handlers/checks.ts";
 import { hitZone } from "./handlers/hitZone.ts";
 import { notes } from "./handlers/notes.ts";
 import { roll } from "./handlers/roll.ts";
+import { schips } from "./handlers/schips.ts";
 import { stats } from "./handlers/statistics.ts";
 import { wiki } from "./handlers/wiki.ts";
 import { parseText } from "./parseText.ts";
@@ -56,8 +57,9 @@ export class Dispatcher {
         return stats(request);
       case "roll":
         return roll(command.text, request);
-      case "notes":
-      case "note":
+      case "schipsLeft":
+        return schips(command.value, request);
+      case "showNotes":
       case "setNote":
       case "deleteNote":
         return notes(command, request);

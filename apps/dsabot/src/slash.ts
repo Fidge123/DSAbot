@@ -10,6 +10,7 @@ import {
   SlashCommandIntegerOption,
   SlashCommandStringOption,
   SlashCommandSubcommandBuilder,
+  SlashCommandUserOption,
 } from "discord.js";
 import type { Dispatcher } from "./bot/dispatch.ts";
 import { CATEGORIES, fromOptions, NOTE_ACCESS, SIZES } from "./bot/fromOptions.ts";
@@ -45,6 +46,12 @@ function choice(name: string, description: string, values: string[]): SlashComma
 }
 
 const note = text("name", "Name der Notiz").setAutocomplete(true).setMaxLength(MAX_CHOICE_LENGTH);
+const access = choice(
+  "art",
+  "Gruppe: alle ändern; Öffentlich: nur du und Admins ändern; Privat: nur du und Admins sehen",
+  Object.keys(NOTE_ACCESS),
+).setRequired(false);
+const owner = new SlashCommandUserOption().setName("besitzer").setDescription("Für Admins: die Notiz eines anderen");
 const attributes = text("eigenschaften", "Eigenschaftswerte, z.B. 12,12,14");
 const skillRating = integer("fw", "Fertigkeitswert").setMinValue(0);
 const modifier = (required: boolean) =>
@@ -99,6 +106,9 @@ export const commands = (botName: string) => [
   command("schips", "Würfel deiner letzten Probe mit einem Schip neu würfeln").addStringOption(
     text("würfel", "Pro Würfel r (neu würfeln) oder k (behalten), z.B. rkr"),
   ),
+  command("schipsstand", "Deine übrigen Schips anzeigen oder setzen").addIntegerOption(
+    integer("wert", "Neue Anzahl", false).setMinValue(0).setMaxValue(99),
+  ),
   command("begabung", "Begabung: einen Würfel neu würfeln, das bessere Ergebnis zählt").addIntegerOption(
     integer("würfel", "Welcher Würfel: 1, 2 oder 3").setMinValue(1).setMaxValue(3),
   ),
@@ -109,26 +119,33 @@ export const commands = (botName: string) => [
     .addStringOption(choice("art", "Humanoid oder Kreatur", Object.keys(CATEGORIES)))
     .addStringOption(choice("größe", "Größe des Ziels", Object.keys(SIZES))),
   command("notiz", "Notizen lesen und ändern")
-    .addSubcommand(subcommand("liste", "Alle Notizen anzeigen"))
-    .addSubcommand(subcommand("zeigen", "Eine Notiz anzeigen").addStringOption(note))
+    .addSubcommand(
+      subcommand("zeigen", "Notizen mit einem Suchbegriff im Namen anzeigen").addStringOption(
+        text("suche", "Teil des Namens").setAutocomplete(true).setMaxLength(MAX_CHOICE_LENGTH),
+      ),
+    )
     .addSubcommand(
       subcommand("setzen", "Eine Notiz anlegen oder überschreiben")
         .addStringOption(note)
         .addIntegerOption(integer("wert", "Neuer Wert"))
-        .addStringOption(
-          choice(
-            "art",
-            "Gruppe: alle ändern; Öffentlich: alle sehen, du änderst; Privat: nur für dich",
-            Object.keys(NOTE_ACCESS),
-          ).setRequired(false),
-        ),
+        .addStringOption(access)
+        .addUserOption(owner),
     )
     .addSubcommand(
       subcommand("ändern", "Den Wert einer Notiz erhöhen oder senken")
         .addStringOption(note)
-        .addIntegerOption(integer("wert", "Änderung, z.B. -2")),
+        .addIntegerOption(integer("wert", "Änderung, z.B. -2"))
+        .addStringOption(access)
+        .addUserOption(owner),
     )
-    .addSubcommand(subcommand("löschen", "Eine Notiz löschen").addStringOption(note)),
+    .addSubcommand(
+      subcommand("löschen", "Eine Notiz löschen")
+        .addStringOption(note)
+        .addStringOption(
+          choice("art", "Gruppe, falls du auch eine eigene Notiz so genannt hast", ["Gruppe"]).setRequired(false),
+        )
+        .addUserOption(owner),
+    ),
   command("stats", "Würfelstatistik des Servers anzeigen"),
   command("wiki", "Im Regelwiki suchen").addStringOption(text("suche", "Titel oder Suchbegriff").setAutocomplete(true)),
 ];
@@ -201,7 +218,7 @@ export async function onAutocomplete({ context }: Dispatcher, interaction: Autoc
       } else {
         const term = noteName(focused).toLowerCase();
         const notes = await visibleNotes(await context.store.listNotes(guildId), interactionAuthor(interaction));
-        const newestFirst = notes.map(({ key }) => key).reverse();
+        const newestFirst = [...new Set(notes.map(({ key }) => key).reverse())];
         names = newestFirst.filter((key) => key.toLowerCase().includes(term));
       }
     }

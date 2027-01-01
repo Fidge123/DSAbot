@@ -177,9 +177,7 @@ export async function onInteraction(dispatcher: Dispatcher, lastChecks: LastChec
     const command: Command = interaction.isModalSubmit()
       ? { kind: "schips", reroll: interaction.fields.getStringSelectValues("dice").map(Number) }
       : { kind: "force" };
-    const answered = await runFor(dispatcher, lastChecks, interaction, command, (message, isWhisper) =>
-      interaction.followUp(visibleTo(isWhisper, message)),
-    );
+    const answered = await runFor(dispatcher, lastChecks, interaction, command, (message) => interaction.followUp(message));
     if (!answered) await interaction.followUp({ content: NOT_SUMMONED, flags: MessageFlags.Ephemeral });
   } catch (error) {
     console.error(`Ignoring exception for interaction ${interaction.customId}:`, error);
@@ -213,7 +211,7 @@ export function webCommands(dispatcher: Dispatcher, lastChecks: LastChecks, clie
       const author = { ...authorOf(member.user), isAdmin: async () => isAdministrator(member.permissions) };
       const origin = { author, channelId, serverId: channel.guildId };
       const answer = await dispatcher.run(fromOptions({ name, options }), origin);
-      const send = answer.send.map((message, i) => (i === 0 ? `> ${text}\n${message}` : message));
+      const send = answer.send.map((message, i) => (i === 0 && !answer.isSecret ? `> ${text}\n${message}` : message));
       await deliver({ ...answer, send }, origin, lastChecks, (message) => channel.send(message));
     } catch (error) {
       console.error(`Ignoring exception for web command ${JSON.stringify(text)}:`, error);

@@ -1,65 +1,71 @@
-import { changeNote, MAX_NOTE, mayChange, type Note, visibleNotes } from "@dsabot/db";
-import type { NoteCommand } from "../command.ts";
+import { accessOf, mayChange, NOTE_RANGE, type NoteAccess, noteName, saveNote, visibleNotes } from "@dsabot/db";
+import type { ChangeNoteCommand, NoteCommand } from "../command.ts";
 import { formatNotes } from "../format.ts";
 import type { Answer, Request } from "../types.ts";
 
-const NOTE_RANGE = `Eine Notiz kann nur Werte von -${MAX_NOTE} bis ${MAX_NOTE} speichern.`;
+const MAX_SHOWN = 20;
 
-async function listNotes({ author, server, canWhisper, context }: Request): Promise<Answer> {
-  const all = await context.store.listNotes(server);
-  const table = (title: string, notes: Note[]) =>
-    notes.length > 0 ? `${title}\n\`\`\`${formatNotes(notes, context.now())}\`\`\`` : "";
-  const shared = [
-    table(
-      "",
-      all.filter(({ owner }) => owner === null),
-    ),
-    table(
-      "\nÖffentliche Notizen:",
-      all.filter(({ owner, isPrivate }) => owner !== null && !isPrivate),
-    ),
-  ].join("");
-  const hidden = canWhisper
-    ? await visibleNotes(
-        all.filter(({ isPrivate }) => isPrivate),
-        author,
-      )
-    : [];
-  const whisper = hidden.length > 0 ? [table("Private Notizen:", hidden)] : [];
-  if (shared) return { send: [author.mention + shared], whisper };
-  return { send: whisper.length > 0 ? [] : [`${author.mention} Es gibt keine Notizen.`], whisper };
+async function showNotes(term: string, { author, server, canWhisper, context }: Request): Promise<Answer> {
+  const name = noteName(term);
+  const matching = (await context.store.listNotes(server)).filter(({ key }) => key.toLowerCase().includes(name.toLowerCase()));
+  const visible = canWhisper ? await visibleNotes(matching, author) : matching.filter(({ isPrivate }) => !isPrivate);
+  const shown = visible.sort((a, b) => a.key.length - b.key.length).slice(0, MAX_SHOWN);
+
+  const table = (title: string, access: NoteAccess) => {
+    const notes = shown.filter((note) => accessOf(note) === access);
+    return notes.length > 0 ? `${title}\n\`\`\`${formatNotes(notes, context.now())}\`\`\`` : "";
+  };
+  const shared = table("", "group") + table("\nÖffentliche Notizen:", "public");
+  const hidden = table("Private Notizen:", "private");
+  const more = visible.length > MAX_SHOWN ? "\nEs gibt noch mehr Treffer, alle Notizen stehen auf der Website." : "";
+  if (!shared && !hidden) return { send: [`${author.mention} Es gibt keine Notiz mit ${name} im Namen.`] };
+  return { send: shared ? [author.mention + shared + more] : [], whisper: hidden ? [hidden + (shared ? "" : more)] : [] };
+}
+
+/** Without an owner or access, a name means the author's own note if there is one, else the group note. */
+async function ownerOf({ name, owner, access }: ChangeNoteCommand, { author, server, context }: Request) {
+  if (owner) return owner;
+  if (access) return access === "group" ? null : author.id;
+  return (await context.store.getNote(name, server, author.id)) ? author.id : null;
 }
 
 export async function notes(command: NoteCommand, request: Request): Promise<Answer> {
-  if (command.kind === "notes") return listNotes(request);
+  if (command.kind === "showNotes") return showNotes(command.term, request);
 
   const { author, server, canWhisper, context } = request;
-  const { name } = command;
-  const note = await context.store.getNote(name, server);
-  const allowed = !note || (await mayChange(note, author));
-  const isPrivate = (note?.isPrivate && allowed) || (command.kind === "setNote" && command.access === "private");
+  const { name, access } = command;
+  const owner = await ownerOf(command, request);
+  const note = await context.store.getNote(name, server, owner);
+  const allowed = await mayChange(owner, author);
+  const isPrivate = allowed && (note?.isPrivate || access === "private");
+  if (isPrivate && !canWhisper) {
+    return {
+      send: [`${author.mention} Private Notizen gehen nur mit /notiz in Discord oder in der Notizliste der Website.`],
+      isSecret: true,
+    };
+  }
   const say = (text: string): Answer => {
     const message = `${author.mention} ${text}`;
-    return isPrivate && canWhisper ? { send: [], whisper: [message] } : { send: [message] };
+    return isPrivate ? { send: [], whisper: [message] } : { send: [message] };
   };
 
-  if (isPrivate && !canWhisper)
-    return say("Private Notizen gehen nur mit /notiz in Discord oder in der Notizliste der Website.");
+  const isOthers = owner !== null && owner !== author.id;
+  const missing = `Es gibt keine Notiz ${name}${isOthers ? ` von <@${owner}>` : ""}.`;
+  if (!allowed) return say(note && !note.isPrivate ? `Nur <@${owner}> und Admins können ${name} ändern.` : missing);
+  if (!note && (isOthers || command.kind === "deleteNote")) return say(missing);
+
   if (command.kind === "setNote") {
-    if (!allowed) {
-      return say(note.isPrivate ? `Der Name ${name} ist schon vergeben.` : onlyOwner(note));
-    }
-    const changed = await changeNote(context.store, command, { user: author, server, now: context.now() });
-    return say(changed ? `${name} ist jetzt ${changed.value}.` : NOTE_RANGE);
+    const value = note && command.add ? note.value + command.value : command.value;
+    const change = {
+      key: name,
+      server,
+      owner,
+      ownerName: owner === author.id ? author.tag : (note?.ownerName ?? null),
+      isPrivate: access ? access === "private" : (note?.isPrivate ?? false),
+      value,
+    };
+    return say((await saveNote(context.store, change, author, context.now())) ? `${name} ist jetzt ${value}.` : NOTE_RANGE);
   }
-
-  if (!note || (note.isPrivate && !allowed)) return say(`Es gibt keine Notiz ${name}.`);
-  if (command.kind === "note") return say(`${name} ist ${note.value}.`);
-  if (!allowed) return say(onlyOwner(note));
-  await context.store.deleteNote(name, server);
-  return say(`${name} war ${note.value} und wurde nun gelöscht.`);
-}
-
-function onlyOwner({ key, owner }: Note): string {
-  return `Nur <@${owner}> und Admins können ${key} ändern.`;
+  await context.store.deleteNote(name, server, owner);
+  return say(`${name} war ${note?.value} und wurde nun gelöscht.`);
 }

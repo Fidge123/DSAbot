@@ -1,4 +1,3 @@
-import { changeNote } from "@dsabot/db";
 import {
   type CheckState,
   combatResult,
@@ -17,20 +16,11 @@ import {
 import type { CheckCommand, FollowUp, RerollCommand } from "../command.ts";
 import type { Action, Answer, Request } from "../types.ts";
 import { combatEffect } from "./combat.ts";
+import { spendSchip } from "./schips.ts";
 
 export const NO_CHECK = "Keine Probe zum Wiederholen gefunden";
 
 const LABELS = { schips: "Schips", begabung: "Begabung", unfähig: "Unfähig" };
-
-/** Takes a Schip from the author's note, or says that none is left. */
-async function spendSchip(request: Request): Promise<string | null> {
-  const { author, server, context } = request;
-  const name = `schips_${author.tag}`;
-  const left = (await context.store.getNote(name, server))?.value ?? 3n;
-  if (left <= 0n) return "Keine Schips übrig!";
-  await changeNote(context.store, { name, value: left - 1n, add: false }, { user: author, server, now: context.now() });
-  return null;
-}
 
 /** Rolls dice of the check again, or says why not. */
 async function rerollDice(command: RerollCommand, check: CheckState, request: Request): Promise<CheckState | string> {
