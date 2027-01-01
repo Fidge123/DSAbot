@@ -683,6 +683,29 @@ exports[`only one to run some code: several follow-ups > 3, 3, 17@1 - 1- 6 | unf
 < @Alrik Die Probe war nicht möglich, es gibt nichts neu zu würfeln."
 `;
 
+exports[`only one to run some code: several follow-ups > 12,12,12@5 | schips rrr | schips 1`] = `
+"> 12,12,12@5
+  dice d20=11 d20=9 d20=2
+< @Alrik 
+  \`\`\`py
+  EEW:      12  12  12
+  Würfel:   11   9   2
+  FW 5                 = 5 FP
+  Bestanden mit QS 2
+  \`\`\`
+> schips rrr
+  dice d20=19 d20=14 d20=17
+< @Alrik 
+  \`\`\`py
+  EEW:      12  12  12
+  Würfel:   19  14  17
+  FW 5      -7  -2  -5 = -9 FP
+  Nicht bestanden
+  \`\`\`
+> schips
+< @Alrik Schips übrig: 2"
+`;
+
 exports[`only one to run some code: several follow-ups > F 12,19,18@16+0- 2 +2 -2FP | incompetent | Retry | incompetent 1`] = `
 "> F 12,19,18@16+0- 2 +2 -2FP
   dice d20=13 d20=8 d20=8
@@ -720,33 +743,6 @@ exports[`only one to run some code: several follow-ups > F 12,19,18@16+0- 2 +2 -
   FW 16     -5         = 11 FP - 2 = 9 FP
   Bestanden mit QS 3
   \`\`\`"
-`;
-
-exports[`only one to run some code: several follow-ups > schips = 1 | 12,12,12@5 | schips rrr | schips rrr | schips 1`] = `
-"> schips = 1
-< @Alrik Schips übrig: 1
-> 12,12,12@5
-  dice d20=11 d20=9 d20=2
-< @Alrik 
-  \`\`\`py
-  EEW:      12  12  12
-  Würfel:   11   9   2
-  FW 5                 = 5 FP
-  Bestanden mit QS 2
-  \`\`\`
-> schips rrr
-  dice d20=19 d20=14 d20=17
-< @Alrik 
-  \`\`\`py
-  EEW:      12  12  12
-  Würfel:   19  14  17
-  FW 5      -7  -2  -5 = -9 FP
-  Nicht bestanden
-  \`\`\`
-> schips rrr
-< @Alrik Keine Schips übrig!
-> schips
-< @Alrik Schips übrig: 0"
 `;
 
 exports[`only one to run some code: skill and cumulative checks > force S10x25h 8,12,8 @ 8 -1 Wildnisleben 1`] = `

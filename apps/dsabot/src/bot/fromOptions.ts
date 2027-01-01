@@ -8,6 +8,8 @@ export const SIZES = { klein: "s", mittel: "m", groß: "l", riesig: "xl" } as co
 
 export const NOTE_ACCESS: Record<string, NoteAccess> = { Gruppe: "group", Öffentlich: "public", Privat: "private" };
 
+const USER_ID = /^\d+$/;
+
 /** Null for options that make no sense. */
 export function fromOptions({ name, options }: SlashCommand): Command | null {
   const text = (key: string) => String(options[key] ?? "").trim();
@@ -17,7 +19,7 @@ export function fromOptions({ name, options }: SlashCommand): Command | null {
     const note = noteName(text("name"));
     const access = NOTE_ACCESS[text("art")];
     const owner = text("besitzer") || undefined;
-    const unclear = !note || (options.art !== undefined && !access) || (owner && (access === "group" || !/^\d+$/.test(owner)));
+    const unclear = !note || (options.art !== undefined && !access) || (owner && (access === "group" || !USER_ID.test(owner)));
     return unclear ? null : { name: note, access, owner };
   };
 
@@ -79,8 +81,14 @@ export function fromOptions({ name, options }: SlashCommand): Command | null {
       const size = SIZES[text("größe") as keyof typeof SIZES];
       return category && size ? { kind: "hitZone", size, category } : null;
     }
-    case "schipsstand":
-      return { kind: "schipsLeft", value: options.wert === undefined ? undefined : number("wert") };
+    case "schipsstand zeigen":
+    case "schipsstand setzen":
+    case "schipsstand ändern": {
+      const player = text("spieler") || undefined;
+      if (player && !USER_ID.test(player)) return null;
+      if (name === "schipsstand zeigen") return { kind: "schipsLeft", player };
+      return { kind: "schipsLeft", player, change: { value: number("wert"), add: name === "schipsstand ändern" } };
+    }
     case "notiz zeigen":
       return text("suche") ? { kind: "showNotes", term: text("suche") } : null;
     case "notiz setzen":

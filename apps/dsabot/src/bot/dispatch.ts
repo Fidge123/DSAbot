@@ -58,7 +58,7 @@ export class Dispatcher {
       case "roll":
         return roll(command.text, request);
       case "schipsLeft":
-        return schips(command.value, request);
+        return schips(command, request);
       case "showNotes":
       case "setNote":
       case "deleteNote":

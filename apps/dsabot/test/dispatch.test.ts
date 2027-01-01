@@ -1,6 +1,6 @@
 import type { NoteAccess } from "@dsabot/db";
 import { describe, expect, test, vi } from "vitest";
-import type { Command } from "../src/bot/command.ts";
+import type { Command, SchipsCommand } from "../src/bot/command.ts";
 import { Dispatcher } from "../src/bot/dispatch.ts";
 import type { Author } from "../src/bot/types.ts";
 import { origin, testDispatcher } from "./dispatcher.ts";
@@ -50,8 +50,8 @@ describe("buttons under a check", () => {
   });
 
   test("a refused follow-up leaves the buttons of the last check", async () => {
-    const { reply } = await bot([20, 1, 18]);
-    await reply("schips = 0");
+    const { reply, store } = await bot([20, 1, 18]);
+    await store.setSchips("1", "1", 0);
     await reply("14 14 15 @ 10-1-2");
     expect(await reply("Schips rkr")).toEqual({ send: ["<@1> Keine Schips übrig!"] });
   });
@@ -148,20 +148,31 @@ describe("notes with an owner", () => {
   });
 });
 
-test("Schips are counted per server", async () => {
-  const { say, store } = await bot();
-  expect(await say("schips")).toEqual(["<@1> Schips übrig: 3"]);
-  expect(await say("Schips = 5")).toEqual(["<@1> Schips übrig: 5"]);
-  expect(await say("schips=100")).toEqual(["<@1> Du kannst 0 bis 99 Schips haben."]);
-  expect([await store.getSchips("1", "1"), await store.getSchips("1", "2")]).toEqual([5, null]);
+test("Schips are seen by everyone, but changed only by admins", async () => {
+  const dispatcher = await testDispatcher();
+  const admin = { ...origin.author, id: "3", mention: "<@3>", isAdmin: async () => true };
+  const run = async (command: Omit<SchipsCommand, "kind">, author: Author = origin.author) =>
+    (await dispatcher.run({ kind: "schipsLeft", ...command }, { ...origin, author })).send;
+  const add = (value: number) => ({ change: { value, add: true }, player: "1" });
+  for (const change of [
+    { value: 5, add: false },
+    { value: 1, add: true },
+  ]) {
+    expect(await run({ change })).toEqual(["<@1> Nur Admins können Schips ändern."]);
+  }
+  expect(await run({})).toEqual(["<@1> Schips übrig: 3"]);
+  expect(await run(add(2), admin)).toEqual(["<@3> Schips von <@1>: 5"]);
+  expect(await run(add(-6), admin)).toEqual(["<@3> Möglich sind 0 bis 99 Schips."]);
+  expect(await run({ change: { value: 1, add: false } }, admin)).toEqual(["<@3> Schips übrig: 1"]);
+  expect(await run({ player: "1" }, admin)).toEqual(["<@3> Schips von <@1>: 5"]);
 });
 
 test("Schips at 0 and Schips on an impossible check are refused", async () => {
   const { say, store } = await bot([5, 5, 5, 20, 20, 20]);
   await say("12,12,12@5");
-  await say("schips = 0");
+  await store.setSchips("1", "1", 0);
   expect(await say("schips r")).toEqual(["<@1> Keine Schips übrig!"]);
-  await say("schips = 2");
+  await store.setSchips("1", "1", 2);
   await say("4 5 15 @ 12 -4");
   expect(await say("schips rrr")).toEqual(["<@1> Die Probe war nicht möglich, es gibt nichts neu zu würfeln."]);
   expect(await store.getSchips("1", "1")).toBe(2);

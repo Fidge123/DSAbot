@@ -19,11 +19,18 @@ export type ChangeNoteCommand = NoteTarget & ({ kind: "setNote"; value: bigint; 
 
 export type NoteCommand = { kind: "showNotes"; term: string } | ChangeNoteCommand;
 
+export interface SchipsCommand {
+  kind: "schipsLeft";
+  change?: { value: number; add: boolean };
+  /** The id of another player. */
+  player?: string | undefined;
+}
+
 /** What a text command, a slash command, a button or the helper website asks for. */
 export type Command =
   | CheckCommand
   | NoteCommand
-  | { kind: "schipsLeft"; value?: number | undefined }
+  | SchipsCommand
   | { kind: "roll"; text: string }
   | { kind: "hitZone"; size: Size; category: Category }
   | { kind: "wiki"; term: string }

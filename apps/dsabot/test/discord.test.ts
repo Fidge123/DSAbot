@@ -198,10 +198,9 @@ describe("onInteraction", () => {
 
   test("opens the Schips form and rerolls the selected dice", async () => {
     const { say, click, send } = await table();
-    await say("schips = 3");
     await say("14 14 15 @ 10-1-2");
-    expect((await click("schips", "42", "2")).showModal).toHaveBeenCalledOnce();
-    await click("schips", "42", "2", ["0", "2"]);
+    expect((await click("schips", "42", "1")).showModal).toHaveBeenCalledOnce();
+    await click("schips", "42", "1", ["0", "2"]);
     expect(send.mock.lastCall?.[0].content).toContain("Würfel:   20  18   1");
   });
 

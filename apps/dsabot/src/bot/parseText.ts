@@ -6,7 +6,7 @@ const STATS = /^stats$/iu;
 const WIKI = /^wiki (?<term>[^\n]*)$/iu;
 
 const FATE = /^(s?chips?|fate) (?<marks>(r(eroll ?)?|k(eep ?)?)+)$/iu;
-const SCHIPS_LEFT = /^schips( ?= ?(?<value>[0-9]+))?$/iu;
+const SCHIPS_LEFT = /^schips$/iu;
 const APTITUDE = /^(begabung|aptitude) (?<die>[1-3])$/iu;
 const INCOMPETENCE = /^(unfaehig|unfähig|incompetence|incompetent)$/iu;
 const RETRY = /^retry/iu;
@@ -47,8 +47,7 @@ export function parseText(content: string): Command {
   if (spec) return { kind: "check", spec };
   const command = parseFollowUp(content) ?? parseNote(content);
   if (command) return command;
-  const left = SCHIPS_LEFT.exec(content);
-  if (left) return { kind: "schipsLeft", value: left.groups?.value ? Number(left.groups.value) : undefined };
+  if (SCHIPS_LEFT.test(content)) return { kind: "schipsLeft" };
   const term = WIKI.exec(content)?.groups?.term;
   if (term !== undefined) return { kind: "wiki", term };
   const hitZone = parseHitZone(content);

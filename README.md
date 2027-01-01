@@ -14,7 +14,7 @@ The bot answers slash commands in the channels where it listens. Results come as
 | `/at`, `/fk`, `/pa`, `/aw`         | Rolls an attack, a ranged attack, a parry or a dodge.  |
 | `/sammelprobe`                     | Rolls a cumulative check.                              |
 | `/schips`, `/begabung`, `/unfähig` | Rerolls dice of your last check.                       |
-| `/schipsstand`                     | Shows or sets your Schips.                             |
+| `/schipsstand`                     | Shows the Schips left; admins change them.             |
 | `/retry`, `/repeat`                | Rolls your last check again.                           |
 | `/trefferzone`                     | Rolls a hit zone.                                      |
 | `/wiki`                            | Searches the regelwiki and suggests its titles.        |
@@ -215,7 +215,7 @@ Bestanden mit QS 2
 
 `/schips` takes a **k** (keep) or an **r** (reroll) for each die. This uses one of your Schips and re-rolls only the dice you marked with **r**. This is not possible on botches, routine checks or impossible checks.
 You start with 3 Schips on each server; when none is left, the bot answers `Keine Schips übrig!`.
-`/schipsstand` shows how many you have left, and `/schipsstand wert:3` sets them.
+`/schipsstand zeigen` shows how many are left. Players can only spend Schips: only admins, the members with the Administrator permission, can set them with `/schipsstand setzen` or add and remove some with `/schipsstand ändern`, for others with the option `spieler`.
 
 A failed check has a **Schips** button, which opens a form with the dice above their EEW already selected.
 
@@ -488,7 +488,7 @@ These messages do the same as the slash commands. Upper and lower case make no d
 | `force 14 14 15 @ 17 -2`                | `/talent eigenschaften:14 14 15 fw:17 modifikator:-2 erzwingen:True`                     |
 | `S5x5KR 12,12,12 @ 2`                   | `/sammelprobe versuche:5 zeit:5 einheit:KR eigenschaften:12,12,12 fw:2`                  |
 | `schips rkr`, `schips reroll keep keep` | `/schips würfel:rkr`, `/schips würfel:rkk`                                               |
-| `schips`, `schips = 3`                  | `/schipsstand`, `/schipsstand wert:3`                                                    |
+| `schips`                                | `/schipsstand zeigen`                                                                    |
 | `begabung 1`, `unfähig`                 | `/begabung würfel:1`, `/unfähig`                                                         |
 | `retry`, `repeat`                       | `/retry`, `/repeat`                                                                      |
 | `force`                                 | only the **Force** button                                                                |

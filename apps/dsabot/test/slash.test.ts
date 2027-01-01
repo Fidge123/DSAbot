@@ -164,8 +164,10 @@ test.each<[string, SlashCommand["options"], unknown]>([
   ["notiz löschen", { name: "LeP", besitzer: "7" }, { kind: "deleteNote", name: "LeP", owner: "7" }],
   ["notiz löschen", { name: "LeP", besitzer: "alrik" }, null],
   ["notiz löschen", { name: "LeP", besitzer: "7", art: "Gruppe" }, null],
-  ["schipsstand", {}, { kind: "schipsLeft" }],
-  ["schipsstand", { wert: 0 }, { kind: "schipsLeft", value: 0 }],
+  ["schipsstand zeigen", {}, { kind: "schipsLeft" }],
+  ["schipsstand setzen", { wert: 0, spieler: "7" }, { kind: "schipsLeft", player: "7", change: { value: 0, add: false } }],
+  ["schipsstand ändern", { wert: -1 }, { kind: "schipsLeft", change: { value: -1, add: true } }],
+  ["schipsstand zeigen", { spieler: "alrik" }, null],
   ["notiz setzen", { name: " ", wert: 5 }, null],
 ])("/%s %o", (name, options, command) => {
   expect(fromOptions({ name, options })).toEqual(command);
@@ -174,7 +176,9 @@ test.each<[string, SlashCommand["options"], unknown]>([
 test("every command is understood", () => {
   const options = { eigenschaften: "12,12,12", würfel: "rrr", größe: "klein", name: "LeP", suche: "LeP" };
   const names = DEFINITIONS.filter(({ name }) => name !== "summon" && name !== "begone").flatMap((command) =>
-    command.name === "notiz" ? (command.options ?? []).map(({ name }) => `notiz ${name}`) : command.name,
+    ["notiz", "schipsstand"].includes(command.name)
+      ? (command.options ?? []).map(({ name }) => `${command.name} ${name}`)
+      : command.name,
   );
   for (const name of names) {
     const art = name === "trefferzone" ? "Humanoid" : "Privat";

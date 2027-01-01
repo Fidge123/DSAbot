@@ -93,7 +93,7 @@ export const CASES: Case[] = [
       { send: "note e2e", expect: [String.raw`{m}\n${FENCE}[\s\S]*e2e_lep +30 +-- [\s\S]+${FENCE}`] },
       { send: "delete note e2e_lep", expect: ["{m} e2e_lep war 30 und wurde nun gelöscht\\."] },
       { send: "delete note e2e_lep", expect: ["{m} Es gibt keine Notiz e2e_lep\\."] },
-      { send: "schips = 3", expect: ["{m} Schips übrig: 3"] },
+      { send: "schips", expect: [String.raw`{m} Schips übrig: \d+`] },
     ],
   },
   {

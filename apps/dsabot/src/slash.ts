@@ -52,6 +52,7 @@ const access = choice(
   Object.keys(NOTE_ACCESS),
 ).setRequired(false);
 const owner = new SlashCommandUserOption().setName("besitzer").setDescription("Für Admins: die Notiz eines anderen");
+const player = new SlashCommandUserOption().setName("spieler").setDescription("Wessen Schips, ohne Angabe deine eigenen");
 const attributes = text("eigenschaften", "Eigenschaftswerte, z.B. 12,12,14");
 const skillRating = integer("fw", "Fertigkeitswert").setMinValue(0);
 const modifier = (required: boolean) =>
@@ -106,9 +107,18 @@ export const commands = (botName: string) => [
   command("schips", "Würfel deiner letzten Probe mit einem Schip neu würfeln").addStringOption(
     text("würfel", "Pro Würfel r (neu würfeln) oder k (behalten), z.B. rkr"),
   ),
-  command("schipsstand", "Deine übrigen Schips anzeigen oder setzen").addIntegerOption(
-    integer("wert", "Neue Anzahl", false).setMinValue(0).setMaxValue(99),
-  ),
+  command("schipsstand", "Übrige Schips anzeigen, als Admin auch ändern")
+    .addSubcommand(subcommand("zeigen", "Übrige Schips anzeigen").addUserOption(player))
+    .addSubcommand(
+      subcommand("setzen", "Für Admins: die Anzahl der Schips setzen")
+        .addIntegerOption(integer("wert", "Neue Anzahl").setMinValue(0).setMaxValue(99))
+        .addUserOption(player),
+    )
+    .addSubcommand(
+      subcommand("ändern", "Für Admins: Schips geben oder nehmen")
+        .addIntegerOption(integer("wert", "Änderung, z.B. 1 oder -1"))
+        .addUserOption(player),
+    ),
   command("begabung", "Begabung: einen Würfel neu würfeln, das bessere Ergebnis zählt").addIntegerOption(
     integer("würfel", "Welcher Würfel: 1, 2 oder 3").setMinValue(1).setMaxValue(3),
   ),
