@@ -6,23 +6,23 @@ A bot that makes it easy to roll skill checks for 5th edition Das Schwarze Auge 
 
 The bot answers slash commands in the channels where it listens. Results come as normal messages that everyone in the channel sees, except for those about [private notes](#numeric-notes).
 
-| Command                             | Does                                                               |
-| ----------------------------------- | ------------------------------------------------------------------ |
-| `/w`                                | Rolls dice.                                                        |
-| `/talent`, `/zauber`                | Rolls a skill check, or one for a spell or liturgy.                |
-| `/eigenschaft`                      | Rolls an attribute check.                                          |
-| `/at`, `/fk`, `/pa`, `/aw`          | Rolls an attack, a ranged attack, a parry or a dodge.              |
-| `/sammelprobe`                      | Rolls a cumulative check.                                          |
-| `/schips`, `/begabung`, `/unfähig`  | Rerolls dice of your last check.                                   |
-| `/schipsstand`                      | Shows or sets your Schips.                                         |
-| `/retry`, `/repeat`                 | Rolls your last check again.                                       |
-| `/trefferzone`                      | Rolls a hit zone.                                                  |
-| `/wiki`                             | Searches the regelwiki and suggests its titles.                    |
-| `/notiz zeigen`, `löschen`          | Shows [notes](#numeric-notes) by name or deletes one.              |
-| `/notiz setzen`, `ändern`           | `setzen` writes a note, `ändern` adds to its value.                |
-| `/stats`                            | Shows the statistics of the dice rolled on the server.             |
-| `/help`                             | Links to the [helper website](#helper-website).                    |
-| `/summon`, `/begone`                | Makes the bot listen in a channel or leave it.                     |
+| Command                            | Does                                                   |
+| ---------------------------------- | ------------------------------------------------------ |
+| `/w`                               | Rolls dice.                                            |
+| `/talent`, `/zauber`               | Rolls a skill check, or one for a spell or liturgy.    |
+| `/eigenschaft`                     | Rolls an attribute check.                              |
+| `/at`, `/fk`, `/pa`, `/aw`         | Rolls an attack, a ranged attack, a parry or a dodge.  |
+| `/sammelprobe`                     | Rolls a cumulative check.                              |
+| `/schips`, `/begabung`, `/unfähig` | Rerolls dice of your last check.                       |
+| `/schipsstand`                     | Shows or sets your Schips.                             |
+| `/retry`, `/repeat`                | Rolls your last check again.                           |
+| `/trefferzone`                     | Rolls a hit zone.                                      |
+| `/wiki`                            | Searches the regelwiki and suggests its titles.        |
+| `/notiz zeigen`, `löschen`         | Shows [notes](#numeric-notes) by name or deletes one.  |
+| `/notiz setzen`, `ändern`          | `setzen` writes a note, `ändern` adds to its value.    |
+| `/stats`                           | Shows the statistics of the dice rolled on the server. |
+| `/help`                            | Links to the [helper website](#helper-website).        |
+| `/summon`, `/begone`               | Makes the bot listen in a channel or leave it.         |
 
 Only server admins can use `/summon` and `/begone`, unless they allow others in the server settings under _Integrations_.
 Most commands can also be [typed as text](#text-commands).
