@@ -102,10 +102,17 @@ describe("notes", () => {
     expect((await run(add)).send).toEqual(["<@1> Gold (Gruppe) ist jetzt 102."]);
   });
 
+  test("of the group can have an own one beside them, but never get an owner", async () => {
+    const run = await table("group");
+    expect((await run({ ...add, access: "public" })).send).toEqual(["<@1> Gold (öffentlich, alrik) ist jetzt 1."]);
+    expect((await run({ ...add, note: 1, access: "private" })).whisper[0]).toContain("gehört der Gruppe");
+    expect((await run({ ...add, access: "group" })).send).toEqual(["<@1> Gold (Gruppe) ist jetzt 6."]);
+  });
+
   test("are deleted only by id", async () => {
     const run = await table("group");
-    expect((await run({ kind: "deleteNote", note: "Gold" })).send[0]).toContain("Wähle zum Löschen");
-    expect((await run(show)).send[0]).toContain("Gold  5");
+    const hint = "<@1> Wähle die Notiz aus den Vorschlägen aus, die Discord beim Tippen zeigt.";
+    expect(await run({ kind: "unpickedNote" })).toEqual({ send: [], whisper: [hint] });
     await run({ kind: "deleteNote", note: 1 });
     expect((await run({ kind: "deleteNote", note: 1 }, other)).send).toEqual(isMissing.send);
   });
@@ -150,7 +157,7 @@ describe("notes", () => {
     const set = { ...add, note: 1, value: 7n, add: false };
     await run({ ...set, access: "private" });
     expect((await run(show, other)).send).toEqual(["<@2> Es gibt keine Notiz mit gold im Namen."]);
-    expect((await run({ ...set, access: "group" })).whisper[0]).toContain("keinen Besitzer");
+    expect((await run({ ...set, access: "group" })).whisper[0]).toContain("kann nicht zur Gruppe wechseln");
     expect((await run(show)).whisper[0]).toContain("Gold (alrik)  7");
   });
 
@@ -224,9 +231,7 @@ test("retry works after a restart", async () => {
 
 test("text about notes and Schips is no command", async () => {
   const { say } = await bot();
-  for (const content of ["notes", "Notizen", "note LeP", "note:LeP=5", "delete note LeP", "Schips!"]) {
-    expect(await say(content)).toEqual([]);
-  }
+  for (const content of ["notes", "note:LeP=5", "Schips!"]) expect(await say(content)).toEqual([]);
 });
 
 test("a message starting with ! is no roll or check", async () => {

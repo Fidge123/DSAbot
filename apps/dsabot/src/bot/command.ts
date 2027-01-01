@@ -7,12 +7,13 @@ export type FollowUp = RerollCommand | { kind: "retry" | "repeat" | "force" };
 
 export type CheckCommand = { kind: "check"; spec: CheckSpec } | FollowUp;
 
-/** A note is given by its id if it was picked from the suggestions, else by its name. */
-export type ChangeNoteCommand =
+export type NoteCommand =
+  | { kind: "showNotes"; term: string }
+  /** The note is given by its id if it was picked from the suggestions, else by its name. */
   | { kind: "setNote"; note: number | string; access?: NoteAccess | undefined; value: bigint; add: boolean }
-  | { kind: "deleteNote"; note: number | string };
-
-export type NoteCommand = { kind: "showNotes"; term: string } | ChangeNoteCommand;
+  | { kind: "deleteNote"; note: number }
+  /** A note that has to be picked from the suggestions was typed. */
+  | { kind: "unpickedNote" };
 
 export interface SchipsCommand {
   kind: "schipsLeft";

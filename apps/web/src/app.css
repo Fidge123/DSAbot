@@ -305,8 +305,23 @@ code {
   gap: 0.75rem;
 }
 
-.note small {
+.note small,
+.note ::placeholder {
   color: var(--muted);
+  opacity: 1;
+}
+
+.note .unsaved {
+  display: block;
+  color: var(--accent);
+}
+
+.notes .restore {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  overflow-wrap: anywhere;
 }
 
 .notes .output {

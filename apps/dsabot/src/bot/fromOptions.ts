@@ -11,18 +11,15 @@ export const NOTE_ACCESS: Record<string, NoteAccess> = { Gruppe: "group", Öffen
 const USER_ID = /^\d+$/;
 // Names have no colon.
 const NOTE_ID = /^id:(\d{1,9})$/;
-
-const isNote = (note: number | string) => typeof note === "number" || (note !== "" && note.length <= MAX_NOTE_NAME);
+// Suggestions look like this, and noteName would turn one into the name of another note.
+const NOTE_LABEL = /\((Gruppe|öffentlich|privat)/;
 
 /** Null for options that make no sense. */
 export function fromOptions({ name, options }: SlashCommand): Command | null {
   const text = (key: string) => String(options[key] ?? "").trim();
   const number = (key: string) => Number(options[key] ?? 0);
 
-  const note = (): number | string => {
-    const id = NOTE_ID.exec(text("name"))?.[1];
-    return id ? Number(id) : noteName(text("name"));
-  };
+  const noteId = Number(NOTE_ID.exec(text("name"))?.[1] ?? 0);
 
   const base = { modifier: number("modifikator"), comment: text("kommentar") };
 
@@ -94,13 +91,14 @@ export function fromOptions({ name, options }: SlashCommand): Command | null {
       return text("suche") ? { kind: "showNotes", term: text("suche") } : null;
     case "notiz setzen":
     case "notiz ändern": {
-      const target = note();
+      if (NOTE_LABEL.test(text("name"))) return { kind: "unpickedNote" };
+      const note = noteId || noteName(text("name"));
       const access = NOTE_ACCESS[text("art")];
-      if (!isNote(target) || (options.art !== undefined && !access)) return null;
-      return { kind: "setNote", note: target, access, value: BigInt(number("wert")), add: name === "notiz ändern" };
+      if (!note || String(note).length > MAX_NOTE_NAME || (options.art !== undefined && !access)) return null;
+      return { kind: "setNote", note, access, value: BigInt(number("wert")), add: name === "notiz ändern" };
     }
     case "notiz löschen":
-      return { kind: "deleteNote", note: note() };
+      return noteId ? { kind: "deleteNote", note: noteId } : { kind: "unpickedNote" };
     case "wiki":
       return { kind: "wiki", term: text("suche") };
     case "help":

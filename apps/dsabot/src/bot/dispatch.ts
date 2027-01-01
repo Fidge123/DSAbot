@@ -62,6 +62,7 @@ export class Dispatcher {
       case "showNotes":
       case "setNote":
       case "deleteNote":
+      case "unpickedNote":
         return notes(command, request);
       default:
         return checks(command, request);

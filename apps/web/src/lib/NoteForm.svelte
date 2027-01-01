@@ -1,16 +1,16 @@
 <script lang="ts">
 import type { NoteAccess } from "@dsabot/db";
 import type { Snippet } from "svelte";
-import { ACCESS_LABELS, type NoteDraft, noteLabel, type WebNote } from "./notes.ts";
+import { ACCESS_LABELS, isSame, type NoteValues, noteLabel, type WebNote } from "./notes.ts";
 
 type Props = {
   note?: WebNote;
-  draft: NoteDraft;
-  edit: (draft: NoteDraft) => void;
+  values: NoteValues;
+  edit: (changes: Partial<NoteValues>) => void;
   save: () => void;
   children: Snippet;
 };
-let { note, draft, edit, save, children }: Props = $props();
+let { note, values, edit, save, children }: Props = $props();
 const label = $derived(note ? noteLabel(note) : "neuer Notiz");
 const choices: NoteAccess[] = $derived(note ? ["public", "private"] : ["group", "public", "private"]);
 
@@ -25,6 +25,9 @@ function submit(event: SubmitEvent) {
     <span class="name">
       {note.name}
       {#if note.ownerName}<small>von {note.ownerName}</small>{/if}
+      {#if !isSame(values, note)}
+        <small class="unsaved">nicht gespeichert, bisher {note.value}, {ACCESS_LABELS[note.access]}</small>
+      {/if}
     </span>
   {:else}
     <input
@@ -33,7 +36,7 @@ function submit(event: SubmitEvent) {
       placeholder="Neue Notiz"
       required
       maxlength="100"
-      bind:value={() => draft.name, (name) => edit({ ...draft, name })}
+      bind:value={() => values.name, (name) => edit({ name })}
     />
   {/if}
   {#if note?.mayChange === false}
@@ -46,12 +49,13 @@ function submit(event: SubmitEvent) {
       required
       min="-1000000"
       max="1000000"
-      bind:value={() => draft.value, (value) => edit({ ...draft, value })}
+      bind:value={() => values.value, (value) => edit({ value })}
+      onwheel={(event) => event.currentTarget.blur()}
     />
     {#if note?.access === "group"}
       <span>{ACCESS_LABELS.group}</span>
     {:else}
-      <select aria-label="Art von {label}" bind:value={() => draft.access, (access) => edit({ ...draft, access })}>
+      <select aria-label="Art von {label}" bind:value={() => values.access, (access) => edit({ access })}>
         {#each choices as choice (choice)}
           <option value={choice}>{ACCESS_LABELS[choice]}</option>
         {/each}

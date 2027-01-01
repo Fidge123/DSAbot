@@ -38,7 +38,7 @@ async function changeable(
   if (note?.server !== server || !maySee(note, user)) error(404, "Diese Notiz gibt es nicht mehr, bitte neu laden.");
   if (!mayChange(note.owner, user)) error(403, `Du darfst ${note.key} nicht ändern.`);
   if (Number(note.value) !== loaded?.value || accessOf(note) !== loaded.access) {
-    error(409, `${note.key} wurde inzwischen geändert, bitte neu laden.`);
+    error(409, `${note.key} wurde inzwischen geändert. Bitte neu laden, deine Eingaben bleiben erhalten.`);
   }
   return note;
 }

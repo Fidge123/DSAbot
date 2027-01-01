@@ -46,7 +46,7 @@ function choice(name: string, description: string, values: string[]): SlashComma
   return text(name, description).addChoices(values.map((value) => ({ name: value, value })));
 }
 
-const note = text("name", "Name oder einer der Vorschläge").setAutocomplete(true).setMaxLength(MAX_CHOICE_LENGTH);
+const note = (description: string) => text("name", description).setAutocomplete(true).setMaxLength(MAX_CHOICE_LENGTH);
 const access = choice(
   "art",
   "Gruppe: alle ändern; Öffentlich: nur du und Admins ändern; Privat: nur du und Admins sehen",
@@ -136,17 +136,17 @@ export const commands = (botName: string) => [
     )
     .addSubcommand(
       subcommand("setzen", "Eine Notiz anlegen oder überschreiben")
-        .addStringOption(note)
+        .addStringOption(note("Name oder einer der Vorschläge"))
         .addIntegerOption(integer("wert", "Neuer Wert"))
         .addStringOption(access),
     )
     .addSubcommand(
       subcommand("ändern", "Den Wert einer Notiz erhöhen oder senken")
-        .addStringOption(note)
+        .addStringOption(note("Name oder einer der Vorschläge"))
         .addIntegerOption(integer("wert", "Änderung, z.B. -2"))
         .addStringOption(access),
     )
-    .addSubcommand(subcommand("löschen", "Eine der vorgeschlagenen Notizen löschen").addStringOption(note)),
+    .addSubcommand(subcommand("löschen", "Eine Notiz löschen").addStringOption(note("Einer der Vorschläge"))),
   command("stats", "Würfelstatistik des Servers anzeigen"),
   command("wiki", "Im Regelwiki suchen").addStringOption(text("suche", "Titel oder Suchbegriff").setAutocomplete(true)),
 ];
@@ -211,14 +211,19 @@ export async function onSlashCommand(
 /** To search, notes are suggested by name; to change one, by id, as several can have the same name. */
 async function noteChoices({ context }: Dispatcher, interaction: AutocompleteInteraction<"cached" | "raw">) {
   const author = interactionAuthor(interaction);
+  const isSearch = interaction.options.getSubcommand() === "zeigen";
   const term = noteName(interaction.options.getFocused()).toLowerCase();
   const notes = (await context.store.listNotes(interaction.guildId))
-    .filter((note) => note.key.toLowerCase().includes(term) && maySee(note, author))
+    .filter((note) => (isSearch ? maySee(note, author) : mayChange(note.owner, author)))
+    .filter((note) =>
+      noteName(isSearch ? note.key : noteLabel(note))
+        .toLowerCase()
+        .includes(term),
+    )
     .reverse();
-  if (interaction.options.getSubcommand() === "zeigen") return [...new Set(notes.map(({ key }) => key))].map(asChoice);
-  return notes
-    .filter(({ owner }) => mayChange(owner, author))
-    .map((note) => ({ name: noteLabel(note).slice(0, MAX_CHOICE_LENGTH), value: `id:${note.id}` }));
+  if (term) notes.sort((a, b) => a.key.length - b.key.length);
+  if (isSearch) return [...new Set(notes.map(({ key }) => key))].map(asChoice);
+  return notes.map((note) => ({ name: noteLabel(note, MAX_CHOICE_LENGTH), value: `id:${note.id}` }));
 }
 
 const asChoice = (name: string) => ({ name, value: name });

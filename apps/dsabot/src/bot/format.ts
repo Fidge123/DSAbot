@@ -21,9 +21,11 @@ export function formatAge(now: Date, then: Date): string {
   return "a long time ago";
 }
 
-export function noteLabel(note: Note): string {
+/** Shortens the name to fit, as the rest tells apart notes with the same name. */
+export function noteLabel(note: Note, maxLength = Number.POSITIVE_INFINITY): string {
   const access = accessOf(note);
-  return `${note.key} (${access === "group" ? "Gruppe" : `${access === "public" ? "öffentlich" : "privat"}, ${note.ownerName}`})`;
+  const kind = access === "group" ? "Gruppe" : `${access === "public" ? "öffentlich" : "privat"}, ${note.ownerName}`;
+  return `${note.key.slice(0, maxLength - kind.length - 3)} (${kind})`;
 }
 
 export function formatNotes(notes: readonly Note[], now: Date): string {

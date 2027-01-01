@@ -24,7 +24,7 @@ async function summon(): Promise<void> {
   await new PgStore(db).addChannel({ id: channelId, server, addedAt: new Date(), addedBy: "e2e" });
 }
 
-/** Sends a command from the website as the driver, whose session skips the login with Discord. */
+/** Opens the website, its list of notes and sends a command as the driver, whose session skips the login with Discord. */
 async function checkWebsite(): Promise<void> {
   const driver = await rest.me();
   const channel = await rest.request<{ name: string; guild_id: string; last_message_id: string }>(
@@ -45,6 +45,9 @@ async function checkWebsite(): Promise<void> {
   const page = await (await fetch(websiteUrl, { headers })).text();
   if (!page.includes(`E2E #${channel.name}`)) throw new Mismatch(`the website does not list the channel #${channel.name}`);
 
+  const notes = await fetch(new URL(`/notes/${channel.guild_id}`, websiteUrl), { headers });
+  if (notes.status !== 200) throw new Mismatch(`the website answered ${notes.status} to the list of notes`);
+
   const body = JSON.stringify({ channelId, name: "w", options: { wurf: "1d6" } });
   const { status } = await fetch(new URL("/send", websiteUrl), { method: "POST", headers, body });
   if (status !== 204) throw new Mismatch(`the website answered ${status} to a command`);
@@ -64,7 +67,7 @@ try {
   await summon();
   await runner.run(CASES);
   await checkWebsite();
-  console.log("  ✓ a command from the website");
+  console.log("  ✓ the notes and a command on the website");
   await pool.end();
   console.log("All cases passed.");
 } catch (error) {

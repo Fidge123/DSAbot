@@ -54,6 +54,7 @@ Values have these limits, and the bot replies with the reason when one is exceed
 | Tries of a cumulative check        | 100                 |
 | Time per try of a cumulative check | 1000                |
 | Note                               | -1000000 to 1000000 |
+| Schips left                        | 0 to 99             |
 
 Replies longer than Discord's 2000 characters come in several messages.
 
@@ -462,6 +463,7 @@ The option `art` decides who may see and change a note:
 
 Public and private notes belong to the user who creates them, so everyone can have their own `LeP` besides the one of the group.
 Without `art`, a command means your own note with that name if you have one, else the group note. `art:Gruppe` always means the group note.
+`art:Öffentlich` or `art:Privat` switches your own note with that name if you have one, so everyone sees the value of a private note that becomes public. A note cannot move between the group and an owner.
 While you type a name, Discord suggests the notes that you may change, with their owner. Picking one always means exactly that note; this is also how admins, the members with the Administrator permission, change the notes of others.
 
 `/notiz zeigen suche:LeP` shows up to 20 notes with `LeP` in their name, and `/notiz löschen` deletes one that you pick from the suggestions. The [helper website](#helper-website) lists all notes.
@@ -509,7 +511,8 @@ The bot runs it as if you had used it there and quotes the command above its ans
 It ignores the command if you may not write in the channel, or if you send a second one there within two seconds or the channel's slowmode.
 
 The website also lists the notes of the server of that channel. You can add, change and delete them there without a message in Discord, with the same rules for who may see and change a note.
-A change is refused if someone else has changed the note since you loaded it. Your browser keeps changes that are not saved yet and offers to restore them after loading the notes again.
+Every member of the server can do this, even without access to the channel.
+Changing or deleting a note is refused if it has changed since you loaded it. Your browser keeps changes that are not saved yet until you log out, and offers to restore them after loading the notes again.
 It checks with Discord that you are still a member and whether you are an admin; changes there take up to a minute to apply.
 
 Threads are not supported, and a server you join after logging in shows up when you log in again.
@@ -542,7 +545,7 @@ The helper website also needs `DATABASE_URL` and `DISCORD_TOKEN`, for the names 
 - the redirect `<website>/auth/callback` added under _Redirects_ in the same section, e.g. `http://localhost:5173/auth/callback` for `mise run web:dev`
 - `ORIGIN`, the website's address, e.g. `https://dsa.flori-richter.de`; not needed for `mise run web:dev`
 
-Commands sent from the website reach the bot through PostgreSQL's `NOTIFY`, so both need the same database, and the bot must have started once to create the tables.
+Commands sent from the website reach the bot through PostgreSQL's `NOTIFY`, so both need the same database, and after an update the bot must have started once before the website, as it updates the tables.
 
 ## How to add the bot to your discord server
 

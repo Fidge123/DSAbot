@@ -155,6 +155,9 @@ test.each<[string, SlashCommand["options"], unknown]>([
   ["schips", { würfel: "R k, r" }, { kind: "schips", reroll: [0, 2] }],
   ["schips", { würfel: "1" }, null],
   ["notiz löschen", { name: "id:57" }, { kind: "deleteNote", note: 57 }],
+  ["notiz löschen", { name: "Gold" }, { kind: "unpickedNote" }],
+  ["notiz setzen", { name: "Gold (Gruppe)", wert: 5 }, { kind: "unpickedNote" }],
+  ["notiz ändern", { name: "Gold (privat, alrik)", wert: 5 }, { kind: "unpickedNote" }],
   ["notiz ändern", { name: "id:57", wert: -3 }, { kind: "setNote", note: 57, value: -3n, add: true }],
   ["notiz setzen", { name: " LeP Al.rik", wert: 5 }, { kind: "setNote", note: "LeP_Al.rik", value: 5n, add: false }],
   [
@@ -287,21 +290,24 @@ describe("autocomplete", () => {
     await store.putNote({ ...note, key: "Gold", owner: "42", ownerName: "alrik", isPrivate: true });
     await store.putNote({ ...note, key: "Goldmine", owner: "7", ownerName: "rondra" });
     await store.putNote({ ...note, key: "Geheimgold", owner: "7", ownerName: "rondra", isPrivate: true });
-    expect((await complete("notiz zeigen", "gold"))?.map(({ value }) => value)).toEqual(["Goldmine", "Gold"]);
+    expect((await complete("notiz zeigen", "gold"))?.map(({ value }) => value)).toEqual(["Gold", "Goldmine"]);
     for (const command of ["notiz setzen", "notiz ändern", "notiz löschen"]) {
       expect(await complete(command, "gold")).toEqual([
         { name: "Gold (privat, alrik)", value: "id:2" },
         { name: "Gold (Gruppe)", value: "id:1" },
       ]);
+      expect(await complete(command, "Gold (Gr")).toEqual([{ name: "Gold (Gruppe)", value: "id:1" }]);
     }
   });
 
-  test("offers at most 25 notes with the term in them, the last changed ones first", async () => {
+  test("offers at most 25 notes, the last changed ones first, but the shortest match first for a term", async () => {
     const { run, complete, dispatcher } = await table();
     let seconds = 0;
     dispatcher.context.now = () => new Date(1000 * seconds++);
     await run("notiz setzen", { name: "LeP_Al.rik", wert: 30 });
+    await run("notiz setzen", { name: "Gold", wert: 5 });
     for (let i = 0; i < 26; i++) await run("notiz setzen", { name: `Gold${i}`, wert: 5 });
+    expect((await complete("notiz löschen", "gold"))?.[0]?.name).toBe("Gold (Gruppe)");
     expect(await complete("notiz zeigen", "lep al.RIK")).toMatchObject([{ value: "LeP_Al.rik" }]);
     const all = await complete("notiz löschen", "");
     expect(all).toHaveLength(25);

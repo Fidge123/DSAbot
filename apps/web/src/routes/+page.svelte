@@ -20,6 +20,11 @@ $effect.pre(() => {
   const last = data.user && localStorage.getItem("channel");
   target.channelId = (data.channels?.find(({ id }) => id === last) ?? data.channels?.[0])?.id ?? "";
 });
+
+/** Unsaved notes can be private. */
+function forgetDrafts() {
+  for (const key of Object.keys(localStorage)) if (key.startsWith("notes ")) localStorage.removeItem(key);
+}
 </script>
 
 <svelte:head>
@@ -45,7 +50,7 @@ $effect.pre(() => {
       {:else}
         <span>{data.channels ? "Kein Kanal, in dem der Bot zuhört" : "Kanäle konnten nicht geladen werden, bitte später neu laden"}</span>
       {/if}
-      <form method="POST" action="/logout"><button type="submit">Abmelden</button></form>
+      <form method="POST" action="/logout" onsubmit={forgetDrafts}><button type="submit">Abmelden</button></form>
     {:else}
       <a href="/login">Mit Discord anmelden</a>
     {/if}

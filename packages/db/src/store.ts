@@ -57,7 +57,9 @@ export class PgStore implements Store {
     return rows[0] ?? null;
   }
 
-  async putNote(row: Omit<Note, "id">): Promise<Note> {
+  async putNote({ key, value, server, changedAt, changedBy, owner, ownerName, isPrivate }: Omit<Note, "id">): Promise<Note> {
+    // Without the id, which callers may pass along with a note that was replaced in the meantime.
+    const row = { key, value, server, changedAt, changedBy, owner, ownerName, isPrivate };
     const [saved] = await this.db
       .insert(note)
       .values(row)
