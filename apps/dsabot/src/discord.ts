@@ -1,9 +1,11 @@
-import type { WebCommand } from "@dsabot/db";
+import type { LastCheck, Store, WebCommand } from "@dsabot/db";
 import {
   ActionRowBuilder,
   type BaseMessageOptions,
   ButtonBuilder,
+  type ButtonInteraction,
   ButtonStyle,
+  type ChatInputCommandInteraction,
   type Client,
   DiscordAPIError,
   type Interaction,
@@ -11,8 +13,10 @@ import {
   type Message,
   MessageFlags,
   ModalBuilder,
+  type ModalMessageModalSubmitInteraction,
   type OmitPartialGroupDMChannel,
   PermissionFlagsBits,
+  type PermissionsBitField,
   RESTJSONErrorCodes,
   StringSelectMenuBuilder,
   type User,
@@ -20,6 +24,7 @@ import {
 import type { Command } from "./bot/command.ts";
 import type { Dispatcher } from "./bot/dispatch.ts";
 import { fromOptions } from "./bot/fromOptions.ts";
+import { actions } from "./bot/handlers/checks.ts";
 import { splitMessage } from "./bot/messages.ts";
 import type { Action, Answer, Author, Origin } from "./bot/types.ts";
 
@@ -35,29 +40,29 @@ export function userTag(user: Pick<User, "username" | "discriminator">): string 
   return user.discriminator && user.discriminator !== "0" ? `${user.username}#${user.discriminator}` : user.username;
 }
 
-function authorOf(user: User): Author {
-  return { id: user.id, tag: userTag(user), mention: `<@${user.id}>`, isMember: true };
+export function interactionAuthor({ user, memberPermissions }: Pick<Interaction, "user" | "memberPermissions">): Author {
+  return authorOf(user, memberPermissions);
 }
 
-interface Posted {
-  channelId: string;
-  messageId: string;
-  actions: readonly Action[];
+function authorOf(user: User, permissions: Readonly<PermissionsBitField> | null): Author {
+  const isAdmin = permissions?.has(PermissionFlagsBits.Administrator) ?? false;
+  return { id: user.id, tag: userTag(user), mention: `<@${user.id}>`, isMember: true, isAdmin };
 }
 
-/** The message with each user's last check, whose buttons alone work. */
+/** The message with each user's last check on a server, whose buttons alone work. */
 export class LastChecks {
-  private readonly posted = new Map<string, Posted>();
   private readonly client: Client;
+  private readonly store: Store;
 
-  constructor(client: Client) {
+  constructor(client: Client, store: Store) {
     this.client = client;
+    this.store = store;
   }
 
-  async replace(userId: string, posted: Posted): Promise<void> {
-    const previous = this.posted.get(userId);
-    this.posted.set(userId, posted);
-    if (!previous?.actions.length) return;
+  async replace(userId: string, server: string, message: LastCheck["message"]): Promise<void> {
+    const previous = (await this.store.getLastCheck(userId, server))?.message;
+    await this.store.setLastMessage(userId, server, message);
+    if (!previous) return;
     try {
       const channel = await this.client.channels.fetch(previous.channelId);
       if (channel?.isTextBased()) await channel.messages.edit(previous.messageId, { components: [] });
@@ -66,9 +71,9 @@ export class LastChecks {
     }
   }
 
-  action(userId: string, messageId: string, kind: string): Action | undefined {
-    const posted = this.posted.get(userId);
-    return posted?.messageId === messageId ? posted.actions.find((action) => action.kind === kind) : undefined;
+  async action(userId: string, server: string, messageId: string, kind: string): Promise<Action | undefined> {
+    const last = await this.store.getLastCheck(userId, server);
+    return last?.message?.messageId === messageId ? actions(last.check).find((action) => action.kind === kind) : undefined;
   }
 }
 
@@ -94,21 +99,23 @@ function schipsModal({ rolls, failed }: Extract<Action, { kind: "schips" }>): Mo
     .addLabelComponents(new LabelBuilder().setLabel("Welche Würfel neu würfeln?").setStringSelectMenuComponent(dice));
 }
 
-type Post = (message: BaseMessageOptions) => Promise<{ id: string }>;
+type Post = (message: BaseMessageOptions, isWhisper: boolean) => Promise<{ id: string }>;
 
 /** The buttons for a new check come with its last message. */
 async function deliver(
-  { send, actions }: Answer,
-  { author, channelId }: Origin,
+  { send, whisper = [], actions }: Answer,
+  { author, channelId, serverId }: Origin,
   lastChecks: LastChecks,
   post: Post,
 ): Promise<void> {
   const texts = send.flatMap(splitMessage);
   for (const [i, content] of texts.entries()) {
     const last = i === texts.length - 1 ? actions : undefined;
-    const sent = await post({ content, allowedMentions: { users: [author.id] }, components: buttons(last ?? []) });
-    if (last) await lastChecks.replace(author.id, { channelId, messageId: sent.id, actions: last });
+    const sent = await post({ content, allowedMentions: { users: [author.id] }, components: buttons(last ?? []) }, false);
+    if (last && serverId)
+      await lastChecks.replace(author.id, serverId, last.length > 0 ? { channelId, messageId: sent.id } : null);
   }
+  for (const content of whisper.flatMap(splitMessage)) await post({ content }, true);
 }
 
 export async function onMessage(
@@ -117,8 +124,8 @@ export async function onMessage(
   message: OmitPartialGroupDMChannel<Message>,
 ): Promise<void> {
   if (message.author.id === message.client.user.id) return;
-  // message.member comes from the member cache, which main.ts keeps empty.
-  const author = { ...authorOf(message.author), isMember: message.webhookId === null };
+  // No text command needs the rights of an admin.
+  const author = { ...authorOf(message.author, null), isMember: message.webhookId === null };
   const origin = { author, channelId: message.channelId, serverId: message.guildId };
   try {
     const answer = await dispatcher.handle(message.content, origin);
@@ -132,21 +139,23 @@ export async function onMessage(
 export async function runFor(
   dispatcher: Dispatcher,
   lastChecks: LastChecks,
-  { user, channelId, guildId }: { user: User; channelId: string; guildId: string | null },
+  interaction: ChatInputCommandInteraction | ButtonInteraction | ModalMessageModalSubmitInteraction,
   command: Command | null,
   post: Post,
 ): Promise<boolean> {
-  const origin = { author: authorOf(user), channelId, serverId: guildId };
+  const { channelId, guildId } = interaction;
+  const origin = { author: interactionAuthor(interaction), channelId, serverId: guildId, canWhisper: true };
   const answer = await dispatcher.run(command, origin);
   await deliver(answer, origin, lastChecks, post);
-  return answer.send.length > 0;
+  return answer.send.length > 0 || (answer.whisper ?? []).length > 0;
 }
 
 /** A click on a button, or the Schips form sent, does what its command does. */
 export async function onInteraction(dispatcher: Dispatcher, lastChecks: LastChecks, interaction: Interaction): Promise<void> {
   if (!interaction.isButton() && !(interaction.isModalSubmit() && interaction.isFromMessage())) return;
   try {
-    const action = lastChecks.action(interaction.user.id, interaction.message.id, interaction.customId);
+    const { user, guildId, message, customId } = interaction;
+    const action = guildId && (await lastChecks.action(user.id, guildId, message.id, customId));
     if (!action) {
       await interaction.reply({ content: NOT_YOUR_CHECK, flags: MessageFlags.Ephemeral });
       return;
@@ -190,9 +199,10 @@ export function webCommands(dispatcher: Dispatcher, lastChecks: LastChecks, clie
       if (channel.isVoiceBased()) required.push(PermissionFlagsBits.Connect);
       if (!channel.permissionsFor(member).has(required)) return;
       if (member.pending || member.isCommunicationDisabled()) return;
-      const origin = { author: authorOf(member.user), channelId, serverId: channel.guildId };
+      const author = authorOf(member.user, member.permissions);
+      const origin = { author, channelId, serverId: channel.guildId };
       const answer = await dispatcher.run(fromOptions({ name, options }), origin);
-      const send = answer.send.map((message, i) => (i === 0 ? `> ${text}\n${message}` : message));
+      const send = answer.send.map((message, i) => (i === 0 && !answer.isSecret ? `> ${text}\n${message}` : message));
       await deliver({ ...answer, send }, origin, lastChecks, (message) => channel.send(message));
     } catch (error) {
       console.error(`Ignoring exception for web command ${JSON.stringify(text)}:`, error);

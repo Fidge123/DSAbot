@@ -557,6 +557,20 @@ CREATE TABLE public.kreaturkunde (
 ALTER TABLE public.kreaturkunde OWNER TO dsabot;
 
 --
+-- Name: last_check; Type: TABLE; Schema: public; Owner: dsabot
+--
+
+CREATE TABLE public.last_check (
+    user_id text NOT NULL,
+    server text NOT NULL,
+    "check" jsonb NOT NULL,
+    message jsonb
+);
+
+
+ALTER TABLE public.last_check OWNER TO dsabot;
+
+--
 -- Name: liturgie; Type: TABLE; Schema: public; Owner: dsabot
 --
 
@@ -689,11 +703,37 @@ CREATE TABLE public.note (
     value bigint NOT NULL,
     server text NOT NULL,
     changed_at timestamp without time zone NOT NULL,
-    changed_by text NOT NULL
+    changed_by text NOT NULL,
+    id integer NOT NULL,
+    owner text,
+    owner_name text,
+    is_private boolean DEFAULT false NOT NULL
 );
 
 
 ALTER TABLE public.note OWNER TO dsabot;
+
+--
+-- Name: note_id_seq; Type: SEQUENCE; Schema: public; Owner: dsabot
+--
+
+CREATE SEQUENCE public.note_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+ALTER SEQUENCE public.note_id_seq OWNER TO dsabot;
+
+--
+-- Name: note_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: dsabot
+--
+
+ALTER SEQUENCE public.note_id_seq OWNED BY public.note.id;
+
 
 --
 -- Name: pflanze; Type: TABLE; Schema: public; Owner: dsabot
@@ -942,6 +982,19 @@ ALTER SEQUENCE public.ruestung_id_seq OWNER TO dsabot;
 
 ALTER SEQUENCE public.ruestung_id_seq OWNED BY public.ruestung.id;
 
+
+--
+-- Name: schips; Type: TABLE; Schema: public; Owner: dsabot
+--
+
+CREATE TABLE public.schips (
+    user_id text NOT NULL,
+    server text NOT NULL,
+    value integer NOT NULL
+);
+
+
+ALTER TABLE public.schips OWNER TO dsabot;
 
 --
 -- Name: sonderfertigkeit; Type: TABLE; Schema: public; Owner: dsabot
@@ -1390,6 +1443,13 @@ ALTER TABLE ONLY public.material ALTER COLUMN id SET DEFAULT nextval('public.mat
 
 
 --
+-- Name: note id; Type: DEFAULT; Schema: public; Owner: dsabot
+--
+
+ALTER TABLE ONLY public.note ALTER COLUMN id SET DEFAULT nextval('public.note_id_seq'::regclass);
+
+
+--
 -- Name: pflanze id; Type: DEFAULT; Schema: public; Owner: dsabot
 --
 
@@ -1627,6 +1687,14 @@ ALTER TABLE ONLY public.kreaturkunde
 
 
 --
+-- Name: last_check last_check_pkey; Type: CONSTRAINT; Schema: public; Owner: dsabot
+--
+
+ALTER TABLE ONLY public.last_check
+    ADD CONSTRAINT last_check_pkey PRIMARY KEY (user_id, server);
+
+
+--
 -- Name: liturgie liturgie_art_name_unique; Type: CONSTRAINT; Schema: public; Owner: dsabot
 --
 
@@ -1675,11 +1743,19 @@ ALTER TABLE ONLY public.materialverwendung
 
 
 --
+-- Name: note note_key_server_owner_unique; Type: CONSTRAINT; Schema: public; Owner: dsabot
+--
+
+ALTER TABLE ONLY public.note
+    ADD CONSTRAINT note_key_server_owner_unique UNIQUE NULLS NOT DISTINCT (key, server, owner);
+
+
+--
 -- Name: note note_pkey; Type: CONSTRAINT; Schema: public; Owner: dsabot
 --
 
 ALTER TABLE ONLY public.note
-    ADD CONSTRAINT note_pkey PRIMARY KEY (key, server);
+    ADD CONSTRAINT note_pkey PRIMARY KEY (id);
 
 
 --
@@ -1768,6 +1844,14 @@ ALTER TABLE ONLY public.ruestung
 
 ALTER TABLE ONLY public.ruestung
     ADD CONSTRAINT ruestung_url_unique UNIQUE (url);
+
+
+--
+-- Name: schips schips_pkey; Type: CONSTRAINT; Schema: public; Owner: dsabot
+--
+
+ALTER TABLE ONLY public.schips
+    ADD CONSTRAINT schips_pkey PRIMARY KEY (user_id, server);
 
 
 --

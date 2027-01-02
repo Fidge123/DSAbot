@@ -1,4 +1,4 @@
-import type { SlashCommand } from "@dsabot/db";
+import { MAX_NOTE_NAME, type NoteAccess, noteName, type SlashCommand } from "@dsabot/db";
 import type { Combat } from "@dsabot/rules";
 import type { Command } from "./command.ts";
 import { rerolls } from "./parseText.ts";
@@ -6,15 +6,20 @@ import { rerolls } from "./parseText.ts";
 export const CATEGORIES = { Humanoid: "humanoid", Kreatur: "nonHumanoid" } as const;
 export const SIZES = { klein: "s", mittel: "m", groß: "l", riesig: "xl" } as const;
 
-export function noteName(name: string): string {
-  return name.trim().replace(/[^\p{L}\p{N}_#.]/gu, "_");
-}
+export const NOTE_ACCESS: Record<string, NoteAccess> = { Gruppe: "group", Öffentlich: "public", Privat: "private" };
+
+const USER_ID = /^\d+$/;
+// Names have no colon.
+const NOTE_ID = /^id:(\d{1,9})$/;
+// Suggestions look like this, and noteName would turn one into the name of another note.
+const NOTE_LABEL = / \((Gruppe|(öffentlich|privat), .+)\)$/;
 
 /** Null for options that make no sense. */
 export function fromOptions({ name, options }: SlashCommand): Command | null {
   const text = (key: string) => String(options[key] ?? "").trim();
   const number = (key: string) => Number(options[key] ?? 0);
-  const note = noteName(text("name"));
+
+  const noteId = Number(NOTE_ID.exec(text("name"))?.[1] ?? 0);
 
   const base = { modifier: number("modifikator"), comment: text("kommentar") };
 
@@ -74,15 +79,26 @@ export function fromOptions({ name, options }: SlashCommand): Command | null {
       const size = SIZES[text("größe") as keyof typeof SIZES];
       return category && size ? { kind: "hitZone", size, category } : null;
     }
-    case "notiz liste":
-      return { kind: "notes" };
+    case "schipsstand zeigen":
+    case "schipsstand setzen":
+    case "schipsstand ändern": {
+      const player = text("spieler") || undefined;
+      if (player && !USER_ID.test(player)) return null;
+      if (name === "schipsstand zeigen") return { kind: "schipsLeft", player };
+      return { kind: "schipsLeft", player, change: { value: number("wert"), add: name === "schipsstand ändern" } };
+    }
     case "notiz zeigen":
-      return note ? { kind: "note", name: note } : null;
-    case "notiz löschen":
-      return note ? { kind: "deleteNote", name: note } : null;
+      return text("suche") ? { kind: "showNotes", term: text("suche") } : null;
     case "notiz setzen":
-    case "notiz ändern":
-      return note ? { kind: "setNote", name: note, value: BigInt(number("wert")), add: name === "notiz ändern" } : null;
+    case "notiz ändern": {
+      if (NOTE_LABEL.test(text("name"))) return { kind: "unpickedNote" };
+      const note = noteId || noteName(text("name"));
+      const access = NOTE_ACCESS[text("art")];
+      if (!note || String(note).length > MAX_NOTE_NAME || (options.art !== undefined && !access)) return null;
+      return { kind: "setNote", note, access, value: BigInt(number("wert")), add: name === "notiz ändern" };
+    }
+    case "notiz löschen":
+      return noteId ? { kind: "deleteNote", note: noteId } : { kind: "unpickedNote" };
     case "wiki":
       return { kind: "wiki", term: text("suche") };
     case "help":

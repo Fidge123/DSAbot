@@ -1,3 +1,4 @@
+import type { CheckState } from "@dsabot/rules";
 import { sql } from "drizzle-orm";
 import { beforeAll, beforeEach, describe, expect, onTestFinished, test, vi } from "vitest";
 import { regelwiki, webSession, wurfergebnis, wurftabelle } from "../src/schema.ts";
@@ -45,31 +46,45 @@ describe("channels", () => {
 });
 
 describe("notes", () => {
-  const lep = { key: "LeP", server: "1", value: 30n, changedAt: at, changedBy: "Alrik" };
+  const lep = {
+    key: "LeP",
+    server: "1",
+    value: 30n,
+    changedAt: at,
+    changedBy: "Alrik",
+    owner: null,
+    ownerName: null,
+    isPrivate: false,
+  };
 
   test("round-trip the full int64 range", async () => {
     await store.putNote({ ...lep, value: 2n ** 63n - 1n });
     await store.putNote({ ...lep, key: "min", value: -(2n ** 63n) });
-    expect((await store.getNote("LeP", "1"))?.value).toBe(2n ** 63n - 1n);
-    expect((await store.getNote("min", "1"))?.value).toBe(-(2n ** 63n));
+    expect((await store.findNote("LeP", "1", null))?.value).toBe(2n ** 63n - 1n);
+    expect((await store.findNote("min", "1", null))?.value).toBe(-(2n ** 63n));
   });
 
   test("keep times in UTC whatever the time zone", async () => {
     await store.putNote(lep);
     const raw = await database.db.execute(sql`SELECT changed_at::text AS t FROM note`);
     expect(raw.rows[0]).toEqual({ t: "2026-01-01 12:00:00.123" });
-    expect((await store.getNote("LeP", "1"))?.changedAt).toEqual(at);
+    expect((await store.findNote("LeP", "1", null))?.changedAt).toEqual(at);
   });
 
-  test("are replaced by key and server", async () => {
-    await store.putNote(lep);
-    await store.putNote({ ...lep, server: "2", value: 1n });
-    await store.putNote({ ...lep, value: 25n, changedBy: "Ælfrida" });
-    expect(await store.getNote("LeP", "1")).toEqual({ ...lep, value: 25n, changedBy: "Ælfrida" });
-    expect((await store.getNote("LeP", "2"))?.value).toBe(1n);
-    await store.deleteNote("LeP", "1");
-    expect(await store.getNote("LeP", "1")).toBeNull();
-    expect(await store.getNote("LeP", "2")).not.toBeNull();
+  test("are replaced by key, server and owner, and keep their id", async () => {
+    const own = { ...lep, owner: "42", ownerName: "Ælfrida", isPrivate: true };
+    const ids: number[] = [];
+    for (const note of [lep, { ...lep, server: "2" }, own]) {
+      const { id } = await store.putNote(note);
+      const changed = { ...note, id, value: 25n };
+      expect(await store.putNote({ ...note, value: 25n })).toEqual(changed);
+      expect(await store.getNote(id)).toEqual(changed);
+      expect(await store.findNote("LeP", note.server, note.owner)).toEqual(changed);
+      ids.push(id);
+    }
+    await store.deleteNote(ids[0] as number);
+    expect(await store.listNotes("1")).toEqual([{ ...own, id: ids[2], value: 25n }]);
+    expect(await store.listNotes("2")).toHaveLength(1);
   });
 
   test("are listed per server by time, then key by code point", async () => {
@@ -85,6 +100,38 @@ describe("notes", () => {
     await store.putNote({ ...lep, server: "2" });
     expect((await store.listNotes("1")).map((n) => n.key)).toEqual(["B", "b", "Ä", "a"]);
   });
+});
+
+test("Schips are kept per user and server", async () => {
+  expect(await store.getSchips("42", "1")).toBeNull();
+  for (const value of [3, 2]) await store.setSchips("42", "1", value);
+  await store.setSchips("42", "2", 5);
+  expect([await store.getSchips("42", "1"), await store.getSchips("42", "2")]).toEqual([2, 5]);
+});
+
+test("the last check of a user on a server is replaced and keeps its message", async () => {
+  const check: CheckState = {
+    kind: "AttributeCheck",
+    attributes: [12],
+    modifier: 0,
+    comment: "Klettern",
+    dice: { rolls: [20], confirmation: 7 },
+  };
+  const message = { channelId: "4711", messageId: "1" };
+  const others = [
+    { userId: "42", server: "2", check, message: null },
+    { userId: "7", server: "1", check, message: null },
+  ];
+  for (const { userId, server } of others) await store.putLastCheck(userId, server, check);
+  expect(await store.getLastCheck("42", "1")).toBeNull();
+  await store.putLastCheck("42", "1", check);
+  await store.setLastMessage("42", "1", message);
+  await store.putLastCheck("42", "1", { ...check, modifier: -1 });
+  const last = { userId: "42", server: "1", check: { ...check, modifier: -1 }, message };
+  expect(await store.getLastCheck("42", "1")).toEqual(last);
+  for (const other of others) expect(await store.getLastCheck(other.userId, other.server)).toEqual(other);
+  await store.setLastMessage("42", "1", null);
+  expect((await store.getLastCheck("42", "1"))?.message).toBeNull();
 });
 
 describe("statistics", () => {

@@ -45,7 +45,10 @@ test("the migrations keep the data of an existing production database", async ()
   await database.db.execute(sql.raw(baseline.replaceAll("--> statement-breakpoint", "")));
   await database.db.execute(sql`INSERT INTO channel VALUES ('1', '2', now(), 'Alrik')`);
   await database.db.execute(sql`INSERT INTO regelwiki VALUES ('https://example.org/a', 'Alrik', 'Text', '', '{}', '{}')`);
+  await database.db.execute(sql`INSERT INTO note VALUES ('schips_Alrik#1', -2, '1', now(), 'Alrik')`);
   await runMigrations(database.db);
+  const notes = await database.db.execute(sql`SELECT id, key, value::int, owner, is_private FROM note`);
+  expect(notes.rows).toEqual([{ id: 1, key: "schips_Alrik#1", value: -2, owner: null, is_private: false }]);
   const channels = await database.db.execute(sql`SELECT count(*)::int AS n FROM channel`);
   expect(channels.rows[0]).toEqual({ n: 1 });
   const pages = await database.db.execute(sql`SELECT title, removed_at FROM regelwiki`);

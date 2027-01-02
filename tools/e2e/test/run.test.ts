@@ -42,7 +42,7 @@ class FakeChannel {
   async send(_channel: string, content: string) {
     const sent = this.post(DRIVER, content);
     const reply = await this.dispatcher.handle(content, {
-      author: { id: DRIVER, tag: "Phex Testing Runner#3592", mention: `<@${DRIVER}>`, isMember: true },
+      author: { id: DRIVER, tag: "Phex Testing Runner#3592", mention: `<@${DRIVER}>`, isMember: true, isAdmin: false },
       channelId: "4711",
       serverId: "1",
     });

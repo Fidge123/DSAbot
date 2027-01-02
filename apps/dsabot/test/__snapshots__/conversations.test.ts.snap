@@ -630,31 +630,6 @@ exports[`only one to run some code: hit zones > trefferzone riesig mensch Angrif
 < @Alrik Für riesige Humanoide gibt es keine Trefferzonen."
 `;
 
-exports[`only one to run some code: notes > delete note test_blub 1`] = `
-"> delete note test_blub
-< @Alrik Es gibt keine Notiz test_blub."
-`;
-
-exports[`only one to run some code: notes > note AsP | Notizen 1`] = `
-"> note AsP
-< @Alrik Es gibt keine Notiz AsP.
-> Notizen
-< @Alrik Es gibt keine Notizen."
-`;
-
-exports[`only one to run some code: notes > notiz gold#1 = 13 | note:gold#1->24 | Note: gold#1->+3 | note gold#1 | delete notiz gold#1 1`] = `
-"> notiz gold#1 = 13
-< @Alrik gold#1 ist jetzt 13.
-> note:gold#1->24
-< @Alrik gold#1 ist jetzt 37.
-> Note: gold#1->+3
-< @Alrik gold#1 ist jetzt 40.
-> note gold#1
-< @Alrik gold#1 ist 40.
-> delete notiz gold#1
-< @Alrik gold#1 war 40 und wurde nun gelöscht."
-`;
-
 exports[`only one to run some code: several follow-ups > 3, 3, 17@1 - 1- 6 | unfaehig | force | retry | Begabung 2 | schips rkr 1`] = `
 "> 3, 3, 17@1 - 1- 6
   dice d20=11 d20=20 d20=13
@@ -682,6 +657,29 @@ exports[`only one to run some code: several follow-ups > 3, 3, 17@1 - 1- 6 | unf
 < @Alrik Die Probe war nicht möglich, es gibt nichts neu zu würfeln.
 > schips rkr
 < @Alrik Die Probe war nicht möglich, es gibt nichts neu zu würfeln."
+`;
+
+exports[`only one to run some code: several follow-ups > 12,12,12@5 | schips rrr | schips 1`] = `
+"> 12,12,12@5
+  dice d20=11 d20=9 d20=2
+< @Alrik 
+  \`\`\`py
+  EEW:      12  12  12
+  Würfel:   11   9   2
+  FW 5                 = 5 FP
+  Bestanden mit QS 2
+  \`\`\`
+> schips rrr
+  dice d20=19 d20=14 d20=17
+< @Alrik 
+  \`\`\`py
+  EEW:      12  12  12
+  Würfel:   19  14  17
+  FW 5      -7  -2  -5 = -9 FP
+  Nicht bestanden
+  \`\`\`
+> schips
+< @Alrik Schips übrig: 2"
 `;
 
 exports[`only one to run some code: several follow-ups > F 12,19,18@16+0- 2 +2 -2FP | incompetent | Retry | incompetent 1`] = `
@@ -721,34 +719,6 @@ exports[`only one to run some code: several follow-ups > F 12,19,18@16+0- 2 +2 -
   FW 16     -5         = 11 FP - 2 = 9 FP
   Bestanden mit QS 3
   \`\`\`"
-`;
-
-exports[`only one to run some code: several follow-ups > note:schips_Alrik#123456789->1 | 12,12,12@5 | schips rrr | schips rrr | notes 1`] = `
-"> note:schips_Alrik#123456789->1
-< @Alrik schips_Alrik#123456789 ist jetzt 1.
-> 12,12,12@5
-  dice d20=11 d20=9 d20=2
-< @Alrik 
-  \`\`\`py
-  EEW:      12  12  12
-  Würfel:   11   9   2
-  FW 5                 = 5 FP
-  Bestanden mit QS 2
-  \`\`\`
-> schips rrr
-  dice d20=19 d20=14 d20=17
-< @Alrik 
-  \`\`\`py
-  EEW:      12  12  12
-  Würfel:   19  14  17
-  FW 5      -7  -2  -5 = -9 FP
-  Nicht bestanden
-  \`\`\`
-> schips rrr
-< @Alrik Keine Schips übrig!
-> notes
-< @Alrik
-  \`\`\`schips_Alrik#123456789  0      -- a few moments ago\`\`\`"
 `;
 
 exports[`only one to run some code: skill and cumulative checks > force S10x25h 8,12,8 @ 8 -1 Wildnisleben 1`] = `
@@ -935,25 +905,6 @@ exports[`only one with some reply: follow-ups > S5x5KR 12,12,12@2 Wildnisleben |
   \`\`\`
 > Schips r
 < @Alrik Einsatz von Schips bei Sammelproben (bisher) nicht unterstützt"
-`;
-
-exports[`only one with some reply: notes > note:gold#1->-1 | Note: gold#1->+3 | Note: gold#1->+3 | Note: gold#1->+3 | Notizen 1`] = `
-"> note:gold#1->-1
-< @Alrik gold#1 ist jetzt -1.
-> Note: gold#1->+3
-< @Alrik gold#1 ist jetzt 2.
-> Note: gold#1->+3
-< @Alrik gold#1 ist jetzt 5.
-> Note: gold#1->+3
-< @Alrik gold#1 ist jetzt 8.
-> Notizen
-< @Alrik
-  \`\`\`gold#1  8      -- a few moments ago\`\`\`"
-`;
-
-exports[`only one with some reply: notes > notes 1`] = `
-"> notes
-< @Alrik Es gibt keine Notizen."
 `;
 
 exports[`only one with some reply: skill and cumulative checks > f S 7x58 Min 16,15,13 @ 18 -3 +1FP Wildnisleben 1`] = `

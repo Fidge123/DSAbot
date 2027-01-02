@@ -1,13 +1,28 @@
-import { and, asc, count, eq, lte, min, sql } from "drizzle-orm";
+import type { CheckState } from "@dsabot/rules";
+import { and, asc, count, eq, isNull, lte, min, sql } from "drizzle-orm";
 import type { NodePgDatabase } from "drizzle-orm/node-postgres";
-import type { Channel, Note, RollTableRow, StatisticCount, StatisticRecord, Store, WikiHit, WikiSearch } from "./model.ts";
+import type {
+  Channel,
+  LastCheck,
+  Note,
+  RollTableRow,
+  StatisticCount,
+  StatisticRecord,
+  Store,
+  WikiHit,
+  WikiSearch,
+} from "./model.ts";
 import * as schema from "./schema.ts";
 
-const { channel, note, statistic, regelwiki, wurftabelle, wurfergebnis } = schema;
+const { channel, lastCheck, note, schips, statistic, regelwiki, wurftabelle, wurfergebnis } = schema;
 
 export type Database = NodePgDatabase<typeof schema>;
 
 export const STATISTICS_LIMIT = 20_000;
+
+function isLastCheck(userId: string, server: string) {
+  return and(eq(lastCheck.userId, userId), eq(lastCheck.server, server));
+}
 
 export class PgStore implements Store {
   readonly db: Database;
@@ -28,26 +43,33 @@ export class PgStore implements Store {
     await this.db.delete(channel).where(eq(channel.id, channelId));
   }
 
-  async getNote(key: string, server: string): Promise<Note | null> {
-    const rows = await this.db
-      .select()
-      .from(note)
-      .where(and(eq(note.key, key), eq(note.server, server)));
+  async getNote(id: number): Promise<Note | null> {
+    const rows = await this.db.select().from(note).where(eq(note.id, id));
     return rows[0] ?? null;
   }
 
-  async putNote(row: Note): Promise<void> {
-    await this.db
-      .insert(note)
-      .values(row)
-      .onConflictDoUpdate({
-        target: [note.key, note.server],
-        set: { value: row.value, changedAt: row.changedAt, changedBy: row.changedBy },
-      });
+  async findNote(key: string, server: string, owner: string | null): Promise<Note | null> {
+    const isOwner = owner === null ? isNull(note.owner) : eq(note.owner, owner);
+    const rows = await this.db
+      .select()
+      .from(note)
+      .where(and(eq(note.key, key), eq(note.server, server), isOwner));
+    return rows[0] ?? null;
   }
 
-  async deleteNote(key: string, server: string): Promise<void> {
-    await this.db.delete(note).where(and(eq(note.key, key), eq(note.server, server)));
+  async putNote(values: Omit<Note, "id">): Promise<Note> {
+    // Callers may pass along the id of a note that was replaced in the meantime.
+    const row = { ...values, id: undefined };
+    const [saved] = await this.db
+      .insert(note)
+      .values(row)
+      .onConflictDoUpdate({ target: [note.key, note.server, note.owner], set: row })
+      .returning();
+    return saved as Note;
+  }
+
+  async deleteNote(id: number): Promise<void> {
+    await this.db.delete(note).where(eq(note.id, id));
   }
 
   /** Keys compare by code point, whatever the database's collation. */
@@ -57,6 +79,37 @@ export class PgStore implements Store {
       .from(note)
       .where(eq(note.server, server))
       .orderBy(asc(note.changedAt), sql`${note.key} collate "C"`);
+  }
+
+  async getSchips(userId: string, server: string): Promise<number | null> {
+    const rows = await this.db
+      .select()
+      .from(schips)
+      .where(and(eq(schips.userId, userId), eq(schips.server, server)));
+    return rows[0]?.value ?? null;
+  }
+
+  async setSchips(userId: string, server: string, value: number): Promise<void> {
+    await this.db
+      .insert(schips)
+      .values({ userId, server, value })
+      .onConflictDoUpdate({ target: [schips.userId, schips.server], set: { value } });
+  }
+
+  async getLastCheck(userId: string, server: string): Promise<LastCheck | null> {
+    const rows = await this.db.select().from(lastCheck).where(isLastCheck(userId, server));
+    return rows[0] ?? null;
+  }
+
+  async putLastCheck(userId: string, server: string, check: CheckState): Promise<void> {
+    await this.db
+      .insert(lastCheck)
+      .values({ userId, server, check })
+      .onConflictDoUpdate({ target: [lastCheck.userId, lastCheck.server], set: { check } });
+  }
+
+  async setLastMessage(userId: string, server: string, message: LastCheck["message"]): Promise<void> {
+    await this.db.update(lastCheck).set({ message }).where(isLastCheck(userId, server));
   }
 
   async saveStatistic(row: StatisticRecord): Promise<void> {

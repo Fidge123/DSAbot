@@ -1,3 +1,4 @@
+import type { CheckState } from "@dsabot/rules";
 import { getTableName } from "drizzle-orm";
 import type { PgColumn, PgColumnBuilderBase, PgTable } from "drizzle-orm/pg-core";
 import {
@@ -27,13 +28,19 @@ export const channel = pgTable("channel", {
 export const note = pgTable(
   "note",
   {
+    id: serial().primaryKey(),
     key: text().notNull(),
     value: bigint({ mode: "bigint" }).notNull(),
     server: text().notNull(),
     changedAt: utc("changed_at"),
     changedBy: text("changed_by").notNull(),
+    /** The user who, besides admins, may change the note; null for a group note, which everyone may change. */
+    owner: text(),
+    ownerName: text("owner_name"),
+    /** Only its owner and admins may see it. */
+    isPrivate: boolean("is_private").notNull().default(false),
   },
-  (table) => [primaryKey({ name: "note_pkey", columns: [table.key, table.server] })],
+  (table) => [unique("note_key_server_owner_unique").on(table.key, table.server, table.owner).nullsNotDistinct()],
 );
 
 export const statistic = pgTable("statistic", {
@@ -45,6 +52,28 @@ export const statistic = pgTable("statistic", {
   server: text().notNull(),
   createdAt: utc("created_at"),
 });
+
+export const schips = pgTable(
+  "schips",
+  {
+    userId: text("user_id").notNull(),
+    server: text().notNull(),
+    value: integer().notNull(),
+  },
+  (table) => [primaryKey({ name: "schips_pkey", columns: [table.userId, table.server] })],
+);
+
+export const lastCheck = pgTable(
+  "last_check",
+  {
+    userId: text("user_id").notNull(),
+    server: text().notNull(),
+    check: jsonb().$type<CheckState>().notNull(),
+    /** The message whose buttons work, null if the check has none. */
+    message: jsonb().$type<{ channelId: string; messageId: string }>(),
+  },
+  (table) => [primaryKey({ name: "last_check_pkey", columns: [table.userId, table.server] })],
+);
 
 export const webSession = pgTable("web_session", {
   id: text().primaryKey(),

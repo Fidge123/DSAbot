@@ -3,12 +3,29 @@ name: Image
 on:
   push:
     branches: [main]
+    # Only what ends up in the image, as every run also leads to a pull request in Fidge123/nix.
+    paths:
+      - Dockerfile
+      - .dockerignore
+      - package.json
+      - pnpm-lock.yaml
+      - pnpm-workspace.yaml
+      - tsconfig.json
+      - apps/**
+      - packages/**
+      - tools/regelwiki/**
+      - tools/e2e/src/rest.ts
+      - "!**/test/**"
+      - "!**/*.md"
+  # To publish after a fix to this workflow.
+  workflow_dispatch:
 
 permissions: {}
 
 jobs:
   image:
     name: Build and publish
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
       contents: read

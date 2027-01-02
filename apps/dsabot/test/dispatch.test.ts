@@ -1,4 +1,8 @@
+import type { NoteAccess } from "@dsabot/db";
 import { describe, expect, test, vi } from "vitest";
+import type { Command, SchipsCommand } from "../src/bot/command.ts";
+import { Dispatcher } from "../src/bot/dispatch.ts";
+import type { Author } from "../src/bot/types.ts";
 import { origin, testDispatcher } from "./dispatcher.ts";
 
 async function bot(dice: number[] = []) {
@@ -46,36 +50,164 @@ describe("buttons under a check", () => {
   });
 
   test("a refused follow-up leaves the buttons of the last check", async () => {
-    const { reply } = await bot([20, 1, 18]);
-    await reply("note schips_alrik = 0");
+    const { reply, store } = await bot([20, 1, 18]);
+    await store.setSchips("1", "1", 0);
     await reply("14 14 15 @ 10-1-2");
     expect(await reply("Schips rkr")).toEqual({ send: ["<@1> Keine Schips übrig!"] });
   });
 });
 
-describe("a note outside -1000000 to 1000000", () => {
-  const range = "Eine Notiz kann nur Werte von -1000000 bis 1000000 speichern.";
+describe("notes", () => {
+  const other = { ...origin.author, id: "2", tag: "rondra", mention: "<@2>" };
+  const admin = { ...other, id: "3", mention: "<@3>", isAdmin: true };
+  const add = { kind: "setNote", note: "Gold", value: 1n, add: true } as const;
+  const show = { kind: "showNotes", term: "gold" } as const;
+  const isMissing = { send: ["<@2> Diese Notiz gibt es nicht."], whisper: [] };
 
-  test("is refused with a reply and leaves the note as it was", async () => {
-    const { say, store } = await bot();
-    expect(await say("note LeP = 1000000")).toEqual(["<@1> LeP ist jetzt 1000000."]);
-    expect(await say("note LeP -> 1")).toEqual([`<@1> ${range}`]);
-    expect(await say("note AsP = -1000001")).toEqual([`<@1> ${range}`]);
-    expect(await say(`note AsP = ${"9".repeat(100)}`)).toEqual([`<@1> ${range}`]);
-    expect((await store.getNote("LeP", "1"))?.value).toBe(1000000n);
-    expect(await store.getNote("AsP", "1")).toBeNull();
+  /** The author has the note Gold with 5, which gets the id 1. */
+  async function table(access: NoteAccess) {
+    const dispatcher = await testDispatcher();
+    const run = async (command: Command, author: Author = origin.author, canWhisper = true) => {
+      const { send, whisper } = await dispatcher.run(command, { ...origin, author, canWhisper });
+      return { send, whisper: whisper ?? [] };
+    };
+    await run({ ...add, value: 5n, access });
+    return run;
+  }
+
+  test("outside -1000000 to 1000000 are refused", async () => {
+    const run = await table("group");
+    const range = ["<@1> Eine Notiz kann nur Werte von -1000000 bis 1000000 speichern."];
+    expect((await run({ ...add, value: 999_996n })).send).toEqual(range);
+    expect((await run({ ...add, value: -1_000_001n, add: false })).send).toEqual(range);
+    expect((await run(add)).send).toEqual(["<@1> Gold (Gruppe) ist jetzt 6."]);
+  });
+
+  test("of the group are changed by everyone", async () => {
+    const run = await table("group");
+    expect((await run(add, other)).send).toEqual(["<@2> Gold (Gruppe) ist jetzt 6."]);
+    expect((await run({ kind: "deleteNote", note: 1 }, other)).send).toEqual([
+      "<@2> Gold (Gruppe) war 6 und wurde nun gelöscht.",
+    ]);
+  });
+
+  test("with the same name are told apart", async () => {
+    const run = await table("private");
+    await run({ ...add, value: 10n, access: "private" }, other);
+    await run({ ...add, value: 100n, access: "group" }, other);
+    expect((await run(add)).whisper).toEqual(["<@1> Gold (privat, alrik) ist jetzt 6."]);
+    expect((await run(add, other)).whisper).toEqual(["<@2> Gold (privat, rondra) ist jetzt 11."]);
+    expect((await run({ ...add, access: "group" })).send).toEqual(["<@1> Gold (Gruppe) ist jetzt 101."]);
+    await run({ kind: "deleteNote", note: 1 });
+    expect((await run(add)).send).toEqual(["<@1> Gold (Gruppe) ist jetzt 102."]);
+  });
+
+  test("of the group can have an own one beside them, but never get an owner", async () => {
+    const run = await table("group");
+    expect((await run({ ...add, access: "public" })).send).toEqual(["<@1> Gold (öffentlich, alrik) ist jetzt 1."]);
+    expect((await run({ ...add, note: 1, access: "private" })).whisper[0]).toContain("gehört der Gruppe");
+    expect((await run({ ...add, access: "group" })).send).toEqual(["<@1> Gold (Gruppe) ist jetzt 6."]);
+  });
+
+  test("are deleted only by id", async () => {
+    const run = await table("group");
+    const hint = "<@1> Wähle die Notiz aus den Vorschlägen aus, die Discord beim Tippen zeigt.";
+    expect(await run({ kind: "unpickedNote" })).toEqual({ send: [], whisper: [hint] });
+    await run({ kind: "deleteNote", note: 1 });
+    expect((await run({ kind: "deleteNote", note: 1 }, other)).send).toEqual(isMissing.send);
+  });
+
+  test("that are public are seen by everyone, but changed only by their owner and admins", async () => {
+    const run = await table("public");
+    expect((await run(show, other)).send[0]).toMatch(/Öffentliche Notizen:\n```Gold \(alrik\) {2}5/);
+    for (const command of [{ ...add, note: 1 }, { kind: "deleteNote", note: 1 } as const]) {
+      expect((await run(command, other)).send).toEqual(["<@2> Nur <@1> und Admins können Gold ändern."]);
+    }
+    expect((await run({ ...add, note: 1 }, admin)).send).toEqual(["<@3> Gold (öffentlich, alrik) ist jetzt 6."]);
+    expect((await run(add)).send).toEqual(["<@1> Gold (öffentlich, alrik) ist jetzt 7."]);
+  });
+
+  test("that are private are seen and changed only by their owner and admins", async () => {
+    const run = await table("private");
+    expect(await run(show, other)).toEqual({ send: ["<@2> Es gibt keine Notiz mit gold im Namen."], whisper: [] });
+    for (const command of [{ ...add, note: 1 }, { kind: "deleteNote", note: 1 } as const]) {
+      expect(await run(command, other)).toEqual(isMissing);
+    }
+    expect(await run({ ...add, note: 1 }, admin)).toEqual({
+      send: [],
+      whisper: ["<@3> Gold (privat, alrik) ist jetzt 6."],
+    });
+    for (const author of [origin.author, admin]) {
+      expect(await run(show, author)).toEqual({ send: [], whisper: [expect.stringContaining("Gold (alrik)  6")] });
+    }
+  });
+
+  test("that are private are not shown where everyone would see them", async () => {
+    const run = await table("private");
+    for (const command of [add, { kind: "deleteNote", note: 1 } as const]) {
+      const { send } = await run(command, origin.author, false);
+      expect(send).toEqual(["<@1> Private Notizen gehen nur mit /notiz in Discord oder in der Notizliste der Website."]);
+    }
+    expect((await run(show, origin.author, false)).send).toEqual(["<@1> Es gibt keine Notiz mit gold im Namen."]);
+    expect((await run(show)).whisper[0]).toContain("Gold (alrik)  5");
+  });
+
+  test("get a new value and change between public and private, but not to the group", async () => {
+    const run = await table("public");
+    const set = { ...add, note: 1, value: 7n, add: false };
+    await run({ ...set, access: "private" });
+    expect((await run(show, other)).send).toEqual(["<@2> Es gibt keine Notiz mit gold im Namen."]);
+    expect((await run({ ...set, access: "group" })).whisper[0]).toContain("kann nicht zur Gruppe wechseln");
+    expect((await run(show)).whisper[0]).toContain("Gold (alrik)  7");
+  });
+
+  test("of another server are not found", async () => {
+    const dispatcher = await testDispatcher();
+    await dispatcher.context.store.addChannel({ id: "2", server: "2", addedAt: new Date(), addedBy: "alrik" });
+    await dispatcher.run(add, origin);
+    const elsewhere = { ...origin, channelId: "2", serverId: "2" };
+    expect((await dispatcher.run({ ...add, note: 1 }, elsewhere)).send).toEqual(["<@1> Diese Notiz gibt es nicht."]);
+  });
+
+  test("are shown up to 20, an exact match first, and only the author is told of more", async () => {
+    const run = await table("group");
+    for (let i = 0; i < 20; i++) await run({ ...add, note: `Altgold${i}` });
+    const { send, whisper } = await run(show);
+    expect(send[0]).toMatch(/```Gold /);
+    expect(send[0]?.match(/gold/giu)).toHaveLength(20);
+    expect(whisper).toEqual([expect.stringContaining("noch mehr Treffer")]);
+    expect((await run(show, origin.author, false)).send[0]).toContain("noch mehr Treffer");
   });
 });
 
-test("Schips below 0 and Schips on an impossible check are refused", async () => {
+test("Schips are seen by everyone, but changed only by admins", async () => {
+  const dispatcher = await testDispatcher();
+  const admin = { ...origin.author, id: "3", mention: "<@3>", isAdmin: true };
+  const run = async (command: Omit<SchipsCommand, "kind">, author: Author = origin.author) =>
+    (await dispatcher.run({ kind: "schipsLeft", ...command }, { ...origin, author })).send;
+  const add = (value: number) => ({ change: { value, add: true }, player: "1" });
+  for (const change of [
+    { value: 5, add: false },
+    { value: 1, add: true },
+  ]) {
+    expect(await run({ change })).toEqual(["<@1> Nur Admins können Schips ändern."]);
+  }
+  expect(await run({})).toEqual(["<@1> Schips übrig: 3"]);
+  expect(await run(add(2), admin)).toEqual(["<@3> Schips von <@1>: 5"]);
+  for (const value of [-6, 95]) expect(await run(add(value), admin)).toEqual(["<@3> Möglich sind 0 bis 99 Schips."]);
+  expect(await run({ change: { value: 1, add: false } }, admin)).toEqual(["<@3> Schips übrig: 1"]);
+  expect(await run({ player: "1" }, admin)).toEqual(["<@3> Schips von <@1>: 5"]);
+});
+
+test("Schips at 0 and Schips on an impossible check are refused", async () => {
   const { say, store } = await bot([5, 5, 5, 20, 20, 20]);
   await say("12,12,12@5");
-  await say("note schips_alrik = -2");
+  await store.setSchips("1", "1", 0);
   expect(await say("schips r")).toEqual(["<@1> Keine Schips übrig!"]);
-  await say("note schips_alrik = 2");
+  await store.setSchips("1", "1", 2);
   await say("4 5 15 @ 12 -4");
   expect(await say("schips rrr")).toEqual(["<@1> Die Probe war nicht möglich, es gibt nichts neu zu würfeln."]);
-  expect((await store.getNote("schips_alrik", "1"))?.value).toBe(2n);
+  expect(await store.getSchips("1", "1")).toBe(2);
 });
 
 test("retry leaves the checks of others alone", async () => {
@@ -84,9 +216,23 @@ test("retry leaves the checks of others alone", async () => {
   expect(await say("retry", { ...origin.author, id: "2" })).toEqual([]);
 });
 
-test("chat about notes is no command", async () => {
+test("retry leaves the checks on other servers alone", async () => {
+  const dispatcher = await testDispatcher();
+  await dispatcher.context.store.addChannel({ id: "2", server: "2", addedAt: new Date(), addedBy: "alrik" });
+  await dispatcher.handle("12,12,12@5", origin);
+  expect((await dispatcher.handle("retry", { ...origin, channelId: "2", serverId: "2" })).send).toEqual([]);
+});
+
+test("retry works after a restart", async () => {
+  const dispatcher = await testDispatcher();
+  await dispatcher.handle("12,12,12@5", origin);
+  const { send } = await new Dispatcher(dispatcher.context).handle("retry", origin);
+  expect(send[0]).toMatch(/EEW: +11 +11 +11/);
+});
+
+test("text about notes and Schips is no command", async () => {
   const { say } = await bot();
-  for (const content of ["Notizen.", "Notizbuch.", "Note 2.5"]) expect(await say(content)).toEqual([]);
+  for (const content of ["notes", "note:LeP=5", "Schips!"]) expect(await say(content)).toEqual([]);
 });
 
 test("a message starting with ! is no roll or check", async () => {
@@ -117,7 +263,7 @@ test("Schips cost nothing without a die to reroll", async () => {
   }
   await say("force");
   expect(await say("schips kkk")).toEqual(["<@1> Wähle mindestens einen Würfel zum Neuwürfeln."]);
-  expect(await store.getNote("schips_alrik", "1")).toBeNull();
+  expect(await store.getSchips("1", "1")).toBeNull();
   expect((await say("Schips RKK"))[0]).toContain("Würfel:");
 });
 
@@ -125,9 +271,9 @@ test("Schips for a die the check does not have cost nothing", async () => {
   const { say, store } = await bot([5, 6]);
   await say("12,12");
   expect(await say("schips rkr")).toEqual(["<@1> Die Probe hat nur 2 Würfel."]);
-  expect(await store.getNote("schips_alrik", "1")).toBeNull();
+  expect(await store.getSchips("1", "1")).toBeNull();
   expect((await say("schips rrk"))[0]).toContain("Würfel:");
-  expect((await store.getNote("schips_alrik", "1"))?.value).toBe(2n);
+  expect(await store.getSchips("1", "1")).toBe(2);
 });
 
 describe("retry, repeat and force", () => {
@@ -150,7 +296,7 @@ describe("retry, repeat and force", () => {
 test("webhooks may only use the commands for everyone", async () => {
   const { say, int } = await bot();
   const webhook = { ...origin.author, isMember: false };
-  for (const content of ["d20", "13 14 15 @ 5", "note LeP", "stats"]) expect(await say(content, webhook)).toEqual([]);
+  for (const content of ["d20", "13 14 15 @ 5", "schips", "stats"]) expect(await say(content, webhook)).toEqual([]);
   expect(await say("help", webhook)).toHaveLength(1);
   expect(int).not.toHaveBeenCalled();
 });

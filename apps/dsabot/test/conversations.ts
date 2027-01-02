@@ -93,7 +93,7 @@ export const conversations: Record<string, Conversation[]> = {
     [["S3x1h 12,12,12@2", [20, 20, 5]], ["begabung 1"]],
   ],
   "only one to run some code: several follow-ups": [
-    [["note:schips_Alrik#123456789->1"], ["12,12,12@5", [11, 9, 2]], ["schips rrr", [19, 14, 17]], ["schips rrr"], ["notes"]],
+    [["12,12,12@5", [11, 9, 2]], ["schips rrr", [19, 14, 17]], ["schips"]],
     [["3, 3, 17@1 - 1- 6", [11, 20, 13]], ["unfaehig"], ["force"], ["retry", [6, 15, 1]], ["Begabung 2"], ["schips rkr"]],
     [
       ["F 12,19,18@16+0- 2 +2 -2FP", [13, 8, 8]],
@@ -101,11 +101,6 @@ export const conversations: Record<string, Conversation[]> = {
       ["Retry", [16, 15, 4]],
       ["incompetent", [2]],
     ],
-  ],
-  "only one to run some code: notes": [
-    [["delete note test_blub"]],
-    [["note AsP"], ["Notizen"]],
-    [["notiz gold#1 = 13"], ["note:gold#1->24"], ["Note: gold#1->+3"], ["note gold#1"], ["delete notiz gold#1"]],
   ],
   "only one to run some code: statistics": [
     [["STATS"]],
@@ -137,9 +132,5 @@ export const conversations: Record<string, Conversation[]> = {
   "only one with some reply: follow-ups": [
     [["14 14 15 @ 10-1-2 Kraftakt", [12, 15, 13]], ["chips kk"]],
     [["S5x5KR 12,12,12@2 Wildnisleben", [11, 12, 17, 3, 13, 10, 1, 13, 4, 12, 19, 20, 4, 6, 8]], ["Schips r"]],
-  ],
-  "only one with some reply: notes": [
-    [["notes"]],
-    [["note:gold#1->-1"], ["Note: gold#1->+3"], ["Note: gold#1->+3"], ["Note: gold#1->+3"], ["Notizen"]],
   ],
 };

@@ -1,4 +1,4 @@
-import type { Note, StatisticCount } from "@dsabot/db";
+import { accessOf, type Note, type StatisticCount } from "@dsabot/db";
 import { charLength } from "./messages.ts";
 
 const MINUTE = 60;
@@ -21,14 +21,21 @@ export function formatAge(now: Date, then: Date): string {
   return "a long time ago";
 }
 
-export function formatNotes(notes: readonly Note[], now: Date): string | null {
-  if (notes.length === 0) return null;
-  const keyWidth = Math.max(...notes.map((note) => charLength(note.key)));
+/** Shortens the name to fit, as the rest tells apart notes with the same name. */
+export function noteLabel(note: Note, maxLength = Number.POSITIVE_INFINITY): string {
+  const access = accessOf(note);
+  const kind = access === "group" ? "Gruppe" : `${access === "public" ? "öffentlich" : "privat"}, ${note.ownerName}`;
+  return `${note.key.slice(0, maxLength - kind.length - 3)} (${kind})`;
+}
+
+export function formatNotes(notes: readonly Note[], now: Date): string {
+  const label = ({ key, ownerName }: Note) => (ownerName ? `${key} (${ownerName})` : key);
+  const labelWidth = Math.max(...notes.map((note) => charLength(label(note))));
   const valueWidth = Math.max(...notes.map((note) => String(note.value).length));
   return notes
     .map(
       (note) =>
-        `${note.key}${" ".repeat(keyWidth - charLength(note.key))}  ${String(note.value).padStart(valueWidth)}      -- ${formatAge(now, note.changedAt)}`,
+        `${label(note)}${" ".repeat(labelWidth - charLength(label(note)))}  ${String(note.value).padStart(valueWidth)}      -- ${formatAge(now, note.changedAt)}`,
     )
     .join("\n");
 }

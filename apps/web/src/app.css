@@ -17,6 +17,11 @@
   box-sizing: border-box;
 }
 
+/* Keeps focused fields clear of the sticky bar of the notes. */
+html {
+  scroll-padding-bottom: 14rem;
+}
+
 body {
   max-width: 68rem;
   margin: 0 auto;
@@ -273,4 +278,52 @@ code {
   border-radius: 0.5rem;
   content: attr(data-tooltip);
   pointer-events: none;
+}
+
+.notes p {
+  margin: 0;
+  color: var(--muted);
+}
+
+.note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.note .name,
+.note input[type="text"] {
+  flex: 1 1 12rem;
+  overflow-wrap: anywhere;
+}
+
+.note .actions {
+  display: flex;
+  gap: 0.75rem;
+}
+
+.note small,
+.note ::placeholder {
+  color: var(--muted);
+  opacity: 1;
+}
+
+.note .unsaved {
+  display: block;
+  color: var(--accent);
+}
+
+.output svg {
+  vertical-align: text-bottom;
+}
+
+.notes .output {
+  overflow-wrap: anywhere;
+  position: sticky;
+  bottom: 0;
+  padding: 0.75rem 0;
+  background: var(--surface);
 }

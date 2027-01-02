@@ -3,15 +3,18 @@ import Checkbox from "../Checkbox.svelte";
 import { type Note, notiz } from "../commands.ts";
 import Field from "../Field.svelte";
 import Section from "../Section.svelte";
+import Tooltip from "../Tooltip.svelte";
 
-let n: Note = $state({ name: "notiz_id", add: true, value: 0, remove: false, list: false });
+const id = $props.id();
+
+let n: Note = $state({ name: "notiz_id", add: true, value: 0, access: "", show: false });
 </script>
 
 <Section title="Notizen" command={notiz(n)}>
-  <Field label="Name" type="text" required disabled={n.list} bind:value={n.name} />
+  <Field label="Name" type="text" required bind:value={n.name} />
 
   <div class="input-group">
-    <select aria-label="Art der Änderung" disabled={n.remove || n.list} bind:value={n.add}>
+    <select aria-label="Art der Änderung" disabled={n.show} bind:value={n.add}>
       <option value={true}>Wertveränderung</option>
       <option value={false}>Neuer Wert</option>
     </select>
@@ -21,11 +24,24 @@ let n: Note = $state({ name: "notiz_id", add: true, value: 0, remove: false, lis
       required
       min="-1000000"
       max="1000000"
-      disabled={n.remove || n.list}
+      disabled={n.show}
       bind:value={n.value}
     />
   </div>
 
-  <Checkbox label="Löschen" disabled={n.list} bind:checked={n.remove} />
-  <Checkbox label="Alle Notizen zeigen" disabled={n.remove} bind:checked={n.list} />
+  <div class="input-group">
+    <span>
+      <label for={id}>Art</label>
+      <Tooltip
+        text="Automatisch nimmt deine eigene Notiz mit diesem Namen, sonst die der Gruppe. Öffentliche Notizen können nur du und Admins ändern. Private gehen nur mit /notiz in Discord oder in der Notizliste, die nach der Anmeldung unten steht."
+      />
+    </span>
+    <select {id} disabled={n.show} bind:value={n.access}>
+      <option value="">Automatisch</option>
+      <option value="Gruppe">Gruppe</option>
+      <option value="Öffentlich">Öffentlich</option>
+    </select>
+  </div>
+
+  <Checkbox label="Notizen mit diesem Text im Namen im Kanal zeigen, außer privaten" bind:checked={n.show} />
 </Section>

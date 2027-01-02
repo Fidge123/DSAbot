@@ -3,6 +3,7 @@ import { checks } from "./handlers/checks.ts";
 import { hitZone } from "./handlers/hitZone.ts";
 import { notes } from "./handlers/notes.ts";
 import { roll } from "./handlers/roll.ts";
+import { schips } from "./handlers/schips.ts";
 import { stats } from "./handlers/statistics.ts";
 import { wiki } from "./handlers/wiki.ts";
 import { parseText } from "./parseText.ts";
@@ -12,7 +13,6 @@ export const NOT_UNDERSTOOD = "Das habe ich nicht verstanden.";
 
 export class Dispatcher {
   readonly context: DispatchContext;
-  private readonly checks = checks();
 
   constructor(context: DispatchContext) {
     this.context = context;
@@ -24,11 +24,11 @@ export class Dispatcher {
   }
 
   /** Null is a command that makes no sense. */
-  async run(command: Command | null, { author, channelId, serverId }: Origin): Promise<Answer> {
+  async run(command: Command | null, { author, channelId, serverId, canWhisper = false }: Origin): Promise<Answer> {
     const { context } = this;
     if (serverId === null || !(await context.store.isPermitted(channelId))) return { send: [] };
     if (!author.isMember && command?.kind !== "help" && command?.kind !== "wiki") return { send: [] };
-    const answer = (command && (await this.answer(command, { author, server: serverId, context }))) ?? {
+    const answer = (command && (await this.answer(command, { author, server: serverId, canWhisper, context }))) ?? {
       send: [`${author.mention} ${NOT_UNDERSTOOD}`],
       unclear: true,
     };
@@ -57,13 +57,15 @@ export class Dispatcher {
         return stats(request);
       case "roll":
         return roll(command.text, request);
-      case "notes":
-      case "note":
+      case "schipsLeft":
+        return schips(command, request);
+      case "showNotes":
       case "setNote":
       case "deleteNote":
+      case "unpickedNote":
         return notes(command, request);
       default:
-        return this.checks(command, request);
+        return checks(command, request);
     }
   }
 }

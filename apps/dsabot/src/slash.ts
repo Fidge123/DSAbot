@@ -1,4 +1,4 @@
-import type { SlashCommand } from "@dsabot/db";
+import { mayChange, maySee, noteName, type SlashCommand } from "@dsabot/db";
 import {
   type AutocompleteInteraction,
   type ChatInputCommandInteraction,
@@ -10,10 +10,12 @@ import {
   SlashCommandIntegerOption,
   SlashCommandStringOption,
   SlashCommandSubcommandBuilder,
+  SlashCommandUserOption,
 } from "discord.js";
 import type { Dispatcher } from "./bot/dispatch.ts";
-import { CATEGORIES, fromOptions, noteName, SIZES } from "./bot/fromOptions.ts";
-import { FAILED, type LastChecks, NOT_SUMMONED, runFor, userTag } from "./discord.ts";
+import { noteLabel } from "./bot/format.ts";
+import { CATEGORIES, fromOptions, NOTE_ACCESS, SIZES } from "./bot/fromOptions.ts";
+import { FAILED, interactionAuthor, type LastChecks, NOT_SUMMONED, runFor, userTag } from "./discord.ts";
 
 export const NO_ACCESS = "Mir fehlt in diesem Kanal das Recht, Nachrichten zu lesen und zu schreiben.";
 
@@ -44,7 +46,13 @@ function choice(name: string, description: string, values: string[]): SlashComma
   return text(name, description).addChoices(values.map((value) => ({ name: value, value })));
 }
 
-const note = text("name", "Name der Notiz").setAutocomplete(true).setMaxLength(MAX_CHOICE_LENGTH);
+const note = (description: string) => text("name", description).setAutocomplete(true).setMaxLength(MAX_CHOICE_LENGTH);
+const access = choice(
+  "art",
+  "Gruppe: alle ändern; Öffentlich: nur du und Admins ändern; Privat: nur du und Admins sehen",
+  Object.keys(NOTE_ACCESS),
+).setRequired(false);
+const player = new SlashCommandUserOption().setName("spieler").setDescription("Wessen Schips, ohne Angabe deine eigenen");
 const attributes = text("eigenschaften", "Eigenschaftswerte, z.B. 12,12,14");
 const skillRating = integer("fw", "Fertigkeitswert").setMinValue(0);
 const modifier = (required: boolean) =>
@@ -99,6 +107,18 @@ export const commands = (botName: string) => [
   command("schips", "Würfel deiner letzten Probe mit einem Schip neu würfeln").addStringOption(
     text("würfel", "Pro Würfel r (neu würfeln) oder k (behalten), z.B. rkr"),
   ),
+  command("schipsstand", "Übrige Schips anzeigen, als Admin auch ändern")
+    .addSubcommand(subcommand("zeigen", "Übrige Schips anzeigen").addUserOption(player))
+    .addSubcommand(
+      subcommand("setzen", "Für Admins: die Anzahl der Schips setzen")
+        .addIntegerOption(integer("wert", "Neue Anzahl").setMinValue(0).setMaxValue(99))
+        .addUserOption(player),
+    )
+    .addSubcommand(
+      subcommand("ändern", "Für Admins: Schips geben oder nehmen")
+        .addIntegerOption(integer("wert", "Änderung, z.B. 1 oder -1"))
+        .addUserOption(player),
+    ),
   command("begabung", "Begabung: einen Würfel neu würfeln, das bessere Ergebnis zählt").addIntegerOption(
     integer("würfel", "Welcher Würfel: 1, 2 oder 3").setMinValue(1).setMaxValue(3),
   ),
@@ -109,19 +129,24 @@ export const commands = (botName: string) => [
     .addStringOption(choice("art", "Humanoid oder Kreatur", Object.keys(CATEGORIES)))
     .addStringOption(choice("größe", "Größe des Ziels", Object.keys(SIZES))),
   command("notiz", "Notizen lesen und ändern")
-    .addSubcommand(subcommand("liste", "Alle Notizen anzeigen"))
-    .addSubcommand(subcommand("zeigen", "Eine Notiz anzeigen").addStringOption(note))
+    .addSubcommand(
+      subcommand("zeigen", "Notizen mit einem Suchbegriff im Namen anzeigen").addStringOption(
+        text("suche", "Teil des Namens").setAutocomplete(true).setMaxLength(MAX_CHOICE_LENGTH),
+      ),
+    )
     .addSubcommand(
       subcommand("setzen", "Eine Notiz anlegen oder überschreiben")
-        .addStringOption(note)
-        .addIntegerOption(integer("wert", "Neuer Wert")),
+        .addStringOption(note("Name oder einer der Vorschläge"))
+        .addIntegerOption(integer("wert", "Neuer Wert"))
+        .addStringOption(access),
     )
     .addSubcommand(
       subcommand("ändern", "Den Wert einer Notiz erhöhen oder senken")
-        .addStringOption(note)
-        .addIntegerOption(integer("wert", "Änderung, z.B. -2")),
+        .addStringOption(note("Name oder einer der Vorschläge"))
+        .addIntegerOption(integer("wert", "Änderung, z.B. -2"))
+        .addStringOption(access),
     )
-    .addSubcommand(subcommand("löschen", "Eine Notiz löschen").addStringOption(note)),
+    .addSubcommand(subcommand("löschen", "Eine Notiz löschen").addStringOption(note("Einer der Vorschläge"))),
   command("stats", "Würfelstatistik des Servers anzeigen"),
   command("wiki", "Im Regelwiki suchen").addStringOption(text("suche", "Titel oder Suchbegriff").setAutocomplete(true)),
 ];
@@ -164,35 +189,54 @@ export async function onSlashCommand(
       await interaction.reply("I have left");
       return;
     }
-    await interaction.deferReply();
+    // Whether everyone sees the answer is fixed when it is deferred, but only known with the answer to /notiz.
+    if (commandName !== "notiz") await interaction.deferReply();
     const command = fromOptions(slashCommand(interaction));
-    const answered = await runFor(dispatcher, lastChecks, interaction, command, (message) =>
-      interaction.replied ? interaction.followUp(message) : interaction.editReply(message),
-    );
-    if (!answered) await interaction.editReply(NOT_SUMMONED);
+    const answered = await runFor(dispatcher, lastChecks, interaction, command, (message, isWhisper) => {
+      if (interaction.deferred && !interaction.replied) return interaction.editReply(message);
+      const visible = isWhisper ? { ...message, flags: MessageFlags.Ephemeral as const } : message;
+      return interaction.replied ? interaction.followUp(visible) : interaction.reply(visible);
+    });
+    if (!answered) await (interaction.deferred ? interaction.editReply(NOT_SUMMONED) : interaction.reply(NOT_SUMMONED));
   } catch (error) {
     console.error(`Ignoring exception for command ${commandName}:`, error);
-    if (interaction.deferred && !interaction.replied) await interaction.editReply(FAILED).catch(() => undefined);
+    if (interaction.replied) return;
+    const answer = interaction.deferred
+      ? interaction.editReply(FAILED)
+      : interaction.reply({ content: FAILED, flags: MessageFlags.Ephemeral });
+    await answer.catch(() => undefined);
   }
 }
 
-export async function onAutocomplete({ context }: Dispatcher, interaction: AutocompleteInteraction): Promise<void> {
-  const { commandName, channelId, guildId } = interaction;
+/** To search, notes are suggested by name; to change one, by id, as several can have the same name. */
+async function noteChoices({ context }: Dispatcher, interaction: AutocompleteInteraction<"cached" | "raw">) {
+  const author = interactionAuthor(interaction);
+  const isSearch = interaction.options.getSubcommand() === "zeigen";
+  const normalized = (text: string) => noteName(text).toLowerCase();
+  const term = normalized(interaction.options.getFocused());
+  const notes = (await context.store.listNotes(interaction.guildId))
+    .filter((note) => (isSearch ? maySee(note, author) : mayChange(note.owner, author)))
+    .filter((note) => note.key.toLowerCase().includes(term) || (!isSearch && normalized(noteLabel(note)).startsWith(term)))
+    .reverse();
+  if (term) notes.sort((a, b) => a.key.length - b.key.length);
+  if (isSearch) return [...new Set(notes.map(({ key }) => key))].map(asChoice);
+  return notes.map((note) => ({ name: noteLabel(note, MAX_CHOICE_LENGTH), value: `id:${note.id}` }));
+}
+
+const asChoice = (name: string) => ({ name, value: name });
+
+export async function onAutocomplete(dispatcher: Dispatcher, interaction: AutocompleteInteraction): Promise<void> {
+  const { commandName, channelId } = interaction;
+  const { store, wiki } = dispatcher.context;
   try {
-    const focused = interaction.options.getFocused();
-    let names: string[] = [];
-    if (guildId && (await context.store.isPermitted(channelId))) {
-      if (commandName === "wiki") {
-        names = await context.wiki.titles(focused);
-      } else {
-        const term = noteName(focused).toLowerCase();
-        const notes = await context.store.listNotes(guildId);
-        const newestFirst = notes.map(({ key }) => key).reverse();
-        names = newestFirst.filter((key) => key.toLowerCase().includes(term));
-      }
+    let choices: { name: string; value: string }[] = [];
+    if (interaction.inGuild() && (await store.isPermitted(channelId))) {
+      choices =
+        commandName === "wiki"
+          ? (await wiki.titles(interaction.options.getFocused())).map(asChoice)
+          : await noteChoices(dispatcher, interaction);
     }
-    const choices = names.filter((name) => name.length <= MAX_CHOICE_LENGTH).slice(0, MAX_CHOICES);
-    await interaction.respond(choices.map((name) => ({ name, value: name })));
+    await interaction.respond(choices.filter(({ value }) => value.length <= MAX_CHOICE_LENGTH).slice(0, MAX_CHOICES));
   } catch (error) {
     console.error(`Ignoring exception for the choices of command ${commandName}:`, error);
   }

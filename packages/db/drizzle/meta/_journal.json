@@ -43,6 +43,13 @@
       "when": 1798280709766,
       "tag": "0005_web_session",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1798812342515,
+      "tag": "0006_note_owner_schips_last_check",
+      "breakpoints": true
     }
   ]
 }

@@ -31,6 +31,23 @@ export async function requestDiscord<T>(path: string, authorization: string, ini
   return response.json() as Promise<T>;
 }
 
+const CACHE_MS = 60_000;
+const cache = new Map<string, Promise<unknown>>();
+
+/** Asks as the bot, at most once a minute to spare its rate limit. Null for what does not exist or the bot may not see. */
+export function askAsBot<T>(path: string): Promise<T | null> {
+  const cached = cache.get(path);
+  if (cached) return cached as Promise<T | null>;
+  const answer = requestDiscord<T>(path, `Bot ${required("DISCORD_TOKEN")}`).catch((error) => {
+    if (error.cause === 403 || error.cause === 404) return null;
+    cache.delete(path);
+    throw error;
+  });
+  cache.set(path, answer);
+  setTimeout(() => cache.delete(path), CACHE_MS).unref();
+  return answer;
+}
+
 export function avatarUrl({ userId, avatar }: { userId: string; avatar: string | null }): string {
   return avatar
     ? `https://cdn.discordapp.com/avatars/${userId}/${avatar}.png?size=64`

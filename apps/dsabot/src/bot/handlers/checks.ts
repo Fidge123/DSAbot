@@ -16,21 +16,11 @@ import {
 import type { CheckCommand, FollowUp, RerollCommand } from "../command.ts";
 import type { Action, Answer, Request } from "../types.ts";
 import { combatEffect } from "./combat.ts";
-import { changeNote } from "./notes.ts";
+import { spendSchip } from "./schips.ts";
 
 export const NO_CHECK = "Keine Probe zum Wiederholen gefunden";
 
 const LABELS = { schips: "Schips", begabung: "Begabung", unfähig: "Unfähig" };
-
-/** Takes a Schip from the author's note, or says that none is left. */
-async function spendSchip(request: Request): Promise<string | null> {
-  const { author, server, context } = request;
-  const name = `schips_${author.tag}`;
-  const left = (await context.store.getNote(name, server))?.value ?? 3n;
-  if (left <= 0n) return "Keine Schips übrig!";
-  await changeNote(request, { name, value: left - 1n, add: false });
-  return null;
-}
 
 /** Rolls dice of the check again, or says why not. */
 async function rerollDice(command: RerollCommand, check: CheckState, request: Request): Promise<CheckState | string> {
@@ -63,35 +53,32 @@ async function followUp(command: FollowUp, check: CheckState, request: Request):
   }
 }
 
-function actions(state: CheckState): Action[] {
+export function actions(state: CheckState): Action[] {
   if (state.kind === "CumulativeCheck") return [];
   if (showsRoutine(state)) return [{ kind: "force" }];
   const failed = failedDice(state);
   return failed ? [{ kind: "schips", rolls: state.dice.rolls, failed }] : [];
 }
 
-/** Rolls checks and changes each author's last one. */
-export function checks() {
-  const lastCheck = new Map<string, CheckState>();
-  return async (command: CheckCommand, request: Request): Promise<Answer> => {
-    const { author, context } = request;
-    const last = lastCheck.get(author.id);
-    let state: CheckState | string | null = null;
-    if (command.kind === "check") {
-      state = createCheck(command.spec, context.rng);
-    } else if (last) {
-      state = await followUp(command, last, request);
-    }
-    if (state === null) return { send: [`${author.mention} ${NO_CHECK}`], unclear: true };
-    if (typeof state === "string") return { send: [`${author.mention} ${state}`] };
-    lastCheck.set(author.id, state);
-    const { text, records } = renderCheck(state);
-    const result = combatResult(state);
-    const effect = result && (await combatEffect(result, request));
-    return {
-      send: [author.mention + text + (effect ? `\n${effect.text}` : "")],
-      rolls: [...records, ...(effect?.rolls ?? [])],
-      actions: actions(state),
-    };
+/** Rolls a check or changes the author's last one. */
+export async function checks(command: CheckCommand, request: Request): Promise<Answer> {
+  const { author, server, context } = request;
+  let state: CheckState | string | null = null;
+  if (command.kind === "check") {
+    state = createCheck(command.spec, context.rng);
+  } else {
+    const last = await context.store.getLastCheck(author.id, server);
+    if (last) state = await followUp(command, last.check, request);
+  }
+  if (state === null) return { send: [`${author.mention} ${NO_CHECK}`], unclear: true };
+  if (typeof state === "string") return { send: [`${author.mention} ${state}`] };
+  await context.store.putLastCheck(author.id, server, state);
+  const { text, records } = renderCheck(state);
+  const result = combatResult(state);
+  const effect = result && (await combatEffect(result, request));
+  return {
+    send: [author.mention + text + (effect ? `\n${effect.text}` : "")],
+    rolls: [...records, ...(effect?.rolls ?? [])],
+    actions: actions(state),
   };
 }

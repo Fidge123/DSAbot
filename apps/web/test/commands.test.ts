@@ -16,7 +16,7 @@ import {
 
 const check = { attributes: [12, 13, 14], skill: 0, modifier: 0, fpModifier: 0, comment: " " };
 const full = { ...check, skill: 4, modifier: -2, fpModifier: 1, comment: "Klettern am Berg" };
-const note = { name: "Gold", add: true, value: -3, remove: false, list: false };
+const note = { name: "Gold", add: true, value: -3, access: "", show: false };
 
 describe("slashText", () => {
   it("leaves out an FP modifier of 0 and an empty comment, but not the options /talent requires", () => {
@@ -47,10 +47,13 @@ test.each([
   [repeat(false), { kind: "repeat" }],
   [trefferzone(true, "klein"), { kind: "hitZone", size: "s", category: "humanoid" }],
   [trefferzone(false, "riesig"), { kind: "hitZone", size: "xl", category: "nonHumanoid" }],
-  [notiz(note), { kind: "setNote", name: "Gold", value: -3n, add: true }],
-  [notiz({ ...note, add: false }), { kind: "setNote", name: "Gold", value: -3n, add: false }],
-  [notiz({ ...note, remove: true }), { kind: "deleteNote", name: "Gold" }],
-  [notiz({ ...note, remove: true, list: true }), { kind: "notes" }],
+  [notiz(note), { kind: "setNote", note: "Gold", value: -3n, add: true }],
+  [notiz({ ...note, add: false }), { kind: "setNote", note: "Gold", value: -3n, add: false }],
+  [
+    notiz({ ...note, add: false, access: "Öffentlich" }),
+    { kind: "setNote", note: "Gold", value: -3n, add: false, access: "public" },
+  ],
+  [notiz({ ...note, show: true }), { kind: "showNotes", term: "Gold" }],
   [wiki("Ausweichen"), { kind: "wiki", term: "Ausweichen" }],
 ])("the bot understands %o", (command, understood) => {
   expect(fromOptions(command)).toEqual(understood);
