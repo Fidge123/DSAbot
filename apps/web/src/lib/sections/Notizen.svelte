@@ -43,5 +43,5 @@ let n: Note = $state({ name: "notiz_id", add: true, value: 0, access: "", show: 
     </select>
   </div>
 
-  <Checkbox label="Notizen mit diesem Text im Namen zeigen" bind:checked={n.show} />
+  <Checkbox label="Notizen mit diesem Text im Namen im Kanal zeigen, außer privaten" bind:checked={n.show} />
 </Section>

@@ -176,6 +176,7 @@ describe("notes", () => {
     expect(send[0]).toMatch(/```Gold /);
     expect(send[0]?.match(/gold/giu)).toHaveLength(20);
     expect(whisper).toEqual([expect.stringContaining("noch mehr Treffer")]);
+    expect((await run(show, origin.author, false)).send[0]).toContain("noch mehr Treffer");
   });
 });
 
@@ -193,7 +194,7 @@ test("Schips are seen by everyone, but changed only by admins", async () => {
   }
   expect(await run({})).toEqual(["<@1> Schips übrig: 3"]);
   expect(await run(add(2), admin)).toEqual(["<@3> Schips von <@1>: 5"]);
-  expect(await run(add(-6), admin)).toEqual(["<@3> Möglich sind 0 bis 99 Schips."]);
+  for (const value of [-6, 95]) expect(await run(add(value), admin)).toEqual(["<@3> Möglich sind 0 bis 99 Schips."]);
   expect(await run({ change: { value: 1, add: false } }, admin)).toEqual(["<@3> Schips übrig: 1"]);
   expect(await run({ player: "1" }, admin)).toEqual(["<@3> Schips von <@1>: 5"]);
 });

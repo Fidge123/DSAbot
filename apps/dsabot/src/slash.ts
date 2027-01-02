@@ -15,7 +15,7 @@ import {
 import type { Dispatcher } from "./bot/dispatch.ts";
 import { noteLabel } from "./bot/format.ts";
 import { CATEGORIES, fromOptions, NOTE_ACCESS, SIZES } from "./bot/fromOptions.ts";
-import { FAILED, interactionAuthor, type LastChecks, NOT_SUMMONED, runFor, userTag, visibleTo } from "./discord.ts";
+import { FAILED, interactionAuthor, type LastChecks, NOT_SUMMONED, runFor, userTag } from "./discord.ts";
 
 export const NO_ACCESS = "Mir fehlt in diesem Kanal das Recht, Nachrichten zu lesen und zu schreiben.";
 
@@ -194,7 +194,7 @@ export async function onSlashCommand(
     const command = fromOptions(slashCommand(interaction));
     const answered = await runFor(dispatcher, lastChecks, interaction, command, (message, isWhisper) => {
       if (interaction.deferred && !interaction.replied) return interaction.editReply(message);
-      const visible = visibleTo(isWhisper, message);
+      const visible = isWhisper ? { ...message, flags: MessageFlags.Ephemeral as const } : message;
       return interaction.replied ? interaction.followUp(visible) : interaction.reply(visible);
     });
     if (!answered) await (interaction.deferred ? interaction.editReply(NOT_SUMMONED) : interaction.reply(NOT_SUMMONED));
@@ -216,7 +216,7 @@ async function noteChoices({ context }: Dispatcher, interaction: AutocompleteInt
   const term = normalized(interaction.options.getFocused());
   const notes = (await context.store.listNotes(interaction.guildId))
     .filter((note) => (isSearch ? maySee(note, author) : mayChange(note.owner, author)))
-    .filter((note) => normalized(note.key).includes(term) || (!isSearch && normalized(noteLabel(note)).startsWith(term)))
+    .filter((note) => note.key.toLowerCase().includes(term) || (!isSearch && normalized(noteLabel(note)).startsWith(term)))
     .reverse();
   if (term) notes.sort((a, b) => a.key.length - b.key.length);
   if (isSearch) return [...new Set(notes.map(({ key }) => key))].map(asChoice);

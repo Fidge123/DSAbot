@@ -101,13 +101,6 @@ function schipsModal({ rolls, failed }: Extract<Action, { kind: "schips" }>): Mo
 
 type Post = (message: BaseMessageOptions, isWhisper: boolean) => Promise<{ id: string }>;
 
-export function visibleTo(
-  isWhisper: boolean,
-  message: BaseMessageOptions,
-): BaseMessageOptions & { flags?: MessageFlags.Ephemeral } {
-  return isWhisper ? { ...message, flags: MessageFlags.Ephemeral } : message;
-}
-
 /** The buttons for a new check come with its last message. */
 async function deliver(
   { send, whisper = [], actions }: Answer,

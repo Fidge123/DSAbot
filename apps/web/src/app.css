@@ -19,7 +19,7 @@
 
 /* Keeps focused fields clear of the sticky bar of the notes. */
 html {
-  scroll-padding-bottom: 10rem;
+  scroll-padding-bottom: 14rem;
 }
 
 body {
@@ -321,6 +321,7 @@ code {
 }
 
 .notes .output {
+  overflow-wrap: anywhere;
   position: sticky;
   bottom: 0;
   padding: 0.75rem 0;

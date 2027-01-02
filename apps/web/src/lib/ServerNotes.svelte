@@ -1,13 +1,12 @@
 <script lang="ts">
-import { onMount, untrack } from "svelte";
+import { onMount } from "svelte";
 import NoteForm from "./NoteForm.svelte";
 import { type Drafts, isSame, NEW, type NoteValues, noteLabel, unsavedDrafts, type WebNote } from "./notes.ts";
 
 const EMPTY: NoteValues = { name: "", value: 0, access: "group" };
 
 let { server, userId }: { server: { id: string; name: string }; userId: string } = $props();
-// A request can outlive the component, whose server is then the newly chosen one.
-const storageKey = untrack(() => `notes ${userId} ${server.id}`);
+const storageKey = $derived(`notes ${userId} ${server.id}`);
 let notes: WebNote[] | null = $state(null);
 let drafts: Drafts = $state({});
 /** The drafts from before the last load. */
@@ -72,10 +71,7 @@ async function change(note: WebNote) {
   const { value, access } = { ...note, ...drafts[note.id] };
   const response = await request("PUT", { id: note.id, value, access, loaded: { value: note.value, access: note.access } });
   if (!response) return;
-  const saved = await response.json();
-  // Keeps what was typed while saving, even if it is the old value.
-  edit(note.id, { value: note.value, access: note.access, ...drafts[note.id] });
-  Object.assign(note, saved);
+  Object.assign(note, await response.json());
   previous = {};
   status = `${noteLabel(note)} gespeichert`;
 }
